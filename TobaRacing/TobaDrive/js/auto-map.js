@@ -50,7 +50,11 @@ const AM_SEE_THROUGH = 0.55;
 // Na v2.03 a faixa ia por baixo (o azul tampava) e na v2.05 era uma 2ª linha por cima: o Rafa
 // seguia vendo só azul. Uma linha só, sem camada pra sumir.
 const AM_W_CITY_TRAFFIC = ["interpolate", ["linear"], ["zoom"], 10, 2, 13, 3.4, 15, 5, 16, 6.5, 18, 10, 19, 12];
-const AM_FRAME_MS = 33; // ~30 quadros por segundo (o celular também está dirigindo o carro)
+// v2.20 (Rafa: "tamo na nasa pai? otimiza"): 20 quadros por segundo SÓ enquanto a seta anda
+// (era 30, sempre, até parado no sinal). Parado = a câmera nem é tocada; o laço só dá uma
+// conferida leve a cada 400 ms (mudou o painel, voltou do 🎯) e acorda na hora com GPS novo.
+const AM_FRAME_MS = 50;
+const AM_IDLE_MS = 400;
 const AM_READY_WAIT_MS = 20000;
 
 const am = {
@@ -439,6 +443,7 @@ function amAddTraffic() {
     }, "am-alts");
     // v2.07: casa o trânsito ao vivo na rota (a TomTom só manda na hora de traçar)
     setInterval(() => {
+      if (!amLiveDue()) return; // v2.20: parado e nada mudou = nem calcula
       try {
         amMatchLiveTraffic();
       } catch (err) {
@@ -451,6 +456,10 @@ function amAddTraffic() {
       } catch (err) {
         /* carregando */
       }
+      // v2.20: trânsito novo chegou = casa na rota uns segundos depois (os pedaços carregando)
+      setTimeout(() => {
+        am.liveLast = null;
+      }, 6000);
     }, 120000);
   } catch (err) {
     console.warn("Trânsito do Mapbox não entrou:", err?.message || err);
@@ -580,7 +589,11 @@ function amRouteGradient(r) {
  * passam EM CIMA da rota (até 14 m) e no MESMO sentido (até 35°; as linhas do Mapbox são
  * desenhadas no sentido do fluxo, então pista contrária e rua paralela ficam de fora) e pinta
  * o pedaço da rota. Só da posição do carro até 6 km pra frente. Não gasta TomTom. */
-const AM_LIVE_TRAFFIC_MS = 20000;
+const AM_LIVE_TRAFFIC_MS = 20000; // de quanto em quanto CONFERE se precisa casar de novo (v2.20)
+// v2.20: só casa de novo se a rota mudou, se andou 400 m (o casamento já olha 6 km pra frente)
+// ou se o trânsito do Mapbox recarregou (a cada 2 min). Parado no congestionamento = 1x a cada 2 min.
+const AM_LIVE_MOVE_M = 400;
+const AM_LIVE_MAX_AGE_MS = 150000;
 const AM_LIVE_NEAR_M = 14;
 const AM_LIVE_HEAD_DEG = 35;
 const AM_LIVE_AHEAD_M = 6000;
@@ -629,10 +642,21 @@ function amHeadDiff(a, b) {
   return d > 180 ? 360 - d : d;
 }
 
+// v2.20: precisa casar o trânsito de novo agora?
+function amLiveDue() {
+  const r = am.overview ? null : am.route;
+  if (!r) return false;
+  const last = am.liveLast;
+  if (!last || last.id !== r.id) return true;
+  if (Math.abs(am.along - last.along) >= AM_LIVE_MOVE_M) return true;
+  return performance.now() - last.at >= AM_LIVE_MAX_AGE_MS;
+}
+
 function amMatchLiveTraffic() {
   const map = am.map;
   const r = am.overview ? null : am.route;
   if (!map || !am.styleOk || !r || !map.getSource("am-traffic")) return;
+  am.liveLast = { id: r.id, along: am.along, at: performance.now() };
   const segs = amLiveSegments();
   const lat0 = r.pts[0][0];
   // grade de ~60 m com os pedaços de trânsito
@@ -774,31 +798,64 @@ function amCamPad(mode3d) {
   return { top: p.t + free * lower, bottom: p.b + floor, left: p.l, right: p.r };
 }
 
+// v2.20: o laço só roda solto (requestAnimationFrame) enquanto tem coisa mexendo
+const amLoop = { raf: 0, idle: 0 };
+
+function amSchedule(idle) {
+  if (amLoop.raf || amLoop.idle) return;
+  if (idle) {
+    amLoop.idle = setTimeout(() => {
+      amLoop.idle = 0;
+      amSchedule(false);
+    }, AM_IDLE_MS);
+  } else {
+    amLoop.raf = requestAnimationFrame(amFrame);
+  }
+}
+
+// GPS novo, 🎯 centralizar, painel mudou: acorda o laço na hora
+function amWake() {
+  if (amLoop.idle) {
+    clearTimeout(amLoop.idle);
+    amLoop.idle = 0;
+  }
+  amSchedule(false);
+}
+
 function amFrame(now) {
-  requestAnimationFrame(amFrame);
-  if (!am.styleOk || am.overview) return;
-  if (now - am.lastFrame < AM_FRAME_MS) return;
+  amLoop.raf = 0;
+  if (!am.styleOk || am.overview) return amSchedule(true);
+  if (now - am.lastFrame < AM_FRAME_MS) return amSchedule(false);
   am.lastFrame = now;
   const p = amCarNow(now);
-  if (!p) return;
+  if (!p) return amSchedule(true);
+  const sliding = am.car.dur > 0 && now - am.car.t0 < am.car.dur; // seta deslizando até o GPS novo
   const key = `${p.lat.toFixed(7)},${p.lon.toFixed(7)},${p.head.toFixed(1)}`;
   if (key !== am.lastPuck) {
     am.lastPuck = key;
     am.map.getSource("am-car").setData({ type: "Feature", properties: { head: p.head }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } });
   }
-  if (am.free) return; // v1.80: arrastou o mapa: a seta anda, a câmera fica
+  if (am.free) return amSchedule(!sliding); // v1.80: arrastou o mapa: a seta anda, a câmera fica
   const kmh = (am.car.speed || 0) * 3.6;
   const mode3d = Boolean(am.cfg.mode3d);
   // zoom abre um tico em velocidade de avenida/estrada
   const want = (mode3d ? 17.3 : 16.6) - Math.max(0, Math.min(1, (kmh - 40) / 60)) * 1.4 - (am.route ? 0 : 0.5);
   am.zoom += (want - am.zoom) * 0.05;
-  am.map.jumpTo({
-    center: [p.lon, p.lat],
-    bearing: p.head,
-    pitch: mode3d ? AM_PITCH_3D : 0,
-    zoom: am.zoom,
-    padding: amCamPad(mode3d),
-  });
+  if (Math.abs(want - am.zoom) < 0.004) am.zoom = want; // assentou: para de mexer
+  const padding = amCamPad(mode3d);
+  // v2.20: câmera igual à do último quadro = não chama o jumpTo (cada um redesenha o 3D inteiro)
+  const cam = `${key}|${am.zoom.toFixed(3)}|${mode3d ? 1 : 0}|${Math.round(padding.top)},${Math.round(padding.bottom)},${Math.round(padding.left)},${Math.round(padding.right)}`;
+  if (cam !== am.lastCam) {
+    am.lastCam = cam;
+    am.map.jumpTo({
+      center: [p.lon, p.lat],
+      bearing: p.head,
+      pitch: mode3d ? AM_PITCH_3D : 0,
+      zoom: am.zoom,
+      padding,
+    });
+  }
+  amSchedule(!sliding && am.zoom === want);
 }
 
 function amSetAlts(alts) {
@@ -1552,12 +1609,14 @@ window.tobaAuto = {
     if (!am.car) {
       am.car = { from: to, to, t0: now, dur: 0, speed: c.speed || 0 };
       amNote("");
+      amWake();
       return;
     }
     const cur = amCarNow(now) || to;
     // pulo grande (GPS voltou, simulação nova): não desliza pela cidade toda
     const jump = amDist([cur.lat, cur.lon], [to.lat, to.lon]) > 300;
     am.car = { from: jump ? to : cur, to, t0: now, dur: Math.max(250, Math.min(1500, now - (am.car.at || now - 1000))), speed: c.speed || 0, at: now };
+    amWake(); // v2.20: GPS novo acorda o mapa
     amRadarCheck(to.lat, to.lon, to.head, c.speed || 0);
   },
   route(r) {
@@ -1584,7 +1643,11 @@ window.tobaAuto = {
   },
   progress(p) {
     am.along = p && Number.isFinite(p.along) ? p.along : 0;
-    if (!am.overview) amUpdateTrim();
+    // v2.20: só apaga o pedaço rodado de 5 em 5 m (cada troca redesenha a linha inteira)
+    if (!am.overview && (am.trimAt === undefined || Math.abs(am.along - am.trimAt) >= 5 || am.along < am.trimAt)) {
+      am.trimAt = am.along;
+      amUpdateTrim();
+    }
     amRenderBar();
   },
   overview(o) {
@@ -1594,6 +1657,8 @@ window.tobaAuto = {
     else {
       amSetAlts(null);
       amSetRouteData(am.route);
+      am.lastCam = ""; // v2.20: saiu da prévia = câmera volta pro carro na hora
+      amWake();
     }
     amRenderHud();
   },
@@ -1611,6 +1676,8 @@ window.tobaAuto = {
   },
   recenter() {
     am.free = false;
+    am.lastCam = ""; // v2.20: volta a câmera pro carro na hora
+    amWake();
     if (am.overview) amShowOverview();
   },
   hud(h) {
@@ -1698,7 +1765,7 @@ window.tobaAuto = {
     const n = amNative();
     if (n && typeof n.ready === "function") n.ready();
     am.ready = true;
-    requestAnimationFrame(amFrame);
+    amWake(); // v2.20: laço que dorme quando o carro para
     // v2.02: luz pelo horário: confere a cada minuto (só troca quando vira a faixa)
     setInterval(() => amApplyLook(), 60000);
   });

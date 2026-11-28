@@ -199,11 +199,9 @@ function saveRoutineDb(options = {}) {
     showRoutineLockedMessage();
     return false;
   }
-  try {
-    const previous = localStorage.getItem(ROUTINE_KEY);
-    if (previous) localStorage.setItem(ROUTINE_BACKUP_KEY, previous);
-    localStorage.setItem(ROUTINE_KEY, JSON.stringify(routineDb));
-  } catch (err) {
+  // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
+  // se ela não couber, o banco de verdade é gravado mesmo assim
+  if (!tobaStoreDb(ROUTINE_KEY, ROUTINE_BACKUP_KEY, JSON.stringify(routineDb))) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }

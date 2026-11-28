@@ -608,10 +608,14 @@ function setPainelEditing(on) {
   renderPortalViews();
 }
 
-// Relógio do quadradinho 🕐: acerta o número sem redesenhar a página
+// Relógio do quadradinho 🕐: acerta o número sem redesenhar a página.
+// v2.20: só trabalha com o 🕐 na tela e a aba à vista (antes rodava sempre)
 setInterval(() => {
+  if (document.hidden) return;
+  const clocks = document.querySelectorAll("#portalViews .pv-clock");
+  if (!clocks.length) return;
   const ex = PORTAL_EXTRAS.find((e) => e.key === "hora").read();
-  document.querySelectorAll("#portalViews .pv-clock").forEach((el) => {
+  clocks.forEach((el) => {
     el.textContent = el.dataset.clock === "sub" ? ex.sub : ex.value;
   });
 }, 15000);

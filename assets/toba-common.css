@@ -2143,3 +2143,37 @@ body:has(> .toba-fullpage.active) > .container {
 #tobaCloudSettingsItem {
   margin-bottom: 1.2rem;
 }
+
+/* 📦 Espaço usado (v2.20, ⚙️ › Dados & Backup) */
+.toba-space-hero {
+  text-align: center;
+  padding: 14px 12px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  --space-c: var(--green);
+}
+.toba-space-hero.is-warn { --space-c: var(--gold); }
+.toba-space-hero.is-bad { --space-c: var(--red); }
+.toba-space-big { font-size: 1.9rem; font-weight: 800; color: var(--space-c); line-height: 1.1; }
+.toba-space-of { color: var(--muted); font-size: 0.85rem; margin: 2px 0 10px; }
+.toba-space-meter, .toba-space-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.toba-space-meter > span, .toba-space-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--space-c, var(--accent));
+}
+.toba-space-bar { height: 6px; margin: 6px 0 4px; }
+.toba-space-bar > span { background: var(--accent); }
+.toba-space-list { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 12px; }
+.toba-space-row { padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface); }
+.toba-space-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.95rem; }
+.toba-space-sub { color: var(--muted); font-size: 0.8rem; }
+.toba-space-foot { font-size: 0.8rem; color: var(--muted); }

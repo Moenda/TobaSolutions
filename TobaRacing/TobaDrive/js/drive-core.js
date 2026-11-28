@@ -9,7 +9,7 @@
 const DRIVE_KEY = "TOBA_DRIVE_DB";
 const DRIVE_BACKUP_KEY = "TOBA_DRIVE_DB_AUTO_BACKUP";
 const DRIVE_RECENT_MAX = 12;
-const DRIVE_TRIPS_MAX = 500;
+// v2.20: viagens NUNCA mais são cortadas (antes: 500, e os km/troféus do Drive desciam). Cada uma tem ~300 bytes.
 
 // Trava: fica false se o banco salvo estiver ilegível, para não sobrescrever.
 const DRIVE_REPORTS_MAX = 60; // v2.14: 📍 marcados no carro
@@ -180,11 +180,9 @@ function driveImportAutoReports() {
 
 function saveDriveDb(options = {}) {
   if (!isDriveDbLoaded) return false;
-  try {
-    const previous = localStorage.getItem(DRIVE_KEY);
-    if (previous) localStorage.setItem(DRIVE_BACKUP_KEY, previous);
-    localStorage.setItem(DRIVE_KEY, JSON.stringify(driveDb));
-  } catch (err) {
+  // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
+  // se ela não couber, o banco de verdade é gravado mesmo assim
+  if (!tobaStoreDb(DRIVE_KEY, DRIVE_BACKUP_KEY, JSON.stringify(driveDb))) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }
@@ -221,7 +219,6 @@ function driveAddTrip(trip) {
     return prev;
   }
   driveDb.trips.push({ id: driveNewId("t"), ...trip });
-  if (driveDb.trips.length > DRIVE_TRIPS_MAX) driveDb.trips = driveDb.trips.slice(-DRIVE_TRIPS_MAX);
   saveDriveDb({ silent: true });
   return driveDb.trips[driveDb.trips.length - 1];
 }

@@ -221,18 +221,9 @@ function saveHealthDb(options = {}) {
   }
 
   // O backup é melhor esforço: se ele falhar (por exemplo, por quota),
-  // ainda tentamos gravar o banco atual na chave principal.
-  try {
-    const currentStored = localStorage.getItem(HEALTH_KEY);
-    if (currentStored) localStorage.setItem(HEALTH_BACKUP_KEY, currentStored);
-  } catch (backupErr) {
-    console.warn("Aviso ao atualizar auto-backup:", backupErr);
-  }
-
-  try {
-    localStorage.setItem(HEALTH_KEY, JSON.stringify(healthDb));
-  } catch (err) {
-    console.error("Erro ao gravar no localStorage:", err);
+  // ainda gravamos o banco atual na chave principal. v2.20: tobaStoreDb
+  // (toba-common) também tira a cópia se nem o banco couber.
+  if (!tobaStoreDb(HEALTH_KEY, HEALTH_BACKUP_KEY, JSON.stringify(healthDb))) {
     showPageMessage("Não consegui salvar os dados neste aparelho. Exporte um backup e libere espaço no navegador.", { title: "Não salvou", icon: "💥" });
     return;
   }

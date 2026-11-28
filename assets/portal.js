@@ -867,18 +867,79 @@ async function importAllData(text) {
     { title: "Restaurar tudo?", icon: "⚠️", confirm: true, confirmLabel: "Restaurar" },
   );
   if (!confirmed) return;
-  try {
-    entries.forEach(([key, value]) => localStorage.setItem(key, value));
-  } catch (saveErr) {
+  const result = restoreAllEntries(entries);
+  if (!result.ok) {
     await showPageMessage(
-      "A memória do navegador encheu no meio da restauração. Parte dos dados pode não ter sido gravada; libere espaço e restaure de novo.",
-      { title: "Restauração incompleta", icon: "💾" },
+      "Os bancos do backup não couberam na memória do navegador, então NADA foi trocado: teus dados continuam como estavam. Libere espaço (📦 Espaço usado, aqui na ⚙️) e tente de novo.",
+      { title: "Não deu pra restaurar", icon: "💾" },
     );
-    location.reload();
     return;
   }
-  await showPageMessage("Backup de todo o ecossistema restaurado!", { title: "Tudo de volta", icon: "✨" });
+  const extra = result.skipped
+    ? ` (${result.skipped} preferência${result.skipped > 1 ? "s" : ""} ou cópia${result.skipped > 1 ? "s" : ""} de segurança não couberam, mas os bancos entraram inteiros)`
+    : "";
+  await showPageMessage(`Backup de todo o ecossistema restaurado!${extra}`, { title: "Tudo de volta", icon: "✨" });
   location.reload();
+}
+
+/* v2.20: restaurar sem parar no meio.
+ * 1) Bancos (TOBA_*_DB) primeiro, tudo ou nada: não coube = sai a cópia _AUTO_BACKUP
+ *    deste aparelho (é cópia, não dado) e tenta de novo; ainda não coube = volta
+ *    os bancos como estavam e nada muda.
+ * 2) Preferências e o resto depois; 3) cópias de segurança/caches por último.
+ *    Do 2 e 3, o que não couber é pulado (os bancos já estão inteiros). */
+function restoreKind(key) {
+  if (/^TOBA_[A-Z]+_DB$/.test(key)) return 0;
+  if (/_AUTO_BACKUP$|_PRE_[A-Z_]*BACKUP$|_CORRUPT_|^toba_screen_icons$|^toba_health_ex_detail$|_cache$/i.test(key)) return 2;
+  return 1;
+}
+
+function restoreAllEntries(entries) {
+  const dbs = entries.filter(([key]) => restoreKind(key) === 0);
+  const before = new Map(dbs.map(([key]) => [key, localStorage.getItem(key)]));
+  const writeDbs = () => {
+    dbs.forEach(([key, value]) => localStorage.setItem(key, value));
+  };
+  try {
+    writeDbs();
+  } catch (err) {
+    console.warn("Bancos não couberam; abrindo espaço com as cópias _AUTO_BACKUP:", err);
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i);
+        if (key && /_AUTO_BACKUP$/.test(key)) localStorage.removeItem(key);
+      }
+      writeDbs();
+    } catch (err2) {
+      console.error("Restauração cancelada, voltando os bancos:", err2);
+      before.forEach((value, key) => {
+        try {
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        } catch (rollbackErr) {
+          // tira o valor novo (abre espaço) e põe o antigo, que cabia antes
+          try {
+            localStorage.removeItem(key);
+            localStorage.setItem(key, value);
+          } catch (rollbackErr2) {
+            console.error("Não voltou", key, rollbackErr2);
+          }
+        }
+      });
+      return { ok: false, skipped: 0 };
+    }
+  }
+  let skipped = 0;
+  [1, 2].forEach((kind) => {
+    entries.filter(([key]) => restoreKind(key) === kind).forEach(([key, value]) => {
+      try {
+        localStorage.setItem(key, value);
+      } catch (err) {
+        skipped += 1;
+      }
+    });
+  });
+  return { ok: true, skipped };
 }
 
 tobaSetupApp({

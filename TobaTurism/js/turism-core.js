@@ -98,11 +98,9 @@ function saveTurismDb(options = {}) {
     showPageMessage("Os dados salvos do Tourism estão ilegíveis, então nada foi gravado por cima. Restaure um backup em ⚙️.", { title: "Dados protegidos", icon: "🛡️" });
     return false;
   }
-  try {
-    const previous = localStorage.getItem(TURISM_KEY);
-    if (previous) localStorage.setItem(TURISM_BACKUP_KEY, previous);
-    localStorage.setItem(TURISM_KEY, JSON.stringify(turismDb));
-  } catch (err) {
+  // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
+  // se ela não couber, o banco de verdade é gravado mesmo assim
+  if (!tobaStoreDb(TURISM_KEY, TURISM_BACKUP_KEY, JSON.stringify(turismDb))) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }

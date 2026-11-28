@@ -135,21 +135,10 @@ function saveDatabase(options = {}) {
   }
 
   // O backup é melhor esforço: se ele falhar (por exemplo, por quota),
-  // ainda tentamos persistir o banco atual em sua chave principal.
-  try {
-    const currentStored = localStorage.getItem(STORAGE_KEY);
-    if (currentStored) {
-      localStorage.setItem(BACKUP_KEY, currentStored);
-    }
-  } catch (backupErr) {
-    console.warn("Aviso ao atualizar auto-backup:", backupErr);
-  }
-
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  } catch (err) {
+  // ainda persistimos o banco atual na chave principal. v2.20: tobaStoreDb
+  // (toba-common) também tira a cópia se nem o banco couber.
+  if (!tobaStoreDb(STORAGE_KEY, BACKUP_KEY, JSON.stringify(db))) {
     // Sem esse aviso o app parecia ter salvo, e a mudança sumia ao recarregar.
-    console.error("Erro ao gravar dados no localStorage:", err);
     showPageMessage(
       "Não consegui salvar neste aparelho (memória do navegador cheia?). Baixe um backup em ⚙️ → Dados & Backup antes de continuar.",
       { title: "Não salvou", icon: "💥" },

@@ -839,20 +839,10 @@ let playerDb = loadPlayerDb();
 
 function savePlayerDb() {
   if (!isPlayerDbLoaded) return false;
-  try {
-    const current = localStorage.getItem(PLAYER_KEY);
-    if (current) localStorage.setItem(PLAYER_BACKUP_KEY, current);
-  } catch (err) {
-    console.warn("Aviso ao atualizar auto-backup do perfil:", err);
-  }
-  try {
-    localStorage.setItem(PLAYER_KEY, JSON.stringify(playerDb));
-    playerIsNew = false;
-    return true;
-  } catch (err) {
-    console.error("Erro ao gravar o perfil:", err);
-    return false;
-  }
+  // v2.20: cópia "se der, deu" e, sem espaço, grava sem a cópia (tobaStoreDb no toba-common)
+  if (!tobaStoreDb(PLAYER_KEY, PLAYER_BACKUP_KEY, JSON.stringify(playerDb))) return false;
+  playerIsNew = false;
+  return true;
 }
 
 function getPlayerPrefs() {

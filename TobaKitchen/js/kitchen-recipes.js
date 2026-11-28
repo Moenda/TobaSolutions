@@ -1505,12 +1505,6 @@ function kitchenIceLeftMs(pint, now = Date.now()) {
   return Math.max(0, ready - now);
 }
 
-// Números do pote comido (proteína pra conquista do pote monstro), no tamanho em que foi feito
-function kitchenIcePintEatenMacros(db, pint) {
-  const recipe = kitchenIceRecipe(db, pint && pint.iceId);
-  return recipe ? kitchenIcePintMacros(db, recipe, pint.size) : null;
-}
-
 /* Conquistas dos sorvetes (entram no calcKitchenPlayer): cada pote comido
  * é um passo da timeline. Devolve a lista ordenada de { date, doneAt, pint }. */
 function kitchenIceEatenEvents(db, today) {

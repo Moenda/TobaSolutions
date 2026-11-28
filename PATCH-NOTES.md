@@ -3174,3 +3174,35 @@ Rafa: "o Toba Health precisa passar por um revamp... health é saúde, mas dentr
 **Como testar:** página inicial na ⭐ → ✏️ Montar → ＋ Widget → 🫀 Health → Raio-X do dia → Grandão → ＋ Botar na home. Conferir que a nota bate com a do 🩻 Raio-X. Tocar no widget → abre o Raio-X. ＋ Widget → 🍳 Kitchen → Freezer de sorvete (com um pote congelado aparece o tempo). ✨ Extras → Papo do Cloba.
 
 **Commit sugerido:** `v2.19 - Toba Auto pinta o transito so em volta das rotas (menos processamento) + widget monstro do Raio-X na home (anel triplo com a nota do dia) e 6 widgets novos (nota, coracao, passos da semana, noite, freezer de sorvete, papo do Cloba)`
+
+---
+
+## v2.20 — Blindagem dos dados + Toba Auto frio + faxina (da ULTRA ANÁLISE CLOBA EDITION)
+
+**Arquivos alterados:** `assets/toba-common.js`, `assets/toba-common.css`, `assets/portal.js`, `assets/portal-views.js`, `assets/toba-player.js`, `TobaBank/js/bank-core.js`, `TobaHealth/js/health-core.js`, `TobaRoutine/js/routine-core.js`, `TobaKitchen/js/kitchen-core.js`, `TobaRacing/js/racing-core.js`, `TobaTurism/js/turism-core.js`, `TobaRacing/TobaDrive/js/drive-core.js`, `TobaRacing/TobaDrive/js/auto-map.js`, `_molde-app/js/molde-core.js`, faxina em `TobaHealth/js/sessao-saitama.js`, `TobaHealth/js/sessao-alongamento.js`, `TobaKitchen/js/kitchen-recipes.js`, `TobaRacing/TobaDrive/js/drive-metrics.js`, `TobaRacing/TobaDrive/js/drive-radar.js`, `TobaRoutine/js/agenda.js`; `sw.js` (toba-v75), `CLAUDE.md`.
+
+1. **🧭 O Toba Drive não apaga mais viagem antiga:** antes, depois da 500ª viagem, as mais velhas sumiam sem aviso e os km, as viagens e os troféus do Drive desciam (com 2–3 viagens por dia isso ia acontecer lá por abril). Agora fica tudo, pra sempre (cada viagem ocupa quase nada).
+2. **💾 Salvar nunca mais falha por causa da cópia de segurança:** em Routine, Kitchen, Racing, Tourism e Drive, se a cópia automática não coubesse na memória, a tua mudança também não era salva. Agora a cópia é "se der, deu" em TODOS os apps (Bank, Health e Perfil também). E se a memória encher de vez, o Toba tira a cópia antiga (que é igual ao que já tava salvo) pra caber a mudança e avisa uma vez: "Memória quase cheia".
+3. **♻️ Restaurar tudo sem parar no meio:** o "Restaurar backup" da página inicial grava primeiro os bancos de todos os apps, tudo ou nada. Se não couber, NADA muda e teus dados ficam como estavam. Preferências e cópias de segurança entram depois; o que não couber delas é pulado sem estragar os bancos. Backup antigo continua entrando igual.
+4. **📦 Espaço usado (novo):** em qualquer app, ⚙️ → Dados & Backup → 📦 Espaço usado mostra quanto da memória do navegador o Toba usa (de ~10 MB), app por app: banco, cópias de segurança, cache e ajustes. Verde até 60%, amarelo até 80%, vermelho acima disso, com o papo do Cloba.
+5. **🔋 Toba Auto frio:** o mapa do carro redesenhava 30 vezes por segundo SEMPRE, até parado no sinal. Agora:
+   - **Parado = zero redesenho** (a câmera não é tocada; o mapa "dorme" e acorda na hora com o GPS novo).
+   - **Andando = 20 por segundo** (era 30), só enquanto a seta desliza até a próxima posição do GPS.
+   - **Trânsito ao vivo na rota:** antes recalculava a cada 20 s, sempre. Agora só calcula se a rota mudou, se andou 400 m (ele já olha 6 km pra frente) ou quando chega trânsito novo do Mapbox (a cada 2 min). Parado no congestionamento = 1 cálculo a cada 2 min.
+   - O pedaço já rodado da rota some de 5 em 5 m (antes a cada GPS).
+   - Rota, trânsito, radar, voz e cálculos continuam iguais.
+6. **🕐 Relógio da página inicial:** só trabalha se tiver o quadradinho 🕐 na tela e a página à vista.
+7. **🧹 Faxina:** saíram 6 pedaços de código que ninguém usava mais (as telas antigas de começar o Saitama e o Alongamento, uma conta de sorvete, uma conta de luz do mapa, uma tabela da Agenda e uma constante de radar). E o Routine (Rotina/Agenda) agora abre 100% sem internet (faltava um arquivo no cache).
+
+**Dados:** nenhum campo novo e nenhuma chave renomeada. As viagens do Drive não são mais cortadas. As cópias `_AUTO_BACKUP` podem ser apagadas pelo próprio Toba só quando a memória enche (são cópia do valor anterior, não dado novo); as `_PRE_..._BACKUP` nunca. Backups antigos (de app e geral) continuam entrando.
+
+**APK:** nenhum APK novo (o mapa do carro é o site). Segue o APK 3.6.
+
+**Como testar:**
+- ⚙️ → Dados & Backup → 📦 Espaço usado em qualquer app: aparece o total e a lista por app.
+- Salvar algo no Routine/Kitchen/Racing/Tourism/Drive: "Salvo ✓" como sempre.
+- Página inicial → ⚙️ → Dados & Backup → Baixar backup → Restaurar o mesmo arquivo: "Tudo de volta".
+- No carro (ou DHU): parar no sinal e sentir o celular menos quente; andando, a seta continua lisinha e o trânsito segue pintando a rota.
+- ⚙️ mostra "Patch v2.20".
+
+**Commit sugerido:** `v2.20 - Blindagem dos dados (Drive sem corte de 500 viagens, copia de seguranca que nunca impede salvar, restaurar tudo ou nada, Espaco usado na engrenagem) + Toba Auto frio (parado nao redesenha, 20 quadros/s andando, transito so quando anda) + faxina`

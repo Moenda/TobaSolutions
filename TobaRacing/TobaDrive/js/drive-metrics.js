@@ -793,12 +793,6 @@ function driveLightPreset(lat, lng, now = Date.now()) {
   return now > t.rise && now < t.set ? "day" : "night";
 }
 
-function driveIsDark(lat, lng, now = Date.now()) {
-  const t = driveSunTimes(lat, lng, new Date(now));
-  if (!t) return false;
-  return now < t.rise - 15 * 60000 || now > t.set + 15 * 60000;
-}
-
 /* ---------- 🤡 Cloba copiloto (v1.68): piadinha quinta série faz parte do DNA ----------
  * {limit}, {dist}, {min}, {pct} são trocados na hora. Nunca fala em cima de manobra
  * (drive.js só chama com a próxima manobra longe).

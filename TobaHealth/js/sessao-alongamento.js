@@ -195,27 +195,6 @@ function stretchAnnounce(step, steps) {
 /* ---------------------------------------------------------------------
  * Começar
  * ------------------------------------------------------------------- */
-function renderStretchLiveStartCard() {
-  const count = (healthDb.workouts || []).filter((workout) => workout.type === "stretch").length;
-  const cards = STRETCH_PLANS.map((plan) => {
-    const holds = buildStretchSteps(plan.id).filter((step) => step.kind === "hold");
-    const distinct = new Set(holds.map((step) => step.exerciseId).filter((id) => id !== "relax")).size;
-    return `
-      <button type="button" class="toba-menu-btn live-stretch-btn" data-click="startStretchLive" data-plan="${plan.id}">
-        <span class="toba-menu-icon">${plan.icon}</span>
-        <span class="toba-menu-text">
-          <span class="toba-menu-title">${escapeHtml(plan.name)}</span>
-          <span class="toba-menu-desc">${escapeHtml(plan.desc)} ${distinct} posições</span>
-        </span>
-        <span class="toba-hub-chevron">›</span>
-      </button>`;
-  }).join("");
-  return `
-    <div class="hub-title">Alongamento em casa${count ? ` · feito ${count}×` : ""}</div>
-    <div class="toba-menu">${cards}</div>
-    <div class="section-divider"></div>`;
-}
-
 function startStretchLive(planId) {
   const plan = getStretchPlan(planId) || STRETCH_PLANS[0];
   const steps = buildStretchSteps(plan.id);

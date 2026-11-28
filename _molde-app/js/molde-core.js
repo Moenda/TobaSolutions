@@ -50,11 +50,9 @@ let moldeDb = loadMoldeDb();
 
 function saveMoldeDb(options = {}) {
   if (!isMoldeDbLoaded) return false;
-  try {
-    const previous = localStorage.getItem(MOLDE_KEY);
-    if (previous) localStorage.setItem(MOLDE_BACKUP_KEY, previous);
-    localStorage.setItem(MOLDE_KEY, JSON.stringify(moldeDb));
-  } catch (err) {
+  // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
+  // se ela não couber, o banco de verdade é gravado mesmo assim
+  if (!tobaStoreDb(MOLDE_KEY, MOLDE_BACKUP_KEY, JSON.stringify(moldeDb))) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }

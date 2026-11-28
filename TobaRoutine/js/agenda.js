@@ -15,7 +15,6 @@
 const AGENDA_HOUR_PX = { day: 46, week: 24 };
 const AGENDA_MIN_EVENT = { day: 22, week: 14 }; // altura mínima (px) pra dar pra ver
 const AGENDA_MIN_GAP = 30; // brecha livre mostrada a partir de 30 min
-const AGENDA_KIND_LABEL = { sleep: "Sono", work: "Trabalho", commute: "Transporte", custom: "Fixo", routine: "Rotina", oneoff: "Task", event: "Evento" };
 
 const agendaState = readAgendaUrl();
 let agendaScrolled = false;

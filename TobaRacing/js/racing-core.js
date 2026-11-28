@@ -60,11 +60,9 @@ function saveRacingDb(options = {}) {
     showPageMessage("Os dados salvos do Racing estão ilegíveis, então nada foi gravado por cima. Restaure um backup em ⚙️.", { title: "Dados protegidos", icon: "🛡️" });
     return false;
   }
-  try {
-    const previous = localStorage.getItem(RACING_KEY);
-    if (previous) localStorage.setItem(RACING_BACKUP_KEY, previous);
-    localStorage.setItem(RACING_KEY, JSON.stringify(racingDb));
-  } catch (err) {
+  // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
+  // se ela não couber, o banco de verdade é gravado mesmo assim
+  if (!tobaStoreDb(RACING_KEY, RACING_BACKUP_KEY, JSON.stringify(racingDb))) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }

@@ -23,7 +23,6 @@ const TOBA_RADAR_SP_BOX = [-25.4, -53.2, -19.7, -44.1]; // s, w, n, e (estado de
 const TOBA_RADAR_SAME_M = 30; // mesmo radar (OSM x Pardal)
 const TOBA_RADAR_FIX_M = 40; // 🚫 tira o que estiver a até 40 m
 const TOBA_RADAR_DIR_TOL = 60; // sentido do radar x rumo (graus)
-const TOBA_RADAR_FIX_MAX = 300;
 
 let tobaRadarPardalMem = null; // { t, r }
 let tobaRadarPardalBusy = null;

@@ -431,6 +431,51 @@ function tobaSaved(text = "Salvo ✓") {
 }
 
 /* ---------------------------------------------------------------------
+ * Gravar um banco com a cópia de segurança (v2.20)
+ *   const ok = tobaStoreDb("TOBA_X_DB", "TOBA_X_DB_AUTO_BACKUP", JSON.stringify(db));
+ * - A cópia (<CHAVE>_AUTO_BACKUP = valor ANTERIOR) é "se der, deu": se ela não
+ *   couber, o banco de verdade é gravado mesmo assim (antes, em 5 apps, a
+ *   mudança se perdia junto com a cópia).
+ * - Memória cheia até pro banco: a cópia sai (é igual ao que já tá gravado na
+ *   chave principal) pra abrir espaço e tenta de novo. Avisa uma vez por página.
+ * Devolve "ok", "nobackup" (gravou sem cópia) ou false (não gravou nada).
+ * ------------------------------------------------------------------- */
+let tobaLowSpaceWarned = false;
+
+function tobaStoreDb(key, backupKey, text) {
+  if (backupKey) {
+    try {
+      const previous = localStorage.getItem(key);
+      if (previous) localStorage.setItem(backupKey, previous);
+    } catch (backupErr) {
+      console.warn("Cópia de segurança não coube:", backupErr);
+    }
+  }
+  try {
+    localStorage.setItem(key, text);
+    return "ok";
+  } catch (err) {
+    console.warn("Banco não coube, tentando sem a cópia:", err);
+  }
+  if (!backupKey) return false;
+  try {
+    localStorage.removeItem(backupKey);
+    localStorage.setItem(key, text);
+  } catch (err) {
+    console.error("Erro ao gravar no localStorage:", err);
+    return false;
+  }
+  if (!tobaLowSpaceWarned) {
+    tobaLowSpaceWarned = true;
+    showPageMessage(
+      "A memória do navegador encheu. Tua mudança foi salva, mas sem a cópia de segurança. Dá uma olhada no 📦 Espaço usado em ⚙️ → Dados & Backup.",
+      { title: "Memória quase cheia", icon: "📦" },
+    );
+  }
+  return "nobackup";
+}
+
+/* ---------------------------------------------------------------------
  * Estado vazio
  *   el.innerHTML = tobaEmpty("🧾", "Nenhum gasto ainda", "Toque em + Gasto para começar.");
  * ------------------------------------------------------------------- */
@@ -738,7 +783,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v2.19";
+const TOBA_PATCH_VERSION = "v2.20";
 
 // Versão do APK pelo User-Agent ("... TobaApp/2.1"); "" no navegador.
 function tobaApkVersion() {
@@ -1008,7 +1053,7 @@ function tobaMergeAutoTrips(db, carTrips = tobaReadAutoTrips()) {
   });
   if (changed) {
     db.trips.sort((a, b) => (Number(a.startedAt) || 0) - (Number(b.startedAt) || 0));
-    if (db.trips.length > 500) db.trips = db.trips.slice(-500);
+    // v2.20: sem corte de 500 (apagava viagem antiga e os km do Drive desciam)
   }
   return changed;
 }
@@ -1337,6 +1382,14 @@ const TOBA_SETTINGS_HTML = `
         </span>
         <span class="toba-hub-chevron">›</span>
       </button>
+      <button type="button" class="toba-menu-btn" data-click="tobaOpenSpace">
+        <span class="toba-menu-icon">📦</span>
+        <span class="toba-menu-text">
+          <span class="toba-menu-title">Espaço usado</span>
+          <span class="toba-menu-desc" id="tobaSpaceMenuDesc">Quanto da memória do navegador cada app ocupa</span>
+        </span>
+        <span class="toba-hub-chevron">›</span>
+      </button>
     </div>
     <input type="file" id="tobaImportInput" accept=".json,application/json" hidden data-change="tobaImportBackup" />
     <div class="toba-settings-section" id="tobaDangerSection">
@@ -1349,6 +1402,15 @@ const TOBA_SETTINGS_HTML = `
         </span>
       </button>
     </div>
+  </div>
+</div>
+<div class="toba-modal" id="tobaSpaceModal" role="dialog" aria-modal="true" aria-labelledby="tobaSpaceModalTitle">
+  <div class="toba-sheet">
+    <div class="toba-sheet-header">
+      <h3 id="tobaSpaceModalTitle">📦 Espaço usado</h3>
+      <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+    </div>
+    <div id="tobaSpaceBody"></div>
   </div>
 </div>`;
 
@@ -1409,7 +1471,104 @@ tobaActions({
   tobaResetData: () => {
     if (TOBA_APP.resetData) return TOBA_APP.resetData();
   },
+  tobaOpenSpace: () => {
+    document.getElementById("tobaSpaceBody").innerHTML = renderTobaSpace();
+    openTobaModal("tobaSpaceModal");
+  },
 });
+
+/* ---------------------------------------------------------------------
+ * 📦 Espaço usado (v2.20, pedido do Rafa: "não sei quanto tá minha DB")
+ * Só LÊ o localStorage. O navegador guarda texto em UTF-16 (2 bytes por
+ * letra) e o Chrome/WebView do app aguentam ~10 MB por site (chave + valor).
+ * Cópia = <CHAVE>_AUTO_BACKUP / _PRE_..._BACKUP / _CORRUPT_ (segurança, não é dado novo).
+ * Cache = coisa que se baixa de novo sozinha (ícones, radares, séries do treino...).
+ * ------------------------------------------------------------------- */
+const TOBA_SPACE_LIMIT = 10 * 1024 * 1024;
+const TOBA_SPACE_APPS = [
+  { id: "health", label: "Health + Fit", emoji: "🫀", re: /^(TOBA_HEALTH|toba_health|toba_screen)/i },
+  { id: "bank", label: "Bank", emoji: "🏦", re: /^(TOBA_BANK|toba_bank)/i },
+  { id: "drive", label: "Drive", emoji: "🧭", re: /^(TOBA_DRIVE|toba_drive|toba_tomtom|toba_auto)/i },
+  { id: "routine", label: "Routine", emoji: "✅", re: /^(TOBA_ROUTINE|toba_routine)/i },
+  { id: "kitchen", label: "Kitchen", emoji: "🍳", re: /^(TOBA_KITCHEN|toba_kitchen)/i },
+  { id: "racing", label: "Racing", emoji: "🏎️", re: /^(TOBA_RACING|toba_racing)/i },
+  { id: "turism", label: "Tourism", emoji: "🌎", re: /^(TOBA_TURISM|toba_turism)/i },
+  { id: "player", label: "Perfil", emoji: "🎮", re: /^(TOBA_PLAYER|toba_player)/i },
+  { id: "cloud", label: "Conta e amigos", emoji: "☁️", re: /^(toba_cloud|toba_social)/i },
+];
+
+function tobaSpaceKind(key) {
+  if (/_AUTO_BACKUP$|_PRE_[A-Z_]*BACKUP$|_CORRUPT_/i.test(key)) return "copy";
+  if (/^TOBA_[A-Z]+_DB$/.test(key)) return "data";
+  if (/(_cache|_icons|_ex_detail|_state|_nospeed)$/i.test(key)) return "cache";
+  return "prefs";
+}
+
+function tobaSpaceRead() {
+  const apps = new Map();
+  const other = { id: "other", label: "Outros", emoji: "🧩" };
+  let total = 0;
+  let count = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key === null) continue;
+      const value = localStorage.getItem(key) || "";
+      const bytes = (key.length + value.length) * 2;
+      const app = TOBA_SPACE_APPS.find((a) => a.re.test(key)) || other;
+      if (!apps.has(app.id)) apps.set(app.id, { ...app, data: 0, copy: 0, cache: 0, prefs: 0, total: 0 });
+      const row = apps.get(app.id);
+      row[tobaSpaceKind(key)] += bytes;
+      row.total += bytes;
+      total += bytes;
+      count += 1;
+    }
+  } catch (err) {
+    return null;
+  }
+  return { total, count, apps: [...apps.values()].sort((a, b) => b.total - a.total) };
+}
+
+function tobaSpaceFmt(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} MB`;
+  return `${Math.max(bytes ? 1 : 0, Math.round(bytes / 1024)).toLocaleString("pt-BR")} KB`;
+}
+
+function renderTobaSpace() {
+  const r = tobaSpaceRead();
+  if (!r) return `<p class="toba-sheet-text">Não consegui ler a memória do navegador agora.</p>`;
+  const pct = Math.min(100, Math.round((r.total / TOBA_SPACE_LIMIT) * 100));
+  const level = pct >= 80 ? "is-bad" : pct >= 60 ? "is-warn" : "is-ok";
+  const copies = r.apps.reduce((sum, a) => sum + a.copy, 0);
+  const cloba = pct >= 80
+    ? "🚨 Tá apertado, painho! Baixa um backup geral agora. Se encher, o Toba ainda salva, mas sem a cópia de segurança."
+    : pct >= 60
+      ? "👀 Passou da metade. Ainda tem chão, mas fica de olho de vez em quando."
+      : "😎 Sobra espaço pra caramba. Pode lançar dado à vontade.";
+  const rows = r.apps.map((a) => {
+    const w = r.total ? Math.max(1, Math.round((a.total / r.total) * 100)) : 0;
+    const bits = [
+      a.data ? `banco ${tobaSpaceFmt(a.data)}` : "",
+      a.copy ? `cópias ${tobaSpaceFmt(a.copy)}` : "",
+      a.cache ? `cache ${tobaSpaceFmt(a.cache)}` : "",
+      a.prefs ? `ajustes ${tobaSpaceFmt(a.prefs)}` : "",
+    ].filter(Boolean).join(" · ");
+    return `<div class="toba-space-row">
+      <div class="toba-space-top"><span>${a.emoji} ${a.label}</span><strong>${tobaSpaceFmt(a.total)}</strong></div>
+      <div class="toba-space-bar"><span style="width:${w}%"></span></div>
+      <div class="toba-space-sub">${bits}</div>
+    </div>`;
+  }).join("");
+  return `
+    <div class="toba-space-hero ${level}">
+      <div class="toba-space-big">${tobaSpaceFmt(r.total)}</div>
+      <div class="toba-space-of">de ~${tobaSpaceFmt(TOBA_SPACE_LIMIT)} · ${pct}%</div>
+      <div class="toba-space-meter"><span style="width:${Math.max(pct, 1)}%"></span></div>
+    </div>
+    <p class="toba-sheet-text">${cloba}</p>
+    <div class="toba-space-list">${rows}</div>
+    <p class="toba-sheet-text toba-space-foot">Neste aparelho, ${r.count} chaves no total. ${copies ? `${tobaSpaceFmt(copies)} são cópias de segurança. A cópia do valor anterior de cada banco (_AUTO_BACKUP) o Toba tira sozinho se precisar de espaço pra salvar; as outras ficam.` : ""} O limite é uma estimativa (~10 MB no app e no Chrome). A ☁️ Conta Toba não tem esse limite.</p>`;
+}
 
 document.addEventListener("DOMContentLoaded", () => {
   ensureTobaShell();

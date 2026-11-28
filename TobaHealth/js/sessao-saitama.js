@@ -103,23 +103,6 @@ function describeSaitamaLive(data) {
 /* ---------------------------------------------------------------------
  * Começar
  * ------------------------------------------------------------------- */
-function renderSaitamaLiveStartCard() {
-  const count = (healthDb.workouts || []).filter((workout) => workout.type === "saitama").length;
-  return `
-    <div class="hub-title">Peso do corpo</div>
-    <div class="toba-menu">
-      <button type="button" class="toba-menu-btn live-saitama-btn" data-click="startSaitamaLive">
-        <span class="toba-menu-icon">👊</span>
-        <span class="toba-menu-text">
-          <span class="toba-menu-title">Treino do Saitama</span>
-          <span class="toba-menu-desc">Flexão, abdominal e agachamento no contador · feito ${count}×</span>
-        </span>
-        <span class="toba-hub-chevron">›</span>
-      </button>
-    </div>
-    <div class="section-divider"></div>`;
-}
-
 function startSaitamaLive() {
   const prefs = readLivePrefs();
   const now = Date.now();
