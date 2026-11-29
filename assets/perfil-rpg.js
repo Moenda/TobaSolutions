@@ -72,7 +72,7 @@ function renderRpgFicha(state, data) {
     return `<div class="rpg-attr">
       <span class="rpg-attr-icon">${a.icon}</span>
       <span class="rpg-attr-main">
-        <span class="rpg-attr-top"><span class="rpg-attr-name">${a.name}</span>${a.today > 0 ? `<span class="rpg-chip">+${rpgNum(a.today)} hoje</span>` : ""}${up > 0 ? `<span class="rpg-chip is-up">▲${up} na semana</span>` : ""}</span>
+        <span class="rpg-attr-top"><span class="rpg-attr-name">${a.name}</span>${a.today > 0 ? `<span class="rpg-chip">${"⭐".repeat(Math.min(3, a.today))} hoje</span>` : ""}${up > 0 ? `<span class="rpg-chip is-up">▲${up} na semana</span>` : ""}</span>
         ${rpgSegBar(a.ratio, a.color)}
       </span>
       <span class="rpg-attr-lv" style="color:${a.color}">${a.level}</span>
@@ -85,7 +85,7 @@ function renderRpgFicha(state, data) {
       <div class="rpg-hero-info">
         <div class="rpg-name">${escapeHtml(look.title.name)}</div>
         <div class="rpg-class">${cls.icon} ${escapeHtml(data.className)} ${rpgQ("classes", "Como a classe é escolhida")}</div>
-        <div class="rpg-class-line">${escapeHtml(cls.line)}${data.asphalt ? " 🚗 E ainda manja do asfalto." : ""}</div>
+        <div class="rpg-class-line">${escapeHtml(cls.line)}</div>
         <div class="rpg-lv-row"><span class="rpg-lv">NV ${state.level}</span><span class="rpg-power">PODER ${data.power}</span>${rpgQ("nivel", "Como o nível sobe")}</div>
         ${rpgSegBar(state.ratio, "#e3b341", 12)}
         <div class="rpg-xp">${rpgNum(state.into)}/${rpgNum(state.need)} XP</div>
@@ -204,7 +204,7 @@ function renderRpgDiary(state, data) {
     });
     return merged.map(row).join("");
   };
-  const gains = (key) => data.attrs.filter((a) => a[key] > 0).map((a) => `<span class="rpg-gain" style="--c:${a.color}">${a.icon} +${rpgNum(a[key])} ${a.short}</span>`).join("")
+  const gains = (key) => data.attrs.filter((a) => a[key] > 0).map((a) => `<span class="rpg-gain" style="--c:${a.color}">${a.icon} +${rpgNum(a[key])}⭐ ${a.short}</span>`).join("")
     || `<span class="rpg-note">Nenhum atributo subiu ainda.</span>`;
   const byDay = {};
   week.forEach((e) => { (byDay[e.date] = byDay[e.date] || []).push(e); });
@@ -254,7 +254,10 @@ function renderRpg(state) {
   view.innerHTML = `
     <div class="rpg-top">
       <div class="rpg-logo">TOBA RPG</div>
-      <button type="button" class="rpg-cloba" data-click="rpgHelp" data-attr="" aria-label="Papo do Cloba: como funciona">❔ Papo do Cloba</button>
+      <span class="rpg-top-btns">
+        <button type="button" class="rpg-cloba rpg-music-btn" data-click="rpgMusicToggle" aria-label="${rpgMusicOn() ? "Desligar a música" : "Ligar a música"}">${rpgMusicOn() ? "🔊" : "🔇"}</button>
+        <button type="button" class="rpg-cloba" data-click="rpgHelp" data-attr="" aria-label="Papo do Cloba: como funciona">❔ Papo do Cloba</button>
+      </span>
     </div>
     <div class="rpg-tabs" role="tablist">${RPG_TABS.map((t) => `<button type="button" class="rpg-tab${t.id === rpgTab ? " active" : ""}" data-click="rpgShowTab" data-tab="${t.id}" role="tab" aria-selected="${t.id === rpgTab}">${t.name}${t.id === "boss" && pending ? `<i class="pf-rpg-dot is-loot">!</i>` : ""}</button>`).join("")}</div>
     <div class="rpg-body">${body}</div>`;
@@ -273,6 +276,7 @@ function openRpg({ push = true } = {}) {
   renderRpg(tobaPlayerState);
   window.scrollTo(0, 0);
   if (push && rpgBossPending(data)) setTimeout(() => rpgPlayKill(data.current, true), 450);
+  else rpgMusicStart();
 }
 
 function closeRpg({ fromHistory = false } = {}) {
@@ -282,6 +286,7 @@ function closeRpg({ fromHistory = false } = {}) {
     return;
   }
   rpgOpen = false;
+  rpgMusicStop();
   rpgStopKill();
   document.getElementById("pfRpgView").hidden = true;
   document.getElementById("pfRpgView").innerHTML = "";
@@ -298,62 +303,50 @@ function closeRpg({ fromHistory = false } = {}) {
 function rpgHelpLines(attrId, data) {
   const a = data && data.attrs.find((x) => x.id === attrId);
   const H = (t) => ["#", t];
-  // v2.27: tudo em blocos (Rafa: "2 tão clobados bonitinhos e 2 parecem bloco de notas")
-  const stat = a ? [
-    H("📊 TEU ATRIBUTO AGORA"),
-    ["Nível", `${a.level}${a.next ? ` (o ${a.level + 1} chega em ${rpgNum(Math.ceil(a.next))} pontos)` : " MÁXIMO! 💎"}.`],
-    ["Pontos", `${rpgNum(a.points)} nos últimos 365 dias.`],
-    ...(attrId === "ouro" ? [] : [["Hoje", `+${rpgNum(a.today)} pontos.`]]),
-    ["Semana", `+${rpgNum(a.week)} pontos (semana passada: ${rpgNum(a.lastWeek)}).`],
-  ] : [];
-  const grind = (a2) => [
-    H("🏔️ GRIND"),
-    ["Dia monstro", `${rpgNum(a2.day)} pontos, o máximo que um dia vale.`],
-    ["Pro 99", `um ANO inteiro de dia monstro (${rpgNum(a2.T)} pontos), igual RuneScape. O começo voa, o fim é grind.`],
-    ["Forma", "vale o que tu fez nos últimos 365 dias. Parou de vez? O atributo vai derretendo devagar, igual perder o shape."],
-  ];
-  const A = (id) => RPG_ATTRS.find((x) => x.id === id);
-  const ru = (data && data.ruler) || { ...RPG_RULER_DEFAULT, own: {}, days: {} };
-  const mine = (key, what, min) => (ru.own[key]
-    ? `tirado de ${rpgNum(ru.days[key])} ${what} teus.`
-    : `régua padrão por enquanto: com ${min} ${what} ela vira a TUA (tem ${rpgNum(ru.days[key] || 0)}).`);
+  const ru = data && data.ruler;
+  const n = (v) => rpgNum(v);
   const hm = (min) => `${Math.floor(min / 60)}h${String(Math.round(min % 60)).padStart(2, "0")}`;
-  const goal = (data && data.sleepGoal) || 450;
+  const own = (key) => (!ru || ru.own[key] ? "" : ` (régua padrão: com ${RPG_RULER_MIN} dias de dado ela vira a TUA)`);
+  // v2.27: tudo em ⭐ (Rafa: "explicar como funciona, mas não igual uma bíblia")
+  const now = a ? [
+    H("📊 AGORA"),
+    ["Nível", `${a.level}${a.next ? `. Faltam ${n(Math.max(1, Math.ceil(a.next - a.points)))}⭐ pro ${a.level + 1}` : " MÁXIMO! 💎"}.`],
+    ["No ano", `${n(a.points)}⭐ de ${n(RPG_STARS_99)} pro 99.`],
+    ["Semana", `+${n(a.week)}⭐ (semana passada: ${n(a.lastWeek)}⭐).`],
+  ] : [];
+  const p99 = [
+    H("🏔️ PRO 99"),
+    ["Meta", `${n(RPG_STARS_99)}⭐ no último ano. Tipo: metade do ano ⭐⭐⭐, quase todo o resto ⭐⭐.`],
+    ["Parou?", "estrela com mais de 1 ano vence. Sumiu, o atributo derrete devagar."],
+  ];
   if (attrId === "forca") return { title: "💪 Força", lines: [
-    H("📥 DE ONDE VEM"),
-    ["Treinos", "toda repetição: Saitama, elástico, força, treino em casa."],
-    ["Conta", "1 ponto por rep + 1 a cada 100 kg levantados (o mesmo kg do Hall dos Heróis)."],
-    ["Não conta", "🤖 treino que o relógio gravou sozinho."],
-    H("📏 TUA RÉGUA"),
-    ["Treino top", `${rpgNum(ru.liftTop)} pontos num dia: ${mine("lift", "dias de treino", 8)}`],
-    ["Dia cheio", "treino do tamanho do teu top = dia monstro inteiro. Metade do top = metade."],
-    ...grind(A("forca")), ...stat] };
+    H("⭐ TEUS DIAS"),
+    ["⭐ Ok", `${n(ru ? ru.forca[0] : 75)}+ pontos de treino.`],
+    ["⭐⭐ Top", `${n(ru ? ru.forca[1] : 150)}+ (teu treino normal)${own("lift")}.`],
+    ["⭐⭐⭐ Monstro", `${n(ru ? ru.forca[2] : 225)}+.`],
+    ["Ponto", "1 por repetição + 1 a cada 100 kg levantados. Saitama, elástico, força, tudo conta. 🤖 automático não."],
+    ...p99, ...now] };
   if (attrId === "vigor") return { title: "🦵 Vigor", lines: [
-    H("📥 DE ONDE VEM"),
-    ["Passos", "do relógio, todo dia. Valem 3/4 do dia monstro."],
-    ["Treino", "km de caminhada, bike e elíptico feitos de propósito. Valem o outro 1/4."],
-    ["Não conta", "🤖 caminhada automática como treino (os passos dela já entram nos passos)."],
-    H("📏 TUA RÉGUA"),
-    ["Dia parado", `${rpgNum(ru.stepsLow)} passos (30% dos teus dias ficam abaixo). Até aí é rotina e não conta.`],
-    ["Dia top", `${rpgNum(ru.stepsTop)} passos (só 5% dos teus dias passam): ${mine("steps", "dias de relógio", RPG_RULER_MIN)}`],
-    ["Treino top", `${rpgNum(ru.kmTop)} km.`],
-    ...grind(A("vigor")), ...stat] };
+    H("⭐ TEUS DIAS"),
+    ["⭐ Ok", `${n(ru ? ru.vigor[0] : 6000)}+ passos (teu dia normal)${own("steps")}.`],
+    ["⭐⭐ Top", `${n(ru ? ru.vigor[1] : 8000)}+ passos.`],
+    ["⭐⭐⭐ Monstro", `${n(ru ? ru.vigor[2] : 9500)}+ passos.`],
+    ["🚴 Bike", "bike e elíptico não dão passo no relógio: 1 km vale 1.000 passos."],
+    ["Não sobe sozinha", "a régua é o teu dia normal da vida toda, com teto de 14 mil no ⭐⭐⭐. Recorde não aumenta a meta."],
+    ...p99, ...now] };
   if (attrId === "sabedoria") return { title: "🧠 Sabedoria", lines: [
-    H("📥 DE ONDE VEM"),
-    ["😴 Sono", "1/3 do dia monstro. A noite conta no dia em que tu acordou."],
-    ["✅ Tarefas", "2/3: rotina e sessões de Task marcadas no Routine."],
-    H("📏 TUA RÉGUA"),
-    ["Meta de sono", `${hm(goal)} (a do Raio-X). Bateu = cheio; até 1 h a menos = metade.`],
-    ["Dia top", `${rpgNum(ru.tasksTop)} tarefas: ${mine("tasks", "dias com tarefa", RPG_RULER_MIN)}`],
-    ...grind(A("sabedoria")), ...stat] };
+    H("⭐ TEUS DIAS"),
+    ["😴 Sono", `meta (${hm(ru ? ru.sleep[1] : 450)}) vale 2, até 1 h a menos vale 1.`],
+    ["✅ Tarefas", `${n(ru ? ru.tasks[1] : 4)}+ no Routine (teu dia normal) vale 2, ${n(ru ? ru.tasks[0] : 2)}+ vale 1${own("tasks")}.`],
+    ["Soma", "4 = ⭐⭐⭐ · 3 = ⭐⭐ · 1 ou 2 = ⭐"],
+    ...p99, ...now] };
   if (attrId === "ouro") return { title: "💰 Ouro", lines: [
-    H("📥 DE ONDE VEM"),
-    ["Gastos", "dia que fechou dentro do ritmo do orçamento (o Cofre não ficou negativo)."],
-    ["Sem orçamento", "mês sem orçamento diário não conta."],
-    H("📏 TUA RÉGUA"),
-    ["Dia no ritmo", `${rpgNum(A("ouro").day)} pontos, cheio. O ritmo já é o TEU orçamento.`],
-    ["Hoje", "conta de cara, mas pode sair se tu estourar até a meia-noite. 👀"],
-    ...grind(A("ouro")), ...stat] };
+    H("⭐ TEUS DIAS"),
+    ["⭐ Ok", "o Cofre do Gastos fechou o dia no ritmo."],
+    ["⭐⭐ Top", "no ritmo e o dia não passou do orçamento do dia."],
+    ["⭐⭐⭐ Monstro", "no ritmo gastando até METADE do orçamento do dia."],
+    ["Hoje", "conta na hora, mas muda se tu gastar até a meia-noite. 👀"],
+    ...p99, ...now] };
   const topic = rpgHelpTopic(attrId, data);
   if (topic) return topic;
   return { title: "🤡 Papo do Cloba", lines: [
@@ -362,10 +355,9 @@ function rpgHelpLines(attrId, data) {
     ["Teus dados", "o RPG só LÊ os outros apps. Nunca muda nem apaga nada."],
     H("📜 FICHA"),
     ["Atributos", "💪 Força, 🦵 Vigor, 🧠 Sabedoria e 💰 Ouro, de 1 a 99. Toca no ? de cada um pra ver a conta."],
-    ["Pro 99", "um ano inteiro de dia monstro, igual RuneScape. Vale a forma dos últimos 365 dias."],
-    ["Tua régua", "nada de número chutado: dia parado e dia top saem do TEU histórico."],
+    ["Estrelas", "todo dia vira ⭐ ok, ⭐⭐ top ou ⭐⭐⭐ monstro, medido pelo TEU dia normal."],
+    ["Pro 99", `${rpgNum(RPG_STARS_99)}⭐ no último ano: metade do ano ⭐⭐⭐, quase todo o resto ⭐⭐.`],
     ["Classe", "sai do maior atributo: ⚔️ Bárbaro, 🏹 Andarilho, 🔮 Mago ou 💰 Mercador. Tudo parelho (10+) = 🛡️ Paladino."],
-    ["Do Asfalto", `${RPG_ASPHALT_MIN} chegadas no 🧭 Toba Drive e tua classe ganha o sobrenome.`],
     ["Nível e XP", "os mesmos do Perfil. Boss derrotado dá XP e troféu."],
     H("👹 BOSS DA SEMANA"),
     ["Segunda", "nasce um boss com desafio tirado da tua média das 4 semanas antes. Cada dia batido tira 1 coração."],
@@ -403,8 +395,6 @@ function rpgHelpTopic(topic, data) {
       ["💰 Mercador", `💰 Ouro no topo. ${RPG_CLASSES.ouro.line}`],
       ["🛡️ Paladino", `classe secreta: os 4 atributos a no máximo 3 níveis um do outro, todos no 10+. ${RPG_CLASSES.paladino.line}`],
       ["🐣 Aldeão", `tudo no 1 ou 2. ${RPG_CLASSES.aldeao.line}`],
-      ["#", "🚗 SOBRENOME"],
-      ["do Asfalto", `${RPG_ASPHALT_MIN} chegadas no 🧭 Toba Drive e tua classe ganha o sobrenome. "Mago do Asfalto" soa bem, admite.`],
       ["Visual", "o boneco troca de roupa e de arma com a classe. Bárbaro de machado, Mago de cajado e por aí vai."],
     ] };
   }
@@ -420,25 +410,20 @@ function rpgHelpTopic(topic, data) {
     ["Atributo ≠ XP", "atributo sobe com a tua forma (passo, sono, treino, orçamento). XP sobe com o que tu FEZ. Dá pra ter NV alto e atributo baixo: é o herói aposentado que vive de glória passada. 👴"],
   ] };
   if (topic === "grind") {
-    const days = (lv) => Math.round(365 * Math.pow((lv - 1) / 98, 1 / RPG_CURVE));
-    return { title: "📈 Grind dos atributos", lines: [
-      ["#", "🏔️ COMO SOBE"],
-      ["Dia monstro", "é bater o TEU dia top em tudo daquele atributo (a tua régua sai do teu histórico, toca no ? de cada atributo pra ver)."],
-      ["Pro 99", "um ANO inteiro de dia monstro, igual RuneScape. Nada de 99 em 2 meses."],
-      ["Curva", "o começo voa e o fim é grind de verdade:"],
-      ["NV 10", `~${days(10)} dias monstro.`],
-      ["NV 50", `~${days(50)} dias monstro.`],
-      ["NV 80", `~${days(80)} dias monstro.`],
-      ["NV 99", "365 dias monstro. Bem-vindo ao endgame. 🫡"],
-      ["#", "🧱 MÁXIMO POR DIA"],
-      ["Teto", "nenhum dia vale mais que um dia monstro. Passou do teu top? Lindo, mas não ganha extra. Um dia insano não pula 10 níveis."],
-      ["💪 Força", `até ${rpgNum(A("forca").day)} pontos por dia.`],
-      ["🦵 Vigor", `até ${rpgNum(A("vigor").day)} pontos por dia.`],
-      ["🧠 Sabedoria", `até ${rpgNum(A("sabedoria").day)} pontos por dia.`],
-      ["💰 Ouro", `até ${rpgNum(A("ouro").day)} pontos por dia.`],
+    const stars = (lv) => Math.round(RPG_STARS_99 * Math.pow((lv - 1) / 98, 1 / RPG_CURVE));
+    return { title: "📈 Como o atributo sobe", lines: [
+      ["#", "⭐ ESTRELAS"],
+      ["Todo dia", "cada atributo ganha de 0 a 3 estrelas, comparando com o TEU dia normal."],
+      ["⭐ Ok", "fez o teu normal."],
+      ["⭐⭐ Top", "passou do normal."],
+      ["⭐⭐⭐ Monstro", "dia de herói. O ? de cada atributo mostra os teus números."],
+      ["#", "🏔️ PRO 99"],
+      ["Meta", `${rpgNum(RPG_STARS_99)}⭐ no último ano = metade do ano ⭐⭐⭐, 40% ⭐⭐ e 10% ⭐.`],
+      ["Curva", `começo voa, fim é grind: NV 10 ≈ ${stars(10)}⭐ · NV 50 ≈ ${stars(50)}⭐ · NV 80 ≈ ${stars(80)}⭐.`],
+      ["Máximo", "3⭐ por dia em cada atributo. Dia insano não pula 10 níveis."],
       ["#", "⏳ FORMA"],
-      ["365 dias", "só conta o último ano. Cada dia que fica velho sai da conta. Parou de vez? O atributo derrete devagar, igual perder o shape. Voltou? Sobe de novo."],
-      ["▲ na semana", "o chip mostra quantos níveis tu subiu desde domingo."],
+      ["1 ano", "estrela com mais de 365 dias vence. Parou de vez? O atributo derrete devagar. Voltou? Sobe de novo."],
+      ["Régua justa", "teu dia normal é a mediana da tua vida toda: recorde não aumenta a meta, e tem teto."],
     ] };
   }
   if (topic === "bosses") return { title: "👹 Bosses da semana", lines: [
@@ -505,6 +490,152 @@ function rpgShowHelp(attrId) {
 let rpgKillTimers = [];
 let rpgAudio = null;
 
+/* ---------------------------------------------------------------------
+ * 🎵 Trilha do RPG (v2.28, pedido do Rafa: "música de RPG épica 8 bits no menu").
+ * Composição ORIGINAL do Toba ("Tema da Taverna do Cloba"), tocada na hora pelo Web
+ * Audio: pulso (melodia), triângulo (baixo) e ruído (bumbo/chimbal). Nada de arquivo.
+ * Só toca com a telona do RPG aberta, aba visível, som do Perfil ligado e
+ * toba_player_prefs.rpgMusic ≠ false (botão 🔊/🔇). Para na explosão do boss e ao sair.
+ * ------------------------------------------------------------------- */
+const RPG_BPM = 132;
+// Ré menor épico: i – VI – VII – V. 8 colcheias por compasso; -1 = segura, 0 = pausa.
+const RPG_SONG_LEAD = [
+  62, -1, 65, -1, 69, -1, 67, 65, 64, -1, 62, -1, 57, -1, -1, 0,
+  58, -1, 62, -1, 65, -1, 70, -1, 67, -1, -1, 65, 64, -1, 60, -1,
+  69, -1, 72, -1, 74, -1, 72, 69, 70, -1, 69, -1, 67, -1, 65, -1,
+  67, -1, 69, -1, 72, -1, 76, -1, 73, -1, -1, -1, 69, -1, 0, 0,
+];
+const RPG_SONG_BASS = [38, 38, 34, 36, 38, 34, 36, 33]; // um por compasso
+let rpgMusicTimer = null;
+let rpgMusicStep = 0;
+let rpgMusicAt = 0;
+let rpgMusicGain = null;
+let rpgNoise = null;
+
+function rpgMusicOn() {
+  const prefs = getPlayerPrefs();
+  return Boolean(prefs.sound) && prefs.rpgMusic !== false;
+}
+
+function rpgMidi(n) {
+  return 440 * Math.pow(2, (n - 69) / 12);
+}
+
+function rpgTone(freq, at, len, type, vol) {
+  const osc = rpgAudio.createOscillator();
+  const g = rpgAudio.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.012);
+  g.gain.setValueAtTime(vol, at + Math.max(0.02, len - 0.05));
+  g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  osc.connect(g).connect(rpgMusicGain);
+  osc.start(at);
+  osc.stop(at + len + 0.02);
+}
+
+function rpgHit(at, len, vol, hp) {
+  if (!rpgNoise) {
+    rpgNoise = rpgAudio.createBuffer(1, Math.floor(rpgAudio.sampleRate * 0.2), rpgAudio.sampleRate);
+    const ch = rpgNoise.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  }
+  const src = rpgAudio.createBufferSource();
+  const f = rpgAudio.createBiquadFilter();
+  const g = rpgAudio.createGain();
+  src.buffer = rpgNoise;
+  f.type = hp ? "highpass" : "lowpass";
+  f.frequency.value = hp ? 6000 : 400;
+  g.gain.setValueAtTime(vol, at);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  src.connect(f).connect(g).connect(rpgMusicGain);
+  src.start(at);
+  src.stop(at + len + 0.02);
+}
+
+function rpgMusicTick() {
+  if (!rpgAudio || !rpgMusicGain) return;
+  const step = 60 / RPG_BPM / 2;
+  // navegador ainda não deixou tocar (abriu sem toque): espera o 1º toque, sem acumular nota
+  if (rpgAudio.state !== "running") {
+    rpgMusicAt = rpgAudio.currentTime + 0.1;
+    return;
+  }
+  while (rpgMusicAt < rpgAudio.currentTime + 0.25) {
+    const i = rpgMusicStep % RPG_SONG_LEAD.length;
+    const note = RPG_SONG_LEAD[i];
+    if (note > 0) {
+      let hold = 1;
+      while (RPG_SONG_LEAD[(i + hold) % RPG_SONG_LEAD.length] === -1) hold += 1;
+      rpgTone(rpgMidi(note), rpgMusicAt, step * hold * 0.95, "square", 0.045);
+    }
+    const bar = Math.floor(i / 8);
+    const root = RPG_SONG_BASS[bar];
+    rpgTone(rpgMidi(i % 2 ? root + 12 : root), rpgMusicAt, step * 0.9, "triangle", 0.12);
+    if (i % 4 === 0) rpgHit(rpgMusicAt, 0.12, 0.25, false);
+    if (i % 2 === 1) rpgHit(rpgMusicAt, 0.03, 0.03, true);
+    rpgMusicAt += step;
+    rpgMusicStep += 1;
+  }
+}
+
+function rpgMusicStart() {
+  if (!rpgOpen || rpgMusicTimer || !rpgMusicOn() || document.hidden || document.getElementById("rpgKill")) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    rpgAudio = rpgAudio || new Ctx();
+    if (rpgAudio.state === "suspended") {
+      rpgAudio.resume().catch(() => {});
+      document.addEventListener("pointerdown", () => { if (rpgAudio) rpgAudio.resume().catch(() => {}); }, { once: true });
+    }
+    rpgMusicGain = rpgAudio.createGain();
+    rpgMusicGain.gain.setValueAtTime(0.0001, rpgAudio.currentTime);
+    rpgMusicGain.gain.exponentialRampToValueAtTime(1.2, rpgAudio.currentTime + 1.2);
+    rpgMusicGain.connect(rpgAudio.destination);
+    rpgMusicAt = rpgAudio.currentTime + 0.1;
+    rpgMusicTimer = setInterval(rpgMusicTick, 90);
+    rpgMusicTick();
+  } catch (err) {
+    rpgMusicStop();
+  }
+}
+
+function rpgMusicStop() {
+  if (rpgMusicTimer) clearInterval(rpgMusicTimer);
+  rpgMusicTimer = null;
+  if (rpgMusicGain && rpgAudio) {
+    const g = rpgMusicGain;
+    try {
+      g.gain.cancelScheduledValues(rpgAudio.currentTime);
+      g.gain.setValueAtTime(g.gain.value || 0.0001, rpgAudio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, rpgAudio.currentTime + 0.25);
+      setTimeout(() => g.disconnect(), 400);
+    } catch (err) {
+      g.disconnect();
+    }
+  }
+  rpgMusicGain = null;
+}
+
+function rpgMusicToggle() {
+  const on = !rpgMusicOn();
+  setPlayerPrefs({ ...getPlayerPrefs(), rpgMusic: on, ...(on ? { sound: true } : {}) });
+  if (on) rpgMusicStart();
+  else rpgMusicStop();
+  const btn = document.querySelector(".rpg-music-btn");
+  if (btn) {
+    btn.textContent = on ? "🔊" : "🔇";
+    btn.setAttribute("aria-label", on ? "Desligar a música" : "Ligar a música");
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) rpgMusicStop();
+  else rpgMusicStart();
+});
+
 function rpgChiptune() {
   if (!getPlayerPrefs().sound) return;
   try {
@@ -545,6 +676,7 @@ function rpgStopKill() {
 function rpgPlayKill(week, markSeen) {
   if (!week || !week.defeated) return;
   rpgStopKill();
+  rpgMusicStop(); // a explosão tem a fanfarra dela; a trilha volta no "Pegar o loot"
   const b = week.boss;
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const palette = Object.values(week.golden || week.rgb ? rpgGoldPalette(RPG_BOSS_ART[b.id].pal) : RPG_BOSS_ART[b.id].pal).filter((c) => c !== RPG_INK);
@@ -715,5 +847,7 @@ tobaActions({
   rpgCloseKill: () => {
     rpgStopKill();
     if (tobaPlayerState) renderRpg(tobaPlayerState);
+    rpgMusicStart();
   },
+  rpgMusicToggle: () => rpgMusicToggle(),
 });

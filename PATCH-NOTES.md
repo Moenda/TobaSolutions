@@ -3480,3 +3480,22 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** Perfil › RPG: toca no ? de cada atributo e num boss do bestiário. ⚙️ = Patch v2.27.
 
 **Commit sugerido:** `v2.27 - Toba RPG: todo popup de ajuda em blocos no estilo do jogo`
+
+## v2.28 — ⭐ Toba RPG: atributo em estrelas (99 que um humano pega) + 🎵 trilha 8-bit + sem "do Asfalto"
+
+**Arquivos alterados:** `assets/toba-rpg.js`, `assets/perfil-rpg.js`, `assets/perfil-rpg.css`, `assets/toba-common.js` (Patch v2.28), `docs/player.md`, `CLAUDE.md`
+
+**Pedido do Rafa:** "pro 99 tenho que ter dia monstro todo dia? Ninguém pega 99. Pra chegar no 99: 50% do ano monstro, 40% top e 10% ok. Explicar como funciona, mas não igual uma bíblia." + "o 'do Asfalto' não encaixou no RPG" + "dá pra tocar uma música de RPG épica 8 bits no menu do RPG?"
+
+1. **⭐ Estrelas:** todo dia cada atributo ganha de 0 a 3 estrelas comparando com o **teu dia normal**: ⭐ ok (fez o normal), ⭐⭐ top (passou do normal), ⭐⭐⭐ monstro (dia de herói).
+2. **99 = 876⭐ no último ano**, que é exatamente o formato do Rafa: metade do ano ⭐⭐⭐, 40% ⭐⭐ e 10% ⭐. Só ⭐⭐ o ano todo já dá nível 86; só ⭐ dá 51.
+3. **Régua que não dispara:** o "dia normal" é a mediana da tua vida toda (recorde não aumenta a meta) e tem teto. 🦵 passos: ⭐ = teu normal, ⭐⭐ = +30%, ⭐⭐⭐ = +60%, nunca acima de 14 mil; bike/elíptico 1 km = 1.000 passos. 💪 treino: ⭐⭐ = teu treino normal, ⭐ = metade, ⭐⭐⭐ = 1,5×. 🧠 sono na meta = 2 + tarefas no normal = 2 (4 = ⭐⭐⭐). 💰 no ritmo = ⭐, sem passar do orçamento do dia = ⭐⭐, até metade dele = ⭐⭐⭐.
+4. **Ficha:** o chip de cada atributo mostra as estrelas de hoje ("⭐⭐⭐ hoje"); o ❔ de cada atributo mostra os TEUS números em 3 blocos curtos (⭐ TEUS DIAS, 🏔️ PRO 99, 📊 AGORA). ❔ do grind e Papo do Cloba reescritos no mesmo jeito.
+5. **Sem "do Asfalto":** a classe é só Bárbaro, Andarilho, Mago, Mercador, Paladino ou Aldeão (o nome do herói já usa o título escolhido no 🧱 Personalizar).
+6. **🎵 Trilha "Tema da Taverna do Cloba"** (composição original, 8-bit épico em ré menor) toca enquanto a telona do RPG está aberta. Botão 🔊/🔇 do lado do Papo do Cloba (fica salvo). Para na explosão do boss (volta no "Pegar o loot"), ao sair do RPG e com o app em segundo plano. Desligar o som das comemorações no Perfil também cala a trilha.
+
+**Dados:** campo novo opcional `toba_player_prefs.rpgMusic` (false = trilha desligada). Nada gravado nos bancos: as estrelas são calculadas. Os níveis dos atributos mudam (conta nova), os troféus já ganhos ficam.
+
+**Como testar:** Perfil › RPG: a música começa (🔊/🔇 desliga), o ❔ do 🦵 Vigor mostra "⭐ Ok: X passos (teu dia normal)". A classe não tem mais "do Asfalto". ⚙️ = Patch v2.28.
+
+**Commit sugerido:** `v2.28 - Toba RPG: atributos em estrelas (99 = metade do ano monstro), trilha 8-bit original e sem do Asfalto`

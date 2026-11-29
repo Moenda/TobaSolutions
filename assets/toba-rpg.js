@@ -12,28 +12,27 @@
  *   Precisa do health-metrics.js antes (calcWorkoutLift, kg igual ao Hall).
  * ===================================================================== */
 
-// Atributos 1–99 (v2.23, conta refeita a pedido do Rafa: "RuneScape é 1 ano pro 99"):
-// vale a FORMA dos últimos 365 dias (RPG_WINDOW) e o 99 pede um ANO INTEIRO de dia
-// monstro. T = pontos de um ano de grind (day = dia monstro, tipo RuneScape no talo).
-// nível = 1 + 98 × (pontos ÷ T)^0,75: o começo anda, o fim é grind.
+// Atributos 1–99 (v2.27, conta refeita com o Rafa: "pra chegar no 99, 50% do ano monstro,
+// 40% top e 10% ok"). Cada dia vira estrelas: ⭐ dia ok, ⭐⭐ dia top, ⭐⭐⭐ dia monstro.
+// 99 = RPG_STARS_99 estrelas nos últimos 365 dias (RPG_WINDOW) = exatamente esse ano.
+// nível = 1 + 98 × (estrelas ÷ 99)^0,75: o começo anda, o fim é grind.
 // Ids gravados em lugar nenhum, mas não renomear (aparecem nas classes).
+const RPG_STARS_99 = Math.round(365 * (0.5 * 3 + 0.4 * 2 + 0.1 * 1)); // 876
 const RPG_ATTRS = [
-  { id: "forca", icon: "💪", name: "Força", short: "FOR", color: "#f85149", day: 350 },
-  { id: "vigor", icon: "🦵", name: "Vigor", short: "VIG", color: "#3fb950", day: 120 },
-  { id: "sabedoria", icon: "🧠", name: "Sabedoria", short: "SAB", color: "#a371f7", day: 90 },
-  { id: "ouro", icon: "💰", name: "Ouro", short: "OUR", color: "#e3b341", day: 60 },
-].map((a) => ({ ...a, T: a.day * 365 }));
+  { id: "forca", icon: "💪", name: "Força", short: "FOR", color: "#f85149" },
+  { id: "vigor", icon: "🦵", name: "Vigor", short: "VIG", color: "#3fb950" },
+  { id: "sabedoria", icon: "🧠", name: "Sabedoria", short: "SAB", color: "#a371f7" },
+  { id: "ouro", icon: "💰", name: "Ouro", short: "OUR", color: "#e3b341" },
+].map((a) => ({ ...a, day: 3, T: RPG_STARS_99 }));
 const RPG_MAX = 99;
 const RPG_WINDOW = 365; // dias que contam pro atributo
 const RPG_CURVE = 0.75;
 const RPG_SLEEP_OK = 360; // 6 h: piso do Lich
-const RPG_OURO_PTS = 60;
-// 📏 Régua pessoal (v2.25, pedido do Rafa: "a matemática com as informações da própria
-// pessoa"): nada de número fixo. Dia parado e dia top saem do TEU histórico inteiro.
-// Dia monstro = bater o TEU dia top em tudo. Pouco dado ainda = régua padrão até juntar.
-const RPG_RULER_MIN = 14; // dias com dado pra régua ser tua
-const RPG_RULER_DEFAULT = { stepsLow: 5000, stepsTop: 15000, liftTop: 300, kmTop: 5, tasksTop: 6 };
-const RPG_ASPHALT_MIN = 5; // chegadas no Toba Drive pro "do Asfalto"
+// 📏 Régua do jogador: o "dia normal" dele (MEDIANA do histórico inteiro). Não sobe a cada
+// recorde (um dia de 30 mil passos não mexe na mediana) e tem teto, pra nunca virar
+// "100 km por dia". Pouco dado ainda = régua padrão até juntar RPG_RULER_MIN dias.
+const RPG_RULER_MIN = 14;
+const RPG_RULER_DEFAULT = { stepsBase: 6000, liftBase: 150, tasksBase: 4 };
 
 // Classe = maior atributo. Equilibrado (diferença ≤ 3 com todos 10+) = Paladino.
 const RPG_CLASSES = {
@@ -53,25 +52,42 @@ function rpgPct(vals, p) {
 
 // Régua do jogador: passos do dia parado (30% dos teus dias ficam abaixo) e do dia top
 // (só 5% passam), treino top (10% passam) e dia top de tarefas, tudo do teu histórico.
-function rpgRuler(series) {
+function rpgRuler(series, sleepGoal) {
   const days = Object.values(series);
   const pick = (fn) => days.map(fn).filter((v) => v > 0);
-  const steps = pick((d) => d.steps);
+  const steps = pick((d) => d.steps + d.rideKm * 1000);
   const lift = pick((d) => d.reps + d.kg / 100);
-  const km = pick((d) => d.trainKm);
   const tasks = pick((d) => d.tasks);
   const D = RPG_RULER_DEFAULT;
-  const own = { steps: steps.length >= RPG_RULER_MIN, lift: lift.length >= 8, km: km.length >= 5, tasks: tasks.length >= RPG_RULER_MIN };
-  const stepsLow = own.steps ? Math.max(1000, rpgRound(rpgPct(steps, 0.3), 100)) : D.stepsLow;
+  const own = { steps: steps.length >= RPG_RULER_MIN, lift: lift.length >= 8, tasks: tasks.length >= RPG_RULER_MIN };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // 🦵 passos: ok = teu dia normal, top = +30%, monstro = +60% (com teto)
+  const sb = own.steps ? rpgPct(steps, 0.5) : D.stepsBase;
+  const vOk = clamp(rpgRound(sb, 500), 3000, 8000);
+  const vTop = clamp(rpgRound(sb * 1.3, 500), vOk + 1000, 11000);
+  const vMon = clamp(rpgRound(sb * 1.6, 500), vTop + 1000, 14000);
+  // 💪 treino (reps + kg/100): ok = meio treino normal, top = treino normal, monstro = +50%
+  const lb = own.lift ? rpgPct(lift, 0.5) : D.liftBase;
+  const fOk = Math.max(10, rpgRound(lb * 0.5, 5));
+  const fTop = Math.max(fOk + 5, rpgRound(lb, 5));
+  const fMon = Math.max(fTop + 10, rpgRound(lb * 1.5, 5));
+  // 🧠 tarefas: top = teu dia normal de tarefas, ok = metade
+  const tb = own.tasks ? rpgPct(tasks, 0.5) : D.tasksBase;
+  const tTop = Math.max(1, Math.round(tb));
+  const tOk = Math.max(1, Math.ceil(tTop / 2));
   return {
     own,
-    days: { steps: steps.length, lift: lift.length, km: km.length, tasks: tasks.length },
-    stepsLow,
-    stepsTop: own.steps ? Math.max(stepsLow + 2000, rpgRound(rpgPct(steps, 0.95), 100)) : D.stepsTop,
-    liftTop: own.lift ? Math.max(30, Math.round(rpgPct(lift, 0.9))) : D.liftTop,
-    kmTop: own.km ? Math.max(1, rpgRound(rpgPct(km, 0.9), 0.5)) : D.kmTop,
-    tasksTop: own.tasks ? Math.max(2, Math.round(rpgPct(tasks, 0.9))) : D.tasksTop,
+    days: { steps: steps.length, lift: lift.length, tasks: tasks.length },
+    vigor: [vOk, vTop, vMon],
+    forca: [fOk, fTop, fMon],
+    tasks: [tOk, tTop],
+    sleep: [sleepGoal - 60, sleepGoal],
   };
+}
+
+// Estrelas do dia: 0 nada, 1 ⭐ ok, 2 ⭐⭐ top, 3 ⭐⭐⭐ monstro
+function rpgStarsOf(v, [ok, top, mon]) {
+  return v >= mon ? 3 : v >= top ? 2 : v >= ok ? 1 : 0;
 }
 
 // Bosses da semana: um por semana, em rodízio entre os que têm dado.
@@ -156,7 +172,7 @@ function rpgRgbWeeks() {
 }
 
 function rpgRgbSetup(boss, setup, sleepGoal, ruler) {
-  const low = ruler ? ruler.stepsLow : RPG_RULER_DEFAULT.stepsLow;
+  const low = ruler ? ruler.vigor[0] : RPG_RULER_DEFAULT.stepsBase;
   if (boss.id === "golem") return { target: setup.target * 3, hp: 7 };
   if (boss.id === "dragao") return { target: rpgRound(low + Math.max(500, setup.target - low) * 3, 500), hp: 7 };
   if (boss.id === "kraken") return { target: setup.target * 3, hp: 7 };
@@ -176,7 +192,7 @@ function rpgGoldenWeeks() {
 
 // Desafio do boss dourado: "o dobro" de verdade onde dá (semana só tem 7 dias)
 function rpgGoldSetup(boss, setup, sleepGoal, ruler) {
-  const low = ruler ? ruler.stepsLow : RPG_RULER_DEFAULT.stepsLow;
+  const low = ruler ? ruler.vigor[0] : RPG_RULER_DEFAULT.stepsBase;
   if (boss.id === "golem") return { target: setup.target * 2, hp: setup.hp };
   if (boss.id === "dragao") return { target: rpgRound(low + Math.max(500, setup.target - low) * 2, 500), hp: setup.hp };
   if (boss.id === "kraken") return { target: setup.target * 2, hp: setup.hp };
@@ -236,7 +252,7 @@ function rpgDaysBetween(a, b) {
 }
 
 function rpgDay(series, date) {
-  if (!series[date]) series[date] = { reps: 0, kg: 0, steps: 0, km: 0, trainKm: 0, sleepMin: 0, tasks: 0, ritmo: null, trained: false, xp: { forca: 0, vigor: 0, sabedoria: 0, ouro: 0 } };
+  if (!series[date]) series[date] = { reps: 0, kg: 0, steps: 0, km: 0, trainKm: 0, rideKm: 0, sleepMin: 0, tasks: 0, ritmo: null, ouroStars: 0, trained: false, xp: { forca: 0, vigor: 0, sabedoria: 0, ouro: 0 } };
   return series[date];
 }
 
@@ -254,7 +270,9 @@ function rpgBankStart(bank) {
   return rpgIso(s) ? s : "";
 }
 
-function rpgBankRitmo(bank, today) {
+// stars (opcional) recebe as estrelas do 💰: ⭐ no ritmo, ⭐⭐ no ritmo e o dia não
+// passou do orçamento do dia, ⭐⭐⭐ no ritmo gastando até metade do orçamento do dia.
+function rpgBankRitmo(bank, today, stars = null) {
   const out = {};
   const months = bank && bank.months && typeof bank.months === "object" ? bank.months : {};
   const spent = {};
@@ -291,6 +309,10 @@ function rpgBankRitmo(bank, today) {
       passed += 1;
       cum += spent[iso] || 0;
       out[iso] = cum <= net * passed + 0.005;
+      if (stars) {
+        const daySpent = spent[iso] || 0;
+        stars[iso] = !out[iso] ? 0 : daySpent <= net / 2 + 0.005 ? 3 : daySpent <= net + 0.005 ? 2 : 1;
+      }
     }
   });
   return out;
@@ -320,6 +342,8 @@ function rpgBuildSeries(today) {
       day.kg += Number(lift.kg) || 0;
     }
     if (["walking", "bike", "elliptical"].includes(w.type)) day.trainKm += Number(w.distanceKm) || 0;
+    // 🚴 bike/elíptico não dá passo no relógio: 1 km = 1.000 passos no Vigor
+    if (["bike", "elliptical"].includes(w.type)) day.rideKm += Number(w.distanceKm) || 0;
   });
 
   // ⌚ passos, km e sono do relógio
@@ -352,22 +376,27 @@ function rpgBuildSeries(today) {
   });
 
   // 💰 ritmo do Gastos
-  const ritmo = rpgBankRitmo(bank.data, today);
-  Object.keys(ritmo).forEach((date) => { rpgDay(series, date).ritmo = ritmo[date]; });
+  const ouroStars = {};
+  const ritmo = rpgBankRitmo(bank.data, today, ouroStars);
+  Object.keys(ritmo).forEach((date) => {
+    const d = rpgDay(series, date);
+    d.ritmo = ritmo[date];
+    d.ouroStars = ouroStars[date] || 0;
+  });
 
-  // pontos de cada dia, na TUA régua (dia top = pontos cheios do dia monstro)
-  const ruler = rpgRuler(series);
-  const part = (v, top) => Math.max(0, Math.min(1, top > 0 ? v / top : 0));
-  const day = (id) => RPG_ATTRS.find((a) => a.id === id).day;
+  // ⭐ estrelas de cada dia, na régua do jogador (xp = estrelas, 0 a 3)
+  const ruler = rpgRuler(series, sleepGoal);
   Object.keys(series).forEach((date) => {
     const d = series[date];
-    d.xp.forca = day("forca") * part(d.reps + d.kg / 100, ruler.liftTop);
-    // 🦵 3/4 nos passos (do dia parado ao dia top) + 1/4 no km de treino
-    d.xp.vigor = day("vigor") * (0.75 * part(d.steps - ruler.stepsLow, ruler.stepsTop - ruler.stepsLow) + 0.25 * part(d.trainKm, ruler.kmTop));
-    // 🧠 1/3 sono (tua meta de sono; até 1 h a menos vale metade) + 2/3 tarefas
-    const sleepPart = d.sleepMin >= sleepGoal ? 1 : d.sleepMin >= sleepGoal - 60 ? 0.5 : 0;
-    d.xp.sabedoria = day("sabedoria") * (sleepPart / 3 + (2 / 3) * part(d.tasks, ruler.tasksTop));
-    d.xp.ouro = d.ritmo === true ? RPG_OURO_PTS : 0;
+    d.xp.forca = rpgStarsOf(d.reps + d.kg / 100, ruler.forca);
+    d.xp.vigor = rpgStarsOf(d.steps + d.rideKm * 1000, ruler.vigor);
+    // 🧠 sono (meta = 2, até 1 h a menos = 1) + tarefas (dia normal = 2, metade = 1):
+    // 4 = ⭐⭐⭐, 3 = ⭐⭐, 1–2 = ⭐
+    const sl = d.sleepMin >= ruler.sleep[1] ? 2 : d.sleepMin >= ruler.sleep[0] ? 1 : 0;
+    const tk = d.tasks >= ruler.tasks[1] ? 2 : d.tasks >= ruler.tasks[0] ? 1 : 0;
+    const sum = sl + tk;
+    d.xp.sabedoria = sum >= 4 ? 3 : sum === 3 ? 2 : sum > 0 ? 1 : 0;
+    d.xp.ouro = d.ouroStars;
   });
 
   const trips = drive.data && Array.isArray(drive.data.trips) ? drive.data.trips : [];
@@ -517,8 +546,7 @@ function calcRpg(todayInput) {
   const sorted = [...attrs].sort((a, b) => b.level - a.level || b.points / b.k - a.points / a.k);
   let classId = rpgClassOf(attrs.map((a) => a.level)) || sorted[0].id;
   const cls = RPG_CLASSES[classId];
-  const asphalt = built.arrived >= RPG_ASPHALT_MIN;
-  const className = `${cls.name}${asphalt ? " do Asfalto" : ""}`;
+  const className = cls.name; // v2.27: sem "do Asfalto" (Rafa: "não encaixou no RPG")
   const power = attrs.reduce((s, a) => s + a.level, 0);
 
   // Bosses: toda semana desde o 1º dado (+28 dias de média) até a atual
@@ -563,7 +591,7 @@ function calcRpg(todayInput) {
   graveyard.forEach((w) => { killsByBoss[w.boss.id] = (killsByBoss[w.boss.id] || 0) + 1; });
 
   return {
-    today, monday, series, attrs, classId, cls, className, asphalt, arrived: built.arrived, power,
+    today, monday, series, attrs, classId, cls, className, arrived: built.arrived, power,
     current, graveyard, weeks, killsByBoss, fights, canGold, canRgb,
     tickets: rpgTickets(killsByBoss, fights),
     goldKills: graveyard.filter((w) => w.golden).length,
@@ -601,7 +629,7 @@ const RPG_ACHIEVEMENTS = [
   { id: "rpg-seq4", cat: "rpg", tier: "ouro", icon: "🔥", name: "Ninguém foge", desc: "4 semanas seguidas sem boss fugir. A notícia correu no submundo.", hint: "Derrote o boss da semana 4 semanas seguidas.", metric: (s) => s.rpgStreak, goal: 4 },
   { id: "rpg-seq12", cat: "rpg", tier: "lenda", icon: "☄️", name: "Trimestre do terror", desc: "12 semanas seguidas de boss no chão. Os bosses fizeram greve.", hint: "Derrote o boss da semana 12 semanas seguidas.", metric: (s) => s.rpgStreak, goal: 12, title: "☄️ Terror dos Bosses" },
   { id: "rpg-50", cat: "rpg", tier: "ouro", icon: "🧪", name: "Meio caminho do 99", desc: "Um atributo no 50. No RuneScape isso é só 1/4 do XP. Aqui também tá longe, mas é bonito.", hint: "Leve qualquer atributo do RPG ao nível 50.", metric: (s) => s.rpgAttrMax, goal: 50 },
-  { id: "rpg-99", cat: "rpg", tier: "lenda", icon: "💎", name: "Capa do 99", desc: "Um atributo no MÁXIMO. Um ano inteiro de dia monstro na tua régua. Pode usar a capa.", hint: "Leve qualquer atributo do RPG ao 99.", metric: (s) => s.rpgAttrMax, goal: 99, title: "💎 Capa do 99" },
+  { id: "rpg-99", cat: "rpg", tier: "lenda", icon: "💎", name: "Capa do 99", desc: "Um atributo no MÁXIMO: 876⭐ em um ano. Pode usar a capa.", hint: "Leve qualquer atributo do RPG ao 99.", metric: (s) => s.rpgAttrMax, goal: 99, title: "💎 Capa do 99" },
   { id: "rpg-paladino", cat: "rpg", tier: "ouro", icon: "🛡️", name: "Paladino de verdade", desc: "Os quatro atributos parelhos e no 30+. Nem só braço, nem só perna, nem só planilha.", hint: "Fique com os 4 atributos a 3 níveis um do outro, todos no 30 ou mais.", metric: (s) => s.rpgPaladin30, goal: 1 },
   { id: "rpg-4x99", cat: "rpg", tier: "rgb", icon: "👑", name: "Quatro noventa e nove", desc: "Força, Vigor, Sabedoria e Ouro no 99 AO MESMO TEMPO. Isso não existe. Tu existe?", hint: "Os 4 atributos no 99 no mesmo dia.", metric: (s) => s.rpgAll99, goal: 1, title: "👑 Max Total" },
   { id: "rpg-zoo-ouro", cat: "rpg", tier: "lenda", icon: "🏆", name: "Bestiário de ouro", desc: "Derrubou cada tipo de boss na versão DOURADA. O zoológico virou joalheria.", hint: "Derrote cada um dos bosses na versão ✨ dourada.", metric: (s) => s.rpgGoldKinds, goal: RPG_BOSSES.length },

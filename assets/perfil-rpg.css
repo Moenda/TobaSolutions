@@ -393,3 +393,7 @@ button.rpg-boss-name { display: block; width: 100%; padding: 0; border: 0; backg
 .rpg-q.is-mini { width: 20px; height: 20px; font-size: 0.45rem; vertical-align: middle; margin-left: 4px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .rpg-help-sec { margin: 6px 0 0; padding-top: 8px; border-top: 2px dashed rgba(139, 148, 158, 0.35); font-family: var(--rpg-px); font-size: 0.55rem; color: var(--rpg-gold); letter-spacing: 0.03em; }
 .rpg-help-sec:first-child { border-top: 0; padding-top: 0; }
+
+/* v2.28 🎵 botão da trilha */
+.rpg-top-btns { display: inline-flex; gap: 6px; }
+.rpg-music-btn { min-width: 38px; }
