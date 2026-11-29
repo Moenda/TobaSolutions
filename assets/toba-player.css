@@ -658,6 +658,24 @@
   background: radial-gradient(circle, rgba(210, 168, 255, 0.25), var(--surface-3));
 }
 
+/* v2.25 🌈 RGB ultra rara (boss RGB do Toba RPG): arco-íris em degraus, pisca só a borda */
+.tp-medal.tp-tier-rgb {
+  border-color: #ff4d6d;
+  background: conic-gradient(from 0deg, rgba(255, 77, 109, 0.35), rgba(255, 200, 61, 0.35), rgba(63, 185, 80, 0.35), rgba(88, 166, 255, 0.35), rgba(188, 140, 255, 0.35), rgba(255, 77, 109, 0.35));
+  box-shadow: 0 0 18px rgba(255, 77, 109, 0.55);
+  animation: tp-rgb-border 1.2s steps(6) infinite;
+}
+.tp-medal.tp-tier-rgb.is-locked { animation: none; }
+@keyframes tp-rgb-border {
+  0% { border-color: #ff4d6d; box-shadow: 0 0 16px rgba(255, 77, 109, 0.6); }
+  17% { border-color: #ffc83d; box-shadow: 0 0 16px rgba(255, 200, 61, 0.6); }
+  33% { border-color: #3fb950; box-shadow: 0 0 16px rgba(63, 185, 80, 0.6); }
+  50% { border-color: #58a6ff; box-shadow: 0 0 16px rgba(88, 166, 255, 0.6); }
+  67% { border-color: #bc8cff; box-shadow: 0 0 16px rgba(188, 140, 255, 0.6); }
+  83% { border-color: #f778ba; box-shadow: 0 0 16px rgba(247, 120, 186, 0.6); }
+}
+@media (prefers-reduced-motion: reduce) { .tp-medal.tp-tier-rgb { animation: none; } }
+
 .tp-ach-pop .tp-medal {
   animation: tp-medal-in 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }

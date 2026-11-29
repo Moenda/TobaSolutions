@@ -3364,23 +3364,30 @@ Testado em Playwright com toque de verdade (CDP): antes a home ficava em 0 px; a
 
 ## v2.25 — 🗡️ Toba RPG: atributos com conta de RuneScape (99 = um ano de grind) e caminhada 🤖 automática fora
 
-**Arquivos alterados:** `assets/toba-rpg.js`, `assets/perfil-rpg.js`, `assets/perfil-rpg.css`, `assets/rpg-art.js`, `assets/toba-player.js`, `assets/perfil.js`, `assets/toba-common.js` (Patch v2.25), `docs/player.md`, `CLAUDE.md`
+**Arquivos alterados:** `assets/toba-rpg.js`, `assets/perfil-rpg.js`, `assets/perfil-rpg.css`, `assets/rpg-art.js`, `assets/toba-player.js`, `assets/toba-player.css`, `assets/perfil.js`, `assets/perfil.css`, `assets/amigos.js`, `assets/toba-common.js` (Patch v2.25), `docs/player.md`, `CLAUDE.md`
 
 **Pedido do Rafa:** "já tô lvl 86 de vigor e nem tô fazendo academia direito; as caminhadas automáticas tão contando como exercício e isso é errado. RuneScape é 1 ano pro 99 e o Toba 2 meses? Aí não. Não é pra ser chato, é pra fazer sentido."
 
 1. **99 = um ano inteiro de dia monstro**, igual RuneScape: os atributos agora valem a **forma dos últimos 365 dias** (antes somava a vida toda, e anos de passos importados do Samsung jogavam o Vigor lá pra cima). O começo sobe rápido e o fim é grind. Parou de vez? O atributo vai caindo devagar, igual perder o shape.
 2. **🤖 Caminhada automática fora:** treino que o relógio gravou sozinho não conta como exercício no RPG (nem Força nem Vigor). Os passos dela continuam valendo nos passos, que é o que eles são.
-3. **🦵 Vigor justo:** só conta o passo que passa de 5.000 no dia (o resto é ir no banheiro e pegar café), até 15.000; km de treino de propósito vale 5 pontos, até 10 km por dia.
-4. **Tetos por dia:** 💪 Força até 600 pontos, 🧠 tarefas até 70. Um dia absurdo não pula 10 níveis.
+3. **📏 Régua pessoal** (Rafa: "não tem como a matemática do RPG ser com as informações da própria pessoa?"): nada de número chutado. O "dia monstro" de cada atributo agora é bater **o teu próprio dia top**, tirado do teu histórico inteiro:
+   - **🦵 Vigor:** teu **dia parado** = passos que 30% dos teus dias não passam (até ali é rotina e não conta) e teu **dia top** = passos que só 5% dos teus dias passam. Do parado ao top vale 3/4 do dia monstro; o outro 1/4 é km de treino de propósito até o teu treino top de km.
+   - **💪 Força:** treino do tamanho do teu treino top (só 10% dos teus treinos passam) = dia monstro cheio; metade = metade.
+   - **🧠 Sabedoria:** 1/3 é sono pela **tua meta de sono** do Raio-X (bateu = cheio, até 1 h a menos = metade), 2/3 são tarefas até o teu dia top de tarefas.
+   - **💰 Ouro** já era teu: o ritmo do teu orçamento.
+   - Pouco dado ainda (menos de 14 dias de relógio/tarefa, 8 de treino) = régua padrão até juntar. O ❔ de cada atributo mostra os teus números ("Teu dia parado: 7.100 passos").
+4. **Teto natural:** passar do teu dia top não dá ponto extra. Um dia absurdo não pula 10 níveis.
 5. **❔ de cada atributo** explica a conta nova (o que conta, o que não conta, quanto é o 99 e a forma de 365 dias).
 6. **📖 Ficha de cada boss** (pedido do Rafa: "devia dar pra clicar no boss pra ver sobre ele, não só na semana que ele tá ativo"): toca em qualquer boss do bestiário, num túmulo do Cemitério ou no nome do boss da semana e abre a ficha dele: desenho, história, atributo, como mata, loot, quantas semanas apareceu, placar de vitórias e fugas, 1ª e última vitória e como morreu. Boss que tu nunca derrubou aparece de sombra, mas a ficha já conta como enfrentar.
 7. **🎟️ Ficha lendária e ✨ boss DOURADO** (ideia do Rafa: "derrotei 10 kraken? ganho 1 ficha de kraken dourado"): cada 10 vitórias contra **o mesmo boss** dão 1 ficha lendária **dele** (aparece 🎟️ no bestiário e na ficha do boss). Na semana em que ele for o boss, o botão dourado aparece no card: gastou a ficha (com confirmação, não volta), ele vira **dourado** até domingo, com pixel art de ouro e **dobro de dificuldade** (dobro de reps, de passos acima de 5.000, de km ou de tarefas; o 💀 Lich pede a meta de sono inteira e 2 noites a mais; o 👺 Goblin pede os 7 dias no ritmo).
 8. **Boss agora dá XP:** 100 XP por boss derrotado (o histórico conta) e **200 no dourado**. Aparece no "📜 De onde veio seu XP" como 🗡️ Bosses do RPG. A explosão do dourado é toda em ouro com "✨ BOSS DOURADO DERROTADO", e o túmulo dele fica dourado no Cemitério.
 9. **Troféus novos:** ✨ Midas da porrada (1º dourado, título "✨ Midas da Porrada") e 🏛️ Tesouro dos bosses (5 dourados).
+10. **🌈 Boss RGB PISCANTE** (ideia do Rafa: "a cada 10 boss dourado vc tem 1 BOSS RGB PISCANTE, multiplica por 3x e tem que fazer os 7 dias da semana"): cada 10 bosses **dourados** derrotados (de qualquer tipo; por boss seriam 100 vitórias de um bicho só, uns 11 anos) dão 1 🌈 ficha RGB, que vale no boss de qualquer semana. RGB = **triplo da meta e os 7 dias da semana**, falhou um dia ele foge. Boss pisca arco-íris em degraus (só na tela do RPG), explosão "🌈 BOSS RGB DERROTADO", túmulo arco-íris, **300 XP** e o troféu **🌈 BOSS RGB PISCANTE**, primeiro do nível novo **RGB Ultra Rara** (2.500 XP, medalha com borda que pisca arco-íris, título "🌈 Lenda RGB", avatar 🌈). No 🤝 Amigos aparece a contagem 🌈.
+11. **Ficha só quando dá:** o botão da 🎟️ ou da 🌈 só aparece se o boss turbinado ainda dá pra matar nos dias que sobram da semana. Senão o Toba avisa pra guardar pra segunda.
 
-**Dados:** campo novo opcional `TOBA_PLAYER_DB.rpg.golden` = lista das segundas-feiras em que a ficha lendária foi gasta (`["AAAA-MM-DD"]`). Perfil e backups antigos sem ele continuam iguais. O resto é cálculo: as fichas ganhas, os bosses, o XP e os troféus saem do histórico.
+**Dados:** campos novos opcionais `TOBA_PLAYER_DB.rpg.golden` e `TOBA_PLAYER_DB.rpg.rgb` = listas das segundas-feiras em que a ficha lendária / a ficha RGB foi gasta (`["AAAA-MM-DD"]`). Perfil e backups antigos sem ele continuam iguais. O resto é cálculo: as fichas ganhas, os bosses, o XP e os troféus saem do histórico.
 
-**Como testar:** Perfil › RPG › Ficha: os níveis descem pra algo que faz sentido (andar ~8 mil passos por dia dá Vigor na casa dos 30). ❔ do 🦵 Vigor mostra "Não conta: 🤖 caminhada automática". ⚙️ = Patch v2.25.
+**Como testar:** Perfil › RPG › Ficha: os níveis descem pra algo que faz sentido (o ❔ de cada atributo mostra a tua régua: dia parado e dia top). ❔ do 🦵 Vigor mostra "Não conta: 🤖 caminhada automática". ⚙️ = Patch v2.25.
 
 **Commit sugerido:** `v2.25 - Toba RPG: atributos pela forma dos ultimos 365 dias (99 = um ano de grind), caminhada automatica do relogio fora do RPG`
 
@@ -3401,5 +3408,5 @@ Testado em Playwright com toque de verdade (CDP): antes a home ficava em 0 px; a
 
 **Como testar:** Sync Gradle, gerar o APK 3.8 assinado e instalar pelo KingInstaller. No Samsung Health a permissão Exercício pro Toba já tem que estar ligada (é a do mapa). Abre o 🏋️ Treinos › ⌚ Sincronizar: a caminhada (autom.) de hoje entra sozinha e some da caixinha; na lista do mês ela fica escondida no "🤖 automáticos · Mostrar". ⚙️ = APK 3.8 · Patch v2.25.
 
-**Commit sugerido (junto do RPG):** `v2.25 - Toba RPG com conta de RuneScape + caminhada automatica do relogio entra sozinha como automatica (APK 3.8)`
+**Commit sugerido (junto do RPG):** `v2.25 - Toba RPG com regua pessoal, boss dourado e boss RGB + caminhada automatica do relogio entra sozinha como automatica (APK 3.8)`
 

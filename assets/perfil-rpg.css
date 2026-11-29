@@ -376,3 +376,15 @@ button.rpg-boss-name { display: block; width: 100%; padding: 0; border: 0; backg
 .rpg-grave.is-gold { border-color: var(--rpg-gold); background: #3a2c0c; }
 .rpg-grave.is-gold .rpg-grave-text strong::before { content: "✨ "; }
 @media (prefers-reduced-motion: reduce) { .rpg-ticket-badge { animation: none; } }
+
+/* v2.25 🌈 boss RGB piscante: troca de cor em degraus (pixel), só na tela do RPG e na explosão */
+.rpg-boss.is-rgb { animation: rpg-float 1.6s steps(4) infinite, rpg-rgb 0.9s steps(6) infinite; }
+.rpg-boss.is-rgb.is-dead { animation: none; }
+.rpg-kill.is-rgb .rpg-kill-boss svg { animation: rpg-rgb 0.9s steps(6) infinite; }
+.rpg-kill.is-rgb .rpg-kill-title { color: #ff4d6d; text-shadow: 3px 3px 0 #1f7a35, -3px -3px 0 #1d5fb8, 0 0 12px #ffc83d; }
+@keyframes rpg-rgb { from { filter: hue-rotate(0deg) saturate(1.6); } to { filter: hue-rotate(360deg) saturate(1.6); } }
+.rpg-boss-card.is-rgb { box-shadow: inset 0 0 0 2px #ff4d6d, 0 0 0 2px var(--rpg-ink); }
+.rpg-rgb-btn { width: 100%; margin-top: 8px; background: linear-gradient(90deg, #b3123a, #b07a00, #1f7a35, #1d5fb8, #6b3fb8); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.45), inset 2px 2px 0 rgba(255, 255, 255, 0.35), 0 0 0 1px #ff4d6d; color: #fff; }
+.rpg-grave.is-rgb { border-color: #ff4d6d; background: linear-gradient(90deg, #3a0c1a, #3a2c0c, #0c3a1a, #0c1f3a, #2a0c3a); }
+.rpg-grave.is-rgb .rpg-grave-text strong::before { content: "🌈 "; }
+@media (prefers-reduced-motion: reduce) { .rpg-boss.is-rgb, .rpg-kill.is-rgb .rpg-kill-boss svg { animation: none; } }

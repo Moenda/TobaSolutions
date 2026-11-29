@@ -743,6 +743,7 @@
 .pf-tier-prata { color: #e6edf3; }
 .pf-tier-ouro { color: var(--gold-2); }
 .pf-tier-lenda { color: #d2a8ff; }
+.pf-tier-rgb { background: linear-gradient(90deg, #ff4d6d, #ffc83d, #3fb950, #58a6ff, #bc8cff); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
 
 /* Recompensas */
 .pf-tabs {

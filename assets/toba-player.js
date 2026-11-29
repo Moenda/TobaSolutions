@@ -52,6 +52,7 @@ const PLAYER_TIERS = {
   prata: { name: "Prata", xp: 150 },
   ouro: { name: "Ouro", xp: 400 },
   lenda: { name: "Lendária", xp: 1000 },
+  rgb: { name: "🌈 RGB Ultra Rara", xp: 2500 }, // v2.25: só o boss RGB do Toba RPG
 };
 // Bônus a cada vez que um streak alcança o marco (vale de novo depois de quebrar)
 const PLAYER_STREAK_MILESTONES = [
@@ -300,7 +301,7 @@ function buildPlayerCrowdAchievements() {
 
 // Bloqueada e escondida (lendária ou secreta): mostra ??? no lugar do nome.
 function isPlayerAchievementHidden(a, state) {
-  return (a.tier === "lenda" || a.mystery) && !state.unlockedIds.has(a.id);
+  return (a.tier === "lenda" || a.tier === "rgb" || a.mystery) && !state.unlockedIds.has(a.id);
 }
 
 function buildPlayerAchievements() {
@@ -573,6 +574,7 @@ const PLAYER_AVATARS = [
   { id: "rpg-goblin", icon: "👺", achievement: "rpg-b-goblin" },
   { id: "rpg-espada", icon: "🗡️", achievement: "rpg-10" },
   { id: "rpg-coroa", icon: "🫅", achievement: "rpg-52" },
+  { id: "rpg-rgb", icon: "🌈", achievement: "rpg-rgb" },
   // Sazonais (v1.63): liberam com o troféu "Participou do ..." de qualquer ano
   { id: "festeiro", icon: "🥳", season: "ano-novo" },
   { id: "champanhe", icon: "🍾", season: "ano-novo" },
@@ -813,9 +815,12 @@ function normalizePlayerDb(db) {
     const seenBoss = isObj(db.rpg) && /^\d{4}-\d{2}-\d{2}$/.test(String(db.rpg.seenBoss)) ? db.rpg.seenBoss : "";
     // v2.25 (opcional): golden = segundas em que gastou 🎟️ ficha lendária (boss dourado)
     const golden = isObj(db.rpg) && Array.isArray(db.rpg.golden) ? [...new Set(db.rpg.golden.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : [];
+    // v2.25 (opcional): rgb = segundas em que gastou 🌈 ficha RGB (boss RGB piscante)
+    const rgb = isObj(db.rpg) && Array.isArray(db.rpg.rgb) ? [...new Set(db.rpg.rgb.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : [];
     db.rpg = {};
     if (seenBoss) db.rpg.seenBoss = seenBoss;
     if (golden.length) db.rpg.golden = golden;
+    if (rgb.length) db.rpg.rgb = rgb;
   }
   return db;
 }

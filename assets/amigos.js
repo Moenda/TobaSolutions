@@ -18,8 +18,8 @@ const AM = {
   pendingAdd: "",
 };
 
-const AM_TIER_ORDER = ["lenda", "ouro", "prata", "bronze"];
-const AM_TIER_ICON = { lenda: "💎", ouro: "🥇", prata: "🥈", bronze: "🥉" };
+const AM_TIER_ORDER = ["rgb", "lenda", "ouro", "prata", "bronze"];
+const AM_TIER_ICON = { rgb: "🌈", lenda: "💎", ouro: "🥇", prata: "🥈", bronze: "🥉" };
 
 function amEl(id) {
   return document.getElementById(id);
@@ -106,7 +106,7 @@ function amGhostVitrine() {
     if (a.season && !have) return; // festa: o fantasma só tem as que tu tem
     const near = progress.get(a.id) || 0;
     // Troféu pra menos: perde uns que tu tem, pega poucos que tu tá quase pegando
-    const chance = have ? 0.84 : a.tier === "lenda" ? 0.02 : near >= 0.6 ? 0.3 : near >= 0.3 ? 0.08 : 0.02;
+    const chance = have ? 0.84 : a.tier === "rgb" ? 0 : a.tier === "lenda" ? 0.02 : near >= 0.6 ? 0.3 : near >= 0.3 ? 0.08 : 0.02;
     if (rnd() < chance) ach[a.id] = have ? amShiftDate(have, Math.round(between(-25, 25)), today) : amShiftDate(today, -Math.round(between(1, 60)), today);
   });
   const stats = {};
@@ -656,7 +656,7 @@ function amHas(v, a) {
 }
 
 function amTierCounts(v) {
-  const counts = { lenda: 0, ouro: 0, prata: 0, bronze: 0 };
+  const counts = { rgb: 0, lenda: 0, ouro: 0, prata: 0, bronze: 0 };
   const byId = new Map(PLAYER_ACHIEVEMENTS.map((a) => [a.id, a]));
   Object.keys(v.ach || {}).forEach((id) => {
     const a = byId.get(id);

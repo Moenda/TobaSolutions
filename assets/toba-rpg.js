@@ -26,15 +26,13 @@ const RPG_ATTRS = [
 const RPG_MAX = 99;
 const RPG_WINDOW = 365; // dias que contam pro atributo
 const RPG_CURVE = 0.75;
-const RPG_SLEEP_GOOD = 420; // 7 h = noite boa (cheia)
-const RPG_SLEEP_OK = 360; //   6 h = meia noite boa
-const RPG_TASK_PTS = 10;
-const RPG_TASK_CAP = 70; // teto por dia das tarefas na Sabedoria
+const RPG_SLEEP_OK = 360; // 6 h: piso do Lich
 const RPG_OURO_PTS = 60;
-const RPG_FORCA_CAP = 600; // teto por dia da Força
-const RPG_STEPS_BASE = 5000; // passo de rotina (ir ao banheiro, pegar café) não conta
-const RPG_STEPS_TOP = 15000;
-const RPG_KM_CAP = 10;
+// 📏 Régua pessoal (v2.25, pedido do Rafa: "a matemática com as informações da própria
+// pessoa"): nada de número fixo. Dia parado e dia top saem do TEU histórico inteiro.
+// Dia monstro = bater o TEU dia top em tudo. Pouco dado ainda = régua padrão até juntar.
+const RPG_RULER_MIN = 14; // dias com dado pra régua ser tua
+const RPG_RULER_DEFAULT = { stepsLow: 5000, stepsTop: 15000, liftTop: 300, kmTop: 5, tasksTop: 6 };
 const RPG_ASPHALT_MIN = 5; // chegadas no Toba Drive pro "do Asfalto"
 
 // Classe = maior atributo. Equilibrado (diferença ≤ 3 com todos 10+) = Paladino.
@@ -46,6 +44,35 @@ const RPG_CLASSES = {
   paladino: { icon: "🛡️", name: "Paladino", line: "Equilibrado igual café coado na V60: na medida." },
   aldeao: { icon: "🐣", name: "Aldeão", line: "Todo herói começou varrendo a taverna." },
 };
+
+function rpgPct(vals, p) {
+  if (!vals.length) return 0;
+  const s = [...vals].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.max(0, Math.round((s.length - 1) * p)))];
+}
+
+// Régua do jogador: passos do dia parado (30% dos teus dias ficam abaixo) e do dia top
+// (só 5% passam), treino top (10% passam) e dia top de tarefas, tudo do teu histórico.
+function rpgRuler(series) {
+  const days = Object.values(series);
+  const pick = (fn) => days.map(fn).filter((v) => v > 0);
+  const steps = pick((d) => d.steps);
+  const lift = pick((d) => d.reps + d.kg / 100);
+  const km = pick((d) => d.trainKm);
+  const tasks = pick((d) => d.tasks);
+  const D = RPG_RULER_DEFAULT;
+  const own = { steps: steps.length >= RPG_RULER_MIN, lift: lift.length >= 8, km: km.length >= 5, tasks: tasks.length >= RPG_RULER_MIN };
+  const stepsLow = own.steps ? Math.max(1000, rpgRound(rpgPct(steps, 0.3), 100)) : D.stepsLow;
+  return {
+    own,
+    days: { steps: steps.length, lift: lift.length, km: km.length, tasks: tasks.length },
+    stepsLow,
+    stepsTop: own.steps ? Math.max(stepsLow + 2000, rpgRound(rpgPct(steps, 0.95), 100)) : D.stepsTop,
+    liftTop: own.lift ? Math.max(30, Math.round(rpgPct(lift, 0.9))) : D.liftTop,
+    kmTop: own.km ? Math.max(1, rpgRound(rpgPct(km, 0.9), 0.5)) : D.kmTop,
+    tasksTop: own.tasks ? Math.max(2, Math.round(rpgPct(tasks, 0.9))) : D.tasksTop,
+  };
+}
 
 // Bosses da semana: um por semana, em rodízio entre os que têm dado.
 // id NUNCA muda (vira conquista rpg-b-<id> e o item do Perfil).
@@ -85,7 +112,7 @@ const RPG_TICKET_EVERY = 10;
 const RPG_BOSS_XP = 100; // XP por boss derrotado (dourado = ×2)
 const RPG_GOLD_HOW = {
   golem: "dobro de reps no dia",
-  dragao: "dobro de passos acima de 5.000 no dia",
+  dragao: "dobro de passos acima do teu dia parado",
   kraken: "dobro de km no dia",
   lich: "a meta de sono inteira e 2 noites a mais",
   hidra: "dobro de tarefas no dia",
@@ -104,6 +131,40 @@ function rpgTickets(killsByBoss, fights) {
   return out;
 }
 
+// 🌈 Boss RGB PISCANTE (v2.25, ideia do Rafa): cada 10 bosses DOURADOS derrotados (de
+// qualquer tipo) dão 1 🌈 ficha RGB, que vale no boss de qualquer semana. RGB = TRIPLO da
+// meta do boss e tem que bater os 7 dias da semana. Triplo de XP + troféu ULTRA RARO.
+// Gravado em playerDb.rpg.rgb (segundas-feiras).
+const RPG_RGB_EVERY = 10;
+const RPG_RGB_HOW = {
+  golem: "triplo de reps no dia, os 7 dias",
+  dragao: "triplo de passos acima do teu dia parado, os 7 dias",
+  kraken: "triplo de km no dia, os 7 dias",
+  lich: "a meta de sono inteira, as 7 noites",
+  hidra: "triplo de tarefas no dia, os 7 dias",
+  goblin: "os 7 dias da semana no ritmo",
+};
+const RPG_MODE_XP = { "": 1, gold: 2, rgb: 3 };
+
+function rpgRgbWeeks() {
+  try {
+    const g = typeof playerDb !== "undefined" && playerDb && playerDb.rpg && playerDb.rpg.rgb;
+    return new Set(Array.isArray(g) ? g.filter(rpgIso) : []);
+  } catch (err) {
+    return new Set();
+  }
+}
+
+function rpgRgbSetup(boss, setup, sleepGoal, ruler) {
+  const low = ruler ? ruler.stepsLow : RPG_RULER_DEFAULT.stepsLow;
+  if (boss.id === "golem") return { target: setup.target * 3, hp: 7 };
+  if (boss.id === "dragao") return { target: rpgRound(low + Math.max(500, setup.target - low) * 3, 500), hp: 7 };
+  if (boss.id === "kraken") return { target: setup.target * 3, hp: 7 };
+  if (boss.id === "lich") return { target: Math.max(sleepGoal, setup.target), hp: 7 };
+  if (boss.id === "hidra") return { target: setup.target * 3, hp: 7 };
+  return { target: 1, hp: 7 };
+}
+
 function rpgGoldenWeeks() {
   try {
     const g = typeof playerDb !== "undefined" && playerDb && playerDb.rpg && playerDb.rpg.golden;
@@ -114,9 +175,10 @@ function rpgGoldenWeeks() {
 }
 
 // Desafio do boss dourado: "o dobro" de verdade onde dá (semana só tem 7 dias)
-function rpgGoldSetup(boss, setup, sleepGoal) {
+function rpgGoldSetup(boss, setup, sleepGoal, ruler) {
+  const low = ruler ? ruler.stepsLow : RPG_RULER_DEFAULT.stepsLow;
   if (boss.id === "golem") return { target: setup.target * 2, hp: setup.hp };
-  if (boss.id === "dragao") return { target: rpgRound(RPG_STEPS_BASE + (setup.target - RPG_STEPS_BASE) * 2, 500), hp: setup.hp };
+  if (boss.id === "dragao") return { target: rpgRound(low + Math.max(500, setup.target - low) * 2, 500), hp: setup.hp };
   if (boss.id === "kraken") return { target: setup.target * 2, hp: setup.hp };
   if (boss.id === "lich") return { target: Math.max(sleepGoal, setup.target), hp: Math.min(7, setup.hp + 2) };
   if (boss.id === "hidra") return { target: setup.target * 2, hp: setup.hp };
@@ -293,20 +355,25 @@ function rpgBuildSeries(today) {
   const ritmo = rpgBankRitmo(bank.data, today);
   Object.keys(ritmo).forEach((date) => { rpgDay(series, date).ritmo = ritmo[date]; });
 
-  // pontos de cada dia
+  // pontos de cada dia, na TUA régua (dia top = pontos cheios do dia monstro)
+  const ruler = rpgRuler(series);
+  const part = (v, top) => Math.max(0, Math.min(1, top > 0 ? v / top : 0));
+  const day = (id) => RPG_ATTRS.find((a) => a.id === id).day;
   Object.keys(series).forEach((date) => {
     const d = series[date];
-    d.xp.forca = Math.min(RPG_FORCA_CAP, d.reps + d.kg / 100);
-    d.xp.vigor = Math.max(0, Math.min(d.steps, RPG_STEPS_TOP) - RPG_STEPS_BASE) / 100 + Math.min(d.trainKm, RPG_KM_CAP) * 5;
-    const sleepPts = d.sleepMin >= RPG_SLEEP_GOOD ? 30 : d.sleepMin >= RPG_SLEEP_OK ? 15 : 0;
-    d.xp.sabedoria = sleepPts + Math.min(RPG_TASK_CAP, d.tasks * RPG_TASK_PTS);
+    d.xp.forca = day("forca") * part(d.reps + d.kg / 100, ruler.liftTop);
+    // 🦵 3/4 nos passos (do dia parado ao dia top) + 1/4 no km de treino
+    d.xp.vigor = day("vigor") * (0.75 * part(d.steps - ruler.stepsLow, ruler.stepsTop - ruler.stepsLow) + 0.25 * part(d.trainKm, ruler.kmTop));
+    // 🧠 1/3 sono (tua meta de sono; até 1 h a menos vale metade) + 2/3 tarefas
+    const sleepPart = d.sleepMin >= sleepGoal ? 1 : d.sleepMin >= sleepGoal - 60 ? 0.5 : 0;
+    d.xp.sabedoria = day("sabedoria") * (sleepPart / 3 + (2 / 3) * part(d.tasks, ruler.tasksTop));
     d.xp.ouro = d.ritmo === true ? RPG_OURO_PTS : 0;
   });
 
   const trips = drive.data && Array.isArray(drive.data.trips) ? drive.data.trips : [];
   const arrived = trips.filter((t) => t && t.arrived && rpgIso(t.date) && t.date <= today).length;
   return {
-    series, sleepGoal, arrived,
+    series, sleepGoal, arrived, ruler,
     ok: health.ok && routine.ok && bank.ok && drive.ok,
     has: { health: Boolean(h.workouts || h.watch), routine: Boolean(r.log), bank: Object.keys(ritmo).length > 0, drive: trips.length > 0 },
   };
@@ -359,14 +426,17 @@ function rpgBossValue(boss, d) {
   return { golem: d.reps, dragao: d.steps, kraken: Math.max(d.km, d.trainKm), lich: d.sleepMin, hidra: d.tasks, goblin: d.ritmo ? 1 : 0 }[boss.id] || 0;
 }
 
-function rpgBossWeek(series, monday, today, sleepGoal, golden = false) {
+// mode: "" normal, "gold" ✨ dourado, "rgb" 🌈 RGB piscante
+function rpgBossWeek(series, monday, today, sleepGoal, mode = "", ruler = null) {
+  const golden = mode === "gold";
+  const rgb = mode === "rgb";
   const options = RPG_BOSSES.map((boss) => ({ boss, setup: rpgBossSetup(boss, series, monday, sleepGoal) })).filter((x) => x.setup);
   if (!options.length) return null;
   const weekNo = Math.floor(rpgDaysBetween(RPG_EPOCH, monday) / 7);
   const pick = options[((weekNo % options.length) + options.length) % options.length];
   const { boss } = pick;
   const baseSetup = pick.setup;
-  const setup = golden ? rpgGoldSetup(boss, baseSetup, sleepGoal) : baseSetup;
+  const setup = rgb ? rpgRgbSetup(boss, baseSetup, sleepGoal, ruler) : golden ? rpgGoldSetup(boss, baseSetup, sleepGoal, ruler) : baseSetup;
   const days = [];
   let hits = 0;
   let killDate = "";
@@ -389,7 +459,7 @@ function rpgBossWeek(series, monday, today, sleepGoal, golden = false) {
   const status = defeated ? "won" : sunday < today ? "fled" : "live";
   const lines = RPG_KILL_LINES;
   return {
-    monday, sunday, boss, golden, baseTarget: baseSetup.target, baseHp: baseSetup.hp, target: setup.target, hp: setup.hp, hits: Math.min(hits, setup.hp), extra: Math.max(0, hits - setup.hp),
+    monday, sunday, boss, golden, rgb, mode, xp: RPG_BOSS_XP * RPG_MODE_XP[mode], baseTarget: baseSetup.target, baseHp: baseSetup.hp, target: setup.target, hp: setup.hp, hits: Math.min(hits, setup.hp), extra: Math.max(0, hits - setup.hp),
     left: Math.max(0, setup.hp - hits), defeated, killDate, status, days, weekNo,
     line: lines[((weekNo % lines.length) + lines.length) % lines.length],
   };
@@ -451,15 +521,18 @@ function calcRpg(todayInput) {
   const fights = {}; // { bossId: { seen, won, fled, last } } = toda semana que ele apareceu
   let current = null;
   const goldenWeeks = rpgGoldenWeeks();
+  const rgbWeeks = rpgRgbWeeks();
+  let rgbUsed = 0;
   if (dates.length) {
     let m = tobaAddDays(rpgMonday(dates[0]), 7);
     let guard = 0;
     while (m <= monday && guard < 1500) {
-      const week = rpgBossWeek(series, m, today, built.sleepGoal, goldenWeeks.has(m));
+      const week = rpgBossWeek(series, m, today, built.sleepGoal, rgbWeeks.has(m) ? "rgb" : goldenWeeks.has(m) ? "gold" : "", built.ruler);
       if (week && m === monday) current = week;
       if (week) {
         fights[week.boss.id] = fights[week.boss.id] || { seen: 0, won: 0, fled: 0, last: "", goldUsed: 0 };
         if (week.golden) fights[week.boss.id].goldUsed += 1;
+        if (week.rgb) rgbUsed += 1;
         const f = fights[week.boss.id];
         f.seen += 1;
         if (week.defeated) f.won += 1;
@@ -471,14 +544,28 @@ function calcRpg(todayInput) {
       guard += 1;
     }
   }
+  // Ficha só pode ser gasta se o boss turbinado ainda dá pra matar nos dias que sobram
+  const could = (mode) => {
+    if (!current || current.status !== "live" || current.golden || current.rgb) return false;
+    const w = rpgBossWeek(series, monday, today, built.sleepGoal, mode, built.ruler);
+    return Boolean(w) && w.left <= w.days.filter((d) => d.future || d.today || d.pending).length;
+  };
+  const canGold = could("gold");
+  const canRgb = could("rgb");
   const killsByBoss = {};
   graveyard.forEach((w) => { killsByBoss[w.boss.id] = (killsByBoss[w.boss.id] || 0) + 1; });
 
   return {
     today, monday, series, attrs, classId, cls, className, asphalt, arrived: built.arrived, power,
-    current, graveyard, killsByBoss, fights,
+    current, graveyard, killsByBoss, fights, canGold, canRgb,
     tickets: rpgTickets(killsByBoss, fights),
-    goldKills: graveyard.filter((w) => w.golden).length, sleepGoal: built.sleepGoal, ok: built.ok, has: built.has,
+    goldKills: graveyard.filter((w) => w.golden).length,
+    rgbKills: graveyard.filter((w) => w.rgb).length,
+    rgbTicket: (() => {
+      const gk = graveyard.filter((w) => w.golden).length;
+      const earned = Math.floor(gk / RPG_RGB_EVERY);
+      return { have: Math.max(0, earned - rgbUsed), earned, next: RPG_RGB_EVERY - (gk % RPG_RGB_EVERY) };
+    })(), sleepGoal: built.sleepGoal, ruler: built.ruler, ok: built.ok, has: built.has,
   };
 }
 
@@ -500,13 +587,14 @@ const RPG_ACHIEVEMENTS = [
   { id: "rpg-52", cat: "rpg", tier: "lenda", icon: "👑", name: "Um ano de pancadaria", desc: "52 bosses: um ano inteiro de semana vencida. Nunca foi sorte, Cloba. Nunca foi sorte.", hint: "Derrote 52 bosses da semana.", metric: (s) => s.rpgBosses, goal: 52, title: "👑 Rei dos Bosses" },
   { id: "rpg-ouro", cat: "rpg", tier: "ouro", icon: "✨", name: "Midas da porrada", desc: "Derrotou um boss DOURADO. Dobro de suor, dobro de XP, e o boss virou barra de ouro.", hint: "Derrote o mesmo boss 10 vezes, ganhe a 🎟️ ficha lendária dele e derrote ele DOURADO.", metric: (s) => s.rpgGold, goal: 1, title: "✨ Midas da Porrada" },
   { id: "rpg-ouro5", cat: "rpg", tier: "lenda", icon: "🏛️", name: "Tesouro dos bosses", desc: "5 bosses dourados no chão. O Banco Central quer saber de onde veio tanto ouro.", hint: "Derrote 5 bosses dourados.", metric: (s) => s.rpgGold, goal: 5 },
+  { id: "rpg-rgb", cat: "rpg", tier: "rgb", icon: "🌈", name: "BOSS RGB PISCANTE", desc: "Derrubou um boss RGB: triplo de meta, os 7 dias da semana sem falhar um. Isso não é treino, é setup gamer com LED. ULTRA RARO.", hint: "Derrote 10 bosses DOURADOS, ganhe a 🌈 ficha RGB e derrote o boss RGB batendo os 7 dias da semana.", metric: (s) => s.rpgRgb, goal: 1, title: "🌈 Lenda RGB", mystery: true },
   { id: "rpg-zoo", cat: "rpg", tier: "lenda", icon: "📖", name: "Bestiário completo", desc: "Derrotou todos os tipos de boss do Toba. O Cloba vai ter que inventar mais.", hint: "Derrote cada um dos bosses do Toba RPG pelo menos uma vez.", metric: (s) => s.rpgKinds, goal: RPG_BOSSES.length, mystery: true },
 ];
 
 // Linha do tempo pro computePlayer: um passo por boss derrotado (no dia em que caiu).
 function calcRpgPlayer(today) {
   const rpg = calcRpg(today);
-  const stats = { rpgBosses: 0, rpgKinds: 0, rpgGold: 0 };
+  const stats = { rpgBosses: 0, rpgKinds: 0, rpgGold: 0, rpgRgb: 0 };
   RPG_BOSSES.forEach((b) => { stats[`rpgB_${b.id}`] = 0; });
   const zero = { ...stats };
   const timeline = rpg.graveyard
@@ -517,12 +605,13 @@ function calcRpgPlayer(today) {
       stats[`rpgB_${w.boss.id}`] += 1;
       stats.rpgKinds = RPG_BOSSES.filter((b) => stats[`rpgB_${b.id}`] > 0).length;
       if (w.golden) stats.rpgGold += 1;
+      if (w.rgb) stats.rpgRgb += 1;
       return { date: w.killDate, stats: { ...stats } };
     });
   // v2.25: boss derrotado dá XP (dourado = dobro)
   const events = rpg.graveyard.map((w) => ({
-    date: w.killDate, kind: "boss", xp: RPG_BOSS_XP * (w.golden ? 2 : 1), icon: w.golden ? "✨" : w.boss.icon,
-    label: `${w.golden ? "Boss DOURADO" : "Boss"}: ${w.boss.name}`,
+    date: w.killDate, kind: "boss", xp: w.xp, icon: w.rgb ? "🌈" : w.golden ? "✨" : w.boss.icon,
+    label: `${w.rgb ? "Boss RGB" : w.golden ? "Boss DOURADO" : "Boss"}: ${w.boss.name}`,
   }));
   return { ok: rpg.ok, timeline, zero, rpg, events };
 }

@@ -125,7 +125,7 @@ function openAchievement(id) {
   document.getElementById("achModalContent").innerHTML = `
     <div class="pf-ach-detail">
       <span class="tp-medal tp-tier-${a.tier} is-big${a.unlocked ? "" : " is-locked"}">${mystery ? "❓" : a.icon}</span>
-      <strong>${mystery ? `??? (conquista ${a.tier === "lenda" ? "lendária" : "secreta"})` : escapeHtml(a.name)}</strong>
+      <strong>${mystery ? `??? (conquista ${a.tier === "rgb" ? "RGB ultra rara" : a.tier === "lenda" ? "lendária" : "secreta"})` : escapeHtml(a.name)}</strong>
       <span class="pf-tier pf-tier-${a.tier}">${PLAYER_TIERS[a.tier].name} · +${formatPlayerNumber(a.xp)} XP</span>
       <p>${a.unlocked ? escapeHtml(a.desc) : escapeHtml(a.hint)}</p>
       ${a.unlocked ? `<span class="pf-note">Desbloqueada em ${formatProfileDate(a.date)}</span>` : `

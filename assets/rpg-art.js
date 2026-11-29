@@ -354,10 +354,12 @@ function rpgGoldPalette(pal) {
   return out;
 }
 
+// golden: true/"gold" = ✨ paleta dourada; "rgb" = dourada + classe is-rgb (pisca arco-íris no CSS)
 function rpgBossSvg(bossId, cls = "", golden = false) {
   const art = RPG_BOSS_ART[bossId];
   if (!art) return "";
-  return rpgSvg(20, 18, rpgGridRects(art.grid, golden ? rpgGoldPalette(art.pal) : art.pal), cls);
+  const rgb = golden === "rgb";
+  return rpgSvg(20, 18, rpgGridRects(art.grid, golden ? rpgGoldPalette(art.pal) : art.pal), `${cls}${rgb ? " is-rgb" : ""}`.trim());
 }
 
 // Lápide pixel do Cemitério
