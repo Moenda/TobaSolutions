@@ -3557,3 +3557,20 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** Perfil › RPG › 🎒 Mochila › 🥊 Treinar (luta inteira + loot de mentirinha). Depois 🎁 Loot da semana: a luta de verdade, os itens caem na mochila. Toca num item comum › Usar: o dia de hoje no 👹 Boss ganha o ícone e o desafio cai 5%. ⚙️ = Patch v2.30.
 
 **Commit sugerido:** `v2.30 - Toba RPG: mochila com 30 itens, batalha do loot semanal com critico e treino`
+
+## v2.31 — 🌀 Toba RPG: entrada da luta com vinheta, transição e trilha nova "Fúria do Boss"
+
+**Arquivos alterados:** `assets/rpg-batalha.js`, `assets/perfil-rpg.css`, `assets/toba-common.js` (Patch v2.31), `docs/player.md`
+
+**Pedido do Rafa:** "a música do menu fica, a música que começa quando abre o menu da batalha fica. Falta o som de intro de batalha com a animação que muda a tela, e a música da batalha já vem engatada nela, estilo tenso, batalhuda".
+
+1. **🎺 Vinheta de entrada** (composição original, 2,6 s, sem grave de "navio buzinando"): corrida rápida em pares de oitava subindo meio-tom a meio-tom, 4 pancadas de acorde com meio-tom de tensão e virada de caixa crescendo. A música da luta entra no tempo 1.
+2. **🌀 Transição de tela** (animação original): 3 flashes, 14 faixas pixeladas fecham a tela de lados alternados, o boss aparece girando no meio com "⚔️ <BOSS> TE ENCAROU!" e fica encarando a vinheta inteira; as faixas abrem colado na música.
+3. **⚔️ Trilha nova da luta, "Fúria do Boss"** (composição original): mi menor harmônico, 172 BPM, baixo martelando com meio-tom, bumbo quebrado e caixa. Engata colada no fim da vinheta, sem pausa.
+4. O resto fica igual: a música da Taverna no menu e a da tela de abertura do loot. Vale no 🎁 Loot da semana e no 🥊 Treinar. O relógio da luta só começa depois da transição.
+
+**Dados:** nada novo.
+
+**Como testar:** Perfil › RPG › 🎒 Mochila › 🥊 Treinar › ⚔️ COMEÇAR A LUTA: flash, faixas, boss encarando, vinheta e a música nova entrando junto do 3, 2, 1. ⚙️ = Patch v2.31.
+
+**Commit sugerido:** `v2.31 - Toba RPG: vinheta e transicao de entrada da luta + trilha nova Furia do Boss`

@@ -181,33 +181,66 @@ function rpgBtSfx(kind, extra) {
   }
 }
 
+// v2.31 ⚔️ "Fúria do Boss" (composição ORIGINAL do Toba): a trilha DA LUTA, mais tensa.
+// Mi menor harmônico (o Ré# puxa tensão), 172 BPM, baixo martelando com meio-tom.
+const RPG_FIGHT_BPM = 172;
+const RPG_FIGHT_LEAD = [
+  76, 0, 76, 77, 76, -1, 74, -1, 72, -1, 71, -1, 72, 74, 75, -1,
+  76, 0, 76, 77, 76, -1, 79, -1, 77, -1, 76, -1, 75, -1, 71, -1,
+  79, -1, 77, 76, 77, -1, 76, 74, 76, -1, 72, -1, 71, -1, -1, 0,
+  72, 72, 74, 74, 75, 75, 76, 76, 77, -1, 79, -1, 83, -1, -1, 0,
+];
+const RPG_FIGHT_BASS = [40, 40, 41, 40, 43, 41, 40, 39];
+const RPG_SONGS = {
+  intro: { lead: RPG_BT_LEAD, bass: RPG_BT_BASS, bpm: RPG_BT_BPM, fight: false },
+  fight: { lead: RPG_FIGHT_LEAD, bass: RPG_FIGHT_BASS, bpm: RPG_FIGHT_BPM, fight: true },
+};
+
 function rpgBtMusicTick() {
   if (!rpgBt || !rpgBt.music || !rpgAudio || rpgAudio.state !== "running") return;
-  const step = 60 / RPG_BT_BPM / 2;
+  const song = RPG_SONGS[rpgBt.song] || RPG_SONGS.intro;
+  const step = 60 / song.bpm / 2;
   if (rpgBt.musicAt < rpgAudio.currentTime) rpgBt.musicAt = rpgAudio.currentTime + 0.05;
+  const m = (n) => 440 * Math.pow(2, (n - 69) / 12);
   while (rpgBt.musicAt < rpgAudio.currentTime + 0.25) {
-    const i = rpgBt.musicStep % RPG_BT_LEAD.length;
-    const note = RPG_BT_LEAD[i];
+    const at = rpgBt.musicAt;
+    const i = rpgBt.musicStep % song.lead.length;
+    const note = song.lead[i];
     if (note > 0) {
       let hold = 1;
-      while (RPG_BT_LEAD[(i + hold) % RPG_BT_LEAD.length] === -1) hold += 1;
-      rpgBtTone(440 * Math.pow(2, (note - 69) / 12), rpgBt.musicAt, step * hold * 0.92, "square", 0.035);
+      while (song.lead[(i + hold) % song.lead.length] === -1) hold += 1;
+      rpgBtTone(m(note), at, step * hold * 0.92, "square", song.fight ? 0.04 : 0.035);
     }
-    const root = RPG_BT_BASS[Math.floor(i / 8)];
-    rpgBtTone(440 * Math.pow(2, ((i % 2 ? root + 12 : root) - 69) / 12), rpgBt.musicAt, step * 0.85, "triangle", 0.11);
-    if (i % 2 === 0) rpgBtNoise(rpgBt.musicAt, 0.1, 0.22, false);
-    else rpgBtNoise(rpgBt.musicAt, 0.03, 0.04, true);
+    const root = song.bass[Math.floor(i / 8)];
+    if (song.fight) {
+      // baixo em semicolcheia (2 por passo): raiz, raiz, oitava, raiz
+      const half = step / 2;
+      [root, root, root + 12, root].slice(0, 2).forEach((n, k) => rpgBtTone(m(i % 2 && k ? root + 12 : n), at + k * half, half * 0.8, "triangle", 0.12));
+      // pulso de tensão (quinta e oitava, baixinho) nos contratempos
+      if (i % 2) rpgBtTone(m(root + 31), at, step * 0.5, "square", 0.012);
+      const beat = i % 8;
+      if (beat === 0 || beat === 3 || beat === 6) rpgBtNoise(at, 0.12, 0.3, false); // bumbo
+      if (beat === 2 || beat === 6) rpgBtNoise(at, 0.09, 0.16, true); // caixa
+      rpgBtNoise(at + half, 0.02, 0.03, true); // chimbal
+    } else {
+      rpgBtTone(m(i % 2 ? root + 12 : root), at, step * 0.85, "triangle", 0.11);
+      if (i % 2 === 0) rpgBtNoise(at, 0.1, 0.22, false);
+      else rpgBtNoise(at, 0.03, 0.04, true);
+    }
     rpgBt.musicAt += step;
     rpgBt.musicStep += 1;
   }
 }
 
-function rpgBtMusicStart() {
+// song: "intro" (tela de abertura) ou "fight" (a luta); at = hora exata no relógio de áudio
+function rpgBtMusicStart(song, at) {
   if (!rpgBt || rpgBt.music || !rpgMusicOn() || document.hidden) return;
   if (!rpgBtCtx()) return;
+  if (song) rpgBt.song = song;
+  if (!rpgBt.song) rpgBt.song = "intro";
   rpgBt.music = true;
   rpgBt.musicStep = 0;
-  rpgBt.musicAt = rpgAudio.currentTime + 0.1;
+  rpgBt.musicAt = at || rpgAudio.currentTime + 0.1;
   rpgBt.musicTimer = setInterval(rpgBtMusicTick, 90);
   rpgBtMusicTick();
 }
@@ -217,6 +250,56 @@ function rpgBtMusicStop() {
   rpgBt.music = false;
   if (rpgBt.musicTimer) clearInterval(rpgBt.musicTimer);
   rpgBt.musicTimer = null;
+}
+
+// v2.31 🎺 vinheta de entrada da luta (ORIGINAL). v2.32: mais longa e sem o grave que
+// parecia "navio buzinando" (Rafa). 3 partes, só pulso/triângulo/ruído:
+// A) corrida rápida em pares de oitava subindo meio-tom a meio-tom (1,2 s)
+// B) 4 pancadas de acorde com meio-tom de tensão (0,8 s)
+// C) virada de caixa crescendo (0,6 s) e a "Fúria do Boss" engata no tempo 1.
+const RPG_STINGER_LEN = 2.6;
+function rpgBtStinger() {
+  const ctx = rpgBtCtx();
+  if (!ctx || !rpgMusicOn()) return 0;
+  const t = ctx.currentTime + 0.03;
+  const m = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  // A) corrida
+  for (let k = 0; k < 12; k++) {
+    rpgBtTone(m(64 + k), t + k * 0.1, 0.045, "square", 0.04 + k * 0.002);
+    rpgBtTone(m(76 + k), t + k * 0.1 + 0.05, 0.045, "square", 0.04 + k * 0.002);
+  }
+  for (let k = 0; k < 6; k++) rpgBtTone(m(52 + k * 2), t + k * 0.2, 0.18, "triangle", 0.1);
+  // B) pancadas: Mi menor, Fá (meio-tom acima), Mi menor, Ré# diminuto
+  const b = t + 1.2;
+  [[64, 67, 71, 40], [65, 69, 72, 41], [64, 67, 71, 40], [63, 66, 69, 39]].forEach((ch, i) => {
+    const at = b + i * 0.2;
+    ch.slice(0, 3).forEach((n) => rpgBtTone(m(n + 12), at, 0.14, "square", 0.04));
+    rpgBtTone(m(ch[3] + 12), at, 0.16, "triangle", 0.14);
+    rpgBtNoise(at, 0.08, 0.22, false);
+  });
+  // C) virada de caixa (semicolcheias crescendo) + nota segurada no agudo
+  const c = t + 2.0;
+  for (let k = 0; k < 8; k++) rpgBtNoise(c + k * 0.075, 0.05, 0.06 + k * 0.025, true);
+  rpgBtTone(m(83), c, 0.55, "square", 0.035);
+  rpgBtTone(m(71), c, 0.55, "square", 0.03);
+  return t + RPG_STINGER_LEN;
+}
+
+// v2.31 🌀 transição de entrada (ORIGINAL): 3 flashes, faixas pixeladas fechando a tela de
+// lados alternados, o boss encarando no meio e as faixas abrindo pra luta.
+function rpgBtTransition(el, done) {
+  const reduced = rpgBt.reduced;
+  const tr = document.createElement("div");
+  tr.className = `rpg-bt-trans${reduced ? " is-reduced" : ""}`;
+  const stripes = Array.from({ length: 14 }, (_, i) => `<i class="rpg-bt-stripe ${i % 2 ? "is-r" : "is-l"}" style="--i:${i}"></i>`).join("");
+  tr.innerHTML = `<div class="rpg-bt-trans-flash"></div>${stripes}
+    <div class="rpg-bt-trans-face">${rpgBossSvg(rpgBt.boss.id, "", rpgBt.art)}<b>⚔️ ${escapeHtml(rpgBt.boss.name.toUpperCase())}<br>TE ENCAROU!</b></div>`;
+  el.appendChild(tr);
+  rpgBtVibrate([30, 60, 30, 60, 30]);
+  // v2.32: segura o boss encarando até a vinheta acabar (2,6 s) e abre colado na música
+  rpgBt.timers.push(setTimeout(() => tr.classList.add("is-open"), reduced ? 300 : 2350));
+  rpgBt.timers.push(setTimeout(() => { tr.remove(); }, reduced ? 700 : 2850));
+  rpgBt.timers.push(setTimeout(done, reduced ? 350 : 2400));
 }
 
 function rpgBtVibrate(pattern) {
@@ -262,7 +345,7 @@ function rpgLootOpen(training = false) {
   document.body.appendChild(el);
   document.body.classList.add("rpg-bt-on");
   rpgLootIntroRender();
-  rpgBtMusicStart();
+  rpgBtMusicStart("intro");
 }
 
 function rpgLootIntroRender() {
@@ -408,8 +491,16 @@ function rpgBattleStart() {
     at += (count - 1) * RPG_BT.gap + win + 650;
   });
   rpgBt.queue.push({ at, fn: () => rpgBtEnd() });
-  rpgBt.last = performance.now();
-  rpgBt.raf = requestAnimationFrame(rpgBtFrame);
+  // v2.31: vinheta + transição; a "Fúria do Boss" engata colada na vinheta e a luta começa
+  rpgBtMusicStop();
+  const engage = rpgBtStinger();
+  if (engage) rpgBtMusicStart("fight", engage);
+  rpgBtTransition(el, () => {
+    if (!rpgBt || rpgBt.phase !== "fight") return;
+    if (!engage) rpgBtMusicStart("fight");
+    rpgBt.last = performance.now();
+    rpgBt.raf = requestAnimationFrame(rpgBtFrame);
+  });
 }
 
 function rpgBtFrame(now) {
