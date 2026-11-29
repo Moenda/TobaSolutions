@@ -1281,3 +1281,16 @@
   margin-top: 4px;
   line-height: 1.45;
 }
+
+/* v2.33: 🥛 leite em pó nos sorvetes */
+.kt-ice-milk-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #58a6ff;
+  white-space: nowrap;
+}
+
+.kt-ice-milk-note {
+  margin: -0.3rem 0 0.6rem;
+  line-height: 1.4;
+}

@@ -3593,3 +3593,52 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** Perfil › RPG › 🎒 Mochila › 🥊 Treinar › ⚔️ COMEÇAR A LUTA. Na 6ª onda, a ULTIMATE. No fim, VITÓRIA e o baú. ⚙️ = Patch v2.32.
 
 **Commit sugerido:** `v2.32 - Toba RPG: luta mais dificil com ULTIMATE do boss, efeito nos golpes, pew pew e saida da luta`
+
+## v2.33 — 🎲 Toba RPG: loot rate no ❔ do Loot da semana
+
+**Arquivos alterados:** `assets/perfil-rpg.js`, `assets/perfil-rpg.css`, `assets/toba-common.js` (Patch v2.33), `docs/player.md`
+
+**Pedido do Rafa:** "no ? do loot tem como colocar o loot rate de cada categoria? sempre gostei disso nos jogos".
+
+1. **🎲 LOOT RATE** no ❔ do 🎁 Loot da semana: tabela de drop estilo jogo, nota S/A/B/C nas linhas e Comum/Raro/Épico/Lendário nas colunas (cada uma na cor da raridade), lida direto de `RPG_DROP_ODDS` (mudou a chance, a tabela muda junto).
+2. Embaixo, uma linha por ideia: como ler a tabela, 3º item nunca vem comum, 🍀 Trevo sobe 1 raridade do 1º item.
+
+**Dados:** nada novo.
+
+**Como testar:** Perfil › RPG › 🎒 Mochila › ❔ do 🎁 Loot da semana. ⚙️ = Patch v2.33.
+
+**Commit sugerido:** `v2.33 - Toba RPG: loot rate de cada raridade no ? do loot`
+
+---
+
+## v2.33 (parte 2) — 🥛 Sorvetes com leite em pó
+
+**Arquivos alterados:** `TobaKitchen/js/sorvetes.js`, `TobaKitchen/js/kitchen-recipes.js`, `TobaKitchen/js/kitchen-core.js`, `TobaKitchen/css/kitchen-base.css`, `sw.js` (toba-v81, vale pras duas partes da v2.33), `docs/kitchen.md`.
+
+**Pedido do Rafa:** não usa 1 litro de leite na semana e não quer jogar fora: opção de leite em pó nos sorvetes, ajustando as receitas (e mais cremoso com menos água).
+
+1. **🥛 Meu leite** no chip 🍦 Sorvetes, na receita aberta (em cima dos ingredientes) e no 🌀 Guia da Ninja: **🥛 Leite líquido**, **🥄 Leite em pó** (1¼ colher de sopa + 90 ml de água pra cada 100 ml de leite, igual leite pronto) ou **🍦 Em pó cremoso** (1¾ colher + 80 ml de água: menos água, base mais grossa, sorvete mais cremoso e com mais proteína). Fica salvo.
+2. Ligado, **toda receita troca o leite desnatado por água + leite em pó** (marcados "🥛 no lugar do leite"), já somando com o pó que a receita tinha, e refaz kcal, proteína, a régua da linha MAX, a lista de compras (vai leite em pó, não caixinha) e o passo a passo ("dissolve o pó na água gelada primeiro", Re-spin com água).
+3. Exemplo, Baunilha no pote de 470 ml: líquido 257 kcal / 37 g; em pó 267 kcal / 38 g; em pó cremoso 311 kcal / 42 g.
+
+**Dados:** campo novo opcional `iceMilk` no `TOBA_KITCHEN_DB` (ausente = leite líquido). As receitas e os teus potes continuam gravados com leite líquido; a troca é só na hora de mostrar e contar, então dá pra ir e voltar sem perder nada.
+
+**Como testar:** Kitchen → 🍦 Sorvetes → 🥛 Meu leite → 🍦 Em pó cremoso → abrir a Baunilha: água + leite em pó no lugar do leite e contas novas. 🛒 Ingredientes na lista → vai leite em pó. Voltar pra 🥛 Leite líquido → tudo como antes.
+
+**Commit sugerido (as duas partes juntas):** `v2.33 - Toba RPG: loot rate no ? do loot + Sorvetes com leite em po`
+
+---
+
+## v2.33 (parte 3) — 🧩 Widgets da home sem espaço sobrando
+
+**Arquivos alterados:** `assets/portal.css` (bloco v2.33 no fim). O `sw.js` (toba-v81) da parte 2 já leva o CSS novo pro celular.
+
+**Pedido do Rafa** (print ao vivo): "já completei as tasks e fica o espaço vazio ali? e que que é esse espaço vazio do Health? o Screen Time acima da hora também tem um espacito. Pra que tanto espaço, Cloba? Seu espaçudo".
+
+1. **Altura do conteúdo:** a linha dos widgets cresce com o que tem dentro (mínimo 132px) e o tamanho **Grandão** não trava mais em 2 linhas. ✅ Tarefas de hoje, 🩻 Raio-X do dia e 🛒 Lista de compras ficam do tamanho certo, sem buraco embaixo.
+2. **📱 Tempo de tela:** o "3h19" sobe pra logo abaixo do título (antes ficava grudado embaixo, com um vão em cima). Mesmo jeito na semana dos 👟 Passos.
+3. A prévia da galeria do ＋ Widget fica do mesmo tamanho que vai ficar na home.
+
+**Como testar:** ✅ Tarefas de hoje Grandão: marca as tarefas e o card encolhe junto. 🩻 Raio-X do dia sem vão entre os chips (bpm, O₂, km) e o "Faltam X passos". 📱 Tempo de tela com o número logo abaixo do título.
+
+**Commit sugerido (as três partes juntas):** `v2.33 - Toba RPG: loot rate no ? do loot + Sorvetes com leite em po + widgets da home sem espaco sobrando`

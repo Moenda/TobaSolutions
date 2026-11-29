@@ -1912,3 +1912,17 @@
 @media (prefers-reduced-motion: reduce) {
   .ptr.is-busy .ptr-icon { animation: none; }
 }
+
+/* =====================================================================
+ * v2.33 · Widgets sem espaço sobrando (Rafa: "pra que tanto espaço, seu espaçudo")
+ * A linha do grid cresce com o conteúdo (mínimo 132px) e o Grandão deixa de
+ * ocupar 2 linhas fixas: Tarefas com 5 itens, Raio-X do dia e Lista de compras
+ * ficam do tamanho do que mostram. P e M continuam com 132px de mínimo.
+ * ===================================================================== */
+.wg-grid { grid-auto-rows: minmax(132px, auto); }
+.wg.is-G { grid-row: auto; }
+.wg-gal-preview .wg:not(.is-bar) { height: auto; min-height: 132px; display: flex; flex-direction: column; }
+.wg-gal-preview .wg:not(.is-bar) > .wg-body { flex: 1 1 auto; height: auto; }
+.wg-gal-preview.is-G .wg:not(.is-bar) { height: auto; }
+/* Tempo de tela (e a semana dos passos): o número fica lá em cima, colado no título */
+.wg-split > .wg-col.wg-end:first-child { justify-content: flex-start; }

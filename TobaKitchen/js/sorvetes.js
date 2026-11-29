@@ -9,6 +9,8 @@
  * O catálogo e as contas puras moram em kitchen-recipes.js
  * (KITCHEN_ICE_*); aqui só a tela. Carrega DEPOIS do receitas.js.
  * Banco: db.ices, db.icePints, db.iceLabels, db.iceSize (kitchen-core.js).
+ * v2.33: 🥛 db.iceMilk = leite líquido, em pó ou em pó cremoso
+ * (kitchenIceItemsOf troca o leite desnatado por pó + água nas telas e contas).
  * ===================================================================== */
 let iceId = null; // receita/pote aberto
 let iceFilter = "all"; // all | proteico | fruta | meus
@@ -158,6 +160,7 @@ function renderIceBook(query) {
     </button>`;
   html += iceFreezerHtml();
   html += `<div class="kt-aisle">🫙 Meu pote</div><div class="kt-chips">${sizeChips}</div>`;
+  html += `<div class="kt-aisle">🥛 Meu leite</div><div class="kt-chips">${iceMilkChips()}</div>`; // v2.33
   html += `<div class="kt-chips">${filterChips}</div><div class="kt-chips">${sortChips}</div>`;
   let any = false;
   if (show("meus")) {
@@ -225,13 +228,39 @@ function iceStatTile(label, value, sub, cls = "") {
 
 function iceRespinText(recipe) {
   if (recipe.respin === "agua" || (!recipe.respin && recipe.program === "sorbet")) return "1 a 2 colheres de sopa de água, suco da própria fruta ou água de coco";
+  if (iceMilkNow().powderPer100) return "1 a 2 colheres de sopa de água (ou da base de leite em pó, se sobrou)";
   return "1 a 2 colheres de sopa de leite desnatado";
+}
+
+// v2.33: modo do leite (🥛 líquido, 🥄 em pó, 🍦 em pó cremoso)
+function iceMilkNow() {
+  return kitchenIceMilk(kitchenDb.iceMilk);
+}
+
+function iceMilkChips() {
+  const now = iceMilkNow();
+  return Object.values(KITCHEN_ICE_MILK).map((m) => `
+    <button type="button" class="chip-btn kt-chip${now.key === m.key ? " is-on" : ""}" data-click="iceMilkPick" data-key="${m.key}">${m.icon} ${m.name}</button>`).join("");
+}
+
+function iceSetMilk(key) {
+  if (!KITCHEN_ICE_MILK[key] || iceMilkNow().key === key) return;
+  const before = kitchenDb.iceMilk;
+  kitchenDb.iceMilk = key;
+  if (!saveKitchenDb({ silent: true })) {
+    kitchenDb.iceMilk = before;
+    return;
+  }
+  const m = KITCHEN_ICE_MILK[key];
+  tobaToast(`${m.icon} ${m.name}: receitas e contas refeitas`);
+  iceRefresh();
 }
 
 /* Passo a passo de bater (o mesmo pra toda receita, ajustado pelo programa) */
 function iceSteps(recipe) {
   const prog = kitchenIceProgram(recipe.program);
-  const items = recipe.items || [];
+  const items = kitchenIceItemsOf(kitchenDb, recipe); // v2.33: já com o leite do usuário
+  const milkPowder = items.some((i) => i.fromMilk);
   const has = (kind) => items.some((i) => (kitchenIceIng(i.ing) || {}).kind === kind);
   const thick = items.some((i) => ["goma-xantana", "pudim-zero", "leite-po-desnatado"].includes(i.ing));
   const onlyFruit = !has("proteina") && has("fruta");
@@ -241,7 +270,7 @@ function iceSteps(recipe) {
       icon: "🥤", title: "Bate a base",
       text: onlyFruit
         ? "Pica a fruta (bem madura!) e bate com o líquido no liquidificador até virar um purê liso. Prova o doce agora: gelado tira o doce da boca, então deixa um pouco mais doce do que acha certo."
-        : `Bate tudo no liquidificador (ou mixer) uns 30 s, até sumir o pó do whey.${thick ? " Deixa descansar 5 min: a goma e o leite em pó engrossam a base." : ""} Prova o doce: no gelado ele some, então capricha um pouco mais.`,
+        : `${milkPowder ? "Põe a água GELADA no liquidificador e o leite em pó primeiro (bate 10 s pra dissolver), depois o resto. " : ""}Bate tudo no liquidificador (ou mixer) uns 30 s, até sumir o pó do whey.${thick ? " Deixa descansar 5 min: a goma e o leite em pó engrossam a base." : ""} Prova o doce: no gelado ele some, então capricha um pouco mais.`,
     },
     {
       icon: "🫙", title: "Pote e freezer por 24 h",
@@ -288,13 +317,13 @@ function renderIce() {
   const frozen = kitchenIceFreezerOf(kitchenDb).filter((p) => String(p.iceId) === String(recipe.id));
   const month = toIsoDate().slice(0, 7);
   const author = KITCHEN_AUTHORS[recipe.author] || KITCHEN_AUTHORS.cloba;
-  const items = (recipe.items || []).map((item) => {
+  const items = kitchenIceItemsOf(kitchenDb, recipe).map((item) => {
     const ing = kitchenIceIng(item.ing) || { name: item.ing, emoji: "•", unit: "gosto" };
     const qty = kitchenIceScaledQty(item.qty, ing.unit, size.factor);
     const m = kitchenIceMacros(kitchenDb, [item], size.factor);
     return `
       <div class="kt-ing">
-        <span class="kt-ing-name">${ing.emoji} ${escapeHtml(ing.name)}${item.optional ? ' <span class="text-muted">(opcional)</span>' : ""}${ing.note ? `<span class="kt-tea-role">${escapeHtml(ing.note)}</span>` : ""}</span>
+        <span class="kt-ing-name">${ing.emoji} ${escapeHtml(ing.name)}${item.fromMilk ? ' <span class="kt-ice-milk-tag">🥛 no lugar do leite</span>' : ""}${item.optional ? ' <span class="text-muted">(opcional)</span>' : ""}${ing.note ? `<span class="kt-tea-role">${escapeHtml(ing.note)}</span>` : ""}</span>
         <span class="kt-ing-qty">${kitchenIceQtyText(qty, ing.unit)}${m.kcal >= 1 ? `<span class="kt-ice-ing-m">${iceKcal(m.kcal)} kcal · ${iceG(m.p)} g P</span>` : ""}</span>
       </div>`;
   }).join("");
@@ -350,6 +379,7 @@ function renderIce() {
         : '<button type="button" class="btn btn-secondary" data-click="editIce">✏️ Editar</button>'}
     </div>
     <div class="section-title">🧺 Ingredientes (${size.short})</div>
+    ${(recipe.items || []).some((i) => i.ing === "leite-desnatado") ? `<div class="kt-chips">${iceMilkChips()}</div>${iceMilkNow().powderPer100 ? `<div class="kt-legend text-muted kt-ice-milk-note">${iceMilkNow().icon} ${escapeHtml(iceMilkNow().about)}</div>` : ""}` : ""}
     <div class="card kt-ing-list">${items || '<div class="text-muted">Sem ingredientes. Toca em ✏️ Editar.</div>'}</div>
     ${pint.ml ? `<div class="kt-legend text-muted">≈ ${Math.round(pint.ml)} ml de base · ${fill > 100 ? "⚠️ pode passar da linha MAX: tira um pouco do líquido" : `ocupa uns ${fill}% até a linha MAX`}</div>` : ""}
     ${recipe.tip ? `<div class="hint-box kt-hint kt-ice-tip">💡 ${escapeHtml(recipe.tip)}</div>` : ""}
@@ -474,7 +504,7 @@ function iceToShopping() {
   const recipe = kitchenIceRecipe(kitchenDb, iceId);
   if (!recipe) return;
   const catalog = kitchenShopCatalog();
-  const ids = [...new Set([...(recipe.items || []).filter((i) => !i.optional).map((i) => i.ing), ...iceMix])];
+  const ids = [...new Set([...kitchenIceItemsOf(kitchenDb, recipe).filter((i) => !i.optional).map((i) => i.ing), ...iceMix])];
   let added = 0;
   let already = 0;
   ids.forEach((ingId) => {
@@ -565,7 +595,7 @@ function renderIceSheet() {
         return `<button type="button" class="chip-btn kt-chip${chosen.has(id) ? " is-on" : ""}" data-click="iceToggleIng" data-ing="${id}" aria-pressed="${chosen.has(id)}">${ing.emoji} ${escapeHtml(ing.name)}</button>`;
       }).join("")}</div>`;
   }).join("");
-  const m = kitchenIceMacros(kitchenDb, d.items, 1);
+  const m = kitchenIceMacros(kitchenDb, kitchenIceMilkItems(d.items, kitchenDb.iceMilk), 1); // v2.33: no modo do leite
   const fill = m.ml ? Math.round((m.ml / KITCHEN_ICE_SIZES.std.fillMl) * 100) : 0;
   document.getElementById("iceParts").innerHTML = d.items.length
     ? `<div class="card kt-ing-list">${d.items.map((item) => {
@@ -598,7 +628,7 @@ function renderIceSheet() {
         </div>
         <div class="kt-ice-macro-foot">${m.ml ? `≈ ${Math.round(m.ml)} ml de base no pote normal · ${fill > 100 ? "⚠️ passa da linha MAX" : `${fill}% até a MAX`}` : "Põe um líquido ou fruta pra virar sorvete."}${size.key === "xl" ? " · no Deluxe o Toba multiplica por 1,5 sozinho" : ""}</div>
       </div>
-      <div class="kt-legend text-muted">Monta pro pote normal (470 ml). Os números são do pote inteiro.</div>`
+      <div class="kt-legend text-muted">Monta pro pote normal (470 ml). Os números são do pote inteiro.${iceMilkNow().powderPer100 && d.items.some((i) => i.ing === "leite-desnatado") ? ` Leite desnatado aqui vira ${iceMilkNow().icon} ${iceMilkNow().name.toLowerCase()} + água na receita (e nas contas).` : ""}</div>`
     : '<div class="hint-box kt-hint">Começa por uma base pronta aqui em cima ou toca nos ingredientes. Cada um entra numa quantidade boa e tu ajusta no − / + ou nos chips.</div>';
   document.getElementById("icePartsTitle").textContent = d.items.length ? `⚖️ No pote (${d.items.length})` : "⚖️ No pote";
 }
@@ -825,6 +855,9 @@ function renderIceGuide() {
     <div class="hint-box kt-hint kt-tea-about"><b>Whey (isolado ou concentrado):</b> o que tu tem em casa, funciona bem com o Re-spin. Isolado sai mais liso; concentrado pode deixar um fundinho arenoso.<br><b>Caseína ou blend:</b> sai mais grosso e cremoso, quase de massa (se um dia comprar, troca meio scoop).<br><b>Iogurte proteico:</b> cremosidade de graça e proteína extra, ótimo pra froyo e mousse.<br>Mais de ~50 g de proteína no pote tende a ficar seco ou borrachudo: aí 2 Re-spins.</div>
     <div class="section-title">🧪 Cremoso sem gordura</div>
     <div class="hint-box kt-hint kt-tea-about">• <b>Goma xantana:</b> ¼ de colher de chá por pote. É o segredo do fit.<br>• <b>Leite em pó desnatado:</b> 1 colher de sopa encorpa e ainda dá proteína.<br>• <b>Banana bem madura:</b> faz papel de gordura.<br>• <b>Pó de pudim zero:</b> 1 colher, se achar o instantâneo.<br>• <b>Fruta madura</b> no sorbet: açúcar da fruta = menos gelo.<br>• <b>Adoçante a mais</b> que o normal: o frio tira o doce.</div>
+    <div class="section-title">🥛 Leite líquido ou em pó?</div>
+    <div class="kt-chips is-wrap">${iceMilkChips()}</div>
+    <div class="hint-box kt-hint kt-tea-about">Não vai usar 1 litro de leite na semana? Liga o <b>🥄 Leite em pó</b>: o Toba troca o leite desnatado de toda receita por pó + água e refaz as contas. O <b>🍦 Em pó cremoso</b> usa mais pó e menos água: a base fica mais grossa, o sorvete sai mais cremoso (menos água = menos cristal de gelo) e ainda ganha proteína. Dica: dissolve o pó na água gelada antes do whey, e no Re-spin usa água mesmo.</div>
     <div class="section-title">📏 Tamanho do pote</div>
     <div class="card kt-ing-list">${Object.values(KITCHEN_ICE_SIZES).map((s) => `
       <div class="kt-ing"><span class="kt-ing-name">${s.icon} <b>${s.name}</b> ${s.short}<span class="kt-tea-role">${s.models}${s.factor !== 1 ? ` · receita × ${String(s.factor).replace(".", ",")}` : ""}</span></span>
@@ -864,6 +897,7 @@ tobaActions({
     renderBook();
   },
   iceSizePick: (el) => iceSetSize(el.dataset.key),
+  iceMilkPick: (el) => iceSetMilk(el.dataset.key), // v2.33
   iceServingsPick: (el) => {
     iceServings = Number(el.dataset.n) || 1;
     renderIce();

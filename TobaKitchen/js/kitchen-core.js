@@ -31,6 +31,7 @@ function createEmptyKitchenDb() {
     icePints: [], // v2.18: potes congelados/comidos [{ id: "s-<ts>-<rand4>", iceId, size: "std"|"xl", frozenAt: ms|0, eatenAt: ms|0, date: "AAAA-MM-DD"|"" }]
     iceLabels: {}, // v2.18: rótulo do usuário { "<id do ingrediente>": { kcal, p, c, f } } (vazio = rótulo médio)
     iceSize: "std", // v2.18: tamanho do pote da CREAMi ("std" 470 ml | "xl" Deluxe 710 ml)
+    iceMilk: "liquido", // v2.33: leite dos sorvetes ("liquido" | "po" pó + água | "cremoso" mais pó, menos água)
   };
 }
 
@@ -95,6 +96,7 @@ function normalizeKitchenDb(db) {
   });
   out.iceLabels = out.iceLabels && typeof out.iceLabels === "object" && !Array.isArray(out.iceLabels) ? out.iceLabels : {};
   out.iceSize = out.iceSize === "xl" ? "xl" : "std";
+  out.iceMilk = ["po", "cremoso"].includes(out.iceMilk) ? out.iceMilk : "liquido"; // v2.33
   Object.values(out.shopping).forEach((week) => {
     if (week && typeof week === "object" && !Array.isArray(week.checked)) week.checked = [];
   });

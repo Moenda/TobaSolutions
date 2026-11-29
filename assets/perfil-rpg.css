@@ -702,3 +702,17 @@ body.rpg-shake .rpg-bt { animation: rpg-shake 0.42s steps(6); }
   .rpg-bt-skill, .rpg-bt-suck, .rpg-bt-slash, .rpg-bt-boom { display: none; }
   .rpg-bt-boss.is-ult { animation: none; }
 }
+
+/* v2.33 🎲 tabela de loot rate */
+.rpg-drop { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-size: 0.8rem; text-align: center; }
+.rpg-drop th, .rpg-drop td { padding: 6px 2px; background: rgba(139, 148, 158, 0.1); }
+.rpg-drop thead th { font-family: var(--rpg-px); font-size: 0.42rem; background: none; padding-bottom: 2px; }
+.rpg-drop td { font-weight: 800; font-variant-numeric: tabular-nums; }
+.rpg-drop td.is-zero { color: rgba(139, 148, 158, 0.45) !important; font-weight: 400; }
+.rpg-drop tr > :first-child { border-radius: 6px 0 0 6px; }
+.rpg-drop tr > :last-child { border-radius: 0 6px 6px 0; }
+.rpg-drop-grade { font-family: var(--rpg-px); font-size: 0.7rem; }
+.rpg-drop-grade.is-s { color: var(--rpg-gold); }
+.rpg-drop-grade.is-a { color: #3fb950; }
+.rpg-drop-grade.is-b { color: #58a6ff; }
+.rpg-drop-grade.is-c { color: #8b949e; }

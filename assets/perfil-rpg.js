@@ -719,6 +719,11 @@ function rpgHelpTopic(topic, data) {
     ["2 itens", "Garantidos. Sempre."],
     ["3º item", "Combo perfeito: nenhum alvo passou."],
     ["Nota alta", "Item mais raro."],
+    ["#", "🎲 LOOT RATE"],
+    ["@drop", ""],
+    ["Como ler", "Chance de CADA item sair daquela raridade.\nDepois sorteia qual item dentro dela."],
+    ["3º item", "Nunca vem comum.\nA chance do comum vira raro."],
+    ["🍀 Trevo", "Sobe 1 raridade o 1º item."],
     ["#", "🥊 TREINAR"],
     ["Quando quiser", "Mesma luta, loot de mentirinha.\nNada vai pra mochila."],
   ] };
@@ -753,8 +758,18 @@ function rpgHelpTopic(topic, data) {
 
 // Linhas do ❔: ["#", título] vira bloco; [rótulo, texto] = rótulo em cima, texto embaixo,
 // "\n" quebra linha (v2.29: "humanos precisam de oxigênio durante a leitura").
+// v2.33 🎲 tabela de loot rate (RPG_DROP_ODDS), estilo tabela de drop de jogo
+function rpgDropTableHtml() {
+  const head = RPG_RARITY_ORDER.map((k) => `<th style="color:${RPG_RARITIES[k].color}">${escapeHtml(RPG_RARITIES[k].name)}</th>`).join("");
+  const rows = ["S", "A", "B", "C"].map((g) => `<tr><th class="rpg-drop-grade is-${g.toLowerCase()}">${g}</th>${RPG_RARITY_ORDER.map((k) => {
+    const v = RPG_DROP_ODDS[g][k];
+    return `<td style="color:${v ? RPG_RARITIES[k].color : "inherit"}"${v ? "" : ' class="is-zero"'}>${v ? `${v}%` : "—"}</td>`;
+  }).join("")}</tr>`).join("");
+  return `<table class="rpg-drop"><thead><tr><th>Nota</th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 function rpgHelpHtml(lines) {
-  return lines.map(([label, text]) => (label === "#"
+  return lines.map(([label, text]) => (label === "@drop" ? rpgDropTableHtml() : label === "#"
     ? `<p class="rpg-help-sec">${escapeHtml(text)}</p>`
     : `<div class="rpg-help-line"><strong>${escapeHtml(label)}</strong>${String(text == null ? "" : text).split("\n").map((t) => `<span>${escapeHtml(t)}</span>`).join("")}</div>`)).join("");
 }

@@ -1446,10 +1446,66 @@ function kitchenIceMacros(db, items, factor = 1) {
   return out;
 }
 
-// Macros do pote inteiro de uma receita no tamanho escolhido
+/* v2.33: 🥛 Leite em pó. Com o modo ligado (db.iceMilk), todo "leite desnatado"
+ * das receitas vira leite em pó desnatado + água. powderPer100 = colheres de
+ * sopa (≈8 g) de pó pra cada 100 ml de leite; waterPer100 = ml de água.
+ * "po" = igual ao leite pronto (≈10 g pra 90 ml); "cremoso" = mais pó e
+ * menos água (base mais concentrada = mais cremosa e um tico mais proteica).
+ * A key é gravada em db.iceMilk: não renomeie. */
+const KITCHEN_ICE_MILK = {
+  liquido: { key: "liquido", icon: "🥛", name: "Leite líquido", short: "Líquido", powderPer100: 0, waterPer100: 100, about: "Leite desnatado de caixinha, como nas receitas." },
+  po: { key: "po", icon: "🥄", name: "Leite em pó", short: "Em pó", powderPer100: 1.25, waterPer100: 90, about: "Pó + água no ponto de leite pronto (1¼ colher de sopa + 90 ml de água pra cada 100 ml). Mesmo sorvete, sem caixinha aberta estragando." },
+  cremoso: { key: "cremoso", icon: "🍦", name: "Em pó cremoso", short: "Pó cremoso", powderPer100: 1.75, waterPer100: 80, about: "Mais pó e menos água (1¾ colher de sopa + 80 ml de água pra cada 100 ml): base mais grossa, sorvete mais cremoso e mais proteína. O favorito do fit." },
+};
+
+function kitchenIceMilk(key) {
+  return KITCHEN_ICE_MILK[key] || KITCHEN_ICE_MILK.liquido;
+}
+
+// Ingredientes da receita já com o modo do leite aplicado (pó junta com o pó que a receita já tinha)
+function kitchenIceMilkItems(items, milkKey) {
+  const list = Array.isArray(items) ? items : [];
+  const mode = kitchenIceMilk(milkKey);
+  if (!mode.powderPer100) return list;
+  const milk = list.filter((i) => i && i.ing === "leite-desnatado" && Number(i.qty) > 0);
+  if (!milk.length) return list;
+  const ml = milk.reduce((sum, i) => sum + Number(i.qty), 0);
+  const powder = Math.round(((ml / 100) * mode.powderPer100) * 4) / 4;
+  const water = Math.round(((ml / 100) * mode.waterPer100) / 5) * 5;
+  const out = [];
+  let placed = false;
+  list.forEach((item) => {
+    if (!item) return;
+    if (item.ing === "leite-desnatado" && Number(item.qty) > 0) {
+      if (placed) return;
+      placed = true;
+      out.push({ ing: "agua", qty: water, fromMilk: true });
+      out.push({ ing: "leite-po-desnatado", qty: powder, fromMilk: true });
+      return;
+    }
+    out.push(item);
+  });
+  // A receita já tinha leite em pó? soma tudo numa linha só
+  const pos = out.filter((i) => i.ing === "leite-po-desnatado");
+  if (pos.length > 1) {
+    const total = pos.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
+    const first = out.indexOf(pos[0]);
+    const merged = out.filter((i) => i.ing !== "leite-po-desnatado");
+    merged.splice(first, 0, { ing: "leite-po-desnatado", qty: total, fromMilk: true });
+    return merged;
+  }
+  return out;
+}
+
+// Ingredientes de uma receita do jeito que o usuário vai fazer (modo do leite dele)
+function kitchenIceItemsOf(db, recipe) {
+  return kitchenIceMilkItems(recipe && recipe.items, db && db.iceMilk);
+}
+
+// Macros do pote inteiro de uma receita no tamanho escolhido (e no modo do leite, v2.33)
 function kitchenIcePintMacros(db, recipe, sizeKey) {
   const size = kitchenIceSize(sizeKey || (db && db.iceSize));
-  return kitchenIceMacros(db, recipe && recipe.items, size.factor);
+  return kitchenIceMacros(db, kitchenIceItemsOf(db, recipe), size.factor);
 }
 
 // Quantidade de um ingrediente no pote escolhido (g/ml de 5 em 5, resto em ¼)
