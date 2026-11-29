@@ -3520,3 +3520,40 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** Perfil › RPG › ❔ do 🦵 Vigor: "Passos por dia: 8.000", "⭐⭐ Bateu a média: 8.000 passos", "Hoje: 6.000 passos, Falta 400 passos pra ⭐". ⚙️ = Patch v2.29.
 
 **Commit sugerido:** `v2.29 - Toba RPG: ajuda em linguagem de gente, estrela na unidade de cada atributo (media = 2, +10% = 3)`
+
+## v2.30 — 🎒 Toba RPG: Mochila com 30 itens + ⚔️ Batalha do Loot + 🥊 Treinar
+
+**Arquivos alterados:** `assets/toba-rpg.js`, `assets/perfil-rpg.js`, `assets/perfil-rpg.css`, `assets/rpg-batalha.js` (NOVO), `assets/toba-player.js`, `Toba-Perfil.html`, `sw.js` (toba-v80), `assets/toba-common.js` (Patch v2.30), `docs/player.md`
+
+**Pedido do Rafa:** "ter um inventário... as moedas pra transformar o boss em dourado e RGB, mas também outros itens: item lendário remove 1 vida do boss, item que tira 5% do boss de hoje... uns 30 itens" + "toda semana tem o loot que dropa 3 itens... pra dropar tem que ser algo legal, não só o baú: aparece o boss, teu boneco, o boss solta uns poder, aparecem uns lugar na tela pra clicar, clicou rápido deu crítico... ULTRA BATALHA" + "um 'Loot da semana' que não inicia a luta direto, tem a explicação e as animações" + "um 'Treinar' pra eu testar, no final loot de mentirinha".
+
+1. **🎒 Aba Mochila** no RPG (Ficha / Boss / Mochila / Diário):
+   - 🎁 Loot da semana (baú brilhando, "!" na aba quando tem baú pra abrir) e 🥊 Treinar.
+   - 🎟️ Fichas: as fichas douradas de cada boss e a 🌈 RGB moram aqui também.
+   - 30 itens em 4 raridades (⚪ comum, 🔵 raro, 🟣 épico, 🟡 lendário). Item que nunca dropou aparece como ❓.
+   - Toca no item: o que faz, quantos tem, história do Cloba e ✨ Usar agora.
+2. **Itens no boss da semana** (1 por dia):
+   - Comuns: desafio de hoje 5% menor.
+   - Raros: 10% a 15% menor (alguns valem hoje e amanhã).
+   - Épicos: refaz ONTEM com desconto, desconto até domingo, desafio 20–25% menor ou +50% de XP.
+   - Lendários: arranca 1 ❤️ do boss na hora (ou revive ontem).
+   - O 👺 Goblin não aceita desconto: nele só lendário.
+   - O dia com item mostra o ícone no calendário do boss e o desafio de hoje com desconto.
+3. **⚔️ Batalha do Loot** (1 vez por semana):
+   - Abertura com a explicação Cloba mode, o boneco x o boss animados e o baú no meio. Só começa no ⚔️ COMEÇAR A LUTA.
+   - 3, 2, 1, LUTA! 6 ondas: o boss grita o golpe ("DRAGÃO usou BAFO DE SOFÁ!"), o poder voa até a tela e vira alvo.
+   - Tocou com o círculo amarelo = 💥 CRÍTICO (dano dobrado, tela pisca). Combo aumenta o dano.
+   - Deixou passar = o poder acerta o boneco, perde 1 ❤️, tela treme.
+   - Nota S/A/B/C → baú treme 3 vezes, abre com raios e os itens saem um a um, com som por raridade.
+   - 2 itens garantidos; o 3º só com combo perfeito. Fugir conta como nota C.
+   - Itens de batalha (até 2 por luta): Band-aid/Escudo (+❤️), Banana/Cronômetro (alvos mais lentos), Lupa (crítico mais fácil), Trevo (1º item mais raro), Ímã (3º item garantido).
+   - Trilha 8-bit ORIGINAL da batalha ("Porrada na Taverna", mi menor, 156 BPM) + efeitos. Saiu do app, a luta pausa.
+4. **🥊 Treinar:** a mesma luta quando quiser, com faixa "LOOT DE MENTIRINHA 🤡" e nada vai pra mochila.
+5. **8 troféus novos:** 🎁 Abriu o baú, 🎒 Mochila de aventureiro (10), 🎯 Combo perfeito, 🎖️ Nota S, 💥 Cem críticos, 🌟 Brilho lendário, 🗡️ Golpe de item, 📦 Colecionador da taverna (os 30).
+6. **❔ novos:** 🎁 Loot, 🎟️ Fichas, 🎒 Itens e o bloco 🎒 MOCHILA no Papo do Cloba (uma ideia por linha).
+
+**Dados:** `TOBA_PLAYER_DB.rpg.loot = { segunda: { date, grade, hits, crits, misses, total, ko, perfect, items } }` e `rpg.used = [{ id, date, monday }]`. A mochila é calculada (dropou − usou). Os ids dos itens nunca mudam. Treino não grava nada.
+
+**Como testar:** Perfil › RPG › 🎒 Mochila › 🥊 Treinar (luta inteira + loot de mentirinha). Depois 🎁 Loot da semana: a luta de verdade, os itens caem na mochila. Toca num item comum › Usar: o dia de hoje no 👹 Boss ganha o ícone e o desafio cai 5%. ⚙️ = Patch v2.30.
+
+**Commit sugerido:** `v2.30 - Toba RPG: mochila com 30 itens, batalha do loot semanal com critico e treino`

@@ -819,10 +819,30 @@ function normalizePlayerDb(db) {
     const golden = isObj(db.rpg) && Array.isArray(db.rpg.golden) ? [...new Set(db.rpg.golden.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : [];
     // v2.25 (opcional): rgb = segundas em que gastou 🌈 ficha RGB (boss RGB piscante)
     const rgb = isObj(db.rpg) && Array.isArray(db.rpg.rgb) ? [...new Set(db.rpg.rgb.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : [];
+    // v2.30 (opcional): 🎁 loot = { segunda: { date, grade, hits, crits, misses, total, ko, perfect, items: [ids] } }
+    // (uma Batalha do Loot por semana) e used = [{ id, date, monday }] (itens da 🎒 gastos)
+    const iso = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d));
+    const itemId = (id) => typeof id === "string" && /^[a-z0-9-]{2,40}$/.test(id);
+    const loot = {};
+    if (isObj(db.rpg) && isObj(db.rpg.loot)) Object.keys(db.rpg.loot).forEach((m) => {
+      const r = db.rpg.loot[m];
+      if (!iso(m) || !isObj(r) || !iso(r.date)) return;
+      const n = (v) => Math.max(0, Math.min(999, Math.round(Number(v) || 0)));
+      loot[m] = {
+        date: r.date, grade: ["S", "A", "B", "C"].includes(r.grade) ? r.grade : "C",
+        hits: n(r.hits), crits: n(r.crits), misses: n(r.misses), total: n(r.total), ko: Boolean(r.ko), perfect: Boolean(r.perfect),
+        items: (Array.isArray(r.items) ? r.items : []).filter(itemId).slice(0, 5),
+      };
+    });
+    const used = isObj(db.rpg) && Array.isArray(db.rpg.used)
+      ? db.rpg.used.filter((u) => isObj(u) && itemId(u.id) && iso(u.date) && iso(u.monday)).map((u) => ({ id: u.id, date: u.date, monday: u.monday })).slice(-2000)
+      : [];
     db.rpg = {};
     if (seenBoss) db.rpg.seenBoss = seenBoss;
     if (golden.length) db.rpg.golden = golden;
     if (rgb.length) db.rpg.rgb = rgb;
+    if (Object.keys(loot).length) db.rpg.loot = loot;
+    if (used.length) db.rpg.used = used;
   }
   return db;
 }

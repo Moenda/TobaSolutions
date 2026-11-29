@@ -125,7 +125,7 @@ function renderRpgBoss(state, data) {
     const days = cur.days.map((d, i) => {
       const cls = d.hit ? "is-hit" : d.future ? "is-future" : d.pending ? "is-pending" : d.today ? "is-today" : "is-miss";
       const mark = d.hit ? "⚔" : d.future ? "·" : d.pending ? "…" : d.today ? "…" : "✗";
-      return `<span class="rpg-day ${cls}"><b>${RPG_WEEKDAYS[i]}</b><i>${mark}</i><small>${rpgDayValue(b, d.value)}</small></span>`;
+      return `<span class="rpg-day ${cls}"><b>${RPG_WEEKDAYS[i]}</b><i>${mark}</i><small>${rpgDayValue(b, d.value)}</small>${d.items && d.items.length ? `<em class="rpg-day-item">${d.items.slice(0, 2).join("")}</em>` : ""}</span>`;
     }).join("");
     let status;
     if (won) status = `<div class="rpg-stamp">${cur.rgb ? "🌈 RGB " : cur.golden ? "✨ DOURADO " : "⚔️ "}DERROTADO</div><p class="rpg-boss-line">${escapeHtml(b.death)} Caiu ${isoToBrDate(cur.killDate).slice(0, 5)}${cur.extra ? ` e ainda levou ${cur.extra} ${cur.extra === 1 ? "porrada" : "porradas"} de bônus` : ""}.</p>
@@ -146,11 +146,15 @@ function renderRpgBoss(state, data) {
       <div class="rpg-boss-wrap">${rpgBossSvg(b.id, `rpg-boss${won ? " is-dead" : ""}`, modeArt)}</div>
       <button type="button" class="rpg-boss-name" data-click="rpgBossInfo" data-boss="${b.id}">${modeIcon}${b.icon} ${escapeHtml(b.name)}${modeTag} <span class="rpg-q-mini">?</span></button>
       <p class="rpg-lore">${escapeHtml(b.lore)}</p>
-      <div class="rpg-quest"><span>🎯 DESAFIO</span><strong>${escapeHtml(b.task(cur.target))}</strong><small>${modeNote}</small></div>
+      <div class="rpg-quest"><span>🎯 DESAFIO</span><strong>${escapeHtml(b.task(cur.target))}</strong>${(() => {
+        const td = cur.days.find((d) => d.today);
+        return td && td.cut ? `<em class="rpg-quest-cut">${td.items.join("")} Hoje com item: ${escapeHtml(b.task(td.target))}</em>` : "";
+      })()}<small>${modeNote}</small></div>
       <div class="rpg-week">${days}</div>
       ${status}
-      <div class="rpg-loot-hint">🎁 Loot: ${cur.xp} XP + troféu${cur.rgb ? " 🌈 ULTRA RARO" : ""} + avatar ${b.icon} no 🧱 Personalizar${data.killsByBoss[b.id] ? ` (já tem: ${data.killsByBoss[b.id]}× derrotado)` : ""}</div>
+      <div class="rpg-loot-hint">🎁 Loot: ${cur.xp} XP${cur.xpMul > 1 && !won ? " (+50% com item)" : ""} + troféu${cur.rgb ? " 🌈 ULTRA RARO" : ""} + avatar ${b.icon} no 🧱 Personalizar${data.killsByBoss[b.id] ? ` (já tem: ${data.killsByBoss[b.id]}× derrotado)` : ""}</div>
       ${rpgTicketBox(cur, data)}
+      ${!won && !fled ? `<button type="button" class="rpg-btn rpg-bag-btn" data-click="rpgShowTab" data-tab="mochila">🎒 Usar item da mochila${Object.keys(rpgInventory()).length ? "" : " (vazia)"}</button>` : ""}
     </section>`;
   }
 
@@ -173,6 +177,161 @@ function renderRpgBoss(state, data) {
         : `<p class="rpg-note">Ninguém enterrado ainda. O coveiro tá de braço cruzado. 🪦</p>`}
     </section>`;
   return html;
+}
+
+/* ---------------------------------------------------------------------
+ * 🎒 Mochila (v2.30): loot da semana, fichas e os 30 itens
+ * ------------------------------------------------------------------- */
+function rpgItemSeen() {
+  const seen = new Set();
+  Object.values(rpgLootLog()).forEach((r) => (Array.isArray(r && r.items) ? r.items : []).forEach((id) => seen.add(id)));
+  return seen;
+}
+
+function renderRpgMochila(state, data) {
+  const inv = rpgInventory();
+  const seen = rpgItemSeen();
+  const done = rpgLootLog()[data.monday];
+  const count = Object.values(inv).reduce((s, n) => s + n, 0);
+  let html = `<div class="rpg-sub">🎁 LOOT DA SEMANA ${rpgQ("loot", "Como funciona o loot da semana")}</div>
+    <section class="rpg-card rpg-loot-card${done ? " is-done" : ""}">
+      <div class="rpg-loot-chest">${rpgChestSvg(Boolean(done), done ? "" : "rpg-loot-glow")}</div>
+      ${done ? `<p class="rpg-loot-title">Baú aberto! Nota <b>${done.grade}</b></p>
+        <div class="rpg-loot-got">${(done.items || []).filter((id) => RPG_ITEM[id]).map((id) => `<button type="button" class="rpg-loot-mini" data-click="rpgItemInfo" data-item="${id}" style="--rc:${RPG_RARITIES[RPG_ITEM[id].rarity].color}">${RPG_ITEM[id].icon}</button>`).join("")}</div>
+        <p class="rpg-note">Segunda tem baú novo. 🗓️</p>`
+        : `<p class="rpg-loot-title">O baú da semana tá esperando.</p>
+        <p class="rpg-note">Uma luta rápida contra o boss.<br>2 itens garantidos. O 3º é pra quem não erra.</p>
+        <button type="button" class="rpg-btn rpg-loot-btn" data-click="rpgLootOpen">🎁 Loot da semana</button>`}
+      <button type="button" class="rpg-btn rpg-train-btn" data-click="rpgLootOpen" data-mode="treino">🥊 Treinar <small>(loot de mentirinha)</small></button>
+    </section>`;
+  // 🎟️ fichas (calculadas: vitórias contra o boss)
+  const tickets = RPG_BOSSES.filter((b) => data.tickets[b.id] && data.tickets[b.id].have > 0)
+    .map((b) => `<button type="button" class="rpg-ticket-row" data-click="rpgShowTab" data-tab="boss"><span>🎟️</span><span><strong>Ficha dourada: ${escapeHtml(b.name)}</strong><small>Usa na semana em que ele aparecer.</small></span><b>×${data.tickets[b.id].have}</b></button>`);
+  if (data.rgbTicket.have > 0) tickets.push(`<button type="button" class="rpg-ticket-row is-rgb" data-click="rpgShowTab" data-tab="boss"><span>🌈</span><span><strong>Ficha RGB</strong><small>Vale em qualquer boss.</small></span><b>×${data.rgbTicket.have}</b></button>`);
+  html += `<div class="rpg-sub">🎟️ FICHAS ${rpgQ("fichas", "Como ganha ficha dourada e RGB")}</div>
+    <section class="rpg-card">${tickets.length ? tickets.join("") : `<p class="rpg-note">Nenhuma ficha ainda.<br>Vence o mesmo boss 10 vezes = 1 🎟️ dourada.</p>`}</section>`;
+  // 🎒 os 30 itens: tem (cor), já teve (apagado), nunca viu (???)
+  const order = (x) => RPG_RARITIES[x.rarity].order;
+  const rank = (x) => (inv[x.id] ? 2 : seen.has(x.id) ? 1 : 0);
+  const slots = [...RPG_ITEMS].sort((a, b) => rank(b) - rank(a) || order(b) - order(a)).map((it) => {
+    const n = inv[it.id] || 0;
+    const known = n > 0 || seen.has(it.id);
+    return `<button type="button" class="rpg-slot${n ? "" : known ? " is-empty" : " is-unknown"}" data-click="rpgItemInfo" data-item="${it.id}" style="--rc:${RPG_RARITIES[it.rarity].color}" aria-label="${known ? escapeHtml(it.name) : "Item desconhecido"}">
+      <span>${known ? it.icon : "❓"}</span>${n > 1 ? `<b>×${n}</b>` : n === 1 ? "" : ""}</button>`;
+  }).join("");
+  html += `<div class="rpg-sub">🎒 ITENS <small>${count} na mochila · ${seen.size}/${RPG_ITEMS.length} descobertos</small> ${rpgQ("itens", "Como funcionam os itens")}</div>
+    <section class="rpg-card">
+      <p class="rpg-note rpg-tap">👆 Toca num item pra ver e usar.</p>
+      <div class="rpg-slots">${slots}</div>
+      <div class="rpg-rarity-key">${RPG_RARITY_ORDER.map((r) => `<span style="--rc:${RPG_RARITIES[r].color}">${RPG_RARITIES[r].name}</span>`).join("")}</div>
+    </section>`;
+  return html;
+}
+
+function rpgItemInfo(id) {
+  const it = RPG_ITEM[id];
+  if (!it) return;
+  const data = tobaPlayerState ? rpgData(tobaPlayerState) : null;
+  const n = rpgInventory()[id] || 0;
+  const known = n > 0 || rpgItemSeen().has(id);
+  const rar = RPG_RARITIES[it.rarity];
+  const H = (t) => ["#", t];
+  document.getElementById("rpgHelpTitle").textContent = known ? `${it.icon} ${it.name}` : "❓ Item misterioso";
+  if (!known) {
+    document.getElementById("rpgHelpBody").innerHTML = `
+      <div class="rpg-iteminfo-art" style="--rc:${rar.color}"><span>❓</span></div>
+      ${rpgHelpHtml([H("👀 AINDA NÃO DROPOU"), ["Raridade", rar.name], ["O que é?", "Só descobre quando cair do baú.\nFaz a 🎁 Batalha do Loot!"]])}`;
+    openTobaModal("rpgHelpModal");
+    return;
+  }
+  const fx = rpgItemFxText(it).split(". ").filter(Boolean).join(".\n");
+  let action = "";
+  if (n > 0 && it.fx.battle) action = `<p class="rpg-note rpg-iteminfo-note">⚔️ Item de batalha: escolhe ele na tela do 🎁 Loot da semana, antes de começar a luta.</p>`;
+  else if (n > 0) {
+    const can = rpgCanUseItem(id, data);
+    action = can.ok
+      ? `<button type="button" class="rpg-btn rpg-use-btn" data-click="rpgUseItem" data-item="${id}">✨ Usar agora no ${escapeHtml(data.current.boss.name.split(" ")[0])}</button>`
+      : `<p class="rpg-note rpg-iteminfo-note">${escapeHtml(can.why)}</p>`;
+  }
+  document.getElementById("rpgHelpBody").innerHTML = `
+    <div class="rpg-iteminfo-art is-${it.rarity}" style="--rc:${rar.color}"><span>${it.icon}</span></div>
+    ${rpgHelpHtml([
+      H(`${rar.name.toUpperCase()}`),
+      ["O que faz", `${fx}.`],
+      ["Na mochila", n ? `${n}` : "Nenhum agora (já teve)."],
+      H("🤡 CLOBA CONTA"),
+      ["História", it.joke],
+    ])}
+    ${action}`;
+  openTobaModal("rpgHelpModal");
+}
+
+async function rpgUseItem(id) {
+  const it = RPG_ITEM[id];
+  const data = tobaPlayerState ? rpgData(tobaPlayerState) : null;
+  if (!it || !data || !(rpgInventory()[id] > 0)) return;
+  const can = rpgCanUseItem(id, data);
+  if (!can.ok) {
+    showPageMessage(can.why, { title: "Agora não", icon: it.icon });
+    return;
+  }
+  if (!isPlayerDbLoaded) {
+    showPageMessage("Não consegui ler o perfil salvo, então não dá pra usar item agora.", { title: "Perfil travado", icon: "🛡️" });
+    return;
+  }
+  closeTobaModal("rpgHelpModal");
+  const ok = await showPageMessage(`${rpgItemFxText(it)}.\nNo ${data.current.boss.name}.\nO item some da mochila e não volta.`, {
+    title: `Usar ${it.name}?`, icon: it.icon, confirm: true, confirmLabel: "Usar!", danger: false,
+  });
+  if (!ok) return;
+  const rpg = { ...(playerDb.rpg || {}) };
+  const used = Array.isArray(rpg.used) ? [...rpg.used] : [];
+  used.push({ id, date: data.today, monday: data.monday });
+  playerDb.rpg = { ...rpg, used };
+  if (savePlayerDb()) tobaSaved();
+  rpgCache = null;
+  rpgUseFx(it);
+  rpgTab = "boss";
+  if (tobaPlayerState) renderRpg(tobaPlayerState);
+  tobaPlayerCheck({ silent: false });
+}
+
+// ✨ animação do item voando no boss
+function rpgUseFx(it) {
+  const old = document.getElementById("rpgUseFx");
+  if (old) old.remove();
+  const f = it.fx;
+  const txt = f.heart ? `−${f.heart} ❤️` : f.revive ? "ONTEM VALEU!" : f.cut ? `−${Math.round(f.cut * 100)}%` : f.xp ? "+50% XP" : "✨";
+  const el = document.createElement("div");
+  el.id = "rpgUseFx";
+  el.className = `rpg-usefx is-${it.rarity}`;
+  el.style.setProperty("--rc", RPG_RARITIES[it.rarity].color);
+  el.innerHTML = `<span class="rpg-usefx-icon">${it.icon}</span><b>${txt}</b>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1800);
+  if (getPlayerPrefs().vibrate && navigator.vibrate) navigator.vibrate([30, 40, 80]);
+  if (!getPlayerPrefs().sound) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    rpgAudio = rpgAudio || new Ctx();
+    if (rpgAudio.state === "suspended") rpgAudio.resume();
+    const t = rpgAudio.currentTime + 0.02;
+    const seq = it.rarity === "lendario" ? [72, 76, 79, 84, 88, 91] : [72, 79, 84];
+    seq.forEach((n, i) => {
+      const o = rpgAudio.createOscillator();
+      const g = rpgAudio.createGain();
+      o.type = "square";
+      o.frequency.value = 440 * Math.pow(2, (n - 69) / 12);
+      g.gain.setValueAtTime(0.0001, t + i * 0.07);
+      g.gain.exponentialRampToValueAtTime(0.06, t + i * 0.07 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.07 + 0.12);
+      o.connect(g).connect(rpgAudio.destination);
+      o.start(t + i * 0.07);
+      o.stop(t + i * 0.07 + 0.14);
+    });
+  } catch (err) {
+    // sem som, segue
+  }
 }
 
 /* ---------------------------------------------------------------------
@@ -238,6 +397,7 @@ function renderRpgDiary(state, data) {
 const RPG_TABS = [
   { id: "ficha", name: "📜 Ficha" },
   { id: "boss", name: "👹 Boss" },
+  { id: "mochila", name: "🎒 Mochila" }, // v2.30
   { id: "diario", name: "📖 Diário" },
 ];
 
@@ -250,7 +410,8 @@ function renderRpg(state) {
     return;
   }
   const pending = rpgBossPending(data);
-  const body = rpgTab === "boss" ? renderRpgBoss(state, data) : rpgTab === "diario" ? renderRpgDiary(state, data) : renderRpgFicha(state, data);
+  const body = rpgTab === "boss" ? renderRpgBoss(state, data) : rpgTab === "mochila" ? renderRpgMochila(state, data) : rpgTab === "diario" ? renderRpgDiary(state, data) : renderRpgFicha(state, data);
+  const lootReady = data.current && !rpgLootLog()[data.monday];
   view.innerHTML = `
     <div class="rpg-top">
       <div class="rpg-logo">TOBA RPG</div>
@@ -259,7 +420,7 @@ function renderRpg(state) {
         <button type="button" class="rpg-cloba" data-click="rpgHelp" data-attr="" aria-label="Papo do Cloba: como funciona">❔ Papo do Cloba</button>
       </span>
     </div>
-    <div class="rpg-tabs" role="tablist">${RPG_TABS.map((t) => `<button type="button" class="rpg-tab${t.id === rpgTab ? " active" : ""}" data-click="rpgShowTab" data-tab="${t.id}" role="tab" aria-selected="${t.id === rpgTab}">${t.name}${t.id === "boss" && pending ? `<i class="pf-rpg-dot is-loot">!</i>` : ""}</button>`).join("")}</div>
+    <div class="rpg-tabs" role="tablist">${RPG_TABS.map((t) => `<button type="button" class="rpg-tab${t.id === rpgTab ? " active" : ""}" data-click="rpgShowTab" data-tab="${t.id}" role="tab" aria-selected="${t.id === rpgTab}">${t.name}${(t.id === "boss" && pending) || (t.id === "mochila" && lootReady) ? `<i class="pf-rpg-dot is-loot">!</i>` : ""}</button>`).join("")}</div>
     <div class="rpg-body">${body}</div>`;
 }
 
@@ -286,6 +447,7 @@ function closeRpg({ fromHistory = false } = {}) {
     return;
   }
   rpgOpen = false;
+  if (typeof rpgLootClose === "function") rpgLootClose(); // v2.30: batalha aberta some junto
   rpgMusicStop();
   rpgStopKill();
   document.getElementById("pfRpgView").hidden = true;
@@ -446,6 +608,10 @@ já tirando contas fixas e parcelas.` : "Não achei orçamento do dia no Gastos.
     H("✨ VERSÕES TURBO"),
     ["✨ Dourado", "Venceu o mesmo boss 10 vezes?\nGanha ficha pra chamar ele dourado:\nmais difícil, dobro de XP."],
     ["🌈 RGB", "Venceu 10 dourados?\nGanha a ficha RGB:\no mais difícil de todos."],
+    H("🎒 MOCHILA"),
+    ["Toda semana", "Um baú: luta rápida contra o boss.\n2 itens garantidos."],
+    ["Itens", "Deixam o desafio menor\nou arrancam ❤️ do boss."],
+    ["🥊 Treinar", "Luta de mentirinha, quando quiser."],
     H("❔ DÚVIDA?"),
     ["Toca no ?", "Todo título do RPG tem um. 🤡"],
   ] };
@@ -533,6 +699,54 @@ function rpgHelpTopic(topic, data) {
     ["Semana", "Dia a dia desde segunda."],
     ["Atributos", "Estrelas da semana de cada um,\ncontra a semana passada."],
     ["Passo, sono e gasto", "Dão estrela mesmo sem dar XP."],
+  ] };
+  // v2.30 🎒 Mochila
+  if (topic === "loot") return { title: "🎁 Loot da semana", lines: [
+    ["#", "🎁 O BAÚ"],
+    ["Toda semana", "Tem 1 baú pra abrir.\nDe segunda a domingo."],
+    ["Como abre", "Numa luta rápida contra o boss."],
+    ["#", "⚔️ A LUTA"],
+    ["O boss solta poder", "Aparece um alvo na tela."],
+    ["Toca no alvo", "Antes do círculo fechar."],
+    ["💥 Círculo amarelo", "Tocou nessa hora = CRÍTICO.\nDano dobrado."],
+    ["😵 Deixou passar", "Tu perde 1 ❤️ e o combo zera."],
+    ["#", "🏆 NOTA"],
+    ["S", "Nocaute, nenhum erro e metade crítico."],
+    ["A", "Nocaute."],
+    ["B", "Acertou mais da metade."],
+    ["C", "O resto. Ainda ganha loot!"],
+    ["#", "🎒 PRÊMIO"],
+    ["2 itens", "Garantidos. Sempre."],
+    ["3º item", "Combo perfeito: nenhum alvo passou."],
+    ["Nota alta", "Item mais raro."],
+    ["#", "🥊 TREINAR"],
+    ["Quando quiser", "Mesma luta, loot de mentirinha.\nNada vai pra mochila."],
+  ] };
+  if (topic === "fichas") return { title: "🎟️ Fichas", lines: [
+    ["#", "🎟️ FICHA DOURADA"],
+    ["Como ganha", "Vence o mesmo boss 10 vezes.\nGanha 1 ficha DELE."],
+    ["Como usa", "Na semana em que ele aparecer,\ntoca no botão dourado no 👹 Boss."],
+    ["O que faz", "Boss dourado: mais difícil, dobro de XP."],
+    ["#", "🌈 FICHA RGB"],
+    ["Como ganha", "Vence 10 bosses dourados."],
+    ["O que faz", "Boss RGB piscante: o mais difícil.\nTriplo de XP e troféu ultra raro."],
+  ] };
+  if (topic === "itens") return { title: "🎒 Itens", lines: [
+    ["#", "🎒 DE ONDE VEM"],
+    ["Baú da semana", "Cada item sai da 🎁 Batalha do Loot."],
+    ["Já usou?", "Some da mochila."],
+    ["#", "✨ COMO USA"],
+    ["Toca no item", "Vê o que ele faz e toca em Usar."],
+    ["1 por dia", "Só 1 item no boss por dia."],
+    ["⚔️ De batalha", "Esses tu leva pra luta do loot.\nAté 2 por luta."],
+    ["#", "💎 RARIDADE"],
+    ["⚪ Comum", "Desafio de hoje 5% menor."],
+    ["🔵 Raro", "10% a 15% menor, ou ajuda na luta."],
+    ["🟣 Épico", "Volta ontem, vale a semana toda\nou dá +50% de XP."],
+    ["🟡 Lendário", "Arranca 1 ❤️ do boss na hora."],
+    ["#", "👺 ATENÇÃO"],
+    ["Goblin", "Não aceita desconto.\nNele só funciona lendário."],
+    ["❓", "Item que nunca dropou fica escondido."],
   ] };
   return null;
 }
@@ -653,7 +867,7 @@ function rpgMusicTick() {
 }
 
 function rpgMusicStart() {
-  if (!rpgOpen || rpgMusicTimer || !rpgMusicOn() || document.hidden || document.getElementById("rpgKill")) return;
+  if (!rpgOpen || rpgMusicTimer || !rpgMusicOn() || document.hidden || document.getElementById("rpgKill") || document.getElementById("rpgBattle")) return;
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
@@ -922,4 +1136,6 @@ tobaActions({
     rpgMusicStart();
   },
   rpgMusicToggle: () => rpgMusicToggle(),
+  rpgItemInfo: (el) => rpgItemInfo(el.dataset.item),
+  rpgUseItem: (el) => rpgUseItem(el.dataset.item),
 });
