@@ -138,7 +138,6 @@ function psyncAuto() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  document.body.classList.add("portal-ptr");
   setTimeout(psyncAuto, 1200); // deixa a home desenhar primeiro
 });
 document.addEventListener("visibilitychange", () => {
@@ -218,8 +217,18 @@ function psyncHide() {
 // Gesto: só no topo da página, sem folha aberta e fora do modo montar
 const ptr = { y0: null, x0: 0, dy: 0, active: false };
 
+// v2.23: "tá no topo" olha a janela, o html, o body e qualquer caixa rolável em volta do dedo
+function psyncScrolled(target) {
+  const root = document.scrollingElement || document.documentElement;
+  if (window.scrollY > 0 || root.scrollTop > 0 || document.body.scrollTop > 0) return true;
+  for (let el = target instanceof Element ? target : null; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollTop > 0) return true;
+  }
+  return false;
+}
+
 function psyncCanPull(target) {
-  if (psync.manual || window.scrollY > 0) return false;
+  if (psync.manual || psyncScrolled(target)) return false;
   if (document.querySelector(".toba-modal.active")) return false;
   if (typeof painelEditing !== "undefined" && painelEditing) return false;
   if (target instanceof Element && target.closest("input, textarea, select, .wg-grip, .ptr")) return false;
@@ -241,7 +250,7 @@ document.addEventListener("touchmove", (event) => {
   const dy = t.clientY - ptr.y0;
   if (!ptr.active) {
     // começou pro lado ou pra cima (ou a página já rolou): não é puxar
-    if (dy < 8 || Math.abs(t.clientX - ptr.x0) > dy || window.scrollY > 0) {
+    if (dy < 8 || Math.abs(t.clientX - ptr.x0) > dy || psyncScrolled(event.target)) {
       if (dy < -4 || Math.abs(t.clientX - ptr.x0) > 12) ptr.y0 = null;
       return;
     }

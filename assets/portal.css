@@ -1878,7 +1878,8 @@
 /* =====================================================================
  * v2.22 · 🔄 Puxar pra baixo = sincronizar (assets/portal-sync.js)
  * ===================================================================== */
-body.portal-ptr { overscroll-behavior-y: contain; }
+/* v2.23: NADA de overscroll-behavior no body: o body (overflow-x hidden) vira caixa de rolar
+   sem nada pra rolar e o contain travava a home inteira. O gesto já segura a página no JS. */
 .ptr {
   position: fixed;
   top: 0;

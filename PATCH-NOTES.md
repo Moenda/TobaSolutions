@@ -3342,3 +3342,20 @@ Testado em Playwright com APK de mentira (Health Connect respondendo 9.876 passo
 **Como testar:** abrir o 🎮 Perfil › botão **RPG** › Ficha (boneco, atributos, ❔), Boss (boss da semana, dias, cemitério; se já matou o desta semana, a explosão toca sozinha) e Diário. Conferir se o XP/troféus aparecem no álbum na categoria 🗡️ Toba RPG e os avatares novos no 🧱 Personalizar. ⚙️ deve mostrar "Patch v2.23". Sem APK novo.
 
 **Commit sugerido:** `v2.23 - Toba RPG no Perfil: ficha com boneco pixel art, 4 atributos e classe, boss da semana com explosao, cemiterio dos bosses e diario`
+
+---
+
+## v2.24 — 🚑 Home voltou a rolar
+
+**Arquivos alterados:** `assets/portal.css`, `assets/portal-sync.js`, `assets/toba-common.js` (Patch v2.24), `sw.js` (toba-v79)
+
+1. **Home rolando de novo:** desde a v2.22 a página inicial não rolava (puxar pra baixo sincronizava, mas a tela não mexia; nos módulos rolava normal). Culpa de uma linha do puxar-pra-baixo: `overscroll-behavior-y: contain` no body. Como o body do Toba tem `overflow-x: hidden`, ele vira uma caixa de rolar sem nada pra rolar, e o `contain` impedia a rolagem de passar pra página. A linha saiu (o gesto já segura a página sozinho no JS).
+2. **Puxar pra baixo mais esperto:** só começa se a página tá mesmo no topo (olha a janela, o html, o body e qualquer caixa rolável embaixo do dedo), então rolar de volta pra cima nunca vira sincronizar sem querer.
+
+**Dados:** "Nenhuma mudança no banco."
+
+**Como testar:** na home (qualquer visão), rola pra baixo até o fim e volta pra cima. No topo, puxa pra baixo e solta: aparece "🔄 Sincronizando…". ⚙️ mostra "Patch v2.24".
+
+Testado em Playwright com toque de verdade (CDP): antes a home ficava em 0 px; agora desce 416 px e volta, e o puxar no topo segue sincronizando.
+
+**Commit sugerido:** `v2.24 - Home volta a rolar (overscroll-behavior no body travava a pagina desde a v2.22) e puxar pra baixo so no topo de verdade`
