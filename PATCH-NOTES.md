@@ -3574,3 +3574,22 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** Perfil › RPG › 🎒 Mochila › 🥊 Treinar › ⚔️ COMEÇAR A LUTA: flash, faixas, boss encarando, vinheta e a música nova entrando junto do 3, 2, 1. ⚙️ = Patch v2.31.
 
 **Commit sugerido:** `v2.31 - Toba RPG: vinheta e transicao de entrada da luta + trilha nova Furia do Boss`
+
+## v2.32 — ☠️ Toba RPG: luta mais difícil, ULTIMATE do boss, efeito nos golpes e saída da luta
+
+**Arquivos alterados:** `assets/rpg-batalha.js`, `assets/perfil-rpg.css`, `assets/toba-common.js` (Patch v2.32), `docs/player.md`
+
+**Pedido do Rafa:** "acertei tudo crítico, dificulta: 1ª onda 3 hits, 2ª 3 mais rápido, 3ª 4 mais rápido, 4ª 5 mais mais rápido, a 6ª é a ULTIMATE SKILL do boss com 6 hits e animação foda. Animações na batalha, na entrada e na saída, efeito nas skills, PEW PEW PEW".
+
+1. **📈 Luta mais difícil:** ondas de 3, 3, 4, 5, 5 e 6 alvos. Cada onda fecha o círculo mais rápido (1,3 s até 0,64 s) e solta os alvos mais colados. Crítico só no começo do círculo (32%, era 42%). Boss com 400 de vida (era 320): só acerto normal não derruba, tem que meter crítico.
+2. **☠️ ULTIMATE do boss (6ª onda):** tela escurece, energia é sugada pro boss, ele cresce brilhando e grita o nome da ultimate (Goblin: "Black Friday do Abismo", Lich: "Madrugada Sem Fim" etc.), tremida, chuva de poder e 6 tiros roxos no mais rápido.
+3. **✨ Efeito em cada golpe:** cada golpe do boss tem sua cor e animação (chuva, raio ou redemoinho), cada tiro faz PEW, cada toque tem corte (dourado em X no crítico), e o boss explode em pedaços no K.O.
+4. **🚪 Saída da luta:** faixas fecham a tela com "🏆 VITÓRIA!" + fanfarra (ou "💨 FUGIU..." / "😵 DERROTA..." em cinza) e abrem no baú.
+5. A explicação antes da luta fala da ☠️ 6ª onda.
+6. Teste com robôs: tocando na hora = S; reflexo humano rápido sem errar = A; tocando tarde sem errar = B (boss sobra); errando muito = C.
+
+**Dados:** nada novo.
+
+**Como testar:** Perfil › RPG › 🎒 Mochila › 🥊 Treinar › ⚔️ COMEÇAR A LUTA. Na 6ª onda, a ULTIMATE. No fim, VITÓRIA e o baú. ⚙️ = Patch v2.32.
+
+**Commit sugerido:** `v2.32 - Toba RPG: luta mais dificil com ULTIMATE do boss, efeito nos golpes, pew pew e saida da luta`

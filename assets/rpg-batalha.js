@@ -12,17 +12,21 @@
  * Precisa do perfil-rpg.js (rpgAudio, rpgMusicStart/Stop, rpgHelpHtml) e do rpg-art.js.
  * ===================================================================== */
 
+// v2.32 (Rafa: "acertei tudo crítico, dificulta"): 3-3-4-5-5 e a 6ª onda é a ☠️ ULTIMATE
+// (6 alvos no mais rápido). Cada onda mais rápida e com menos espaço entre um alvo e outro;
+// crítico só no começo do círculo (32%), boss com mais vida.
 const RPG_BT = {
-  waves: [3, 3, 4, 4, 5, 6], // alvos por onda
-  window: [1550, 1450, 1350, 1250, 1150, 1050], // ms pra tocar antes do círculo fechar
-  gap: 430, // ms entre um alvo e outro na mesma onda
-  charge: 1050, // ms do boss carregando o poder
-  critFrac: 0.42, // tocou na primeira parte do tempo = CRÍTICO
-  bossHp: 320,
+  waves: [3, 3, 4, 5, 5, 6], // alvos por onda (a última = ultimate)
+  window: [1300, 1100, 950, 820, 720, 640], // ms pra tocar antes do círculo fechar
+  gaps: [460, 400, 350, 300, 260, 210], // ms entre um alvo e outro na onda
+  charge: 1050, // ms do boss carregando o golpe
+  ultCharge: 2300, // ms da ultimate carregando (tela escurece)
+  critFrac: 0.32, // tocou no começo do círculo = CRÍTICO
+  bossHp: 400,
   heroHp: 5,
   dmg: 10,
   crit: 22,
-};
+}
 
 // Golpes de cada boss (nome na tela + o que voa até o alvo)
 const RPG_BOSS_MOVES = {
@@ -33,6 +37,17 @@ const RPG_BOSS_MOVES = {
   hidra: [["Mais Uma Tarefa", "📋"], ["Cabeça Extra", "🐍"], ["Reunião Que Podia Ser E-mail", "📧"]],
   goblin: [["Pix Fantasma", "💸"], ["Promoção Relâmpago", "🏷️"], ["Frete Grátis Acima de R$ 299", "📦"]],
 };
+
+// ☠️ ULTIMATE de cada boss (6ª onda) e a cor de cada golpe (efeito na tela)
+const RPG_BOSS_ULT = {
+  golem: ["Avalanche de Concreto Armado", "🧱", "#9aa4b1"],
+  dragao: ["Maratona de Série no Sofá Infernal", "🔥", "#ff7b3a"],
+  kraken: ["Engarrafamento das Oito Faixas", "🌊", "#3fa9ff"],
+  lich: ["Madrugada Sem Fim", "💀", "#a371f7"],
+  hidra: ["Segunda-Feira Eterna", "🐍", "#3fb950"],
+  goblin: ["Black Friday do Abismo", "💸", "#f2c14e"],
+};
+const RPG_MOVE_FX = ["rain", "beam", "swirl"]; // 1º, 2º e 3º golpe de cada boss
 
 const RPG_GRADE_INFO = {
   S: { color: "#f2c14e", line: "Nocaute sem erro e chuva de crítico. Lenda." },
@@ -160,6 +175,21 @@ function rpgBtSfx(kind, extra) {
   const t = ctx.currentTime + 0.01;
   const m = (n) => 440 * Math.pow(2, (n - 69) / 12);
   if (kind === "spawn") rpgBtTone(1046, t, 0.05, "square", 0.03);
+  // PEW: tiro 8-bit descendo (ultimate = dois tiros mais graves)
+  if (kind === "pew") {
+    rpgBtTone(extra ? 1100 : 1600, t, 0.13, "square", 0.05, extra ? 160 : 260);
+    if (extra) rpgBtTone(800, t + 0.05, 0.12, "sawtooth", 0.03, 120);
+  }
+  if (kind === "whoosh") { rpgBtNoise(t, 0.2, 0.16, true); rpgBtTone(300, t, 0.35, "square", 0.025, 1200); }
+  if (kind === "beam") { rpgBtTone(220, t, 0.6, "square", 0.035, 880); rpgBtTone(223, t, 0.6, "square", 0.03, 884); }
+  if (kind === "ultimate") {
+    rpgBtTone(110, t, 1.6, "square", 0.04, 880);
+    rpgBtTone(55, t, 1.6, "triangle", 0.18, 110);
+    for (let k = 0; k < 10; k++) rpgBtNoise(t + k * 0.16, 0.08, 0.05 + k * 0.02, true);
+    [[76, 1.65], [79, 1.75], [83, 1.85], [88, 1.95]].forEach(([n, d]) => rpgBtTone(m(n), t + d, 0.14, "square", 0.07));
+    rpgBtNoise(t + 1.7, 0.2, 0.45, false);
+  }
+  if (kind === "fanfare") [[72, 0, 0.1], [76, 0.1, 0.1], [79, 0.2, 0.1], [84, 0.3, 0.45]].forEach(([n, s0, l]) => rpgBtTone(m(n), t + s0, l, "square", 0.07));
   if (kind === "hit") { rpgBtTone(m(76), t, 0.05, "square", 0.06); rpgBtTone(m(81), t + 0.05, 0.07, "square", 0.06); rpgBtNoise(t, 0.06, 0.12, true); }
   if (kind === "crit") { [79, 83, 86, 91].forEach((n, i) => rpgBtTone(m(n), t + i * 0.045, 0.07, "square", 0.07)); rpgBtNoise(t, 0.18, 0.25, false); rpgBtNoise(t, 0.1, 0.12, true); }
   if (kind === "hurt") { rpgBtTone(220, t, 0.28, "sawtooth", 0.08, 70); rpgBtNoise(t, 0.2, 0.3, false); }
@@ -252,7 +282,7 @@ function rpgBtMusicStop() {
   rpgBt.musicTimer = null;
 }
 
-// v2.31 🎺 vinheta de entrada da luta (ORIGINAL). v2.32: mais longa e sem o grave que
+// v2.31 🎺 vinheta de entrada da luta (ORIGINAL). depois: mais longa e sem o grave que
 // parecia "navio buzinando" (Rafa). 3 partes, só pulso/triângulo/ruído:
 // A) corrida rápida em pares de oitava subindo meio-tom a meio-tom (1,2 s)
 // B) 4 pancadas de acorde com meio-tom de tensão (0,8 s)
@@ -296,7 +326,7 @@ function rpgBtTransition(el, done) {
     <div class="rpg-bt-trans-face">${rpgBossSvg(rpgBt.boss.id, "", rpgBt.art)}<b>⚔️ ${escapeHtml(rpgBt.boss.name.toUpperCase())}<br>TE ENCAROU!</b></div>`;
   el.appendChild(tr);
   rpgBtVibrate([30, 60, 30, 60, 30]);
-  // v2.32: segura o boss encarando até a vinheta acabar (2,6 s) e abre colado na música
+  // v2.31: segura o boss encarando até a vinheta acabar (2,6 s) e abre colado na música
   rpgBt.timers.push(setTimeout(() => tr.classList.add("is-open"), reduced ? 300 : 2350));
   rpgBt.timers.push(setTimeout(() => { tr.remove(); }, reduced ? 700 : 2850));
   rpgBt.timers.push(setTimeout(done, reduced ? 350 : 2400));
@@ -360,7 +390,8 @@ function rpgLootIntroRender() {
     ["Toca no alvo", "Antes do círculo fechar."],
     ["💥 Tocou rapidinho?", "Enquanto o círculo tá AMARELO = CRÍTICO.\nDano dobrado."],
     ["😵 Deixou passar?", "O poder acerta teu boneco.\nTu perde 1 ❤️ e o combo zera."],
-    ["6 ondas", "Cada onda vem mais rápida."],
+    ["6 ondas", "Cada onda vem mais rápida.\nO amarelo some cada vez mais cedo."],
+    ["☠️ 6ª onda", "A ULTIMATE do boss.\nA tela escurece e vêm 6 tiros no talo."],
     H(training ? "🤡 PRÊMIO DE MENTIRINHA" : "🎁 PRÊMIO"),
     ...(training ? [
       ["Treino", "A luta é igual.\nO loot no fim é de mentirinha.\nNada vai pra mochila."],
@@ -481,14 +512,18 @@ function rpgBattleStart() {
     at += 650;
   });
   // ondas
+  const last = RPG_BT.waves.length - 1;
   RPG_BT.waves.forEach((count, w) => {
     const win = RPG_BT.window[w] * (1 + rpgBt.fx.slow);
-    rpgBt.queue.push({ at, fn: () => rpgBtCharge(w) });
-    at += RPG_BT.charge;
+    const gap = RPG_BT.gaps[w] * (1 + rpgBt.fx.slow);
+    const ult = w === last;
+    rpgBt.queue.push({ at, fn: () => (ult ? rpgBtUltimate(w) : rpgBtCharge(w)) });
+    at += ult ? RPG_BT.ultCharge : RPG_BT.charge;
     for (let i = 0; i < count; i++) {
-      rpgBt.queue.push({ at: at + i * RPG_BT.gap, fn: () => rpgBtSpawn(win) });
+      rpgBt.queue.push({ at: at + i * gap, fn: () => rpgBtSpawn(win) });
     }
-    at += (count - 1) * RPG_BT.gap + win + 650;
+    at += (count - 1) * gap + win + (ult ? 900 : 650);
+    if (ult) rpgBt.queue.push({ at: at - 500, fn: () => rpgBtUltimateEnd() });
   });
   rpgBt.queue.push({ at, fn: () => rpgBtEnd() });
   // v2.31: vinheta + transição; a "Fúria do Boss" engata colada na vinheta e a luta começa
@@ -547,21 +582,95 @@ function rpgBtHud() {
   if (wave) wave.textContent = `ONDA ${rpgBt.wave}/${RPG_BT.waves.length}`;
 }
 
+function rpgBtMove(w) {
+  if (w === RPG_BT.waves.length - 1) {
+    const u = RPG_BOSS_ULT[rpgBt.boss.id] || RPG_BOSS_ULT.golem;
+    return { name: u[0], shot: u[1], color: u[2], fx: "ult" };
+  }
+  const [name, shot] = rpgBt.moves[w % rpgBt.moves.length];
+  const u = RPG_BOSS_ULT[rpgBt.boss.id] || RPG_BOSS_ULT.golem;
+  return { name, shot, color: u[2], fx: RPG_MOVE_FX[w % RPG_MOVE_FX.length] };
+}
+
 function rpgBtCharge(w) {
   if (!rpgBt) return;
   rpgBt.wave = w + 1;
+  rpgBt.move = rpgBtMove(w);
   rpgBtHud();
-  const [name] = rpgBt.moves[w % rpgBt.moves.length];
   const banner = document.getElementById("rpgBtBanner");
   if (banner) {
-    banner.innerHTML = `<small>${rpgBt.boss.icon} usou</small>${escapeHtml(name.toUpperCase())}!`;
-    banner.classList.remove("show");
+    banner.className = "rpg-bt-banner";
+    banner.innerHTML = `<small>${rpgBt.boss.icon} usou</small>${escapeHtml(rpgBt.move.name.toUpperCase())}!`;
     void banner.offsetWidth;
     banner.classList.add("show");
   }
   const boss = document.getElementById("rpgBtBoss");
   if (boss) { boss.classList.remove("is-charge"); void boss.offsetWidth; boss.classList.add("is-charge"); }
   rpgBtSfx("charge");
+  rpgBtSkillFx(rpgBt.move);
+}
+
+// ✨ efeito de tela de cada golpe: chuva do projétil, raio cruzando a arena ou redemoinho
+function rpgBtSkillFx(move, big = false) {
+  const arena = document.getElementById("rpgBtArena");
+  if (!arena || rpgBt.reduced) return;
+  const fx = document.createElement("div");
+  fx.className = `rpg-bt-skill is-${move.fx}`;
+  fx.style.setProperty("--mc", move.color);
+  const n = big ? 26 : move.fx === "rain" ? 14 : move.fx === "swirl" ? 12 : 6;
+  fx.innerHTML = Array.from({ length: n }, (_, i) => {
+    const x = Math.round(Math.random() * 100);
+    const d = Math.round(Math.random() * 500);
+    const a = Math.round((i / n) * 360);
+    return `<i style="--x:${x}%;--d:${d}ms;--a:${a}deg;--y:${Math.round(10 + Math.random() * 70)}%">${move.fx === "beam" ? "" : move.shot}</i>`;
+  }).join("");
+  arena.appendChild(fx);
+  rpgBt.timers.push(setTimeout(() => fx.remove(), big ? 2400 : 1300));
+  rpgBtSfx(move.fx === "beam" ? "beam" : "whoosh");
+}
+
+// ☠️ ULTIMATE: tela escurece, boss cresce e brilha, energia sugando pra ele, nome dourado
+function rpgBtUltimate(w) {
+  if (!rpgBt) return;
+  rpgBt.wave = w + 1;
+  rpgBt.move = rpgBtMove(w);
+  rpgBtHud();
+  const el = document.getElementById("rpgBattle");
+  if (el) el.classList.add("is-ult");
+  const arena = document.getElementById("rpgBtArena");
+  if (arena && !rpgBt.reduced) {
+    const suck = document.createElement("div");
+    suck.className = "rpg-bt-suck";
+    suck.innerHTML = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${(i % 6) * 120}ms"></i>`).join("");
+    arena.appendChild(suck);
+    rpgBt.timers.push(setTimeout(() => suck.remove(), 2300));
+  }
+  const banner = document.getElementById("rpgBtBanner");
+  if (banner) {
+    banner.className = "rpg-bt-banner is-ult";
+    banner.innerHTML = `<small>☠️ ULTIMATE ☠️</small>${escapeHtml(rpgBt.move.name.toUpperCase())}!!!`;
+    void banner.offsetWidth;
+    banner.classList.add("show");
+  }
+  const boss = document.getElementById("rpgBtBoss");
+  if (boss) boss.classList.add("is-ult");
+  rpgBtSfx("ultimate");
+  rpgBtVibrate([80, 60, 80, 60, 200]);
+  rpgBt.timers.push(setTimeout(() => {
+    if (!rpgBt || rpgBt.phase !== "fight") return;
+    rpgBtSkillFx(rpgBt.move, true);
+    if (!rpgBt.reduced) {
+      document.body.classList.add("rpg-shake");
+      setTimeout(() => document.body.classList.remove("rpg-shake"), 450);
+    }
+  }, 1700));
+}
+
+function rpgBtUltimateEnd() {
+  const el = document.getElementById("rpgBattle");
+  if (el) el.classList.remove("is-ult");
+  const boss = document.getElementById("rpgBtBoss");
+  if (boss) boss.classList.remove("is-ult");
 }
 
 // Lugar do alvo: longe dos outros alvos vivos (pra dar pra tocar com o dedão)
@@ -583,7 +692,7 @@ function rpgBtSpawn(win) {
   const arena = document.getElementById("rpgBtArena");
   if (!arena) return;
   const { x, y } = rpgBtSpot();
-  const shot = rpgBt.moves[(rpgBt.wave - 1) % rpgBt.moves.length][1];
+  const shot = rpgBt.move ? rpgBt.move.shot : "💥";
   const tg = { id: rpgBt.nextId++, x, y, born: rpgBt.t, win, done: false };
   rpgBt.total += 1;
   // o poder sai do boss e voa até o lugar do alvo
@@ -599,7 +708,7 @@ function rpgBtSpawn(win) {
   }
   const el = document.createElement("button");
   el.type = "button";
-  el.className = "rpg-bt-target is-crit";
+  el.className = `rpg-bt-target is-crit${rpgBt.move && rpgBt.move.fx === "ult" ? " is-ult" : ""}`;
   el.style.left = `${x}%`;
   el.style.top = `${y}%`;
   el.setAttribute("aria-label", "Tocar no alvo");
@@ -608,7 +717,7 @@ function rpgBtSpawn(win) {
   arena.appendChild(el);
   tg.el = el;
   rpgBt.targets.push(tg);
-  rpgBtSfx("spawn");
+  rpgBtSfx("pew", rpgBt.move && rpgBt.move.fx === "ult");
 }
 
 function rpgBtPop(x, y, text, cls) {
@@ -637,6 +746,18 @@ function rpgBtPop(x, y, text, cls) {
   }
 }
 
+// ⚔️ corte do herói no alvo (X no crítico)
+function rpgBtSlash(x, y, crit) {
+  const arena = document.getElementById("rpgBtArena");
+  if (!arena || rpgBt.reduced) return;
+  const sl = document.createElement("i");
+  sl.className = `rpg-bt-slash${crit ? " is-crit" : ""}`;
+  sl.style.left = `${x}%`;
+  sl.style.top = `${y}%`;
+  arena.appendChild(sl);
+  setTimeout(() => sl.remove(), 380);
+}
+
 function rpgBtAnim(id, cls, ms = 380) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -660,6 +781,7 @@ function rpgBtTap(tg) {
   tg.el.classList.add("is-hit");
   setTimeout(() => tg.el && tg.el.remove(), 260);
   rpgBtPop(tg.x, tg.y, crit ? `💥 CRÍTICO −${dmg}` : `−${dmg}`, crit ? "is-crit" : "");
+  rpgBtSlash(tg.x, tg.y, crit);
   rpgBtAnim("rpgBtHero", "is-attack");
   rpgBtAnim("rpgBtBoss", "is-hurt");
   rpgBtSfx(crit ? "crit" : "hit");
@@ -748,8 +870,10 @@ function rpgBtEnd() {
   if (!rpgBt.training) rpgLootSave(grade, perfect, items);
   const boss = document.getElementById("rpgBtBoss");
   rpgBtMusicStop();
+  rpgBtUltimateEnd();
   if (rpgBt.ko) {
     if (boss) boss.classList.add("is-ko");
+    rpgBtExplode();
     rpgBtBig("K.O.!", "is-ko");
     rpgBtSfx("ko");
     rpgBtVibrate([60, 40, 140]);
@@ -762,7 +886,38 @@ function rpgBtEnd() {
     rpgBtBig("TEMPO!", "is-go");
     rpgBtSfx("count", true);
   }
-  rpgBt.timers.push(setTimeout(() => rpgLootReward(), 1900));
+  // 🌀 saída: faixas fecham com VITÓRIA/DERROTA e abrem no baú
+  rpgBt.timers.push(setTimeout(() => rpgBtExit(), 1900));
+}
+
+// 💥 boss explodindo em pedaços (nocaute)
+function rpgBtExplode() {
+  const arena = document.getElementById("rpgBtArena");
+  if (!arena || rpgBt.reduced) return;
+  const u = RPG_BOSS_ULT[rpgBt.boss.id] || RPG_BOSS_ULT.golem;
+  const cols = [u[2], "#ffffff", "#f2c14e", "#f85149"];
+  const box = document.createElement("div");
+  box.className = "rpg-bt-boom";
+  box.innerHTML = Array.from({ length: 36 }, (_, i) => {
+    const a = (i / 36) * Math.PI * 2 + Math.random() * 0.3;
+    const d = 60 + Math.random() * 120;
+    return `<i style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px;--c:${cols[i % cols.length]};--d:${Math.round(Math.random() * 150)}ms"></i>`;
+  }).join("");
+  arena.appendChild(box);
+}
+
+function rpgBtExit() {
+  const el = document.getElementById("rpgBattle");
+  if (!el || !rpgBt || rpgBt.phase !== "end") return;
+  const win = rpgBt.ko || (!rpgBt.lost && rpgBt.total && rpgBt.hits / rpgBt.total >= 0.6);
+  const tr = document.createElement("div");
+  tr.className = `rpg-bt-trans is-exit${win ? "" : " is-lose"}${rpgBt.reduced ? " is-reduced" : ""}`;
+  tr.innerHTML = `${Array.from({ length: 14 }, (_, i) => `<i class="rpg-bt-stripe ${i % 2 ? "is-r" : "is-l"}" style="--i:${i}"></i>`).join("")}
+    <div class="rpg-bt-trans-face"><b>${win ? "🏆 VITÓRIA!" : rpgBt.fled ? "💨 FUGIU..." : "😵 DERROTA..."}</b><small>${win ? "Bora abrir o baú!" : "Mas o baú não te abandona."}</small></div>`;
+  el.appendChild(tr);
+  rpgBtSfx(win ? "fanfare" : "whoosh");
+  rpgBt.timers.push(setTimeout(() => { if (rpgBt) rpgLootReward(); el.appendChild(tr); tr.classList.add("is-open"); }, rpgBt.reduced ? 300 : 1500));
+  rpgBt.timers.push(setTimeout(() => tr.remove(), rpgBt.reduced ? 700 : 2000));
 }
 
 function rpgLootSave(grade, perfect, items) {

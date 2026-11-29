@@ -654,3 +654,51 @@ body.rpg-shake .rpg-bt { animation: rpg-shake 0.42s steps(6); }
 @keyframes rpg-stripe-out-r { from { transform: translateX(0); } to { transform: translateX(102%); } }
 @keyframes rpg-trans-face { 0% { transform: translate(-50%, -50%) scale(0) rotate(-20deg); } 100% { transform: translate(-50%, -50%) scale(1) rotate(0); } }
 @keyframes rpg-trans-face-out { to { transform: translate(-50%, -50%) scale(2.2); opacity: 0; } }
+
+/* v2.32 🔥 golpes com efeito, ☠️ ULTIMATE, corte, explosão e saída da luta */
+.rpg-bt-skill { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.rpg-bt-skill::before { content: ""; position: absolute; inset: 0; background: var(--mc); opacity: 0; animation: rpg-skill-tint 0.9s steps(6); mix-blend-mode: screen; }
+.rpg-bt-skill i { position: absolute; font-style: normal; font-size: 1.3rem; filter: drop-shadow(0 0 6px var(--mc)); }
+.rpg-bt-skill.is-rain i { left: var(--x); top: -10%; animation: rpg-skill-rain 0.9s var(--d) steps(10) forwards; }
+.rpg-bt-skill.is-swirl i { left: 78%; top: 28%; animation: rpg-skill-swirl 1s var(--d) steps(10) forwards; }
+.rpg-bt-skill.is-beam i { left: 78%; top: var(--y); width: 0; height: 8px; margin-top: -4px; background: linear-gradient(90deg, #fff, var(--mc)); box-shadow: 0 0 12px var(--mc); transform-origin: right center; right: 22%; left: auto; animation: rpg-skill-beam 0.7s var(--d) steps(7) forwards; }
+.rpg-bt-skill.is-ult i { left: var(--x); top: -10%; font-size: 1.7rem; animation: rpg-skill-rain 0.7s var(--d) steps(8) forwards; }
+.rpg-bt-skill.is-ult::before { animation: rpg-skill-tint 1.4s steps(8); }
+.rpg-bt.is-ult .rpg-bt-arena { background: radial-gradient(circle at 78% 30%, rgba(248, 81, 73, 0.25), rgba(0, 0, 0, 0.85) 60%); transition: background 0.4s; }
+.rpg-bt.is-ult .rpg-bt-floor, .rpg-bt.is-ult .rpg-bt-hero { filter: brightness(0.45); }
+.rpg-bt.is-ult .rpg-bt-hud { animation: rpg-ult-hud 0.5s steps(2) infinite; }
+.rpg-bt-boss.is-ult { animation: rpg-ult-boss 2.3s steps(16) forwards; z-index: 2; }
+.rpg-bt-boss.is-ult .rpg-px { filter: drop-shadow(0 0 10px #f85149) drop-shadow(0 0 24px var(--rpg-gold)); }
+.rpg-bt-banner.is-ult { font-size: 0.78rem; color: var(--rpg-gold); text-shadow: 2px 2px 0 #7a0f1a, 4px 4px 0 var(--rpg-ink), 0 0 16px #f85149; }
+.rpg-bt-banner.is-ult small { color: #ff7b72; font-size: 0.55rem; }
+.rpg-bt-banner.is-ult.show { animation: rpg-banner-ult 2.2s steps(12) both; }
+.rpg-bt-suck { position: absolute; left: 78%; top: 30%; z-index: 1; pointer-events: none; }
+.rpg-bt-suck i { position: absolute; width: 6px; height: 6px; background: var(--rpg-gold); box-shadow: 0 0 8px #f85149; transform: rotate(var(--a)) translateX(180px); animation: rpg-suck 0.7s var(--d) steps(7) 3; }
+.rpg-bt-target.is-ult .rpg-bt-core { background: radial-gradient(circle, #fff 0, #bc8cff 35%, #7a0f1a 75%); box-shadow: 0 0 16px #bc8cff, 0 0 4px #fff; }
+.rpg-bt-target.is-ult .rpg-bt-ring { border-color: #ff7b72; }
+.rpg-bt-target.is-ult.is-crit .rpg-bt-ring { border-color: var(--rpg-gold); }
+.rpg-bt-slash { position: absolute; z-index: 4; width: 90px; height: 6px; margin: -3px 0 0 -45px; background: linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent); transform: rotate(-35deg) scaleX(0); pointer-events: none; animation: rpg-slash 0.3s steps(4) forwards; }
+.rpg-bt-slash.is-crit { height: 8px; background: linear-gradient(90deg, transparent, var(--rpg-gold) 25%, #fff 50%, var(--rpg-gold) 75%, transparent); box-shadow: 0 0 10px var(--rpg-gold); }
+.rpg-bt-slash.is-crit::after { content: ""; position: absolute; inset: 0; background: inherit; transform: rotate(70deg); }
+.rpg-bt-boom { position: absolute; left: 78%; top: 30%; z-index: 4; pointer-events: none; }
+.rpg-bt-boom i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--c); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.3); opacity: 0; animation: rpg-shard 0.9s calc(0.9s + var(--d)) steps(8) forwards; }
+.rpg-bt-trans.is-exit .rpg-bt-stripe.is-l, .rpg-bt-trans.is-exit .rpg-bt-stripe.is-r { animation-delay: calc(var(--i) * 0.025s); }
+.rpg-bt-trans.is-exit .rpg-bt-trans-face { animation-delay: 0.4s; }
+.rpg-bt-trans.is-exit .rpg-bt-trans-face b { font-size: 1.15rem; }
+.rpg-bt-trans.is-exit .rpg-bt-trans-face small { font-size: 0.9rem; color: #fff; }
+.rpg-bt-trans.is-exit.is-lose .rpg-bt-stripe { background: repeating-linear-gradient(90deg, rgba(88, 96, 105, 0.5) 0 8px, transparent 8px 16px), #0b0914; border-bottom-color: #586069; }
+.rpg-bt-trans.is-exit.is-lose .rpg-bt-trans-face b { color: #ff7b72; }
+.rpg-bt-trans.is-exit.is-open .rpg-bt-stripe.is-l, .rpg-bt-trans.is-exit.is-open .rpg-bt-stripe.is-r { animation-delay: calc(var(--i) * 0.02s); }
+@keyframes rpg-skill-tint { 0%, 100% { opacity: 0; } 30% { opacity: 0.35; } }
+@keyframes rpg-skill-rain { to { transform: translateY(560px) rotate(200deg); opacity: 0.2; } }
+@keyframes rpg-skill-swirl { 0% { transform: rotate(var(--a)) translateX(0) scale(0.4); opacity: 1; } 100% { transform: rotate(calc(var(--a) + 160deg)) translateX(260px) scale(1.2); opacity: 0; } }
+@keyframes rpg-skill-beam { 0% { width: 0; opacity: 1; } 60% { width: 80%; opacity: 1; } 100% { width: 80%; opacity: 0; } }
+@keyframes rpg-ult-boss { 0% { transform: scale(1); } 20% { transform: scale(1.15) translate(-3px, 0); } 40% { transform: scale(1.25) translate(3px, -2px); } 60% { transform: scale(1.35) translate(-3px, 2px); } 80%, 100% { transform: scale(1.4) translate(0, 0); } }
+@keyframes rpg-ult-hud { 50% { filter: drop-shadow(0 0 6px #f85149); } }
+@keyframes rpg-banner-ult { 0% { opacity: 0; transform: translate(-50%, -50%) scale(3); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 100% { opacity: 0; } }
+@keyframes rpg-suck { from { transform: rotate(var(--a)) translateX(180px); opacity: 0; } 30% { opacity: 1; } to { transform: rotate(var(--a)) translateX(0); opacity: 0; } }
+@keyframes rpg-slash { 0% { transform: rotate(-35deg) scaleX(0); opacity: 1; } 60% { transform: rotate(-35deg) scaleX(1); opacity: 1; } 100% { transform: rotate(-35deg) scaleX(1.1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rpg-bt-skill, .rpg-bt-suck, .rpg-bt-slash, .rpg-bt-boom { display: none; }
+  .rpg-bt-boss.is-ult { animation: none; }
+}
