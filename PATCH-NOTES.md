@@ -3359,3 +3359,47 @@ Testado em Playwright com APK de mentira (Health Connect respondendo 9.876 passo
 Testado em Playwright com toque de verdade (CDP): antes a home ficava em 0 px; agora desce 416 px e volta, e o puxar no topo segue sincronizando.
 
 **Commit sugerido:** `v2.24 - Home volta a rolar (overscroll-behavior no body travava a pagina desde a v2.22) e puxar pra baixo so no topo de verdade`
+
+---
+
+## v2.25 — 🗡️ Toba RPG: atributos com conta de RuneScape (99 = um ano de grind) e caminhada 🤖 automática fora
+
+**Arquivos alterados:** `assets/toba-rpg.js`, `assets/perfil-rpg.js`, `assets/perfil-rpg.css`, `assets/rpg-art.js`, `assets/toba-player.js`, `assets/perfil.js`, `assets/toba-common.js` (Patch v2.25), `docs/player.md`, `CLAUDE.md`
+
+**Pedido do Rafa:** "já tô lvl 86 de vigor e nem tô fazendo academia direito; as caminhadas automáticas tão contando como exercício e isso é errado. RuneScape é 1 ano pro 99 e o Toba 2 meses? Aí não. Não é pra ser chato, é pra fazer sentido."
+
+1. **99 = um ano inteiro de dia monstro**, igual RuneScape: os atributos agora valem a **forma dos últimos 365 dias** (antes somava a vida toda, e anos de passos importados do Samsung jogavam o Vigor lá pra cima). O começo sobe rápido e o fim é grind. Parou de vez? O atributo vai caindo devagar, igual perder o shape.
+2. **🤖 Caminhada automática fora:** treino que o relógio gravou sozinho não conta como exercício no RPG (nem Força nem Vigor). Os passos dela continuam valendo nos passos, que é o que eles são.
+3. **🦵 Vigor justo:** só conta o passo que passa de 5.000 no dia (o resto é ir no banheiro e pegar café), até 15.000; km de treino de propósito vale 5 pontos, até 10 km por dia.
+4. **Tetos por dia:** 💪 Força até 600 pontos, 🧠 tarefas até 70. Um dia absurdo não pula 10 níveis.
+5. **❔ de cada atributo** explica a conta nova (o que conta, o que não conta, quanto é o 99 e a forma de 365 dias).
+6. **📖 Ficha de cada boss** (pedido do Rafa: "devia dar pra clicar no boss pra ver sobre ele, não só na semana que ele tá ativo"): toca em qualquer boss do bestiário, num túmulo do Cemitério ou no nome do boss da semana e abre a ficha dele: desenho, história, atributo, como mata, loot, quantas semanas apareceu, placar de vitórias e fugas, 1ª e última vitória e como morreu. Boss que tu nunca derrubou aparece de sombra, mas a ficha já conta como enfrentar.
+7. **🎟️ Ficha lendária e ✨ boss DOURADO** (ideia do Rafa: "derrotei 10 kraken? ganho 1 ficha de kraken dourado"): cada 10 vitórias contra **o mesmo boss** dão 1 ficha lendária **dele** (aparece 🎟️ no bestiário e na ficha do boss). Na semana em que ele for o boss, o botão dourado aparece no card: gastou a ficha (com confirmação, não volta), ele vira **dourado** até domingo, com pixel art de ouro e **dobro de dificuldade** (dobro de reps, de passos acima de 5.000, de km ou de tarefas; o 💀 Lich pede a meta de sono inteira e 2 noites a mais; o 👺 Goblin pede os 7 dias no ritmo).
+8. **Boss agora dá XP:** 100 XP por boss derrotado (o histórico conta) e **200 no dourado**. Aparece no "📜 De onde veio seu XP" como 🗡️ Bosses do RPG. A explosão do dourado é toda em ouro com "✨ BOSS DOURADO DERROTADO", e o túmulo dele fica dourado no Cemitério.
+9. **Troféus novos:** ✨ Midas da porrada (1º dourado, título "✨ Midas da Porrada") e 🏛️ Tesouro dos bosses (5 dourados).
+
+**Dados:** campo novo opcional `TOBA_PLAYER_DB.rpg.golden` = lista das segundas-feiras em que a ficha lendária foi gasta (`["AAAA-MM-DD"]`). Perfil e backups antigos sem ele continuam iguais. O resto é cálculo: as fichas ganhas, os bosses, o XP e os troféus saem do histórico.
+
+**Como testar:** Perfil › RPG › Ficha: os níveis descem pra algo que faz sentido (andar ~8 mil passos por dia dá Vigor na casa dos 30). ❔ do 🦵 Vigor mostra "Não conta: 🤖 caminhada automática". ⚙️ = Patch v2.25.
+
+**Commit sugerido:** `v2.25 - Toba RPG: atributos pela forma dos ultimos 365 dias (99 = um ano de grind), caminhada automatica do relogio fora do RPG`
+
+### 🤖 Caminhada (autom.) do relógio entra sozinha já como automática (APK 3.8)
+
+**Arquivos alterados:** `TobaHealth/js/relogio.js`, `TobaHealth/js/treino-raiox.js`, `TobaAndroid/app/auto/br/com/toba/app/SamsungReader.java`, `TobaAndroid/app/auto/br/com/toba/app/HealthReader.java`, `TobaAndroid/app/auto/br/com/toba/app/TobaBridge.java`, `TobaAndroid/app/build.gradle` (APK 3.8, versionCode 29), `docs/health.md`, `docs/android.md`
+
+**Pedido do Rafa:** "se o watch manda o (autom.) na caminhada, pq o Toba não consegue já colocar no auto? É foda eu adicionar como exercício, depois entrar no exercício e marcar automático."
+
+1. **Por que não pegava:** o Toba já procurava o "(autom.)" no título e a marca de "gravado sozinho" do Health Connect (v2.10), e mesmo assim tu tinha que marcar na mão: ou seja, o Samsung manda a caminhada automática pro Health Connect **sem nenhuma das duas**. O "(autom.)" fica só dentro do Samsung Health. O APK 3.8 pergunta direto pro Samsung Health (o mesmo SDK do 🗺️ mapa dos treinos) se cada treino foi detectado sozinho.
+2. **Entra sozinho:** treino que o relógio detectou sozinho (últimos 30 dias, 3 min ou mais) vira treino no 🏋️ Treinos **sozinho, já 🤖 automático**, no 🔄/⌚ Sincronizar ou quando a home puxa o relógio. Não passa mais pela caixinha ⌚ Treinos do relógio. Aparece o aviso "🤖 1 treino automático do relógio entrou sozinho".
+3. **Os que já existem:** treino que tu já tinha virado com ➕ e não marcou vira 🤖 sozinho na próxima puxada. O que tu marcou ou desmarcou na mão fica do jeito que tu deixou. Nada é apagado.
+4. **Treino de verdade continua de verdade:** caminhada que tu começou no relógio (o Samsung diz "não foi automática") nunca vira 🤖, mesmo com título estranho. Treino ao vivo do Toba com ⌚ Completar com o relógio continua pegando o exercício primeiro.
+5. **🩺 Diagnóstico** (⚙️ do Raio-X) mostra "🤖 treinos automáticos" na parte 📱 Direto do Samsung Health.
+6. Junto com o 🗡️ RPG de cima: o 🤖 fica fora da Força e do Vigor; os passos continuam valendo.
+
+**Dados:** campo novo opcional `watch.days[dia].ex[].sa` (1 = o Samsung diz que o relógio detectou sozinho, 0 = diz que não) e `workouts[].watch.sa`. Usa o `workouts[].auto` que já existia desde a v2.10. Banco e backups antigos continuam iguais.
+
+**Como testar:** Sync Gradle, gerar o APK 3.8 assinado e instalar pelo KingInstaller. No Samsung Health a permissão Exercício pro Toba já tem que estar ligada (é a do mapa). Abre o 🏋️ Treinos › ⌚ Sincronizar: a caminhada (autom.) de hoje entra sozinha e some da caixinha; na lista do mês ela fica escondida no "🤖 automáticos · Mostrar". ⚙️ = APK 3.8 · Patch v2.25.
+
+**Commit sugerido (junto do RPG):** `v2.25 - Toba RPG com conta de RuneScape + caminhada automatica do relogio entra sozinha como automatica (APK 3.8)`
+

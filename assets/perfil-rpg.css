@@ -357,3 +357,22 @@ body.rpg-shake .rpg-kill { animation: rpg-shake 0.5s steps(6); }
   body.rpg-shake .container { animation: none; }
 }
 .rpg-log-n { font-family: var(--rpg-px); font-size: 0.5rem; font-weight: 400; color: var(--rpg-gold); }
+
+/* v2.25: ficha do boss (toca no bestiário, no túmulo ou no nome do boss da semana) */
+.rpg-beast { font: inherit; color: inherit; cursor: pointer; }
+.rpg-beast:active, .rpg-grave:active { transform: translateY(2px); }
+.rpg-grave { cursor: pointer; }
+button.rpg-boss-name { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.rpg-q-mini { display: inline-block; margin-left: 4px; padding: 2px 4px; border: 2px solid var(--rpg-ink); background: var(--rpg-card-2); color: var(--rpg-gold); font-size: 0.45rem; vertical-align: middle; }
+.rpg-tap { margin: 0 0 8px; }
+.rpg-bossinfo-art { width: 140px; margin: 0 auto 4px; padding: 10px; background: linear-gradient(#3b4a8a, #7b8fd0); border: 3px solid var(--rpg-ink); }
+.rpg-bossinfo-lore { font-style: italic; color: #c9d1d9; }
+
+/* v2.25: ✨ boss dourado + 🎟️ ficha lendária */
+.rpg-beast { position: relative; }
+.rpg-ticket-badge { position: absolute; top: -6px; right: -6px; font-style: normal; font-size: 0.75rem; animation: rpg-blink 1.2s steps(2) infinite; }
+.rpg-gold-btn { width: 100%; background: #7a5200; box-shadow: inset -2px -2px 0 #4a2f00, inset 2px 2px 0 #f2c14e, 0 0 0 1px var(--rpg-gold); color: #fff6cf; }
+.rpg-gold-note { color: #e6e9f5; text-shadow: 1px 1px 0 var(--rpg-ink); }
+.rpg-grave.is-gold { border-color: var(--rpg-gold); background: #3a2c0c; }
+.rpg-grave.is-gold .rpg-grave-text strong::before { content: "✨ "; }
+@media (prefers-reduced-motion: reduce) { .rpg-ticket-badge { animation: none; } }

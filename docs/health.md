@@ -26,7 +26,8 @@ Arquivo: [TobaHealth/js/health-core.js](../TobaHealth/js/health-core.js). Variá
     // só type "strength":
     routineId: string,               // "" se não veio de um treino salvo
     exercises: [ { exerciseId, name, group, sets: [ { reps, kg } ] } ],
-    // v2.10 (opcionais): auto?: 1 = 🤖 o relógio gravou sozinho (rec 2 do Health Connect ou título "(autom.)"; sai da lista do mês com o filtro, continua contando nos totais),
+    // v2.10 (opcionais): auto?: 1 = 🤖 o relógio gravou sozinho (regra única `watchExIsAuto` no relogio.js desde v2.25: ex.sa 1 > ex.sa 0 > rec 2 ou título "(autom."; sai da lista do mês com o filtro, continua contando nos totais; o 🗡️ RPG não conta),
+    // v2.25: exercício 🤖 dos últimos 30 dias vira treino SOZINHO já com auto: 1 (`watchAutoCreateRobots`, dentro do `watchAutoMerge`, depois dos ⌚ pendentes); treino ➕ que já nasceu de um ex com sa 1 ganha auto (menos autoSet). watch.sa? = 1 no snapshot.
     // autoSet?: 1 = a pessoa marcou/desmarcou na mão (o Toba não muda mais); ambos no WORKOUT_KEEP_ON_EDIT.
     // watch.rec? (recordingMethod) e watch.det? = resumo do 🔬 Raio-X do treino: { v, at, g /* permissões lidas */, hrMax /* usada nas zonas */,
     //   z: [s z1..z5], z0 /* s abaixo da z1 */, hrMin?, hrEnd?, rec1?, rec2? /* bpm que caiu em 1/2 min */, drift? /* % */, spdAvg?, spdMax? /* km/h */,
@@ -48,6 +49,8 @@ Arquivo: [TobaHealth/js/health-core.js](../TobaHealth/js/health-core.js). Variá
                auto? /* 1 = caminhada que o relógio detectou sozinho (import), fica fora da caixinha */,
                imp? /* 1 = veio do 📥 import do Samsung: o 🔄 não tira */ } ], at } },
       // v2.10 (APK 3.3): ex[] ganha rec? /* recordingMethod do Health Connect: 1 gravado, 2 = o relógio gravou SOZINHO (🤖), 3 manual */ e hcId? /* id do exercício no Health Connect */
+      // v2.25 (APK 3.8): ex[] ganha sa? /* 1 = o SDK do Samsung diz autoDetected (🤖 "Caminhada (autom.)"), 0 = diz que não; ausente = não perguntou */.
+      //   O Samsung manda a caminhada automática pro Health Connect SEM título e com rec 0: só o sa pega. Leitura sem o Samsung mantém o sa antigo (watchSyncExercises).
     handled?: { "início-fim-tipo": { action: "merged"|"created"|"ignored", workoutId?, at } }, // v1.89: exercício já resolvido não volta
     manualKm?: { "início-fim-tipo": km }, // v2.09: km digitado na caixinha ⌚ Treinos do relógio ("🚴 A bike marcou"), usado no Mesclar/Virar treino se o relógio não mandou distância; workout.watch.manualKm guarda o que foi usado
     gone?: { "início-fim-tipo": { action: "merged"|"created", workoutId, at } }, // v1.90: sumiu do Health Connect, o Raio-X pergunta

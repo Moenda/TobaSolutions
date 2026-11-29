@@ -123,7 +123,7 @@ function renderRpgBoss(state, data) {
       return `<span class="rpg-day ${cls}"><b>${RPG_WEEKDAYS[i]}</b><i>${mark}</i><small>${rpgDayValue(b, d.value)}</small></span>`;
     }).join("");
     let status;
-    if (won) status = `<div class="rpg-stamp">⚔️ DERROTADO</div><p class="rpg-boss-line">${escapeHtml(b.death)} Caiu ${isoToBrDate(cur.killDate).slice(0, 5)}${cur.extra ? ` e ainda levou ${cur.extra} ${cur.extra === 1 ? "porrada" : "porradas"} de bônus` : ""}.</p>
+    if (won) status = `<div class="rpg-stamp">${cur.golden ? "✨ DOURADO " : "⚔️ "}DERROTADO</div><p class="rpg-boss-line">${escapeHtml(b.death)} Caiu ${isoToBrDate(cur.killDate).slice(0, 5)}${cur.extra ? ` e ainda levou ${cur.extra} ${cur.extra === 1 ? "porrada" : "porradas"} de bônus` : ""}.</p>
       <button type="button" class="rpg-btn" data-click="rpgReplay">▶ Ver a explosão de novo</button>`;
     else if (fled) status = `<p class="rpg-boss-line">💨 Fugiu com ${cur.left} ${cur.left === 1 ? "coração" : "corações"}. Nada se perde: segunda tem boss novo.</p>`;
     else {
@@ -132,13 +132,14 @@ function renderRpgBoss(state, data) {
     }
     html += `<section class="rpg-card rpg-stage rpg-boss-card${won ? " is-dead" : ""}">
       <div class="rpg-boss-hp">${rpgHearts(cur.left, cur.hp)}<span>${cur.left}/${cur.hp}</span></div>
-      <div class="rpg-boss-wrap">${rpgBossSvg(b.id, `rpg-boss${won ? " is-dead" : ""}`)}</div>
-      <div class="rpg-boss-name">${b.icon} ${escapeHtml(b.name)}</div>
+      <div class="rpg-boss-wrap">${rpgBossSvg(b.id, `rpg-boss${won ? " is-dead" : ""}`, cur.golden)}</div>
+      <button type="button" class="rpg-boss-name" data-click="rpgBossInfo" data-boss="${b.id}">${cur.golden ? "✨ " : ""}${b.icon} ${escapeHtml(b.name)}${cur.golden ? " DOURADO" : ""} <span class="rpg-q-mini">?</span></button>
       <p class="rpg-lore">${escapeHtml(b.lore)}</p>
-      <div class="rpg-quest"><span>🎯 DESAFIO</span><strong>${escapeHtml(b.task(cur.target))}</strong><small>Tirado da tua média das 4 semanas antes. Cada dia batido = 1 coração a menos.</small></div>
+      <div class="rpg-quest"><span>🎯 DESAFIO</span><strong>${escapeHtml(b.task(cur.target))}</strong><small>${cur.golden ? `✨ Dourado: ${escapeHtml(RPG_GOLD_HOW[b.id])} (o normal seria ${escapeHtml(b.task(cur.baseTarget))}, ${cur.baseHp} dias). Dobro de XP.` : "Tirado da tua média das 4 semanas antes. Cada dia batido = 1 coração a menos."}</small></div>
       <div class="rpg-week">${days}</div>
       ${status}
-      <div class="rpg-loot-hint">🎁 Loot: troféu + avatar ${b.icon} no 🧱 Personalizar${data.killsByBoss[b.id] ? ` (já tem: ${data.killsByBoss[b.id]}× derrotado)` : ""}</div>
+      <div class="rpg-loot-hint">🎁 Loot: ${RPG_BOSS_XP * (cur.golden ? 2 : 1)} XP + troféu + avatar ${b.icon} no 🧱 Personalizar${data.killsByBoss[b.id] ? ` (já tem: ${data.killsByBoss[b.id]}× derrotado)` : ""}</div>
+      ${rpgTicketBox(cur, data)}
     </section>`;
   }
 
@@ -146,13 +147,15 @@ function renderRpgBoss(state, data) {
   const graves = [...data.graveyard].reverse();
   const bestiary = RPG_BOSSES.map((b) => {
     const n = data.killsByBoss[b.id] || 0;
-    return `<span class="rpg-beast${n ? "" : " is-unknown"}">${n ? rpgBossSvg(b.id) : rpgBossSvg(b.id, "is-shadow")}<small>${n ? `${n}×` : "???"}</small></span>`;
+    const t = data.tickets[b.id];
+    return `<button type="button" class="rpg-beast${n ? "" : " is-unknown"}" data-click="rpgBossInfo" data-boss="${b.id}" aria-label="Ver o boss">${n ? rpgBossSvg(b.id) : rpgBossSvg(b.id, "is-shadow")}<small>${n ? `${n}×` : "???"}</small>${t.have ? `<i class="rpg-ticket-badge">🎟️${t.have > 1 ? t.have : ""}</i>` : ""}</button>`;
   }).join("");
   html += `<div class="rpg-sub">🏆 CEMITÉRIO DOS BOSSES <small>${graves.length}</small></div>
     <section class="rpg-card">
+      <p class="rpg-note rpg-tap">👆 Toca num boss pra ver a ficha dele.</p>
       <div class="rpg-bestiary">${bestiary}</div>
       ${graves.length ? `<div class="rpg-graves">${graves.slice(0, 60).map((w) => `
-        <div class="rpg-grave">
+        <div class="rpg-grave${w.golden ? " is-gold" : ""}" role="button" tabindex="0" data-click="rpgBossInfo" data-boss="${w.boss.id}">
           ${rpgTombSvg()}
           <span class="rpg-grave-text"><strong>${w.boss.icon} ${escapeHtml(w.boss.name)}</strong><span>Caiu ${isoToBrDate(w.killDate)} · semana de ${isoToBrDate(w.monday).slice(0, 5)}</span></span>
         </div>`).join("")}</div>${graves.length > 60 ? `<p class="rpg-note">E mais ${graves.length - 60} túmulos lá no fundo. Respeita os mortos. 🕯️</p>` : ""}`
@@ -283,37 +286,44 @@ function closeRpg({ fromHistory = false } = {}) {
 function rpgHelpLines(attrId, data) {
   const a = data && data.attrs.find((x) => x.id === attrId);
   const stat = a ? [
-    ["Agora", `nível ${a.level} com ${rpgNum(a.points)} pontos${a.next ? `; o ${a.level + 1} chega em ${rpgNum(a.next)}` : " (MÁXIMO!)"}.`],
+    ["Agora", `nível ${a.level} com ${rpgNum(a.points)} pontos nos últimos 365 dias${a.next ? `; o ${a.level + 1} chega em ${rpgNum(Math.ceil(a.next))}` : " (MÁXIMO!)"}.`],
     ["Hoje", `+${rpgNum(a.today)} pontos.`],
     ["Semana", `+${rpgNum(a.week)} pontos (semana passada: ${rpgNum(a.lastWeek)}).`],
   ] : [];
-  const lvl = (k) => ["Degrau", `nível = 1 + √(pontos ÷ ${k}). Cada nível pede mais que o anterior: 99 é coisa de lenda.`];
+  const lvl = (a2) => ["Pro 99", `um ANO inteiro de dia monstro (${rpgNum(a2.day)} pontos por dia, ${rpgNum(a2.T)} no ano), igual RuneScape. O começo sobe rápido, o fim é grind.`];
+  const win = ["Forma", "vale o que tu fez nos últimos 365 dias. Parou de vez? O atributo vai caindo devagar, igual perder o shape."];
+  const A = (id) => RPG_ATTRS.find((x) => x.id === id);
   if (attrId === "forca") return { title: "💪 Força", lines: [
     ["Vem de", "toda repetição dos treinos: Saitama, elástico, força, treino em casa."],
-    ["Conta", "1 ponto por rep + 1 ponto a cada 100 kg levantados (o mesmo kg do Hall dos Heróis)."],
-    lvl(25), ...stat] };
+    ["Conta", "1 ponto por rep + 1 ponto a cada 100 kg levantados (o mesmo kg do Hall dos Heróis), até 600 por dia."],
+    ["Não conta", "🤖 treino que o relógio gravou sozinho."],
+    lvl(A("forca")), win, ...stat] };
   if (attrId === "vigor") return { title: "🦵 Vigor", lines: [
-    ["Vem de", "passos do relógio + km de treino (caminhada, bike, elíptico)."],
-    ["Conta", "1 ponto a cada 100 passos + 5 pontos por km de treino."],
-    lvl(12), ...stat] };
+    ["Vem de", "passos do relógio + km de treino (caminhada, bike, elíptico) que tu fez de propósito."],
+    ["Passos", "só o que passa de 5.000 no dia conta (o resto é ir no banheiro e pegar café): 1 ponto a cada 100, até 15.000 passos."],
+    ["Treino", "5 pontos por km, até 10 km por dia."],
+    ["Não conta", "🤖 caminhada automática do relógio como treino (os passos dela já entram nos passos)."],
+    lvl(A("vigor")), win, ...stat] };
   if (attrId === "sabedoria") return { title: "🧠 Sabedoria", lines: [
     ["Sono", `noite de 7h+ = 30 pontos, de 6h+ = 15 (a noite conta no dia em que acordou).`],
-    ["Tarefas", "cada tarefa marcada no Routine (rotina ou sessão de Task) = 10 pontos, até 100 por dia."],
-    lvl(12), ...stat] };
+    ["Tarefas", "cada tarefa marcada no Routine (rotina ou sessão de Task) = 10 pontos, até 70 por dia."],
+    lvl(A("sabedoria")), win, ...stat] };
   if (attrId === "ouro") return { title: "💰 Ouro", lines: [
     ["Vem de", "dia que fechou dentro do ritmo do orçamento no Gastos (o Cofre não ficou negativo)."],
     ["Conta", "60 pontos por dia no ritmo. Mês sem orçamento diário não conta."],
     ["Hoje", "o dia de hoje conta de cara, mas pode sair se estourar até a meia-noite."],
-    lvl(7.5), ...stat.filter((x) => x[0] !== "Hoje")] };
+    lvl(A("ouro")), win, ...stat.filter((x) => x[0] !== "Hoje")] };
   return { title: "🤡 Papo do Cloba", lines: [
     ["O que é", "teu Toba virou RPG. Tudo que tu já fez nos apps vira atributo, classe e porrada em boss."],
     ["Atributos", "💪 Força, 🦵 Vigor, 🧠 Sabedoria e 💰 Ouro, de 1 a 99. Toca no ? de cada um pra ver a conta."],
+    ["Pro 99", "um ano inteiro de dia monstro, igual RuneScape. Vale a forma dos últimos 365 dias."],
     ["Classe", "sai do maior atributo: ⚔️ Bárbaro, 🏹 Andarilho, 🔮 Mago ou 💰 Mercador. Tudo parelho (10+) = 🛡️ Paladino."],
     ["Do Asfalto", `${RPG_ASPHALT_MIN} chegadas no 🧭 Toba Drive e tua classe ganha o sobrenome.`],
     ["Nível e XP", "os mesmos do Perfil. Boss derrotado vira troféu, e troféu dá XP."],
     ["Boss da semana", "toda segunda nasce um boss com desafio tirado da tua média das 4 semanas antes. Cada dia batido tira 1 coração."],
-    ["Derrotou", "troféu no álbum + avatar do boss no 🧱 Personalizar + explosão na tela."],
+    ["Derrotou", "100 XP + troféu no álbum + avatar do boss no 🧱 Personalizar + explosão na tela."],
     ["Falhou", "não tira nada. O boss foge e segunda vem outro."],
+    ["Ficha lendária", "a cada 10 vitórias contra o mesmo boss tu ganha 1 🎟️ dele. Usa na semana em que ele aparecer: ele vem ✨ DOURADO, com o dobro de dificuldade e o dobro de XP."],
     ["Cemitério", "todo boss que tu já derrubou, desde o começo do teu histórico."],
     ["Diário", "o que deu XP hoje e na semana, com os atributos subindo."],
     ["Teus dados", "o RPG só LÊ os outros apps. Nunca muda nem apaga nada."],
@@ -379,7 +389,7 @@ function rpgPlayKill(week, markSeen) {
   rpgStopKill();
   const b = week.boss;
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const palette = Object.values(RPG_BOSS_ART[b.id].pal).filter((c) => c !== RPG_INK);
+  const palette = Object.values(week.golden ? rpgGoldPalette(RPG_BOSS_ART[b.id].pal) : RPG_BOSS_ART[b.id].pal).filter((c) => c !== RPG_INK);
   // pedacinhos da explosão e do confete: posições sorteadas só agora (a animação acontece uma vez)
   const shards = reduced ? "" : Array.from({ length: 44 }, (_, i) => {
     const ang = (i / 44) * Math.PI * 2 + Math.random() * 0.4;
@@ -397,12 +407,12 @@ function rpgPlayKill(week, markSeen) {
   overlay.innerHTML = `
     <div class="rpg-kill-flash"></div>
     <div class="rpg-kill-stage">
-      <div class="rpg-kill-boss">${rpgBossSvg(b.id)}</div>
+      <div class="rpg-kill-boss">${rpgBossSvg(b.id, "", week.golden)}</div>
       <div class="rpg-kill-shards">${shards}</div>
     </div>
-    <div class="rpg-kill-title">⚔️ BOSS<br>DERROTADO</div>
+    <div class="rpg-kill-title">${week.golden ? "✨ BOSS<br>DOURADO<br>DERROTADO" : "⚔️ BOSS<br>DERROTADO"}</div>
     <div class="rpg-kill-name">${b.icon} ${escapeHtml(b.name)}</div>
-    <div class="rpg-kill-loot"><span class="rpg-kill-chest">${loot ? loot.icon : "🎁"}</span><small>LOOT: troféu + avatar ${loot ? loot.icon : ""}</small></div>
+    <div class="rpg-kill-loot"><span class="rpg-kill-chest">${loot ? loot.icon : "🎁"}</span><small>LOOT: ${RPG_BOSS_XP * (week.golden ? 2 : 1)} XP + troféu + avatar ${loot ? loot.icon : ""}</small></div>
     <p class="rpg-kill-joke">🤡 ${escapeHtml(week.line)}</p>
     <button type="button" class="rpg-btn rpg-kill-ok" data-click="rpgCloseKill">Pegar o loot 🎒</button>
     <div class="rpg-kill-confetti">${confetti}</div>`;
@@ -426,7 +436,84 @@ function rpgPlayKill(week, markSeen) {
   }
 }
 
+// 🎟️ Caixinha da ficha lendária no boss da semana
+function rpgTicketBox(cur, data) {
+  const b = cur.boss;
+  const t = data.tickets[b.id];
+  if (cur.golden) return "";
+  if (cur.status === "live" && t.have > 0) {
+    return `<button type="button" class="rpg-btn rpg-gold-btn" data-click="rpgUseTicket">🎟️ Usar ficha lendária (${t.have}): boss DOURADO</button>
+      <p class="rpg-note rpg-gold-note">Dourado = ${escapeHtml(RPG_GOLD_HOW[b.id])}, dobro de XP. Não dá pra voltar atrás.</p>`;
+  }
+  return `<p class="rpg-note rpg-gold-note">🎟️ Ficha lendária do ${escapeHtml(b.name.split(" ")[0])}: ${t.have ? `tu tem ${t.have}` : `faltam ${t.next} ${t.next === 1 ? "vitória" : "vitórias"} contra ele`}.</p>`;
+}
+
+async function rpgUseTicket() {
+  const data = tobaPlayerState ? rpgData(tobaPlayerState) : null;
+  const cur = data && data.current;
+  if (!cur || cur.golden || cur.status !== "live" || !data.tickets[cur.boss.id].have) return;
+  if (!isPlayerDbLoaded) {
+    showPageMessage("Não consegui ler o perfil salvo, então não dá pra gastar a ficha agora.", { title: "Perfil travado", icon: "🛡️" });
+    return;
+  }
+  const ok = await showPageMessage(
+    `O ${cur.boss.name} vira DOURADO até domingo: ${RPG_GOLD_HOW[cur.boss.id]}, valendo o dobro de XP. A ficha some na hora e não volta.`,
+    { title: "Gastar a ficha lendária?", icon: "🎟️", confirm: true, confirmLabel: "Bora, DOURADO!", danger: false },
+  );
+  if (!ok) return;
+  const golden = new Set((playerDb.rpg && Array.isArray(playerDb.rpg.golden)) ? playerDb.rpg.golden : []);
+  golden.add(cur.monday);
+  playerDb.rpg = { ...(playerDb.rpg || {}), golden: [...golden].sort() };
+  if (savePlayerDb()) tobaSaved();
+  rpgCache = null;
+  tobaPlayerCheck({ silent: true });
+}
+
+// 📖 Ficha de um boss (do bestiário, do túmulo ou do boss da semana), em qualquer semana
+const RPG_ATTR_NAMES = { forca: "💪 Força", vigor: "🦵 Vigor", sabedoria: "🧠 Sabedoria", ouro: "💰 Ouro" };
+const RPG_BOSS_HOW = {
+  golem: "Treinar no dia com as reps acima de 80% da tua média de dia de treino. Mata em 2 a 5 dias, conforme quantos dias tu treinou nas 4 semanas antes.",
+  dragao: "Passar da tua média de passos (+5%) no dia. Mata em 5 dias.",
+  kraken: "Andar mais km que a tua média (+5%) no dia. Mata em 4 dias.",
+  lich: "Dormir mais que a tua média (+10 min), entre 6h e a tua meta de sono. Mata em 5 noites.",
+  hidra: "Riscar pelo menos a tua média de tarefas do Routine no dia. Mata em 5 dias.",
+  goblin: "Fechar o dia dentro do ritmo do orçamento no Gastos. O dia só conta depois da meia-noite. Mata em 5 dias.",
+};
+
+function rpgShowBoss(bossId) {
+  const b = RPG_BOSSES.find((x) => x.id === bossId);
+  if (!b) return;
+  const data = tobaPlayerState ? rpgData(tobaPlayerState) : null;
+  const f = (data && data.fights[b.id]) || { seen: 0, won: 0, fled: 0, last: "" };
+  const kills = data ? data.graveyard.filter((w) => w.boss.id === b.id) : [];
+  const first = kills[0];
+  const lastKill = kills[kills.length - 1];
+  const isNow = data && data.current && data.current.boss.id === b.id;
+  const known = kills.length > 0;
+  const loot = PLAYER_AVATARS.find((x) => x.achievement === `rpg-b-${b.id}`);
+  const t = data ? data.tickets[b.id] : { have: 0, next: RPG_TICKET_EVERY };
+  const lines = [
+    ["Atributo", RPG_ATTR_NAMES[b.attr]],
+    ["Ficha lendária", t.have ? `🎟️ tu tem ${t.have}! Usa na semana em que ele aparecer pra encarar ele DOURADO (${RPG_GOLD_HOW[b.id]}, dobro de XP).` : `faltam ${t.next} ${t.next === 1 ? "vitória" : "vitórias"} contra ele pra ganhar 1 🎟️ (cada 10 vitórias = 1 ficha). Com ela ele vem DOURADO: ${RPG_GOLD_HOW[b.id]}, dobro de XP.`],
+    ["Como mata", RPG_BOSS_HOW[b.id]],
+    ["Loot", `troféu "Caiu: ${b.name}" + avatar ${loot ? loot.icon : b.icon} no 🧱 Personalizar.`],
+    ["Apareceu", f.seen ? `${f.seen} ${f.seen === 1 ? "semana" : "semanas"}${isNow ? " (tá aí AGORA)" : f.last ? `, a última na semana de ${isoToBrDate(f.last).slice(0, 5)}` : ""}.` : "ainda nunca. Ele aparece quando tu tem dado do atributo dele nas 4 semanas antes da segunda."],
+    ["Placar", `${f.won} ${f.won === 1 ? "vitória" : "vitórias"}, ${f.fled} ${f.fled === 1 ? "fuga" : "fugas"}.`],
+  ];
+  if (first) lines.push(["1ª vitória", isoToBrDate(first.killDate)]);
+  if (lastKill && lastKill !== first) lines.push(["Última vitória", isoToBrDate(lastKill.killDate)]);
+  if (known) lines.push(["Como morreu", b.death]);
+  document.getElementById("rpgHelpTitle").textContent = `${b.icon} ${b.name}`;
+  document.getElementById("rpgHelpBody").innerHTML = `
+    <div class="rpg-bossinfo-art${known ? "" : " is-unknown"}">${rpgBossSvg(b.id, known ? "rpg-boss" : "rpg-boss is-shadow")}</div>
+    <p class="rpg-help-line rpg-bossinfo-lore">${escapeHtml(b.lore)}</p>
+    ${lines.map(([label, text]) => `<p class="rpg-help-line"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(text)}</p>`).join("")}`;
+  openTobaModal("rpgHelpModal");
+}
+
 tobaActions({
+  rpgBossInfo: (el) => rpgShowBoss(el.dataset.boss),
+  rpgUseTicket: () => rpgUseTicket(),
   openRpg: () => openRpg(),
   closeRpg: () => closeRpg(),
   rpgShowTab: (el) => {

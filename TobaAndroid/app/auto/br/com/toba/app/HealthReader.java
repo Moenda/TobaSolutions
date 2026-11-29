@@ -326,7 +326,8 @@ final class HealthReader {
 
         // v1.98 (APK 2.6): temperatura da pele, Energy Score e nota de sono direto do Samsung Health
         // (o Samsung não manda esses pro Health Connect). Falhou? Só fica sem eles.
-        out.put("samsung", SamsungReader.enrich(c, from, to, zone, days, sleep, seriesFrom, SERIES_BUCKET_MIN));
+        // v2.25 (APK 3.8): também marca exercises[].sa = 1 no que o relógio detectou sozinho (🤖).
+        out.put("samsung", SamsungReader.enrich(c, from, to, zone, days, sleep, exercises, seriesFrom, SERIES_BUCKET_MIN));
 
         out.put("ok", true);
         out.put("from", from.toString());

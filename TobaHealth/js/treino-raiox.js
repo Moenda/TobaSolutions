@@ -1488,7 +1488,11 @@ function trxMarkTried(key) {
  * 🤖 Treinos automáticos (caminhada que o relógio gravou sozinho)
  * ------------------------------------------------------------------- */
 function trxExIsAuto(x) {
-  return !!x && (Number(x.rec) === 2 || /\(autom/i.test(String(x.title || "")));
+  if (typeof watchExIsAuto === "function") return watchExIsAuto(x); // v2.25: regra única no relogio.js (sa do Samsung)
+  if (!x) return false;
+  if (x.sa === 1) return true;
+  if (x.sa === 0) return false;
+  return Number(x.rec) === 2 || /\(autom/i.test(String(x.title || ""));
 }
 
 // Treino que nasceu de um exercício automático do relógio vira 🤖 (se a pessoa não mexeu)

@@ -811,7 +811,11 @@ function normalizePlayerDb(db) {
   // v2.23 (opcional): 🗡️ Toba RPG { seenBoss: "AAAA-MM-DD" } = segunda do último boss que já explodiu na tela
   if (db.rpg !== undefined) {
     const seenBoss = isObj(db.rpg) && /^\d{4}-\d{2}-\d{2}$/.test(String(db.rpg.seenBoss)) ? db.rpg.seenBoss : "";
-    db.rpg = seenBoss ? { seenBoss } : {};
+    // v2.25 (opcional): golden = segundas em que gastou 🎟️ ficha lendária (boss dourado)
+    const golden = isObj(db.rpg) && Array.isArray(db.rpg.golden) ? [...new Set(db.rpg.golden.map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort() : [];
+    db.rpg = {};
+    if (seenBoss) db.rpg.seenBoss = seenBoss;
+    if (golden.length) db.rpg.golden = golden;
   }
   return db;
 }
@@ -1358,6 +1362,7 @@ function computePlayer(options = {}) {
       Object.assign(stats, step.stats);
       checkAchievements(step.date);
     });
+    (rpgPlayer.events || []).forEach((e) => events.push(e)); // v2.25: XP por boss (dourado ×2)
   } else {
     console.warn("toba-player: toba-rpg.js não carregado; bosses do Toba RPG fora da conta.");
   }

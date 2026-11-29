@@ -48,6 +48,7 @@ import java.util.concurrent.TimeUnit;
  *   🤡 nota de sono do Samsung        -> sleep[].score (na sessão do Health Connect da mesma noite)
  *   🗺️ mapa do treino (v2.14, APK 3.5) -> route do 🔬 Raio-X do treino (WorkoutReader). O Samsung
  *      manda a caminhada pro Health Connect SEM o trajeto; pelo SDK dele o trajeto vem.
+ *   🤖 "Caminhada (autom.)" (v2.25, APK 3.8) -> exercises[].sa = 1 (o relógio detectou sozinho)
  *
  * Tudo protegido: sem Samsung Health, sem o modo dev ou sem permissão = volta {ok:false, error}
  * e o Health Connect segue igual. NUNCA quebra a leitura principal.
@@ -167,7 +168,7 @@ final class SamsungReader {
      * a partir daqui levam a série de temperatura (igual as outras séries). Volta o resumo pro
      * 🩺 Diagnóstico: {ok, granted, temp: n dias, energy: n dias, score: n noites, errors?}. */
     static JSONObject enrich(Context c, LocalDate from, LocalDate to, ZoneId zone, JSONObject days, JSONArray sleep,
-            long seriesFrom, int bucketMin) {
+            JSONArray exercises, long seriesFrom, int bucketMin) {
         JSONObject info = new JSONObject();
         try {
             HealthDataStore store;
@@ -207,11 +208,87 @@ final class SamsungReader {
                     errors.put("score", msg(e));
                 }
             }
+            // v2.25 (APK 3.8): 🤖 "Caminhada (autom.)". O Samsung manda pro Health Connect sem dizer que
+            // foi automática (título vazio, recordingMethod 0); pelo SDK dele vem o autoDetected.
+            if (exercises != null && exercises.length() > 0 && got.contains(Permission.of(DataTypes.EXERCISE, AccessType.READ))) {
+                try {
+                    info.put("autoEx", markAuto(store, exercises));
+                } catch (Throwable e) {
+                    errors.put("autoEx", msg(e));
+                }
+            }
             if (errors.length() > 0) info.put("errors", errors);
         } catch (JSONException ignored) {
             // chave fixa
         }
         return info;
+    }
+
+    /* v2.25 (APK 3.8): marca nos exercícios do Health Connect o que o Samsung diz que o relógio
+     * detectou sozinho. Mesmo treino = começo e fim a até 3 min um do outro. Escreve em cada
+     * exercício achado "sa": 1 (automático) ou "sa": 0 (o Samsung diz que não foi); sem par no
+     * Samsung fica sem "sa". Volta quantos automáticos marcou. */
+    private static int markAuto(HealthDataStore store, JSONArray exercises) throws Exception {
+        long min = Long.MAX_VALUE, max = Long.MIN_VALUE;
+        for (int i = 0; i < exercises.length(); i++) {
+            JSONObject x = exercises.optJSONObject(i);
+            if (x == null) continue;
+            min = Math.min(min, x.optLong("start", Long.MAX_VALUE));
+            max = Math.max(max, x.optLong("end", Long.MIN_VALUE));
+        }
+        if (min == Long.MAX_VALUE || max == Long.MIN_VALUE || max <= min) return 0;
+        Instant t0 = Instant.ofEpochMilli(min - 15 * 60000L);
+        Instant t1 = Instant.ofEpochMilli(max + 15 * 60000L);
+        List<long[]> found = new ArrayList<>(); // {start, end, auto 1/0}
+        String token = null;
+        for (int page = 0; page < MAX_PAGES; page++) {
+            com.samsung.android.sdk.health.data.request.ReadDataRequest.DualTimeBuilder<HealthDataPoint> b =
+                    DataTypes.EXERCISE.getReadDataRequestBuilder().setInstantTimeFilter(InstantTimeFilter.of(t0, t1)).setPageSize(100);
+            if (token != null) b.setPageToken(token);
+            DataResponse<HealthDataPoint> r = store.readDataAsync(b.build()).get(WAIT_S, TimeUnit.SECONDS);
+            for (HealthDataPoint p : r.getDataList()) {
+                List<ExerciseSession> ss = null;
+                try {
+                    ss = p.getValue(DataType.ExerciseType.SESSIONS);
+                } catch (Throwable ignored) {
+                    // ponto sem sessões
+                }
+                if (ss == null) continue;
+                for (ExerciseSession s : ss) {
+                    if (s == null || s.getStartTime() == null || s.getEndTime() == null) continue;
+                    Boolean auto = null;
+                    try {
+                        auto = s.getAutoDetected();
+                    } catch (Throwable ignored) {
+                        // Samsung Health antigo sem o campo
+                    }
+                    if (auto == null) continue;
+                    found.add(new long[] { s.getStartTime().toEpochMilli(), s.getEndTime().toEpochMilli(), auto ? 1 : 0 });
+                }
+            }
+            token = r.getPageToken();
+            if (token == null || token.isEmpty()) break;
+        }
+        int n = 0;
+        for (int i = 0; i < exercises.length(); i++) {
+            JSONObject x = exercises.optJSONObject(i);
+            if (x == null) continue;
+            long s0 = x.optLong("start", 0), e0 = x.optLong("end", 0);
+            long[] best = null;
+            long bestD = 6 * 60000L;
+            for (long[] f : found) {
+                long ds = Math.abs(f[0] - s0), de = Math.abs(f[1] - e0);
+                if (ds > 3 * 60000L || de > 3 * 60000L) continue;
+                if (ds + de < bestD) {
+                    bestD = ds + de;
+                    best = f;
+                }
+            }
+            if (best == null) continue;
+            x.put("sa", (int) best[2]);
+            if (best[2] == 1) n++;
+        }
+        return n;
     }
 
     private static List<HealthDataPoint> readTime(HealthDataStore store, DataType.SkinTemperatureType type, Instant t0, Instant t1)

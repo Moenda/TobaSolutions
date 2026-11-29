@@ -340,10 +340,24 @@ function rpgHeroSvg(classId, cls = "") {
   return rpgSvg(18, 22, shadow + rpgGridRects(base, colors) + rpgGridRects(RPG_HERO_GEAR[classId] || [], colors), cls);
 }
 
-function rpgBossSvg(bossId, cls = "") {
+// ✨ v2.25: versão DOURADA (cada cor vira um tom de ouro pela claridade; contorno fica)
+const RPG_GOLD_RAMP = ["#4a2f00", "#7a5200", "#a8761a", "#d9a42e", "#f2c14e", "#ffe08a", "#fff6cf"];
+function rpgGoldPalette(pal) {
+  const out = {};
+  Object.keys(pal).forEach((k) => {
+    const c = pal[k];
+    if (c === RPG_INK || !/^#[0-9a-f]{6}$/i.test(c)) { out[k] = c; return; }
+    const n = parseInt(c.slice(1), 16);
+    const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    out[k] = RPG_GOLD_RAMP[Math.min(RPG_GOLD_RAMP.length - 1, Math.floor(lum * RPG_GOLD_RAMP.length))];
+  });
+  return out;
+}
+
+function rpgBossSvg(bossId, cls = "", golden = false) {
   const art = RPG_BOSS_ART[bossId];
   if (!art) return "";
-  return rpgSvg(20, 18, rpgGridRects(art.grid, art.pal), cls);
+  return rpgSvg(20, 18, rpgGridRects(art.grid, golden ? rpgGoldPalette(art.pal) : art.pal), cls);
 }
 
 // Lápide pixel do Cemitério

@@ -565,6 +565,7 @@ const PLAYER_EVENT_KINDS = {
   streak: "🔥 Bônus de streak",
   task: "✅ Rotina",
   oneoff: "🛠️ Tasks",
+  boss: "🗡️ Bosses do RPG", // v2.25: 100 XP por boss (dourado 200)
 };
 
 function renderProfileLedger(state) {

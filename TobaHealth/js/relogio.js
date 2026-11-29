@@ -247,8 +247,19 @@ window.onTobaHealthData = function (reqId, data) {
   });
   if (changed || auto) saveHealthDb();
   renderWatch();
-  if (auto) tobaToast(`⌚ ${auto === 1 ? "1 treino completado" : `${auto} treinos completados`} com o relógio`);
+  if (auto) tobaToast(watchAutoToast());
 };
+
+// v2.25: "⌚ 1 treino completado com o relógio · 🤖 2 automáticos"
+function watchAutoToast() {
+  const bits = [];
+  const m = Number(watchUi.autoMerged) || 0;
+  const r = Number(watchUi.robotsMade) || 0;
+  if (m) bits.push(`⌚ ${m === 1 ? "1 treino completado" : `${m} treinos completados`} com o relógio`);
+  if (r) bits.push(r === 1 ? "🤖 1 treino automático do relógio entrou sozinho" : `🤖 ${r} treinos automáticos do relógio entraram sozinhos`);
+  if (!bits.length && Number(watchUi.robotsMarked)) bits.push("🤖 Treinos automáticos do relógio marcados");
+  return bits.join(" · ");
+}
 
 // Resposta do pedido de permissão (TobaBridge.healthAsk)
 window.onTobaHealthPerms = function (status) {
@@ -419,6 +430,8 @@ function watchGroupExercises(list) {
     if (x.title) item.title = String(x.title).slice(0, 80);
     // v2.10 (APK 3.3): como foi gravado (2 = o relógio gravou sozinho 🤖) e o id do Health Connect
     if (Number(x.rec) > 0) item.rec = Number(x.rec);
+    // v2.25 (APK 3.8): o SDK do Samsung disse se o relógio detectou sozinho (1 = 🤖 "Caminhada (autom.)", 0 = não)
+    if (x.sa === 1 || x.sa === 0) item.sa = x.sa;
     if (x.hcId) item.hcId = String(x.hcId).slice(0, 64);
     // v1.89 (APK 2.3): números da sessão (o APK 2.2 não manda, aí fica só o tempo)
     WATCH_EX_FIELDS.forEach((f) => {
@@ -496,6 +509,13 @@ function watchMerge(data) {
 function watchSyncExercises(oldList, incoming, vanished) {
   const fresh = Array.isArray(incoming) ? incoming : [];
   const prev = Array.isArray(oldList) ? oldList : [];
+  // v2.25: leitura sem o Samsung (sem permissão / falhou) não apaga o 🤖 que uma leitura anterior marcou
+  const prevByKey = {};
+  prev.forEach((x) => { if (x) prevByKey[watchExKey(x)] = x; });
+  fresh.forEach((x) => {
+    const o = prevByKey[watchExKey(x)];
+    if (x && o && x.sa === undefined && (o.sa === 1 || o.sa === 0)) x.sa = o.sa;
+  });
   const freshKeys = new Set(fresh.map(watchExKey));
   const near = (x) => fresh.some((y) => Math.abs(Number(y.start) - Number(x.start)) < 3 * 60000);
   const keep = [];
@@ -658,7 +678,7 @@ function watchDiagSamsung(x) {
   return {
     ok: Boolean(x.ok), error: x.error ? String(x.error).slice(0, 200) : "",
     granted: Array.isArray(x.granted) ? x.granted.map(String).slice(0, 6) : [],
-    counts: { temp: Number(x.temp) || 0, energy: Number(x.energy) || 0, score: Number(x.score) || 0 },
+    counts: { temp: Number(x.temp) || 0, energy: Number(x.energy) || 0, score: Number(x.score) || 0, auto: Number(x.autoEx) || 0 },
     errors: errs,
   };
 }
@@ -739,11 +759,13 @@ function watchDiagSamsungHtml(x) {
   if (!x) return watchSamsungCan() ? `<div class="card-title">📱 Direto do Samsung Health</div><p class="watch-muted">Puxa de novo (🔄) pra ver.</p>` : "";
   const labels = { temp: ["🌡️ temperatura da pele", "dia(s)"], energy: ["🔋 Energy Score", "dia(s)"], score: ["🤡 nota de sono", "noite(s)"], map: ["🗺️ mapa dos treinos", ""] };
   if (watchNativeVersion() < 20) delete labels.map; // v2.14: mapa pelo Samsung só no APK 3.5
+  if (watchNativeVersion() >= 21) labels.auto = ["🤖 treinos automáticos", "no período"]; // v2.25 (APK 3.8)
   const rows = Object.keys(labels).map((k) => {
     let state;
     if (!x.ok) state = `<span class="text-red">🔌 ${escapeHtml(x.error || "não conectou")}</span>`;
     else if (!x.granted.includes(k)) state = `<span class="text-red">🔒 sem permissão</span>`;
     else if (k === "map") state = x.granted.includes("exercise") ? `<span class="text-green">✅ liberado</span>` : `<span class="text-red">🔒 falta Exercício</span>`;
+    else if (k === "auto") state = !x.granted.includes("exercise") ? `<span class="text-red">🔒 falta Exercício</span>` : x.errors.autoEx ? `<span class="text-red">💥 ${escapeHtml(x.errors.autoEx)}</span>` : `<span class="text-green">✅ ${x.counts.auto} ${labels[k][1]}</span>`;
     else if (x.errors[k]) state = `<span class="text-red">💥 ${escapeHtml(x.errors[k])}</span>`;
     else if (!x.counts[k]) state = `<span class="text-gold">🤷 nada no período</span>`;
     else state = `<span class="text-green">✅ ${x.counts[k]} ${labels[k][1]}</span>`;
@@ -955,6 +977,7 @@ function watchExSnapshot(x, extra) {
   const snap = { key: watchExKey(x), start: Math.round(x.start), end: Math.round(x.end), type: Number(x.type) || 0, minutes: watchExMinutes(x) };
   if (x.title) snap.title = String(x.title).slice(0, 80);
   if (Number(x.rec) > 0) snap.rec = Number(x.rec); // v2.10
+  if (x.sa === 1) snap.sa = 1; // v2.25: 🤖 pelo SDK do Samsung
   WATCH_EX_FIELDS.forEach((f) => {
     if (Number(x[f]) > 0) snap[f] = Math.round(Number(x[f]));
   });
@@ -997,6 +1020,52 @@ function watchMergeInto(x, workout) {
   watchEnsureDb().handled[watchExKey(x)] = { action: "merged", workoutId: String(workout.id), at: Date.now() };
 }
 
+/* v2.25 (pedido do Rafa: "se o watch manda o (autom.), pq o Toba não coloca no auto?"):
+ * 🤖 = o relógio gravou sozinho. Vale qualquer um destes sinais:
+ *   sa === 1    → o SDK do Samsung disse autoDetected (APK 3.8; é o que pega a "Caminhada (autom.)",
+ *                 porque o Samsung manda ela pro Health Connect sem título e com recordingMethod 0)
+ *   rec === 2   → recordingMethod "automático" do Health Connect (outros apps/relógios)
+ *   "(autom"    → título que já vem marcado
+ *   auto        → 📥 import antigo do Samsung (source_type 4)
+ * sa === 0 (o Samsung disse que NÃO) ganha do título/rec. */
+function watchExIsAuto(x) {
+  if (!x) return false;
+  if (x.sa === 1 || x.auto) return true;
+  if (x.sa === 0) return false;
+  return Number(x.rec) === 2 || /\(autom/i.test(String(x.title || ""));
+}
+
+/* v2.25: exercício 🤖 do relógio (últimos 30 dias, ≥ 3 min, sem destino) vira treino sozinho já
+ * marcado como automático: era o ➕ Virar treino + entrar + 🤖 Foi automático? que o Rafa fazia na mão.
+ * O 📥 import antigo (imp) fica de fora, igual sempre foi. Roda DEPOIS do watchAutoMerge dos
+ * pendentes (treino ao vivo com ⌚ Completar pega o exercício primeiro). Também marca 🤖 os treinos
+ * que já tinham nascido de um exercício automático (➕ Virar treino), menos os que a pessoa
+ * mexeu na mão (autoSet). Volta quantos treinos criou. */
+function watchAutoCreateRobots() {
+  const made = [];
+  watchInbox().forEach((x) => {
+    if (x.imp || !watchExIsAuto(x)) return;
+    made.push(watchCreateWorkout(x));
+  });
+  const byKey = {};
+  Object.values(watchDays()).forEach((d) => (Array.isArray(d && d.ex) ? d.ex : []).forEach((x) => {
+    if (x) byKey[watchExKey(x)] = x;
+  }));
+  let marked = 0;
+  (Array.isArray(healthDb.workouts) ? healthDb.workouts : []).forEach((w) => {
+    if (!w || w.auto || w.autoSet || !(w.watch && w.watch.created && w.watch.key)) return;
+    const x = byKey[w.watch.key];
+    if (x && x.sa === 1) {
+      w.auto = 1;
+      if (!w.watch.sa) w.watch.sa = 1;
+      marked++;
+    }
+  });
+  watchUi.robotsMade = made.length;
+  watchUi.robotsMarked = marked;
+  return made.length + marked;
+}
+
 function watchCreateWorkout(x) {
   const map = WATCH_TO_TOBA[x.type];
   const start = new Date(x.start);
@@ -1019,7 +1088,7 @@ function watchCreateWorkout(x) {
   const extra = { filled: [], created: true, mergedAt: Date.now() };
   if (workout.distanceKm && !(Number(x.distanceM) >= 50)) extra.manualKm = workout.distanceKm;
   workout.watch = watchExSnapshot(x, extra);
-  if (typeof trxExIsAuto === "function" && trxExIsAuto(x)) workout.auto = 1; // v2.10: 🤖 o relógio gravou sozinho
+  if (watchExIsAuto(x)) workout.auto = 1; // v2.10: 🤖 o relógio gravou sozinho
   if (!Array.isArray(healthDb.workouts)) healthDb.workouts = [];
   healthDb.workouts.push(workout);
   watchEnsureDb().handled[watchExKey(x)] = { action: "created", workoutId: workout.id, at: Date.now() };
@@ -1083,7 +1152,7 @@ function renderWatchInbox() {
         : "";
       return `<div class="watch-ex">
         <div class="watch-ex-top">
-          <span class="watch-ex-name">${escapeHtml(watchExName(x))}${x.title ? ` · ${escapeHtml(x.title)}` : ""}${typeof trxExIsAuto === "function" && trxExIsAuto(x) ? ' <span class="trx-auto-tag">🤖 automático</span>' : ""}</span>
+          <span class="watch-ex-name">${escapeHtml(watchExName(x))}${x.title ? ` · ${escapeHtml(x.title)}` : ""}${watchExIsAuto(x) ? ' <span class="trx-auto-tag">🤖 automático</span>' : ""}</span>
         </div>
         <div class="watch-ex-when">${when}</div>
         <div class="watch-ex-stats">${watchExStats(x)}</div>
@@ -1102,6 +1171,12 @@ function renderWatchInbox() {
  * Acha o exercício do relógio do mesmo dia: horário batendo (startTime do treino) ou o único
  * do dia / o único do mesmo tipo. Empate sem horário = deixa pra caixinha (o 🔗 Mesclar pergunta). */
 function watchAutoMerge() {
+  const merged = watchAutoMergePending();
+  watchUi.autoMerged = merged;
+  return merged + watchAutoCreateRobots(); // v2.25: + 🤖 automáticos viram treino sozinhos
+}
+
+function watchAutoMergePending() {
   const pending = (Array.isArray(healthDb.workouts) ? healthDb.workouts : []).filter((w) => w && w.watchPending && !w.watch);
   if (!pending.length) return 0;
   let merged = 0;
