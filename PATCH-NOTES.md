@@ -3499,3 +3499,24 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** Perfil › RPG: a música começa (🔊/🔇 desliga), o ❔ do 🦵 Vigor mostra "⭐ Ok: X passos (teu dia normal)". A classe não tem mais "do Asfalto". ⚙️ = Patch v2.28.
 
 **Commit sugerido:** `v2.28 - Toba RPG: atributos em estrelas (99 = metade do ano monstro), trilha 8-bit original e sem do Asfalto`
+
+## v2.29 — 🗣️ Toba RPG: ❔ que gente entende + estrela na unidade de cada atributo
+
+**Arquivos alterados:** `assets/toba-rpg.js`, `assets/perfil-rpg.js`, `assets/perfil-rpg.css`, `assets/toba-common.js` (Patch v2.29), `docs/player.md`
+
+**Pedido do Rafa:** "'Pro 99: 876⭐ no último ano: metade do ano ⭐⭐⭐, quase todo resto ⭐⭐' — eu quase tive um AVC lendo isso" + "tua média de passos é X, bater a média dá 2 estrelas, superar em 10% dá 3: a ideia é a pessoa ter um motivo pra superar as metas" + "explica usando o ponto da própria skill" + "não escreve tudo junto, humanos precisam de oxigênio durante a leitura".
+
+1. **Régua nova, igual pra todo atributo:** ⭐ chegou perto (80% da tua média), ⭐⭐ bateu a média, ⭐⭐⭐ passou 10% da média. A média é do teu histórico inteiro, sem os 10% de dias mais baixos e mais altos (recorde não mexe nela).
+   - 🦵 Vigor: passos por dia (bike/elíptico: 1 km = 1.000 passos).
+   - 💪 Força: pontos de treino (1 repetição = 1, cada 100 kg levantados = 1).
+   - 🧠 Sabedoria: ⭐ dormiu a meta OU fez a média de tarefas, ⭐⭐ os dois, ⭐⭐⭐ os dois + 1 tarefa a mais.
+   - 💰 Ouro: só o dia contra o orçamento do dia. ⭐ até 20% acima, ⭐⭐ dentro, ⭐⭐⭐ 10% abaixo.
+2. **❔ de cada atributo na unidade dele:** TUA MÉDIA (o número), COMO GANHA ESTRELA (os 3 degraus com número), 📅 HOJE (quanto tu fez e "Falta 400 passos pra ⭐⭐"), PRO 99 ("metade dos dias 8.800+ passos, quase todo o resto 8.000+") e TEU NÍVEL (a barrinha embaixo do nome = quanto falta pro próximo, igual barra de XP).
+3. **Nada de número mágico na tela:** sumiram o 876⭐, os %, a curva e o "NV 10 ≈ X⭐".
+4. **Respiro:** em todo ❔ do RPG (atributos, Papo do Cloba, classes, nível, grind, bosses, cemitério, diário e ficha do boss) o rótulo fica em cima, o texto embaixo, uma ideia por linha e mais espaço entre os blocos.
+
+**Dados:** nada gravado. As estrelas são calculadas, então os níveis dos atributos mudam com a régua nova; troféus já ganhos ficam.
+
+**Como testar:** Perfil › RPG › ❔ do 🦵 Vigor: "Passos por dia: 8.000", "⭐⭐ Bateu a média: 8.000 passos", "Hoje: 6.000 passos, Falta 400 passos pra ⭐". ⚙️ = Patch v2.29.
+
+**Commit sugerido:** `v2.29 - Toba RPG: ajuda em linguagem de gente, estrela na unidade de cada atributo (media = 2, +10% = 3)`

@@ -249,8 +249,12 @@
 .rpg-log-xp { font-family: var(--rpg-px); font-size: 0.5rem; color: #7ee29a; }
 
 /* ---------- ❔ Papo do Cloba ---------- */
-.rpg-help { display: grid; gap: 8px; padding: 4px 2px 8px; }
-.rpg-help-line { margin: 0; font-size: 0.86rem; line-height: 1.45; }
+.rpg-help { display: grid; gap: 12px; padding: 4px 2px 8px; }
+/* v2.29: rótulo em cima, texto embaixo, uma ideia por linha (respiro) */
+.rpg-help-line { margin: 0; display: grid; gap: 2px; font-size: 0.88rem; line-height: 1.4; }
+.rpg-help-line strong { font-weight: 700; }
+.rpg-help-line span { display: block; opacity: 0.88; }
+p.rpg-help-line { display: block; }
 
 /* ---------- 💥 BOSS DERROTADO ---------- */
 .rpg-kill {
@@ -391,7 +395,7 @@ button.rpg-boss-name { display: block; width: 100%; padding: 0; border: 0; backg
 
 /* v2.26 ❔ em tudo */
 .rpg-q.is-mini { width: 20px; height: 20px; font-size: 0.45rem; vertical-align: middle; margin-left: 4px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-.rpg-help-sec { margin: 6px 0 0; padding-top: 8px; border-top: 2px dashed rgba(139, 148, 158, 0.35); font-family: var(--rpg-px); font-size: 0.55rem; color: var(--rpg-gold); letter-spacing: 0.03em; }
+.rpg-help-sec { margin: 10px 0 0; padding-top: 12px; border-top: 2px dashed rgba(139, 148, 158, 0.35); font-family: var(--rpg-px); font-size: 0.55rem; color: var(--rpg-gold); letter-spacing: 0.03em; }
 .rpg-help-sec:first-child { border-top: 0; padding-top: 0; }
 
 /* v2.28 🎵 botão da trilha */
