@@ -406,10 +406,7 @@ function watchMetricDayNum(iso) {
   return Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000);
 }
 
-function watchMetricAddDays(iso, n) {
-  const d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + n));
-  return d.toISOString().slice(0, 10);
-}
+function watchMetricAddDays(iso, n) { return tobaAddDays(iso, n); } // v2.21: conta única no toba-common
 
 /* 🎯 Meta adaptativa das ativas: a mediana dos 28 dias ANTES do dia (precisa de 7 com dado)
  * + 10%, arredondada de 10 em 10 (entre 150 e 1.500). Sem histórico = 300 kcal.

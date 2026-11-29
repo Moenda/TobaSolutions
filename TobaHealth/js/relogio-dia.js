@@ -618,17 +618,6 @@ const WATCH_HELP = {
       "Ficar parado demais também baixa: uma caminhada por dia segura a nota.",
     ],
   },
-  hrv: {
-    what: "Variabilidade do batimento: a diferença de tempo (em milissegundos) entre uma batida e outra, medida dormindo. Coração 'flexível' = sistema nervoso relaxado e corpo recuperado.",
-    dir: "MAIS ALTO é melhor, mas só compara com VOCÊ MESMO: cada pessoa tem o seu número (idade e genética mudam muito). Cair bem abaixo do teu normal = cansaço, treino pesado, álcool, stress ou começo de doença.",
-    tips: [
-      "Álcool é o maior vilão do HRV: derruba na mesma noite.",
-      "Sono regular, mesmo horário pra deitar.",
-      "Cardio leve e constante (caminhada!) sobe o HRV com as semanas.",
-      "Respiração lenta 5 min antes de dormir e janta mais cedo.",
-      "HRV caiu muito? Dia de treino leve, não de recorde.",
-    ],
-  },
   spo2: {
     what: "Quanto do teu sangue tá carregando oxigênio, medido no pulso enquanto você dorme.",
     dir: "MAIS ALTO é melhor.\n💚 **95% pra cima**: normal\n👀 **90 a 94%**: fica de olho\n🩺 **abaixo de 90%** em várias noites (ainda mais com ronco forte e acordando cansado): coisa pra médico do sono ver\n\nUma queda isolada pode ser só o relógio frouxo no pulso.",
@@ -645,7 +634,7 @@ const WATCH_HELP = {
       "Respirar pelo nariz, de dia e de noite.",
       "Cardio regular baixa a respiração em repouso com o tempo.",
       "Quarto fresco e ventilado.",
-      "Subiu junto com a temperatura e o HRV caiu? É o corpo avisando: descanso.",
+      "Subiu junto com a temperatura e o batimento dormindo? É o corpo avisando: descanso.",
     ],
   },
   temp: {
@@ -654,7 +643,7 @@ const WATCH_HELP = {
     tips: [
       "Quarto fresco (uns 18-22 °C) melhora o sono e estabiliza a temperatura.",
       "Álcool e comida pesada à noite esquentam o corpo.",
-      "Subiu com respiração mais rápida e HRV caindo? Pega leve, pode ser gripe chegando.",
+      "Subiu com respiração mais rápida e batimento alto? Pega leve, pode ser gripe chegando.",
     ],
   },
   snore: {
@@ -665,14 +654,6 @@ const WATCH_HELP = {
       "Álcool à noite relaxa a garganta e libera o urso.",
       "Nariz desentupido e travesseiro um pouco mais alto.",
       "Perder uns quilinhos costuma diminuir bastante.",
-    ],
-  },
-  floors: {
-    what: "Andares subidos no dia. O relógio tem um barômetro: cada ~3 metros de subida conta 1 andar.",
-    dir: "MAIS é melhor. Escada é um dos exercícios mais eficientes pro coração e pras pernas no dia a dia. 10 andares por dia já é ótimo.",
-    tips: [
-      "Escada em vez de elevador, nem que seja os últimos 3 andares.",
-      "Caminhada com subida (ladeira de SP conta, aproveita).",
     ],
   },
   steps: {

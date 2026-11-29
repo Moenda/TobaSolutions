@@ -34,11 +34,9 @@
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
-    <!-- v1.94 (APK 2.5): 🩻 RAIO ULTRA X (noite + andares) -->
-    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
+    <!-- v1.94 (APK 2.5): 🩻 RAIO ULTRA X (noite). v2.21 (APK 3.7): HRV e andares saíram -->
     <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
     <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE" />
-    <uses-permission android:name="android.permission.health.READ_FLOORS_CLIMBED" />
     <!-- v2.10 (APK 3.3): 🔬 Raio-X do treino (velocidade, subida, VO₂ máx e o mapa de todos os
          treinos no Android 15+; no 14 o mapa é pedido treino por treino, sem permissão aqui) -->
     <uses-permission android:name="android.permission.health.READ_SPEED" />

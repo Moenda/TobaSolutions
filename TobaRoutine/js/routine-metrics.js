@@ -24,11 +24,7 @@ function routineIsIso(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
 }
 
-function routineAddDays(iso, days) {
-  const date = new Date(`${iso}T12:00:00`);
-  date.setDate(date.getDate() + days);
-  return toIsoDate(date);
-}
+function routineAddDays(iso, days) { return tobaAddDays(iso, days); } // v2.21: conta única no toba-common
 
 // 90 -> "1h30", 60 -> "1h", 45 -> "45 min"
 function routineFormatMinutes(minutes) {

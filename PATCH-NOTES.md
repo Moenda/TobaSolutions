@@ -3206,3 +3206,31 @@ Rafa: "o Toba Health precisa passar por um revamp... health é saúde, mas dentr
 - ⚙️ mostra "Patch v2.20".
 
 **Commit sugerido:** `v2.20 - Blindagem dos dados (Drive sem corte de 500 viagens, copia de seguranca que nunca impede salvar, restaurar tudo ou nada, Espaco usado na engrenagem) + Toba Auto frio (parado nao redesenha, 20 quadros/s andando, transito so quando anda) + faxina`
+
+---
+
+## v2.21 — Faxina 2 da ULTRA ANÁLISE: Raio-X sem HRV/andares, conta de datas única, guia dividido e APK 3.7
+
+**Arquivos novos/alterados:** `assets/toba-common.js`, `assets/toba-player.js`, `TobaHealth/js/relogio.js`, `TobaHealth/js/relogio-analise.js`, `TobaHealth/js/relogio-dia.js`, `TobaHealth/js/relogio-passos.js`, `TobaHealth/js/relogio-sono.js`, `TobaHealth/js/health-metrics.js`, `TobaHealth/js/screen-core.js`, `TobaHealth/js/treino-mes.js`, `TobaKitchen/js/kitchen-recipes.js`, `TobaRoutine/js/routine-metrics.js`, `sw.js`, `CLAUDE.md`, `docs/health.md` (NOVO), `docs/player.md` (NOVO), `docs/routine.md` (NOVO), `docs/kitchen.md` (NOVO), `docs/racing.md` (NOVO), `docs/turism.md` (NOVO), `docs/drive.md` (NOVO), `docs/android.md` (NOVO), `docs/cloud.md` (NOVO), `docs/ideias-futuro.md` (NOVO), `firebase/firestore.rules` (NOVO), `firebase/README.md` (NOVO), `.gitignore` (NOVO), `TobaAndroid/app/build.gradle`, `TobaAndroid/app/src/main/AndroidManifest.xml`, `TobaAndroid/app/auto/br/com/toba/app/HealthReader.java`, `TobaAndroid/README.md`, e os 7 Java que mudaram de pasta: `AlarmReceiver.java`, `Alarms.java`, `BootReceiver.java`, `Notifier.java`, `PurchaseListener.java`, `PurchaseParser.java`, `TobaStore.java` (de `TobaAndroid/app/src/main/java/br/com/toba/app/` pra `TobaAndroid/app/auto/br/com/toba/app/`).
+
+1. **🩻 Raio-X sem as sobras de 💓 HRV e 🪜 Andares:** os quadrados já tinham saído na v2.11, mas ainda sobravam a análise, as explicações do ❔, as falas do Cloba, o "📏 O teu normal" do HRV, as linhas no 🩺 Diagnóstico e "X andares" no herói dos passos. Saiu tudo. O texto da 🔋 Prontidão agora diz a conta de verdade (sem HRV).
+2. **📅 Uma conta só pra "dia + N":** o Toba tinha 7 cópias da mesma conta de somar dias (Perfil, Kitchen, Routine, Raio-X, Screen, Carga do mês e uma em UTC). Agora todas usam a `tobaAddDays` do toba-common. Testada em 5 mil datas (2015 a 2028) contra a conta antiga: zero diferença.
+3. **🗑️ Chave lixo apagada:** o `toba_mapbox_state` (do mapa clássico do Drive, sem uso desde a v1.70) é apagado sozinho ao abrir qualquer tela.
+4. **🧭 Routine offline:** confirmado, já tinha entrado na v2.20.
+5. **🗂️ graphify-out fora do GitHub:** `.gitignore` novo na raiz. A pasta continua no PC, só para de subir pro site público (precisa do comando `git rm -r --cached graphify-out` uma vez, ver abaixo).
+6. **📚 CLAUDE.md dividido:** passava do limite de tamanho (191 mil letras). Agora o CLAUDE.md tem as regras gerais (~68 mil) e uma tabela no topo apontando o guia de cada app em `docs/`. **Nada foi resumido nem cortado:** conferido linha por linha que todo o texto antigo está no CLAUDE.md ou num `docs/*.md`.
+7. **☁️ Regras do Firestore no repo:** `firebase/firestore.rules` = cópia das regras publicadas no console (iguais às de sempre, nada muda na nuvem). Regra nova no CLAUDE.md: mudou a nuvem, muda esse arquivo e publica no console.
+8. **💡 Ideia guardada:** a "fábrica de banco" única (`tobaCreateStore`) ficou anotada em `docs/ideias-futuro.md`, sem mexer em nada.
+9. **📱 APK 3.7 (versionCode 28):** os 7 arquivos Java que moravam fundo demais (`src/main/java`) vieram pra `app/auto/` junto com os outros (agora o Cloba alcança todo o código do APK) e saíram as permissões de HRV e andares (o Samsung não manda nenhum dos dois pro Health Connect).
+
+**Dados:** nenhuma mudança no banco. Os números de HRV/andares que já vieram do import continuam guardados (só não aparecem). A única chave apagada é a `toba_mapbox_state`, que ninguém lia. Backups antigos continuam entrando.
+
+**APK:** precisa gerar o **APK 3.7** (sem ele o site funciona igual, só continua pedindo as duas permissões que não servem). Antes de gerar, apagar os 7 Java velhos de `TobaAndroid\app\src\main\java\br\com\toba\app\` (senão dá "duplicate class").
+
+**Como testar:**
+- 🩻 Raio-X: abrir, tocar nos quadrados do 🧬, abrir o ❔ de cada um e a análise: nada de HRV/andares, nenhum erro.
+- 👟 Passos: o herói mostra km e ativas, sem andares.
+- Perfil, Kitchen Semana, Rotina, Agenda e Carga do mês abrem com as datas certas (mesmos números de antes).
+- APK 3.7: ⚙️ mostra "APK 3.7 · Patch v2.21"; 🩻 Raio-X › 🩺 Diagnóstico sem as linhas de HRV/andares; alarmes, compras lidas e Android Auto seguem funcionando.
+
+**Commit sugerido:** `v2.21 - Faxina 2: Raio-X sem sobras de HRV e andares, conta de datas unica (tobaAddDays), chave lixo do Mapbox apagada, CLAUDE.md dividido em docs/ sem perder nada, regras do Firestore no repo, graphify-out fora do git e APK 3.7 (Java todo em app/auto, sem permissao de HRV/andares)`

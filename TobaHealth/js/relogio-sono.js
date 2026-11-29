@@ -666,7 +666,7 @@ function wslClobaLines(date, s, an) {
   // termômetro do corpo (igual o Oura): pele mais quente que o TEU normal = alerta cedo
   const dd = watchDay(date) || {};
   const tBase = dd.temp ? watchAvgBefore("temp", date, 30) : null;
-  if (tBase !== null && dd.temp - tBase >= 0.5) extra.push(`🌡️ Pele ${watchDec(dd.temp - tBase)} °C mais quente que o teu normal. Quarto quente, álcool, treino tarde... ou o corpo brigando com alguma coisa. Se o HRV também caiu, pega leve hoje.`);
+  if (tBase !== null && dd.temp - tBase >= 0.5) extra.push(`🌡️ Pele ${watchDec(dd.temp - tBase)} °C mais quente que o teu normal. Quarto quente, álcool, treino tarde... ou o corpo brigando com alguma coisa. Se o batimento dormindo também subiu, pega leve hoje.`);
   if (s.napMin >= 90) extra.push(`💤 Cochilo de ${watchHours(s.napMin)}: compensa a noite curta, mas pode roubar o sono de hoje.`);
   return [...lines, ...extra].slice(0, 4);
 }
@@ -795,7 +795,7 @@ const WSL_HELP = {
   papo: {
     title: "❔ 🤡 Papo reto do Cloba",
     body: [
-      ["🔋 Prontidão", "Nota de 0 a 100 de como o corpo acordou, no estilo da Readiness do Oura e da Recovery do Whoop. Junta a noite (40%), o HRV (25%), a FC em repouso (15%), a temperatura da pele (12%) e o esforço de ontem (8%), sempre comparando com o TEU normal dos últimos 30-60 dias, não com tabela de internet. O que não foi medido fica fora da conta."],
+      ["🔋 Prontidão", "Nota de 0 a 100 de como o corpo acordou, no estilo da Readiness do Oura e da Recovery do Whoop. Junta a noite (40%), a FC em repouso (15%), a temperatura da pele (12%) e o esforço de ontem (8%), sempre comparando com o TEU normal dos últimos 30-60 dias, não com tabela de internet. O que não foi medido fica fora da conta."],
       ["🚦 O que fazer com o dia", "🚀 **85+**: pronto pra guerra\n💪 **70+**: dia bom\n😐 **55+**: vai no teu ritmo\n🪫 **abaixo disso**: dia de recuperar"],
       ["🤡 As falas", "O resumo do dia inteiro: sono, passos, coração, stress. O detalhe de cada assunto fica dentro dele (toca no card do 😴, do 👟...)."],
       ["🌙 Hoje", "A hora de deitar sugerida pra hoje. A conta completa (despertador, semana abaixo da meta, pista do Cloba) tá no 😴 Sono › 🤡 O Cloba sobre a noite."],

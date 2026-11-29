@@ -12,8 +12,8 @@ android {
         // 34 de propósito: no 35 o Android desenha o site por baixo da barra de status.
         targetSdk 34
         // Mudou algo na parte nativa? Aumente os dois antes de gerar o APK.
-        versionCode 27
-        versionName "3.6"
+        versionCode 28
+        versionName "3.7"
         // O app abre o site publicado: patch no site = app atualizado, sem APK novo.
         buildConfigField "String", "START_URL", "\"https://moenda.github.io/TobaSolutions/\""
         buildConfigField "String", "SITE_HOST", "\"moenda.github.io\""
@@ -40,6 +40,9 @@ android {
     // consegue gravar até 7 pastas pra dentro do repositório, e o java/br/com/toba/app/ passa disso).
     // v1.77 (APK 1.6): MainActivity e TobaBridge também moram em auto/br/com/toba/app/
     // (apagar os de src/main/java/br/com/toba/app/, senão dá "duplicate class").
+    // v2.21 (APK 3.7): os 7 que sobravam lá (AlarmReceiver, Alarms, BootReceiver, Notifier,
+    // PurchaseListener, PurchaseParser, TobaStore) também vieram pra auto/br/com/toba/app/.
+    // Todo o Java do app mora em auto/ agora; src/main/java/ fica vazio.
     sourceSets {
         main {
             java.srcDir 'auto'

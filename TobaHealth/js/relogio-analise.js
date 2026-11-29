@@ -49,17 +49,6 @@ const WATCH_METRICS = {
     zones: [["⚡ excelente", "var(--green)"], ["💪 bom", "var(--blue)"], ["😐 regular", "var(--gold-2)"], ["🪫 baixo", "var(--coral)"]],
     about: "Nota de 0 a 100 que o Samsung dá todo dia de manhã juntando sono, batimento dormindo, HRV e atividade dos dias antes.",
   },
-  hrv: {
-    icon: "💓", name: "HRV", color: "var(--purple, #a371f7)", better: "up",
-    get: (d) => d.hrv, fmt: (v) => `${watchInt(v)} ms`, unit: "", zoom: true,
-    zone: (v, date) => {
-      const base = watchAvgBefore("hrv", date, 60);
-      if (!base) return null;
-      return v >= base * 1.1 ? { icon: "🚀", label: "acima do teu normal", k: 0 } : v >= base * 0.85 ? { icon: "✅", label: "no teu normal", k: 1 } : { icon: "🪫", label: "abaixo do normal", k: 2 };
-    },
-    zones: [["🚀 acima", "var(--green)"], ["✅ normal", "var(--blue)"], ["🪫 abaixo", "var(--coral)"]],
-    about: "Variação entre um batimento e outro, medida dormindo. Mais alto = corpo recuperado; caiu muito do teu normal = cansaço, doença, álcool ou stress.",
-  },
   spo2: {
     icon: "🫁", name: "Oxigenação", color: "var(--blue)", better: "up",
     get: (d) => d.spo2, fmt: (v) => `${watchInt(v)}%`, unit: "", zoom: true, per: "por noite",
@@ -91,11 +80,6 @@ const WATCH_METRICS = {
     zone: (v) => (v < 1 ? { icon: "🤫", label: "nada", k: 0 } : v < 15 ? { icon: "😴", label: "pouco", k: 1 } : v < 45 ? { icon: "😪", label: "médio", k: 2 } : { icon: "🐻", label: "urso", k: 3 }),
     zones: [["🤫 nada", "var(--green)"], ["😴 < 15 min", "var(--blue)"], ["😪 15-45", "var(--gold-2)"], ["🐻 45+", "var(--coral)"]],
     about: "Minutos roncando que o celular ouviu na noite (detector de ronco do Samsung Health ligado).",
-  },
-  floors: {
-    icon: "🪜", name: "Andares", color: "var(--green)", sum: true, better: "up",
-    get: (d) => d.floors, fmt: (v) => watchInt(v), unit: "andares", zeroOk: true,
-    about: "Andares subidos no dia (o barômetro do relógio conta cada ~3 m de subida).",
   },
 };
 // v1.93 (pedido do Rafa): períodos FECHADOS de calendário, escolhendo qual com ‹ ›
@@ -518,12 +502,6 @@ function watchAnInsights(key) {
     add("🏋️", "Treino x stress", watchAnSplit("stress", (date, d) => watchAnTrained(d)), "em dia de treino", "em dia sem treino", m.fmt, "none"); // treino sobe o batimento: o score sobe junto
     add("📅", "Fim de semana", watchAnSplit("stress", (date) => weekend(date)), "no sáb/dom", "na semana", m.fmt, "down");
   }
-  if (key === "hrv") {
-    add("😴", "Sono x HRV", watchAnSplit("hrv", (date) => goodSleep(date)), "em noite de 7h+", "em noite de menos de 6h", m.fmt);
-    add("🏋️", "Treino ontem x HRV", watchAnSplit("hrv", (date) => trainedBefore(date)), "depois de dia com treino", "depois de dia sem treino", m.fmt);
-    add("😰", "Stress x HRV", watchAnSplit("hrv", (date) => stressedBefore(date)), "depois de dia estressado", "depois de dia tranquilo", m.fmt);
-    add("🍻", "Sexta e sábado", watchAnSplit("hrv", (date) => fridayNight(date)), "nas noites de sex/sáb", "nas outras noites", m.fmt);
-  }
   if (key === "energy") {
     add("😴", "Sono x energy", watchAnSplit("energy", (date) => goodSleep(date)), "depois de dormir 7h+", "depois de menos de 6h", m.fmt);
     add("🏋️", "Treino ontem x energy", watchAnSplit("energy", (date) => trainedBefore(date)), "depois de dia com treino", "depois de dia sem treino", m.fmt);
@@ -546,9 +524,6 @@ function watchAnInsights(key) {
     add("🍻", "Sexta e sábado", watchAnSplit("snore", (date) => fridayNight(date)), "nas noites de sex/sáb", "nas outras noites", m.fmt, "down");
     add("😰", "Stress x ronco", watchAnSplit("snore", (date) => stressedBefore(date)), "depois de dia estressado", "depois de dia tranquilo", m.fmt, "down");
     add("🏋️", "Treino x ronco", watchAnSplit("snore", (date) => trainedBefore(date)), "depois de dia com treino", "depois de dia sem treino", m.fmt, "down");
-  }
-  if (key === "floors") {
-    add("📅", "Fim de semana", watchAnSplit("floors", (date) => weekend(date)), "no sáb/dom", "na semana", m.fmt);
   }
   if (key === "kcal" || key === "distance") {
     add("🏋️", "Treino faz diferença?", watchAnSplit(key, (date, d) => watchAnTrained(d)), "em dia de treino", "em dia sem treino", m.fmt);
@@ -602,14 +577,11 @@ function watchAnCloba(key, m, s, prev, rows) {
     if (s.avg >= 80) lines.push("🔋 Bateria média acima de 80. Esse corpo tá em modo Super Saiyajin.");
     else if (s.avg < 65) lines.push("🪫 Energy médio baixo. O Samsung tá dizendo: dorme mais e vai com calma nos treinos pesados.");
   }
-  if (key === "hrv" && s.avg !== null && prev.avg !== null && s.avg < prev.avg * 0.9) lines.push("🫠 HRV caindo: o corpo tá acumulando cansaço. Semana com treino mais leve e sono caprichado resolve.");
-  if (key === "hrv" && s.avg !== null && prev.avg !== null && s.avg > prev.avg * 1.1) lines.push("🧬 HRV subindo: recuperação nível Wolverine.");
   if (key === "spo2" && share((r) => r.v < 93) > 0.2) lines.push("🫁 Muitas noites abaixo de 93%. Se roncar alto ou acordar cansado, vale falar com um médico do sono.");
   if (key === "resp" && pct !== null && pct > 7) lines.push("🤧 Respiração subindo do teu normal. Às vezes é o corpo brigando com um resfriado antes de aparecer.");
   if (key === "temp" && valid.length && Math.abs(valid[valid.length - 1].v - s.avg) > 0.5) lines.push("🌡️ A última noite fugiu do teu normal em mais de meio grau. Calor, cobertor, álcool ou começo de gripe?");
   if (key === "snore" && share((r) => r.v >= 15) > 0.4) lines.push("🐻 Ronco em boa parte das noites. Dormir de lado, menos álcool à noite e nariz desentupido ajudam.");
   if (key === "snore" && valid.length && share((r) => r.v < 1) > 0.7) lines.push("🤫 Quase toda noite sem ronco. Quem dorme do lado agradece.");
-  if (key === "floors" && s.avg !== null && s.avg >= 10) lines.push("🪜 Mais de 10 andares por dia em média. Elevador tá com saudade.");
   const empty = rows.filter((r) => r.v === null).length;
   if (empty > rows.length / 2) lines.push("⌚ Mais da metade dos dias sem dado: dorme e anda com o relógio pra análise ficar certa.");
   if (!lines.length) return "";
@@ -679,7 +651,7 @@ function renderWatchMetric() {
     ${key === "nota" && typeof wndMapsHtml === "function" ? wndMapsHtml(from, to, "") : ""}
     ${m.zones ? watchAnZones(rows, m) : ""}
     ${key === "stress" ? watchAnStressExtras(from, to) : ""}
-    ${key === "hrv" || key === "temp" || key === "resp" ? watchAnBaseline(key, m, rows) : ""}
+    ${key === "temp" || key === "resp" ? watchAnBaseline(key, m, rows) : ""}
     ${key === "spo2" ? watchAnSpo2Extras(from, to) : ""}
     ${watchAnAbout(key, m)}
     ${key === "sleep" && typeof wslMovesHtml === "function" ? wslMovesHtml(to < toIsoDate() ? to : toIsoDate())
@@ -750,7 +722,7 @@ function watchAnStressExtras(from, to) {
     </div>`;
 }
 
-// HRV / temperatura / respiração: o TEU normal (60 dias antes do período) e quantos dias fugiram dele
+// Temperatura / respiração (v2.21: HRV saiu): o TEU normal (60 dias antes do período) e quantos dias fugiram dele
 function watchAnBaseline(key, m, rows) {
   const first = rows.find((r) => r.v !== null);
   if (!first) return "";
@@ -771,7 +743,6 @@ function watchAnBaseline(key, m, rows) {
   const below = rows.filter((r) => r.v !== null && r.v < lo).length;
   const total = inside + above + below;
   const words = {
-    hrv: ["🚀 acima (recuperado)", "🪫 abaixo (cansado)"],
     temp: ["🔥 mais quente", "🧊 mais fria"],
     resp: ["⚠️ mais rápida", "😌 mais lenta"],
   }[key];
@@ -1008,7 +979,7 @@ function watchAnDayExtras(key, date) {
   return "";
 }
 
-// v2.11: HRV e respiração só chegam pelo 📥 import do Samsung (o Samsung não grava no Health Connect
+// v2.11: a respiração só chega pelo 📥 import do Samsung (o Samsung não grava no Health Connect
 // nem entrega pelo SDK dele). Sem medida nos últimos 3 dias = avisa de onde veio o último, em vez de
 // parecer que o relógio parou.
 function watchAnSamsungOnly(key, date) {
@@ -1020,8 +991,7 @@ function watchAnSamsungOnly(key, date) {
     const d = watchDay(iso);
     if (iso <= date && d && d[key] !== undefined && d[key] !== null && iso > lastIso) lastIso = iso;
   });
-  const name = key === "hrv" ? "HRV" : "a respiração";
-  return `<div class="hint-box">🚫 O Samsung Health não manda ${name} pro Health Connect (nem pelo SDK dele), então o Toba não tem como puxar sozinho.${lastIso ? ` O último número (${escapeHtml(lastIso.slice(8, 10))}/${escapeHtml(lastIso.slice(5, 7))}) veio do 📥 import do Samsung.` : ""} Não é o relógio nem permissão.</div>`;
+  return `<div class="hint-box">🚫 O Samsung Health não manda a respiração pro Health Connect (nem pelo SDK dele), então o Toba não tem como puxar sozinho.${lastIso ? ` O último número (${escapeHtml(lastIso.slice(8, 10))}/${escapeHtml(lastIso.slice(5, 7))}) veio do 📥 import do Samsung.` : ""} Não é o relógio nem permissão.</div>`;
 }
 
 function renderWatchMetricDay(key, m, date) {

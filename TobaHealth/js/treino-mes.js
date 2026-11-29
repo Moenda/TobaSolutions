@@ -47,11 +47,7 @@ const TMES_CATS = {
 /* ---------------------------------------------------------------------
  * Datas
  * ------------------------------------------------------------------- */
-function tmesAddDays(iso, n) {
-  const d = new Date(`${iso}T12:00:00`);
-  d.setDate(d.getDate() + n);
-  return toIsoDate(d);
-}
+function tmesAddDays(iso, n) { return tobaAddDays(iso, n); } // v2.21: conta única no toba-common
 
 function tmesMonday(iso) {
   const d = new Date(`${iso}T12:00:00`);

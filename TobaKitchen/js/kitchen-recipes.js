@@ -472,11 +472,7 @@ function kitchenMissingText(missing) {
   return `${words.length > 1 ? "faltam" : "falta"} ${list}`;
 }
 
-function kitchenAddDays(iso, days) {
-  const date = new Date(`${iso}T12:00:00`);
-  date.setDate(date.getDate() + days);
-  return toIsoDate(date);
-}
+function kitchenAddDays(iso, days) { return tobaAddDays(iso, days); } // v2.21: conta única no toba-common
 
 // Segunda-feira da semana do dia (a programação vai de seg a dom)
 function kitchenWeekMonday(iso = toIsoDate()) {

@@ -34,16 +34,15 @@ const WATCH_GROUPS = {
   restHr: ["restHr"],
   sleep: ["sleep"],
   exercise: ["ex"],
-  // v1.94 (APK 2.5): da noite (vai pro dia em que acorda) e andares
-  hrv: ["hrv"],
+  // v1.94 (APK 2.5): da noite (vai pro dia em que acorda). v2.21: HRV e andares saíram (o Samsung
+  // não manda pro Health Connect; o APK 3.7 nem pede mais). O que já veio do import fica no banco.
   spo2: ["spo2", "spo2Min"],
   resp: ["resp"],
-  floors: ["floors"],
 };
 const WATCH_GROUP_LABELS = {
   steps: "👟 passos", sleep: "😴 sono", kcal: "🔥 calorias", activeKcal: "⚡ calorias ativas",
   distance: "📏 distância", heart: "❤️ batimentos", restHr: "💤 FC em repouso", exercise: "🏃 exercícios",
-  hrv: "💓 HRV", spo2: "🫁 oxigenação", resp: "😮‍💨 respiração", floors: "🪜 andares",
+  spo2: "🫁 oxigenação", resp: "😮‍💨 respiração",
 };
 // v1.94: só vêm do 📥 histórico do Samsung (o Health Connect não tem): stress, energy, temperatura, ronco
 const WATCH_IMPORT_FIELDS = ["stress", "stressMax", "stressPeak", "stressHigh", "energy", "temp", "snoreMin"];
@@ -116,11 +115,7 @@ function watchSetState(patch) {
   } catch (e) { /* conveniência */ }
 }
 
-function watchAddDays(iso, n) {
-  const d = new Date(`${iso}T12:00:00`);
-  d.setDate(d.getDate() + n);
-  return toIsoDate(d);
-}
+function watchAddDays(iso, n) { return tobaAddDays(iso, n); } // v2.21: conta única no toba-common
 
 function watchHasData(day) {
   return Boolean(day) && (Object.keys(WATCH_GROUPS).some((g) => WATCH_GROUPS[g].some((f) => day[f] !== undefined && day[f] !== null))
@@ -165,7 +160,7 @@ function watchNativeVersion() {
 // v1.94: alguma das permissões do 🩻 RAIO ULTRA X liberada?
 function watchGrantedBody(granted) {
   const g = Array.isArray(granted) ? granted : [...(granted || [])];
-  return ["hrv", "spo2", "resp", "floors"].some((k) => g.includes(k));
+  return ["spo2", "resp"].some((k) => g.includes(k));
 }
 
 // Período a puxar: 1ª vez = 30 dias; depois, do último dia guardado (−2, o relógio
@@ -645,7 +640,7 @@ function watchBuildDiag(data) {
     counts: {
       steps: count("steps"), kcal: count("kcal"), activeKcal: count("activeKcal"), distance: count("distanceM"),
       heart: count("hrAvg"), restHr: count("restHr"),
-      hrv: count("hrv"), spo2: count("spo2"), resp: count("resp"), floors: count("floors"), // v1.94 (APK 2.5)
+      spo2: count("spo2"), resp: count("resp"), // v1.94 (APK 2.5); v2.21 sem HRV/andares
       sleep: Array.isArray(data.sleep) ? data.sleep.length : 0,
       exercise: Array.isArray(data.exercises) ? data.exercises.length : 0,
     },
@@ -672,7 +667,7 @@ function watchDiagSamsung(x) {
 function watchDiagSources(src) {
   if (!src || typeof src !== "object") return null;
   const out = {};
-  ["steps", "distance", "activeKcal", "kcal", "floors"].forEach((k) => {
+  ["steps", "distance", "activeKcal", "kcal"].forEach((k) => {
     if (Array.isArray(src[k])) out[k] = src[k].map((x) => String(x).slice(0, 80)).slice(0, 6);
   });
   return out;
@@ -702,7 +697,7 @@ function watchLooksStarved() {
 
 // v2.11: o que o Samsung Health NUNCA grava no Health Connect (conferido no aparelho do Rafa e no
 // SDK 1.1.0 do Samsung). "nada no Health Connect" aqui não é bug nem permissão.
-const WATCH_SAMSUNG_NEVER = { restHr: 1, hrv: 1, resp: 1, floors: 1 };
+const WATCH_SAMSUNG_NEVER = { restHr: 1, resp: 1 };
 
 function openWatchDiag() {
   closeTobaModal("settingsModal");
@@ -730,11 +725,11 @@ function openWatchDiag() {
   el.innerHTML = `<p class="toba-sheet-text">Última leitura: ${escapeHtml(watchDayLabel(toIsoDate(at)).toLowerCase())} às ${watchClock(d.at)}, de ${escapeHtml(d.from.slice(8, 10))}/${escapeHtml(d.from.slice(5, 7))} até ${escapeHtml(d.to.slice(8, 10))}/${escapeHtml(d.to.slice(5, 7))}.</p>
     <div class="kv-list">${rows}</div>
     ${d.origins.length ? `<p class="watch-muted">Sono/treino vieram de: ${d.origins.map(escapeHtml).join(", ")}</p>` : ""}
-    ${d.sources ? `<p class="watch-muted">${[["steps", "👟 Passos"], ["distance", "📏 Distância"], ["activeKcal", "⚡ Ativas"], ["kcal", "🔥 Calorias"], ["floors", "🪜 Andares"]]
+    ${d.sources ? `<p class="watch-muted">${[["steps", "👟 Passos"], ["distance", "📏 Distância"], ["activeKcal", "⚡ Ativas"], ["kcal", "🔥 Calorias"]]
       .filter(([k]) => d.sources[k] && d.sources[k].length)
       .map(([k, label]) => `${label}: ${d.sources[k].map((x) => escapeHtml(watchAppName(x))).join(" + ")}`).join("<br>")}</p>
       ${Object.values(d.sources).some((l) => l.length > 1) ? `<p class="watch-muted">Mais de um app gravando o mesmo? O Toba usa um só por dia (o que mediu mais, normalmente o Samsung Health, que já junta relógio + celular), pra não contar duas vezes.</p>` : ""}` : ""}
-    ${Object.keys(WATCH_SAMSUNG_NEVER).some((g) => granted.has(g) && !(Number(d.counts[g]) > 0)) ? `<div class="hint-box watch-diag-hint">🚫 <b>Não é bug nem permissão:</b> o Samsung Health não grava FC em repouso, HRV, respiração nem andares no Health Connect, e o SDK do Samsung também não entrega HRV nem respiração. O que aparece desses até o último 📥 import veio do arquivo do Samsung. O 😰 stress depois disso é a 😤 Tensão do Cloba, estimada pelo batimento.</div>` : ""}
+    ${Object.keys(WATCH_SAMSUNG_NEVER).some((g) => granted.has(g) && !(Number(d.counts[g]) > 0)) ? `<div class="hint-box watch-diag-hint">🚫 <b>Não é bug nem permissão:</b> o Samsung Health não grava FC em repouso nem respiração no Health Connect, e o SDK do Samsung também não entrega a respiração. O que aparece desses até o último 📥 import veio do arquivo do Samsung. O 😰 stress depois disso é a 😤 Tensão do Cloba, estimada pelo batimento.</div>` : ""}
     ${watchDiagSamsungHtml(d.samsung)}
     ${watchLooksStarved() ? `<div class="hint-box watch-diag-hint">🕵️ O Toba tá lendo certinho, mas o Health Connect não tem passos nem sono. As 🔥 calorias iguais todo dia são só o basal que o próprio Health Connect calcula. Quem precisa mandar é o <b>Samsung Health</b>: ${WATCH_SAMSUNG_STEPS}</div>` : ""}`;
   openTobaModal("watchDiagModal");
@@ -1336,7 +1331,7 @@ function renderWatchConnect() {
           <summary>Samsung Health não manda nada?</summary>
           <ol>
             <li>Abre o <b>Samsung Health</b> › ☰/⋮ › <b>Configurações</b> › <b>Health Connect</b> (ou Conexão Saúde).</li>
-            <li>Libera o Samsung Health a <b>escrever</b> passos, sono, calorias, frequência cardíaca e exercícios (e, pro 🧬 Corpo por dentro, HRV, oxigenação, respiração e andares).</li>
+            <li>Libera o Samsung Health a <b>escrever</b> passos, sono, calorias, frequência cardíaca e exercícios (e, pro 🧬 Corpo por dentro, oxigenação e respiração).</li>
             <li>Volta aqui e toca no 🔄.</li>
           </ol>
         </details>

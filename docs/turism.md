@@ -1,0 +1,44 @@
+# 🗺️ Toba Turism / Toba Places
+
+> Veio do `CLAUDE.md` (seção 3.13) na v2.21, quando o CLAUDE.md passou do limite de tamanho. **Nada foi resumido nem cortado:** é o texto de antes, só mudou de arquivo (links agora com `../`).
+> As regras gerais (fluxo do patch, princípios do banco, chaves do `localStorage`, tipos, checklist) continuam no [CLAUDE.md](../CLAUDE.md): leia ele primeiro.
+> Mudou alguma regra deste assunto? Atualize **este arquivo** (não o CLAUDE.md), no mesmo patch.
+
+### 3.13 Toba Turism — `TOBA_TURISM_DB` (desde v1.55)
+
+Arquivos: [TobaTurism/js/turism-core.js](../TobaTurism/js/turism-core.js) (dono do banco; variável `turismDb`, trava `isTurismDbLoaded`) e [TobaTurism/js/turism-metrics.js](../TobaTurism/js/turism-metrics.js) (regras puras, também no portal).
+
+```js
+{
+  version: 1,
+  lists: [ { id: "l-<ts>-<rand4>", name, emoji, city /* "" = sem cidade */, createdAt: ms } ],
+  places: [ {
+    id: "p-<ts>-<rand4>", listId /* id da lista, String */, name, url /* link do Maps colado, "" = sem */,
+    address /* "" = sem; vem do texto do Compartilhar */, note, tags: [ "key de TURISM_TAGS" ],
+    status: "want"|"been", rating: "top"|"bom"|"ok"|"nem"|null /* key de TURISM_RATINGS */,
+    visitedAt: "AAAA-MM-DD"|null /* dia do ✅ Fui */, addedAt: ms,
+    // v1.56 (opcionais, default no normalizeTurismDb):
+    kind: "key de TURISM_KINDS"|null /* tipo: pizza, japonesa, parque... */,
+    value: "vale"|"justo"|"caro"|null /* custo-benefício, TURISM_VALUES */, again: "sim"|"nao"|null /* iria de novo, TURISM_AGAIN */,
+    lat: number|null, lng: number|null /* pino do 🗺️ Mapa */, geoMiss: bool /* a busca automática não achou */,
+    // v1.57:
+    region: "" /* bairro/região, texto livre até 40 ("Pinheiros", "Zona Sul"); "" = sem */,
+    // v1.65:
+    review: "" /* "como foi a visita", texto livre até 500; só com status "been" (salvar como "want" grava "") */
+  } ]
+}
+```
+
+- **Keys de `TURISM_KINDS` (38 tipos em 2 grupos, `TURISM_KIND_GROUPS`), `TURISM_VALUES` e `TURISM_AGAIN` também são gravadas**: mesma regra. Lista com emoji conhecido sugere o tipo do lugar novo (`TURISM_EMOJI_KIND` em places.js).
+- **Pino do mapa**: link comprido do Maps já dá a coordenada (`turismCoordsFromUrl`, também aplicada em memória no `normalizeTurismDb`); senão, depois de salvar, busca no Nominatim (fila, 1,1 s entre buscas: endereço, depois nome + cidade); senão a pessoa toca no mapa. Mudou link ou endereço = pino zerado e procurado de novo. **Desde v1.58 a busca fica presa na cidade da lista**: o centro da cidade é buscado 1 vez (`featureType=city`, guardado só em memória em `placesMap.cities`) e vira uma caixa `viewbox` ±0,6° com `bounded=1`; resultado a mais de 80 km do centro é descartado. Sem cidade, o centro é a mediana dos pinos (3+). Pino a mais de 80 km aparece no mapa como "🌍 longe" e o 🔎 Achar apaga e procura de novo. Toda chamada ao Nominatim passa por `turismNominatim` (1 a cada 1,1 s). O ❔ da barra do mapa (`mapHelp`) explica isso pra pessoa: mudou a regra, muda o texto junto. Bug que isso corrigiu: "Café X, São Paulo" achava a freguesia São Paulo de Lisboa. O link curto `maps.app.goo.gl` não dá pra abrir pra ler o endereço (CORS do Google; precisaria de servidor).
+- **Bairro/região** (v1.57, `region`): digitado ou tocando nos chips dos já usados (mesma cidade primeiro). Vem sozinho: do endereço do Compartilhar (`turismRegionFromAddress`, formato "Rua, nº - Bairro, Cidade - UF"), da busca do pino no Nominatim (`addressdetails`, campo `suburb`) ou da busca reversa quando a pessoa põe o pino na mão; nunca sobrescreve um bairro já preenchido. Aparece no card, no balão do mapa e no Roteiro; filtro por bairro na lista (comparação sem acento/caixa, `turismNorm`); 🎲 Sorteia respeita. Sem endereço, entra na busca do Maps e do pino (nome, bairro, cidade). 📤 Mandar leva numa linha `🏘️` (o 📥 Colar lê).
+- **Roteiro** desde v1.56 usa o formato de caminho `https://www.google.com/maps/dir//A/B/C` (origem vazia = onde a pessoa está): o app do Maps no celular ignorava o `waypoints` do formato `api=1` e abria só o destino.
+- **Colar do Maps**: o "Copiar link" do Maps manda só o link curto `maps.app.goo.gl`, sem nome; o site não consegue abrir esse link pra ler o nome (precisaria de servidor), então a tela leva pro campo do nome. O Compartilhar › Toba (share_target, app instalado pelo Chrome) traz nome + endereço + link. **No APK (desde v1.85 / APK 2.1):** o `MainActivity` tem intent-filter `ACTION_SEND` `text/plain` e abre `TobaTurism-Places.html?title=&text=` (mesmo formato, `sharedPlacesUrl`); e o 📋 Colar lê por `TOBA_NATIVE.clipboardText()` (`readClipboardForPlaces`), porque o WebView não deixa o site usar `navigator.clipboard.readText` (falha calado). APK antigo cai no "Segura o dedo no campo › Colar".
+- **Keys de `TURISM_TAGS` ("por que entrou": shorts (v1.88, primeiro chip), insta, tiktok, indicacao, passei, nota, date, tropa, barato, especial, trampo, pet, noite) e de `TURISM_RATINGS` (top, bom, ok, nem) ficam gravadas: nunca renomeie**; item novo = linha nova. Key desconhecida é ignorada na tela (sem regravar).
+- Um lugar mora numa lista só (`listId`); trocar a lista na folha do lugar só muda esse campo. Apagar a lista apaga os lugares dela (com confirmação).
+- **Abrir no Maps** (`turismMapsUrl`): o `url` colado; sem ele, busca `google.com/maps/search/?api=1&query=nome, endereço ou cidade`. **Roteiro** (`turismRouteUrl`): formato de caminho `maps/dir//A/B` com até 10 lugares (ver acima). Link externo abre por `turismOpenExternal` (no APK, `location.href` cai no `shouldOverrideUrlLoading` e abre o app do Maps).
+- **Colar do Maps** (`turismParseShared` em places.js): do texto do Compartilhar pega 1ª linha = nome, 2ª = endereço, link do Maps (ou o 1º link); só o link comprido `/maps/place/<nome>/` também dá o nome. O link curto `maps.app.goo.gl` não é aberto (sem rede/CORS), só guardado.
+- **📤 Mandar / 📥 Colar lista**: texto pra WhatsApp (`turismListText`) que o `turismParseListText` lê de volta: cabeçalho `emoji nome · cidade`, cada lugar começa com `📌`/`✅` e tem linhas `📍` endereço, `🗺️` link, `📝` anotação, `🏷️` tags pelo rótulo. Importar junta numa lista de mesmo nome+cidade (pula nome repetido) ou cria uma nova; tudo entra como `want` (o "já fui" é de quem mandou). Mudou o formato do Mandar? Mude o leitor junto, e continue lendo o antigo.
+- Conquistas `tu-*` no Perfil desde v1.56 (ver 3.9); visitar não dá XP sozinho. 📤 Mandar leva o tipo na linha `🏷️` (antes das tags) e custo-benefício/"iria de novo" numa linha `💬` (o 📥 Colar ignora a `💬`).
+- **Comentário da visita** (v1.65, `review`): diferente do `note` (lembrete de antes de ir). Campo no ✏️ (dentro do `placeRatingBox`, só com ✅ Já fui) e no ✅ Fui (`rateSheet`, opcional). As frases prontas `TURISM_REVIEW_CHIPS` (places.js) só acrescentam/tiram texto do campo: **não são keys gravadas**, pode mudar à vontade. Aparece no card (`.tr-place-review`, 3 linhas), no balão do mapa e no 📤 Mandar numa linha `✍️` (o 📥 Colar ignora; importado entra com `review: ""`).
+- Backup do app: `toba_turism_backup_*.json` (objeto puro, precisa de `lists` e `places`). Importar passa pelo `normalizeTurismDb()`.

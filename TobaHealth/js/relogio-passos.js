@@ -5,7 +5,7 @@
  * no do sono; queremos sempre o ULTRA RAIO LASER DE DADOS E ESTATÍSTICAS".
  *
  * A aba Dia da análise do 👟 (relogio-analise.js chama renderWatchStepsDay) vira a tela do dia:
- *   herói (passos, km, ativas, andares, anel da meta, 🔮 quanto fecha hoje) · vs ontem/7/30 ·
+ *   herói (passos, km, ativas, anel da meta, 🔮 quanto fecha hoje) · vs ontem/7/30 ·
  *   14 dias com toque · 🤡 O Cloba sobre os passos · 🔥 Sequência e a semana (bolinhas seg-dom) ·
  *   🧩 De onde vieram (treino x dia a dia) · 📏 Passada · 📅 Teu dia da semana · 🗓️ O mês
  *   (projeção) · 🔍 O que mexe nos teus passos (também na Semana/Mês, no lugar do 🔬 Raio laser).
@@ -68,7 +68,7 @@ function wpsHero(date) {
   const pct = v ? Math.round((v / goal) * 100) : 0;
   const isToday = date === toIsoDate();
   const proj = wpsProjection(date);
-  const bits = [d.distanceM ? watchKm(d.distanceM) : "", d.activeKcal ? `${watchInt(d.activeKcal)} kcal ativas` : "", d.floors ? `${watchInt(d.floors)} andares` : ""].filter(Boolean);
+  const bits = [d.distanceM ? watchKm(d.distanceM) : "", d.activeKcal ? `${watchInt(d.activeKcal)} kcal ativas` : ""].filter(Boolean);
   let line;
   if (!v) line = isToday ? "Ainda sem passos hoje. Bora? 👟" : "Sem passos nesse dia.";
   else if (v >= goal) line = `🏆 Meta batida${v >= goal * 1.5 ? " com folga" : ""}: +${watchInt(v - goal)} além dos ${watchInt(goal)}.`;

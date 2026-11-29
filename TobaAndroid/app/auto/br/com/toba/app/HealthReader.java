@@ -18,9 +18,7 @@ import android.health.connect.datatypes.AggregationType;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.DistanceRecord;
 import android.health.connect.datatypes.ExerciseSessionRecord;
-import android.health.connect.datatypes.FloorsClimbedRecord;
 import android.health.connect.datatypes.HeartRateRecord;
-import android.health.connect.datatypes.HeartRateVariabilityRmssdRecord;
 import android.health.connect.datatypes.OxygenSaturationRecord;
 import android.health.connect.datatypes.Record;
 import android.health.connect.datatypes.RespiratoryRateRecord;
@@ -74,12 +72,13 @@ import java.util.function.ToDoubleFunction;
  * por dia: soma por app (filtro de origem) e fica com a MAIOR. Quem tem relógio fica com
  * o Samsung Health (que já junta relógio + celular); quem não tem, com o celular.
  * v1.89 (APK 2.3): cada exercício vem com kcal/km/passos/FC do horário dele (sessionStats).
- * v1.94 (APK 2.5, 🩻 RAIO ULTRA X): HRV, oxigenação (SpO2) e respiração da NOITE (medida
- * das 18h em diante conta pro dia seguinte, o dia em que acorda) + andares do dia (uma fonte só).
+ * v1.94 (APK 2.5, 🩻 RAIO ULTRA X): oxigenação (SpO2) e respiração da NOITE (medida
+ * das 18h em diante conta pro dia seguinte, o dia em que acorda). HRV e andares saíram no APK 3.7
+ * (v2.21): o Samsung não manda nenhum dos dois pro Health Connect.
  * Stress, Energy Score, temperatura da pele e ronco o Samsung não manda pro Health Connect:
  * desde o APK 2.6 temperatura, Energy Score e a nota de sono vêm do SamsungReader (SDK do Samsung).
  * v1.98 (APK 2.6, 😴 Sono turbinado): cada sessão de sono manda a linha do tempo das fases
- * (stages, pro hipnograma) e, nas noites dos últimos 40 dias, FC/oxigênio/respiração/HRV
+ * (stages, pro hipnograma) e, nas noites dos últimos 40 dias, FC/oxigênio/respiração
  * de DENTRO da noite em blocos de 5 min (sleepSeries).
  * v2.04 (APK 2.9): hora a hora dos últimos 35 dias (hourly: ativas, passos e FC média), pro mapa de
  * horas das 🔥 calorias e pra 😤 Tensão do Cloba (o stress de verdade o Samsung não manda pra cá).
@@ -96,11 +95,9 @@ final class HealthReader {
             {"heart", "android.permission.health.READ_HEART_RATE"},
             {"restHr", "android.permission.health.READ_RESTING_HEART_RATE"},
             {"exercise", "android.permission.health.READ_EXERCISE"},
-            // v1.94 (APK 2.5)
-            {"hrv", "android.permission.health.READ_HEART_RATE_VARIABILITY"},
+            // v1.94 (APK 2.5). v2.21 (APK 3.7): HRV e andares saíram (o Samsung não manda pro Health Connect)
             {"spo2", "android.permission.health.READ_OXYGEN_SATURATION"},
             {"resp", "android.permission.health.READ_RESPIRATORY_RATE"},
-            {"floors", "android.permission.health.READ_FLOORS_CLIMBED"},
             // v2.10 (APK 3.3, 🔬 Raio-X do treino): velocidade, subida e VO₂ máx do treino
             {"speed", "android.permission.health.READ_SPEED"},
             {"elevation", "android.permission.health.READ_ELEVATION_GAINED"},
@@ -257,22 +254,13 @@ final class HealthReader {
         if (has(c, PERMS, "restHr")) {
             byDay(hc, range, RestingHeartRateRecord.BPM_AVG, "restHr", v -> v, days, errors);
         }
-        // v1.94 (APK 2.5): andares do dia, de uma fonte só (igual passos)
-        if (has(c, PERMS, "floors")) {
-            List<String> floorOrigins = origins(hc, FloorsClimbedRecord.class, whole);
-            byDayOneSource(hc, range, FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL, "floors",
-                    v -> v != null && v > 0 ? (Object) Math.round(v) : null, floorOrigins, days, errors);
-            sources.put("floors", new JSONArray(floorOrigins));
-        }
+        // v2.21 (APK 3.7): andares saíram (o Samsung não manda pro Health Connect; o Raio-X nem mostra mais)
         // v1.94 (APK 2.5): medidas da noite. Começa às 18h da véspera do 1º dia.
         TimeInstantRangeFilter nights = new TimeInstantRangeFilter.Builder()
                 .setStartTime(from.minusDays(1).atTime(NIGHT_FROM_HOUR, 0).atZone(zone).toInstant())
                 .setEndTime(end.atZone(zone).toInstant())
                 .build();
-        if (has(c, PERMS, "hrv")) {
-            nightly(hc, HeartRateVariabilityRmssdRecord.class, nights, r -> r.getHeartRateVariabilityMillis(), r -> r.getTime(),
-                    1, 300, "hrv", null, 1, from, to, zone, days, errors);
-        }
+        // v2.21 (APK 3.7): HRV saiu (o Samsung não manda pro Health Connect)
         if (has(c, PERMS, "spo2")) {
             nightly(hc, OxygenSaturationRecord.class, nights, r -> r.getPercentage().getValue(), r -> r.getTime(),
                     50, 100, "spo2", "spo2Min", 1, from, to, zone, days, errors);
@@ -288,7 +276,7 @@ final class HealthReader {
                 .setEndTime(end.atZone(zone).toInstant())
                 .build();
         JSONArray sleep = new JSONArray();
-        // v1.98 (APK 2.6): noites recentes também levam FC/oxigênio/respiração/HRV da noite (série de 5 em 5 min)
+        // v1.98 (APK 2.6): noites recentes também levam FC/oxigênio/respiração da noite (série de 5 em 5 min)
         long seriesFrom = to.minusDays(SERIES_DAYS).atStartOfDay(zone).toInstant().toEpochMilli();
         if (has(c, PERMS, "sleep")) {
             try {
@@ -755,7 +743,7 @@ final class HealthReader {
     /* v1.98 (APK 2.6): o corpo DURANTE a noite, em blocos de 5 min a partir do início da sessão.
      * hr = média do bloco (+ hrLow = menor batimento da noite), ox = MENOR oxigênio do bloco
      * (+ oxLowSec = segundos abaixo de 90%), rr = respiração média do bloco (1 casa),
-     * hrvAvg = média das medidas de HRV dentro da sessão. Bloco sem medida = null.
+     * (hrvAvg saiu no APK 3.7, v2.21). Bloco sem medida = null.
      * Cada tipo só com a permissão dele; falhou = vai pro errors e segue sem ele. */
     private static void sleepSeries(Context c, HealthConnectManager hc, SleepSessionRecord r, JSONObject o, JSONObject errors) throws JSONException {
         long start = r.getStartTime().toEpochMilli();
@@ -855,21 +843,6 @@ final class HealthReader {
                 }
             } catch (Exception e) {
                 errors.put("sleepRr", msg(e));
-            }
-        }
-        if (has(c, PERMS, "hrv")) {
-            try {
-                double sum = 0;
-                int cnt = 0;
-                for (HeartRateVariabilityRmssdRecord x : readAll(hc, HeartRateVariabilityRmssdRecord.class, win)) {
-                    double v = x.getHeartRateVariabilityMillis();
-                    if (v < 1 || v > 300) continue;
-                    sum += v;
-                    cnt++;
-                }
-                if (cnt > 0) o.put("hrvAvg", Math.round(sum / cnt));
-            } catch (Exception e) {
-                errors.put("sleepHrv", msg(e));
             }
         }
         if (any) o.put("bk", SERIES_BUCKET_MIN);
