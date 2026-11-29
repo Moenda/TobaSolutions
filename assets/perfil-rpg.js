@@ -56,6 +56,11 @@ function rpgNum(n) {
   return formatPlayerNumber(n);
 }
 
+// ❔ pequeno do lado de um título (v2.26: "? em tudo explicando bonito")
+function rpgQ(topic, label) {
+  return `<button type="button" class="rpg-q is-mini" data-click="rpgHelp" data-attr="${topic}" aria-label="${escapeHtml(label)}">?</button>`;
+}
+
 /* ---------------------------------------------------------------------
  * 📜 Ficha
  * ------------------------------------------------------------------- */
@@ -79,14 +84,14 @@ function renderRpgFicha(state, data) {
       <div class="rpg-hero-wrap">${rpgHeroSvg(data.classId, "rpg-hero")}</div>
       <div class="rpg-hero-info">
         <div class="rpg-name">${escapeHtml(look.title.name)}</div>
-        <div class="rpg-class">${cls.icon} ${escapeHtml(data.className)}</div>
+        <div class="rpg-class">${cls.icon} ${escapeHtml(data.className)} ${rpgQ("classes", "Como a classe é escolhida")}</div>
         <div class="rpg-class-line">${escapeHtml(cls.line)}${data.asphalt ? " 🚗 E ainda manja do asfalto." : ""}</div>
-        <div class="rpg-lv-row"><span class="rpg-lv">NV ${state.level}</span><span class="rpg-power">PODER ${data.power}</span></div>
+        <div class="rpg-lv-row"><span class="rpg-lv">NV ${state.level}</span><span class="rpg-power">PODER ${data.power}</span>${rpgQ("nivel", "Como o nível sobe")}</div>
         ${rpgSegBar(state.ratio, "#e3b341", 12)}
         <div class="rpg-xp">${rpgNum(state.into)}/${rpgNum(state.need)} XP</div>
       </div>
     </section>
-    <div class="rpg-sub">ATRIBUTOS <small>1 a 99</small></div>
+    <div class="rpg-sub">ATRIBUTOS <small>1 a 99</small> ${rpgQ("grind", "Como os atributos sobem")}</div>
     <section class="rpg-card rpg-attrs">${attrs}</section>
     <p class="rpg-note">A classe sai do maior atributo. Tudo vem do que tu já fez nos apps: o histórico antigo conta, nada aqui muda os outros apps.</p>`;
 }
@@ -106,7 +111,7 @@ function rpgDayValue(boss, value) {
 
 function renderRpgBoss(state, data) {
   const cur = data.current;
-  let html = "";
+  let html = `<div class="rpg-sub">👹 BOSS DA SEMANA ${rpgQ("bosses", "Como funcionam os bosses: normal, dourado e RGB")}</div>`;
   if (!cur) {
     html += `<section class="rpg-card rpg-empty">
       <div class="rpg-empty-art">${rpgBossSvg("golem", "rpg-boss is-shadow")}</div>
@@ -156,7 +161,7 @@ function renderRpgBoss(state, data) {
     const t = data.tickets[b.id];
     return `<button type="button" class="rpg-beast${n ? "" : " is-unknown"}" data-click="rpgBossInfo" data-boss="${b.id}" aria-label="Ver o boss">${n ? rpgBossSvg(b.id) : rpgBossSvg(b.id, "is-shadow")}<small>${n ? `${n}×` : "???"}</small>${t.have ? `<i class="rpg-ticket-badge">🎟️${t.have > 1 ? t.have : ""}</i>` : ""}</button>`;
   }).join("");
-  html += `<div class="rpg-sub">🏆 CEMITÉRIO DOS BOSSES <small>${graves.length}</small></div>
+  html += `<div class="rpg-sub">🏆 CEMITÉRIO DOS BOSSES <small>${graves.length}</small> ${rpgQ("cemiterio", "Cemitério e fichas")}</div>
     <section class="rpg-card">
       <p class="rpg-note rpg-tap">👆 Toca num boss pra ver a ficha dele.</p>
       <div class="rpg-bestiary">${bestiary}</div>
@@ -213,6 +218,7 @@ function renderRpgDiary(state, data) {
     return `<div class="kv-row"><span>${a.icon} ${a.name}</span><strong>${rpgNum(a.week)} <small class="${diff >= 0 ? "text-green" : "text-coral"}">${diff >= 0 ? "▲" : "▼"} ${rpgNum(Math.abs(diff))}</small></strong></div>`;
   }).join("");
   return `
+    <div class="rpg-sub">📖 DIÁRIO DO HERÓI ${rpgQ("diario", "Como o Diário funciona")}</div>
     <section class="rpg-card rpg-diary-head">
       <div class="rpg-diary-xp"><span>HOJE</span><strong>+${rpgNum(todayXp)} XP</strong></div>
       <div class="rpg-diary-xp"><span>SEMANA</span><strong>+${rpgNum(weekXp)} XP</strong></div>
@@ -327,6 +333,8 @@ function rpgHelpLines(attrId, data) {
     ["Conta", "60 pontos por dia no ritmo. Mês sem orçamento diário não conta."],
     ["Hoje", "o dia de hoje conta de cara, mas pode sair se estourar até a meia-noite."],
     lvl(A("ouro")), win, ...stat.filter((x) => x[0] !== "Hoje")] };
+  const topic = rpgHelpTopic(attrId, data);
+  if (topic) return topic;
   return { title: "🤡 Papo do Cloba", lines: [
     ["O que é", "teu Toba virou RPG. Tudo que tu já fez nos apps vira atributo, classe e porrada em boss."],
     ["Atributos", "💪 Força, 🦵 Vigor, 🧠 Sabedoria e 💰 Ouro, de 1 a 99. Toca no ? de cada um pra ver a conta."],
@@ -346,12 +354,110 @@ function rpgHelpLines(attrId, data) {
   ] };
 }
 
+// v2.26 (Rafa: "? em tudo explicando bonito, cloba mode, rpgtoba mode"). Rótulo começando com
+// "#" vira título de bloco; o resto é "rótulo: texto", um por linha.
+function rpgHelpTopic(topic, data) {
+  const A = (id) => RPG_ATTRS.find((x) => x.id === id);
+  if (topic === "classes") {
+    const top = data ? [...data.attrs].sort((a, b) => b.level - a.level)[0] : null;
+    const why = !data ? null
+      : data.classId === "paladino" ? "teus 4 atributos tão parelhos (até 3 níveis de diferença) e todos no 10+. Equilíbrio de monge."
+      : data.classId === "aldeao" ? "ainda tá tudo no 1 ou 2. Todo herói começou varrendo a taverna, relaxa."
+      : `teu maior atributo é ${top.icon} ${top.name} (${top.level}).`;
+    return { title: "🎭 Classes", lines: [
+      ...(data ? [["Tu é", `${data.cls.icon} ${data.className}: ${why}`]] : []),
+      ["#", "⚔️ COMO A CLASSE É ESCOLHIDA"],
+      ["Sozinha", "tu não escolhe: o Toba olha teu maior atributo e te veste. Mudou o shape, muda a classe. Sem taxa de troca no ferreiro."],
+      ["Desempate", "dois atributos no mesmo nível? Ganha o que tá mais perto do próximo nível."],
+      ["#", "📜 AS CLASSES"],
+      ["⚔️ Bárbaro", `💪 Força no topo. ${RPG_CLASSES.forca.line}`],
+      ["🏹 Andarilho", `🦵 Vigor no topo. ${RPG_CLASSES.vigor.line}`],
+      ["🔮 Mago", `🧠 Sabedoria no topo. ${RPG_CLASSES.sabedoria.line}`],
+      ["💰 Mercador", `💰 Ouro no topo. ${RPG_CLASSES.ouro.line}`],
+      ["🛡️ Paladino", `classe secreta: os 4 atributos a no máximo 3 níveis um do outro, todos no 10+. ${RPG_CLASSES.paladino.line}`],
+      ["🐣 Aldeão", `tudo no 1 ou 2. ${RPG_CLASSES.aldeao.line}`],
+      ["#", "🚗 SOBRENOME"],
+      ["do Asfalto", `${RPG_ASPHALT_MIN} chegadas no 🧭 Toba Drive e tua classe ganha o sobrenome. "Mago do Asfalto" soa bem, admite.`],
+      ["Visual", "o boneco troca de roupa e de arma com a classe. Bárbaro de machado, Mago de cajado e por aí vai."],
+    ] };
+  }
+  if (topic === "nivel") return { title: "⭐ Nível do herói", lines: [
+    ["NV", "é o mesmo nível do teu Perfil, com o mesmo XP. O RPG não inventa XP paralelo: tu é um herói só."],
+    ["XP vem de", "treino, tarefa do Routine, receita, rolê, troféu e agora boss derrotado. Tudo que já dava XP no Toba."],
+    ["#", "🗡️ XP DOS BOSSES"],
+    ["Normal", `${rpgNum(RPG_BOSS_XP)} XP.`],
+    ["✨ Dourado", `${rpgNum(RPG_BOSS_XP * 2)} XP.`],
+    ["🌈 RGB", `${rpgNum(RPG_BOSS_XP * 3)} XP. Mais o troféu que pisca.`],
+    ["#", "💪 PODER"],
+    ["Poder", "a soma dos 4 atributos. Máximo 396 (4 × 99). Se tu chegar lá, o Cloba se aposenta."],
+    ["Atributo ≠ XP", "atributo sobe com a tua forma (passo, sono, treino, orçamento). XP sobe com o que tu FEZ. Dá pra ter NV alto e atributo baixo: é o herói aposentado que vive de glória passada. 👴"],
+  ] };
+  if (topic === "grind") {
+    const days = (lv) => Math.round(365 * Math.pow((lv - 1) / 98, 1 / RPG_CURVE));
+    return { title: "📈 Grind dos atributos", lines: [
+      ["#", "🏔️ COMO SOBE"],
+      ["Dia monstro", "é bater o TEU dia top em tudo daquele atributo (a tua régua sai do teu histórico, toca no ? de cada atributo pra ver)."],
+      ["Pro 99", "um ANO inteiro de dia monstro, igual RuneScape. Nada de 99 em 2 meses."],
+      ["Curva", "o começo voa e o fim é grind de verdade:"],
+      ["NV 10", `~${days(10)} dias monstro.`],
+      ["NV 50", `~${days(50)} dias monstro.`],
+      ["NV 80", `~${days(80)} dias monstro.`],
+      ["NV 99", "365 dias monstro. Bem-vindo ao endgame. 🫡"],
+      ["#", "🧱 MÁXIMO POR DIA"],
+      ["Teto", "nenhum dia vale mais que um dia monstro. Passou do teu top? Lindo, mas não ganha extra. Um dia insano não pula 10 níveis."],
+      ["💪 Força", `até ${rpgNum(A("forca").day)} pontos por dia.`],
+      ["🦵 Vigor", `até ${rpgNum(A("vigor").day)} pontos por dia.`],
+      ["🧠 Sabedoria", `até ${rpgNum(A("sabedoria").day)} pontos por dia.`],
+      ["💰 Ouro", `até ${rpgNum(A("ouro").day)} pontos por dia.`],
+      ["#", "⏳ FORMA"],
+      ["365 dias", "só conta o último ano. Cada dia que fica velho sai da conta. Parou de vez? O atributo derrete devagar, igual perder o shape. Voltou? Sobe de novo."],
+      ["▲ na semana", "o chip mostra quantos níveis tu subiu desde domingo."],
+    ] };
+  }
+  if (topic === "bosses") return { title: "👹 Bosses da semana", lines: [
+    ["#", "🥚 COMO NASCE"],
+    ["Segunda", "toda segunda nasce um boss. Eles fazem rodízio, e só aparece quem tem dado teu nas 4 semanas antes."],
+    ["Desafio", "sai da TUA média dessas 4 semanas, com um tiquinho a mais. Nada de meta de influencer."],
+    ["❤️ Corações", "cada dia que tu bate a meta tira 1 coração. Zerou, ele explode."],
+    ["Fugiu", "acabou a semana com coração sobrando? Ele foge. Não tira nada de ti, só o orgulho."],
+    ["👺 Goblin", "o dia dele só conta depois da meia-noite, porque dá pra estourar o orçamento até o último Pix."],
+    ["#", "⚔️ NORMAL"],
+    ["Como", `meta da tua média, mata em 2 a 5 dias. ${rpgNum(RPG_BOSS_XP)} XP + troféu + avatar do boss.`],
+    ["#", "✨ DOURADO"],
+    ["Como ganha", `cada ${RPG_TICKET_EVERY} vitórias contra o MESMO boss = 1 🎟️ ficha lendária dele.`],
+    ["Como usa", "na semana em que ele aparecer, aperta o botão dourado. Gasta na segunda pra ter a semana inteira."],
+    ["Como é", `dobro de meta (dobro de reps, de km, de tarefas…), ${rpgNum(RPG_BOSS_XP * 2)} XP e uma explosão toda em ouro.`],
+    ["#", "🌈 RGB PISCANTE"],
+    ["Como ganha", `cada ${RPG_RGB_EVERY} bosses DOURADOS derrotados (de qualquer tipo) = 1 🌈 ficha RGB.`],
+    ["Como usa", "vale em qualquer boss. Também na segunda, senão não dá tempo."],
+    ["Como é", `TRIPLO da meta e tem que bater os 7 dias. Falhou um, ele foge rindo. ${rpgNum(RPG_BOSS_XP * 3)} XP, boss piscando arco-íris e troféu ultra raro.`],
+    ["#", "🛑 REGRAS DA CASA"],
+    ["Não dá mais", "se o boss turbinado já não dá pra matar nos dias que sobram, o botão da ficha some. Ficha não se perde à toa."],
+    ["Sem volta", "gastou a ficha, já era. O Cloba não aceita devolução."],
+  ] };
+  if (topic === "cemiterio") return { title: "🏆 Cemitério dos Bosses", lines: [
+    ["Túmulos", "todo boss que tu já derrubou, desde o começo do teu histórico. ✨ dourado e 🌈 arco-íris têm túmulo chique."],
+    ["Bestiário", "os 6 bosses lá em cima. Toca em qualquer um pra ver a ficha: como mata, loot, placar, quando caiu."],
+    ["🎟️ no bicho", "aparece no bestiário quando tu tem ficha lendária daquele boss."],
+    ["???", "boss que tu nunca matou fica de sombra. O mistério é parte do charme."],
+  ] };
+  if (topic === "diario") return { title: "📖 Diário do Herói", lines: [
+    ["Hoje", "tudo que te deu XP hoje, com o atributo que subiu junto."],
+    ["Semana", "dia a dia desde segunda. Repetiu a mesma coisa? Vira ×2, ×3 pra não encher linguiça."],
+    ["Atributos", "quanto cada atributo andou na semana contra a semana passada. Verde subiu, vermelho é preguiça (com carinho)."],
+    ["Sem XP", "passo, sono e Gastos sobem atributo mesmo sem dar XP. Não aparece na lista, mas tá contando."],
+  ] };
+  return null;
+}
+
 function rpgShowHelp(attrId) {
   const data = tobaPlayerState ? rpgData(tobaPlayerState) : null;
   const help = rpgHelpLines(attrId, data);
   document.getElementById("rpgHelpTitle").textContent = help.title;
   document.getElementById("rpgHelpBody").innerHTML = help.lines
-    .map(([label, text]) => `<p class="rpg-help-line"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(text)}</p>`).join("");
+    .map(([label, text]) => (label === "#"
+      ? `<p class="rpg-help-sec">${escapeHtml(text)}</p>`
+      : `<p class="rpg-help-line"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(text)}</p>`)).join("");
   openTobaModal("rpgHelpModal");
 }
 

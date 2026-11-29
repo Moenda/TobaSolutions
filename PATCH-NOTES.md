@@ -3410,3 +3410,58 @@ Testado em Playwright com toque de verdade (CDP): antes a home ficava em 0 px; a
 
 **Commit sugerido (junto do RPG):** `v2.25 - Toba RPG com regua pessoal, boss dourado e boss RGB + caminhada automatica do relogio entra sozinha como automatica (APK 3.8)`
 
+
+## v2.26 — ⚔️ Quests do Toba RPG: 11 troféus novos
+
+**Arquivos alterados:** `assets/toba-rpg.js`, `assets/toba-player.js`, `assets/toba-common.js` (Patch v2.26), `docs/player.md`
+
+**Pedido do Rafa:** "uma sessão de achievement Quests RPG com vários troféus massa pro Perfil; vê se não falta mais."
+
+Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já tinham. Tudo calculado do histórico (o passado conta):
+
+1. **📅 7 de 7** (prata): bateu a meta do boss nos 7 dias da semana. **🗓️ Calendário de sangue** (lendária): 10 semanas assim.
+2. **🔥 Ninguém foge** (ouro): 4 semanas seguidas com o boss no chão. **☄️ Trimestre do terror** (lendária, título "☄️ Terror dos Bosses"): 12 seguidas. Boss que fugiu ou semana sem boss zera a sequência.
+3. **🧪 Meio caminho do 99** (ouro): um atributo no 50. **💎 Capa do 99** (lendária, título "💎 Capa do 99", avatar 💎): um atributo no 99.
+4. **🛡️ Paladino de verdade** (ouro): os 4 atributos parelhos (até 3 níveis de diferença) e todos no 30+.
+5. **👑 Quatro noventa e nove** (🌈 RGB, título "👑 Max Total"): os 4 atributos no 99 no mesmo dia.
+6. **🏆 Bestiário de ouro** (lendária): cada tipo de boss derrotado na versão ✨ dourada.
+7. **🖥️ Setup completo** (🌈 RGB): 3 bosses RGB. **🦄 Arco-íris completo** (🌈 RGB, secreta, avatar 🌠): todo tipo de boss no RGB.
+8. **🌈 BOSS RGB PISCANTE** agora aparece no álbum com a dica (antes ficava ???), pra virar quest de verdade.
+
+**Dados:** nada novo gravado. Os níveis dos atributos dia a dia são recalculados (janela de 365 dias andando).
+
+**Como testar:** Perfil › álbum › 🗡️ Toba RPG: os troféus novos aparecem com a barrinha de progresso. ⚙️ = Patch v2.26.
+
+### ❔ Explicação em tudo no Toba RPG
+
+**Arquivos alterados:** `assets/perfil-rpg.js`, `assets/perfil-rpg.css`
+
+**Pedido do Rafa:** "todo bom RPG precisa de explicação: ? nos bosses (normal, dourada, RGB), ? das classes, ? do leveling, grind, máximo por dia. Texto bonito, emote, Cloba mode."
+
+1. **❔ em cada título** (botãozinho pixel do lado), cada um abre uma explicação com blocos e um item por linha:
+   - **🎭 Classes** (do lado da classe na Ficha): por que TU é aquela classe agora, como ela é escolhida sozinha, desempate, as 6 classes com a regra de cada uma (Paladino e Aldeão inclusos), o sobrenome "do Asfalto" e a roupa que muda.
+   - **⭐ Nível do herói** (do lado do NV/PODER): NV = o mesmo do Perfil, de onde vem o XP, XP de boss normal/✨/🌈, o que é o PODER e a diferença entre atributo e XP.
+   - **📈 Grind dos atributos** (do lado de ATRIBUTOS): dia monstro na tua régua, 99 = um ano, a curva em números (NV 10 ≈ 15 dias monstro, NV 50 ≈ 145, NV 80 ≈ 274, NV 99 = 365), o máximo por dia de cada atributo e a forma de 365 dias.
+   - **👹 Bosses da semana** (título novo no topo da aba Boss): como nasce, corações, fuga, Goblin da meia-noite, e os 3 modos ⚔️ normal, ✨ dourado e 🌈 RGB (como ganha a ficha, como usa, como é), mais as regras da casa.
+   - **🏆 Cemitério** e **📖 Diário do Herói** (título novo no topo do Diário).
+2. O ❔ Papo do Cloba geral e o ? de cada atributo continuam iguais.
+
+**Como testar:** Perfil › RPG: toca em cada ? pequeno da Ficha, do Boss e do Diário.
+
+### 🏅 Álbum de troféus repaginado (sanfona por app)
+
+**Arquivos alterados:** `assets/perfil.js`, `assets/perfil.css`, `docs/player.md`, `CLAUDE.md` (chave `toba_perfil_album` na tabela)
+
+**Pedido do Rafa:** "como o toba cresceu muito precisava ver os troféu do perfil, encolher eles por categoria, dar uma repaginada e não perder a essência".
+
+1. **📒 Álbum do Toba** no topo das 🏅 Conquistas: % grandão do álbum, barra, bolinhas de raridade (bronze/prata/ouro/lendária com quantas pegou de cada; 🌈 RGB só aparece depois de pegar uma), **🆕 Últimas que caíram** (as 4 mais recentes) e **🎯 Na boca do gol** (as 4 trancadas mais perto de cair; secreta nunca entra).
+2. **Filtro** 📒 Todas / 🎯 Quase lá (trancadas com 50%+, da mais perto pra mais longe) / ✅ Pegas / 🔒 Faltam, e botão **▾ Abrir tudo / ▴ Fechar tudo**.
+3. As 19 categorias agora ficam **agrupadas por app** (🏋️ Toba Fit, 🫀 Toba Health, ✅ Toba Routine, 🍳 Toba Kitchen, 🏁 Toba Racing, 🌎 Toba Tourism, 🎮 Jogo & tropa), cada uma numa **sanfona fechadinha** com: ícone, pegas/total, barrinha e **🎯 Próximo: nome + %**. Categoria fechada 100% fica com borda dourada e "💯 Coleção completa. Nunca foi sorte." Abrindo: bolinhas de raridade da categoria e os mesmos tiles de sempre (medalha, ???, barrinha, toque abre o detalhe).
+4. O Toba lembra quais sanfonas ficaram abertas e o filtro (`toba_perfil_album`, só deste aparelho, conveniência).
+5. **Só visual:** a lista, a ordem, os ids, o XP e o % das conquistas são os mesmos de antes (`state.achievements` do `computePlayer`); Personalizar, Temporada, RPG, comparador do 🤝 Amigos e comemorações não mudaram. Os troféus novos do RPG (seção de cima) caem sozinhos na sanfona 🗡️ Toba RPG. Categoria nova sem app no `PROFILE_ALBUM_GROUPS` cai em "🧩 Outros".
+
+**Dados:** nada do jogo gravado. Só a chave nova de tela `toba_perfil_album` (`{ open: [cat], filter }`, fora da nuvem).
+
+**Como testar:** Perfil › 🏅 Conquistas: abre/fecha as sanfonas, sai e volta (lembra), troca o filtro, toca num troféu (abre o detalhe de sempre), confere que o "X/Y" do card de cima bate com o de antes.
+
+**Commit sugerido:** `v2.26 - Quests do Toba RPG (11 trofeus novos) + explicacao em tudo no RPG + album de trofeus em sanfona por app`

@@ -388,3 +388,8 @@ button.rpg-boss-name { display: block; width: 100%; padding: 0; border: 0; backg
 .rpg-grave.is-rgb { border-color: #ff4d6d; background: linear-gradient(90deg, #3a0c1a, #3a2c0c, #0c3a1a, #0c1f3a, #2a0c3a); }
 .rpg-grave.is-rgb .rpg-grave-text strong::before { content: "🌈 "; }
 @media (prefers-reduced-motion: reduce) { .rpg-boss.is-rgb, .rpg-kill.is-rgb .rpg-kill-boss svg { animation: none; } }
+
+/* v2.26 ❔ em tudo */
+.rpg-q.is-mini { width: 20px; height: 20px; font-size: 0.45rem; vertical-align: middle; margin-left: 4px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.rpg-help-sec { margin: 6px 0 0; padding-top: 8px; border-top: 2px dashed rgba(139, 148, 158, 0.35); font-family: var(--rpg-px); font-size: 0.55rem; color: var(--rpg-gold); letter-spacing: 0.03em; }
+.rpg-help-sec:first-child { border-top: 0; padding-top: 0; }

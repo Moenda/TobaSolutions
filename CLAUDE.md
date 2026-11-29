@@ -274,6 +274,7 @@ firebase/firestore.rules   v2.21: cópia oficial das regras do Firestore publica
 | `TOBA_PLAYER_DB_AUTO_BACKUP` | `assets/toba-player.js` | Cópia do valor **anterior** do perfil, atualizada a cada `savePlayerDb()` e no load |
 | `TOBA_PLAYER_DB_CORRUPT_<timestamp>` | `assets/toba-player.js` | Texto original quando o perfil não pôde ser lido (uma cópia por conteúdo); com ele ilegível nada é gravado até restaurar ou "Recomeçar perfil" |
 | `toba_player_prefs` | `assets/toba-player.js` | `{ sound, vibrate }` das comemorações (desde v1.40). Ausente = os dois ligados |
+| `toba_perfil_album` | `assets/perfil.js` | 🏅 Álbum de conquistas do Perfil (desde v2.26): `{ open: [ids de categoria abertas], filter: "all"\|"near"\|"got"\|"locked" }`. Ausente/ilegível = tudo fechado, filtro Todas. Só deste aparelho (fora de `TOBA_CLOUD_KEYS`). Conveniência de tela, não é dado |
 | `TOBA_ROUTINE_DB` | `TobaRoutine/js/routine-core.js` | Banco do Toba Routine (desde v1.41), ver 3.10 |
 | `TOBA_ROUTINE_DB_AUTO_BACKUP` | `TobaRoutine/js/routine-core.js` | Cópia do valor **anterior** da rotina, atualizada a cada `saveRoutineDb()` e no load |
 | `TOBA_KITCHEN_DB` | `TobaKitchen/js/kitchen-core.js` | Banco do Toba Kitchen (desde v1.43), ver 3.11 |

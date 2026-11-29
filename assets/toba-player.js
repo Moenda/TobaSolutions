@@ -301,7 +301,7 @@ function buildPlayerCrowdAchievements() {
 
 // Bloqueada e escondida (lendária ou secreta): mostra ??? no lugar do nome.
 function isPlayerAchievementHidden(a, state) {
-  return (a.tier === "lenda" || a.tier === "rgb" || a.mystery) && !state.unlockedIds.has(a.id);
+  return (a.tier === "lenda" || a.mystery) && !state.unlockedIds.has(a.id);
 }
 
 function buildPlayerAchievements() {
@@ -575,6 +575,8 @@ const PLAYER_AVATARS = [
   { id: "rpg-espada", icon: "🗡️", achievement: "rpg-10" },
   { id: "rpg-coroa", icon: "🫅", achievement: "rpg-52" },
   { id: "rpg-rgb", icon: "🌈", achievement: "rpg-rgb" },
+  { id: "rpg-capa", icon: "💎", achievement: "rpg-99" }, // v2.26
+  { id: "rpg-arcoiris", icon: "🌠", achievement: "rpg-zoo-rgb" }, // v2.26
   // Sazonais (v1.63): liberam com o troféu "Participou do ..." de qualquer ano
   { id: "festeiro", icon: "🥳", season: "ano-novo" },
   { id: "champanhe", icon: "🍾", season: "ano-novo" },

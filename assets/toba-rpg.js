@@ -379,6 +379,15 @@ function rpgBuildSeries(today) {
   };
 }
 
+// "paladino"/"aldeao" pelos níveis, ou "" (= classe do maior atributo)
+function rpgClassOf(levels) {
+  const max = Math.max(...levels);
+  const min = Math.min(...levels);
+  if (max <= 2) return "aldeao";
+  if (max - min <= 3 && min >= 10) return "paladino";
+  return "";
+}
+
 function rpgAttrLevel(points, T) {
   const p = Math.max(0, Math.min(1, points / T));
   return Math.min(RPG_MAX, 1 + Math.floor(98 * Math.pow(p, RPG_CURVE) + 1e-9));
@@ -506,11 +515,7 @@ function calcRpg(todayInput) {
 
   // Classe
   const sorted = [...attrs].sort((a, b) => b.level - a.level || b.points / b.k - a.points / a.k);
-  const max = sorted[0].level;
-  const min = sorted[sorted.length - 1].level;
-  let classId = sorted[0].id;
-  if (max <= 2) classId = "aldeao";
-  else if (max - min <= 3 && min >= 10) classId = "paladino";
+  let classId = rpgClassOf(attrs.map((a) => a.level)) || sorted[0].id;
   const cls = RPG_CLASSES[classId];
   const asphalt = built.arrived >= RPG_ASPHALT_MIN;
   const className = `${cls.name}${asphalt ? " do Asfalto" : ""}`;
@@ -518,6 +523,7 @@ function calcRpg(todayInput) {
 
   // Bosses: toda semana desde o 1º dado (+28 dias de média) até a atual
   const graveyard = [];
+  const weeks = []; // toda semana com boss, em ordem (quests de sequência e 7 de 7)
   const fights = {}; // { bossId: { seen, won, fled, last } } = toda semana que ele apareceu
   let current = null;
   const goldenWeeks = rpgGoldenWeeks();
@@ -539,6 +545,7 @@ function calcRpg(todayInput) {
         else if (week.status === "fled") f.fled += 1;
         f.last = week.monday;
       }
+      if (week) weeks.push(week);
       if (week && week.defeated) graveyard.push(week);
       m = tobaAddDays(m, 7);
       guard += 1;
@@ -557,7 +564,7 @@ function calcRpg(todayInput) {
 
   return {
     today, monday, series, attrs, classId, cls, className, asphalt, arrived: built.arrived, power,
-    current, graveyard, killsByBoss, fights, canGold, canRgb,
+    current, graveyard, weeks, killsByBoss, fights, canGold, canRgb,
     tickets: rpgTickets(killsByBoss, fights),
     goldKills: graveyard.filter((w) => w.golden).length,
     rgbKills: graveyard.filter((w) => w.rgb).length,
@@ -587,27 +594,82 @@ const RPG_ACHIEVEMENTS = [
   { id: "rpg-52", cat: "rpg", tier: "lenda", icon: "👑", name: "Um ano de pancadaria", desc: "52 bosses: um ano inteiro de semana vencida. Nunca foi sorte, Cloba. Nunca foi sorte.", hint: "Derrote 52 bosses da semana.", metric: (s) => s.rpgBosses, goal: 52, title: "👑 Rei dos Bosses" },
   { id: "rpg-ouro", cat: "rpg", tier: "ouro", icon: "✨", name: "Midas da porrada", desc: "Derrotou um boss DOURADO. Dobro de suor, dobro de XP, e o boss virou barra de ouro.", hint: "Derrote o mesmo boss 10 vezes, ganhe a 🎟️ ficha lendária dele e derrote ele DOURADO.", metric: (s) => s.rpgGold, goal: 1, title: "✨ Midas da Porrada" },
   { id: "rpg-ouro5", cat: "rpg", tier: "lenda", icon: "🏛️", name: "Tesouro dos bosses", desc: "5 bosses dourados no chão. O Banco Central quer saber de onde veio tanto ouro.", hint: "Derrote 5 bosses dourados.", metric: (s) => s.rpgGold, goal: 5 },
-  { id: "rpg-rgb", cat: "rpg", tier: "rgb", icon: "🌈", name: "BOSS RGB PISCANTE", desc: "Derrubou um boss RGB: triplo de meta, os 7 dias da semana sem falhar um. Isso não é treino, é setup gamer com LED. ULTRA RARO.", hint: "Derrote 10 bosses DOURADOS, ganhe a 🌈 ficha RGB e derrote o boss RGB batendo os 7 dias da semana.", metric: (s) => s.rpgRgb, goal: 1, title: "🌈 Lenda RGB", mystery: true },
+  { id: "rpg-rgb", cat: "rpg", tier: "rgb", icon: "🌈", name: "BOSS RGB PISCANTE", desc: "Derrubou um boss RGB: triplo de meta, os 7 dias da semana sem falhar um. Isso não é treino, é setup gamer com LED. ULTRA RARO.", hint: "Derrote 10 bosses DOURADOS, ganhe a 🌈 ficha RGB e derrote o boss RGB batendo os 7 dias da semana.", metric: (s) => s.rpgRgb, goal: 1, title: "🌈 Lenda RGB" },
+  // ⚔️ Quests do RPG (v2.26, pedido do Rafa: "vê se não falta mais")
+  { id: "rpg-7de7", cat: "rpg", tier: "prata", icon: "📅", name: "7 de 7", desc: "Bateu a meta do boss TODOS os dias da semana. Ele já tava morto na sexta, e tu continuou batendo no caixão.", hint: "Bata a meta do boss da semana nos 7 dias (segunda a domingo).", metric: (s) => s.rpgPerfect, goal: 1 },
+  { id: "rpg-7de7x10", cat: "rpg", tier: "lenda", icon: "🗓️", name: "Calendário de sangue", desc: "10 semanas de 7 de 7. O boss já pede folga no domingo.", hint: "Feche 10 semanas batendo a meta do boss nos 7 dias.", metric: (s) => s.rpgPerfect, goal: 10 },
+  { id: "rpg-seq4", cat: "rpg", tier: "ouro", icon: "🔥", name: "Ninguém foge", desc: "4 semanas seguidas sem boss fugir. A notícia correu no submundo.", hint: "Derrote o boss da semana 4 semanas seguidas.", metric: (s) => s.rpgStreak, goal: 4 },
+  { id: "rpg-seq12", cat: "rpg", tier: "lenda", icon: "☄️", name: "Trimestre do terror", desc: "12 semanas seguidas de boss no chão. Os bosses fizeram greve.", hint: "Derrote o boss da semana 12 semanas seguidas.", metric: (s) => s.rpgStreak, goal: 12, title: "☄️ Terror dos Bosses" },
+  { id: "rpg-50", cat: "rpg", tier: "ouro", icon: "🧪", name: "Meio caminho do 99", desc: "Um atributo no 50. No RuneScape isso é só 1/4 do XP. Aqui também tá longe, mas é bonito.", hint: "Leve qualquer atributo do RPG ao nível 50.", metric: (s) => s.rpgAttrMax, goal: 50 },
+  { id: "rpg-99", cat: "rpg", tier: "lenda", icon: "💎", name: "Capa do 99", desc: "Um atributo no MÁXIMO. Um ano inteiro de dia monstro na tua régua. Pode usar a capa.", hint: "Leve qualquer atributo do RPG ao 99.", metric: (s) => s.rpgAttrMax, goal: 99, title: "💎 Capa do 99" },
+  { id: "rpg-paladino", cat: "rpg", tier: "ouro", icon: "🛡️", name: "Paladino de verdade", desc: "Os quatro atributos parelhos e no 30+. Nem só braço, nem só perna, nem só planilha.", hint: "Fique com os 4 atributos a 3 níveis um do outro, todos no 30 ou mais.", metric: (s) => s.rpgPaladin30, goal: 1 },
+  { id: "rpg-4x99", cat: "rpg", tier: "rgb", icon: "👑", name: "Quatro noventa e nove", desc: "Força, Vigor, Sabedoria e Ouro no 99 AO MESMO TEMPO. Isso não existe. Tu existe?", hint: "Os 4 atributos no 99 no mesmo dia.", metric: (s) => s.rpgAll99, goal: 1, title: "👑 Max Total" },
+  { id: "rpg-zoo-ouro", cat: "rpg", tier: "lenda", icon: "🏆", name: "Bestiário de ouro", desc: "Derrubou cada tipo de boss na versão DOURADA. O zoológico virou joalheria.", hint: "Derrote cada um dos bosses na versão ✨ dourada.", metric: (s) => s.rpgGoldKinds, goal: RPG_BOSSES.length },
+  { id: "rpg-rgb3", cat: "rpg", tier: "rgb", icon: "🖥️", name: "Setup completo", desc: "3 bosses RGB no chão. Teclado, mouse e gabinete piscando em sincronia.", hint: "Derrote 3 bosses 🌈 RGB.", metric: (s) => s.rpgRgb, goal: 3 },
+  { id: "rpg-zoo-rgb", cat: "rpg", tier: "rgb", icon: "🦄", name: "Arco-íris completo", desc: "Todos os tipos de boss derrotados no RGB. Nem o Cloba acreditou, e olha que ele escreveu isso.", hint: "Derrote cada um dos bosses na versão 🌈 RGB.", metric: (s) => s.rpgRgbKinds, goal: RPG_BOSSES.length, mystery: true },
   { id: "rpg-zoo", cat: "rpg", tier: "lenda", icon: "📖", name: "Bestiário completo", desc: "Derrotou todos os tipos de boss do Toba. O Cloba vai ter que inventar mais.", hint: "Derrote cada um dos bosses do Toba RPG pelo menos uma vez.", metric: (s) => s.rpgKinds, goal: RPG_BOSSES.length, mystery: true },
 ];
 
 // Linha do tempo pro computePlayer: um passo por boss derrotado (no dia em que caiu).
 function calcRpgPlayer(today) {
   const rpg = calcRpg(today);
-  const stats = { rpgBosses: 0, rpgKinds: 0, rpgGold: 0, rpgRgb: 0 };
+  const stats = { rpgBosses: 0, rpgKinds: 0, rpgGold: 0, rpgRgb: 0, rpgGoldKinds: 0, rpgRgbKinds: 0, rpgPerfect: 0, rpgStreak: 0, rpgAttrMax: 0, rpgAll99: 0, rpgPaladin30: 0 };
   RPG_BOSSES.forEach((b) => { stats[`rpgB_${b.id}`] = 0; });
   const zero = { ...stats };
-  const timeline = rpg.graveyard
-    .slice()
-    .sort((a, b) => a.killDate.localeCompare(b.killDate))
-    .map((w) => {
-      stats.rpgBosses += 1;
-      stats[`rpgB_${w.boss.id}`] += 1;
-      stats.rpgKinds = RPG_BOSSES.filter((b) => stats[`rpgB_${b.id}`] > 0).length;
-      if (w.golden) stats.rpgGold += 1;
-      if (w.rgb) stats.rpgRgb += 1;
-      return { date: w.killDate, stats: { ...stats } };
-    });
+  const goldKinds = new Set();
+  const rgbKinds = new Set();
+  const steps = []; // { date, apply } em ordem de data; o mesmo dia vira um passo só
+  rpg.graveyard.forEach((w) => steps.push({ date: w.killDate, apply: () => {
+    stats.rpgBosses += 1;
+    stats[`rpgB_${w.boss.id}`] += 1;
+    stats.rpgKinds = RPG_BOSSES.filter((b) => stats[`rpgB_${b.id}`] > 0).length;
+    if (w.golden) { stats.rpgGold += 1; goldKinds.add(w.boss.id); stats.rpgGoldKinds = goldKinds.size; }
+    if (w.rgb) { stats.rpgRgb += 1; rgbKinds.add(w.boss.id); stats.rpgRgbKinds = rgbKinds.size; }
+  } }));
+  // v2.26: 📅 7 de 7 (meta batida nos 7 dias) e 🔥 sequência de semanas sem boss fugir
+  let streak = 0;
+  let prevMonday = "";
+  rpg.weeks.forEach((w) => {
+    if (w.days.every((d) => d.hit)) steps.push({ date: w.sunday, apply: () => { stats.rpgPerfect += 1; } });
+    if (prevMonday && tobaAddDays(prevMonday, 7) !== w.monday) streak = 0; // semana sem boss quebra
+    prevMonday = w.monday;
+    if (w.defeated) {
+      streak += 1;
+      const now = streak;
+      steps.push({ date: w.killDate, apply: () => { stats.rpgStreak = Math.max(stats.rpgStreak, now); } });
+    } else if (w.status === "fled") streak = 0;
+  });
+  // v2.26: 🧪/💎/👑/🛡️ níveis dos atributos dia a dia (janela de 365 dias andando)
+  const dates = Object.keys(rpg.series).sort();
+  if (dates.length) {
+    const sum = { forca: 0, vigor: 0, sabedoria: 0, ouro: 0 };
+    let best = { max: 0, all: 0, pal: 0 };
+    for (let date = dates[0], guard = 0; date <= rpg.today && guard < 8000; date = tobaAddDays(date, 1), guard += 1) {
+      const add = rpg.series[date];
+      const drop = rpg.series[tobaAddDays(date, -RPG_WINDOW)];
+      RPG_ATTRS.forEach((a) => {
+        sum[a.id] += add ? add.xp[a.id] : 0;
+        sum[a.id] -= drop ? drop.xp[a.id] : 0;
+      });
+      const levels = RPG_ATTRS.map((a) => rpgAttrLevel(sum[a.id], a.T));
+      const max = Math.max(...levels);
+      const all = levels.every((l) => l >= RPG_MAX) ? 1 : 0;
+      const pal = rpgClassOf(levels) === "paladino" && Math.min(...levels) >= 30 ? 1 : 0;
+      if (max > best.max || all > best.all || pal > best.pal) {
+        best = { max: Math.max(best.max, max), all: Math.max(best.all, all), pal: Math.max(best.pal, pal) };
+        const snap = { ...best };
+        steps.push({ date, apply: () => { stats.rpgAttrMax = snap.max; stats.rpgAll99 = snap.all; stats.rpgPaladin30 = snap.pal; } });
+      }
+    }
+  }
+  steps.sort((x, y) => x.date.localeCompare(y.date));
+  const timeline = [];
+  steps.forEach((st) => {
+    st.apply();
+    const last = timeline[timeline.length - 1];
+    if (last && last.date === st.date) last.stats = { ...stats };
+    else timeline.push({ date: st.date, stats: { ...stats } });
+  });
   // v2.25: boss derrotado dá XP (dourado = dobro)
   const events = rpg.graveyard.map((w) => ({
     date: w.killDate, kind: "boss", xp: w.xp, icon: w.rgb ? "🌈" : w.golden ? "✨" : w.boss.icon,

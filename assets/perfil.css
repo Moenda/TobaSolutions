@@ -1663,3 +1663,245 @@
 .pfh-far[open] summary {
   margin-bottom: 4px;
 }
+
+/* ---------------------------------------------------------------------
+ * 🏅 Álbum de conquistas em sanfona (v2.26): app > categoria > troféus.
+ * Os tiles continuam os .pf-ach de sempre (mesma medalha/raridade).
+ * ------------------------------------------------------------------- */
+.pf-album-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 0.9rem;
+}
+
+.pf-album-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pf-album-big {
+  flex: 0 0 auto;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--gold-2);
+}
+
+.pf-album-big small {
+  font-size: 0.9rem;
+  margin-left: 1px;
+}
+
+.pf-album-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pf-album-head-text span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.pf-album-pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pf-album-pip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.pf-album-pip.is-full {
+  color: var(--gold-2);
+}
+
+.pf-album-pip .tp-medal {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+  font-size: 0;
+  box-shadow: none;
+}
+
+.pf-album-strip-title {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--text-2);
+}
+
+.pf-album-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 0.2rem;
+}
+
+.pf-album-filters {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.pf-album-chip,
+.pf-album-all {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pf-album-chip.is-active {
+  border-color: var(--gold-2);
+  background: rgba(227, 179, 65, 0.14);
+  color: var(--gold-2);
+}
+
+.pf-album-chip {
+  padding: 6px 2px;
+  white-space: nowrap;
+}
+
+.pf-album-all {
+  margin-left: auto;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.pf-album-app {
+  margin-bottom: 0.9rem;
+}
+
+.pf-album-app-title {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 2px 6px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pf-album-cat {
+  margin-bottom: 6px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-soft);
+  background: var(--surface);
+}
+
+.pf-album-cat.is-complete {
+  border-color: rgba(227, 179, 65, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(227, 179, 65, 0.15);
+}
+
+.pf-album-cat summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.pf-album-cat summary::-webkit-details-marker {
+  display: none;
+}
+
+.pf-album-cat[open] .pf-chevron {
+  transform: rotate(90deg);
+}
+
+.pf-album-icon {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  font-size: 1.15rem;
+}
+
+.pf-album-cat.is-complete .pf-album-icon {
+  background: radial-gradient(circle, rgba(227, 179, 65, 0.35), var(--surface-3));
+}
+
+.pf-album-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pf-album-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.pf-album-name b {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.pf-album-cat.is-complete .pf-album-name b {
+  color: var(--gold-2);
+}
+
+.tp-bar.is-album {
+  height: 5px;
+}
+
+.pf-album-sub {
+  font-size: 0.7rem;
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-album-sub b {
+  color: var(--text-2);
+}
+
+.pf-album-sub.is-complete {
+  color: var(--gold-2);
+  font-weight: 700;
+}
+
+.pf-album-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 0.6rem 0.7rem;
+}
+
+.pf-album-empty {
+  text-align: center;
+  margin-bottom: 1rem;
+}

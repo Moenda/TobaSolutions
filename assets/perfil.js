@@ -90,28 +90,213 @@ function renderProfileStreak(state) {
     <p class="pf-note">Regra: o streak conta os dias seguidos e não apaga enquanto toda semana (seg a dom) tiver pelo menos <strong>${week.goal} ${week.goal === 1 ? "dia" : "dias"} de treino</strong>. Dá para mudar a meta na ⚙️. Bônus em 7, 30, 100 e 365 dias.</p>`;
 }
 
-function renderProfileAchievements(state) {
-  const unlocked = state.achievements.filter((a) => a.unlocked).length;
-  document.getElementById("pfAchCount").textContent = `${unlocked}/${state.achievements.length}`;
-  document.getElementById("pfAchievements").innerHTML = PLAYER_ACHIEVEMENT_CATS.map((cat) => {
-    const items = state.achievements.filter((a) => a.cat === cat.id);
-    if (!items.length) return "";
-    const done = items.filter((a) => a.unlocked).length;
-    const tiles = items.map((a) => {
-      const mystery = isPlayerAchievementHidden(a, state);
-      return `
+/* ---------------------------------------------------------------------
+ * 🏅 Álbum de conquistas (v2.26, Rafa: "o toba cresceu muito, encolher por
+ * categoria"). SÓ VISUAL: lê state.achievements (mesma lista, mesma ordem,
+ * mesmos ids) e agrupa as categorias de PLAYER_ACHIEVEMENT_CATS por app,
+ * cada uma numa sanfona com resumo. Não grava nada do jogo: só a
+ * conveniência toba_perfil_album (sanfonas abertas + filtro, deste aparelho).
+ * Categoria nova que não estiver em PROFILE_ALBUM_GROUPS cai em "🧩 Outros".
+ * ------------------------------------------------------------------- */
+const PROFILE_ALBUM_KEY = "toba_perfil_album";
+const PROFILE_ALBUM_GROUPS = [
+  { id: "fit", name: "🏋️ Toba Fit", cats: ["treinos", "saitama", "peso", "multidao", "distancia", "energia", "musculos", "recordes", "streak"] },
+  { id: "health", name: "🫀 Toba Health", cats: ["raiox", "pesagem"] },
+  { id: "routine", name: "✅ Toba Routine", cats: ["rotina", "screen"] },
+  { id: "kitchen", name: "🍳 Toba Kitchen", cats: ["cozinha"] },
+  { id: "racing", name: "🏁 Toba Racing", cats: ["pista"] },
+  { id: "turism", name: "🌎 Toba Tourism", cats: ["roles"] },
+  { id: "game", name: "🎮 Jogo & tropa", cats: ["rpg", "amizade", "sazonal"] },
+];
+const PROFILE_ALBUM_FILTERS = [
+  { id: "all", name: "📒 Todas" },
+  { id: "near", name: "🎯 Quase lá" },
+  { id: "got", name: "✅ Pegas" },
+  { id: "locked", name: "🔒 Faltam" },
+];
+const PROFILE_ALBUM_TIERS = ["bronze", "prata", "ouro", "lenda", "rgb"];
+const PROFILE_ALBUM_NEAR = 0.5; // 🎯 Quase lá = trancada com 50%+ do caminho
+let profileAlbum = loadProfileAlbum();
+
+function loadProfileAlbum() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PROFILE_ALBUM_KEY) || "{}") || {};
+    return {
+      open: Array.isArray(saved.open) ? saved.open.map(String) : [],
+      filter: PROFILE_ALBUM_FILTERS.some((f) => f.id === saved.filter) ? saved.filter : "all",
+    };
+  } catch (err) {
+    return { open: [], filter: "all" };
+  }
+}
+
+function saveProfileAlbum() {
+  try {
+    localStorage.setItem(PROFILE_ALBUM_KEY, JSON.stringify(profileAlbum));
+  } catch (err) {
+    // só conveniência de tela: sem gravar, as sanfonas voltam fechadas
+  }
+}
+
+function profileAlbumSplit(name) {
+  const parts = String(name).split(" ");
+  return parts.length > 1 ? { icon: parts[0], label: parts.slice(1).join(" ") } : { icon: "🏅", label: name };
+}
+
+function profileAchTile(a, state) {
+  const mystery = isPlayerAchievementHidden(a, state);
+  return `
         <button type="button" class="pf-ach${a.unlocked ? " is-unlocked" : ""}" data-click="openAchievement" data-id="${a.id}">
           <span class="tp-medal tp-tier-${a.tier}">${mystery ? "❓" : a.icon}</span>
           <span class="pf-ach-name">${mystery ? "???" : escapeHtml(a.name)}</span>
           ${a.unlocked ? "" : renderPlayerBar(a.progress, " is-mini")}
         </button>`;
-    }).join("");
-    return `
-      <div class="pf-ach-group">
-        <div class="pf-ach-title"><span>${cat.name}</span><span>${done}/${items.length}</span></div>
-        <div class="pf-ach-grid">${tiles}</div>
-      </div>`;
+}
+
+function profileAlbumNear(a, state) {
+  return !a.unlocked && !isPlayerAchievementHidden(a, state) && a.progress >= PROFILE_ALBUM_NEAR;
+}
+
+function profileAlbumMatch(a, state, filter) {
+  if (filter === "got") return a.unlocked;
+  if (filter === "locked") return !a.unlocked;
+  if (filter === "near") return profileAlbumNear(a, state);
+  return true;
+}
+
+// Bolinhas de raridade: "🥉 3/5". Tier escondido (RGB) só aparece depois de pegar um.
+function profileAlbumPips(items) {
+  return PROFILE_ALBUM_TIERS.map((tier) => {
+    const list = items.filter((a) => a.tier === tier);
+    const got = list.filter((a) => a.unlocked).length;
+    if (!list.length || (tier === "rgb" && !got)) return "";
+    return `<span class="pf-album-pip${got === list.length ? " is-full" : ""}" title="${escapeHtml(PLAYER_TIERS[tier]?.name || tier)}"><i class="tp-medal tp-tier-${tier}" aria-hidden="true"></i>${got}/${list.length}</span>`;
   }).join("");
+}
+
+// A trancada mais perto de cair (nunca entrega a secreta)
+function profileAlbumNext(items, state) {
+  return items
+    .filter((a) => !a.unlocked && !isPlayerAchievementHidden(a, state))
+    .sort((x, y) => y.progress - x.progress)[0] || null;
+}
+
+function profileAlbumGroups(state) {
+  const known = new Set(PROFILE_ALBUM_GROUPS.flatMap((g) => g.cats));
+  const loose = PLAYER_ACHIEVEMENT_CATS.map((c) => c.id).filter((id) => !known.has(id));
+  const groups = loose.length ? [...PROFILE_ALBUM_GROUPS, { id: "outros", name: "🧩 Outros", cats: loose }] : PROFILE_ALBUM_GROUPS;
+  return groups.map((g) => ({
+    ...g,
+    cats: g.cats
+      .map((id) => PLAYER_ACHIEVEMENT_CATS.find((c) => c.id === id))
+      .filter(Boolean)
+      .map((cat) => ({ cat, items: state.achievements.filter((a) => a.cat === cat.id) }))
+      .filter((c) => c.items.length),
+  })).filter((g) => g.cats.length);
+}
+
+function renderProfileAlbumTop(state) {
+  const all = state.achievements;
+  const unlocked = all.filter((a) => a.unlocked);
+  const pct = all.length ? Math.round((unlocked.length / all.length) * 100) : 0;
+  const recent = unlocked.filter((a) => a.date).sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0)).slice(0, 4);
+  const near = all.filter((a) => !a.unlocked && !isPlayerAchievementHidden(a, state) && a.progress > 0)
+    .sort((x, y) => y.progress - x.progress).slice(0, 4);
+  const strip = (title, list) => list.length ? `
+      <div class="pf-album-strip-title">${title}</div>
+      <div class="pf-ach-grid pf-album-strip">${list.map((a) => profileAchTile(a, state)).join("")}</div>` : "";
+  const anyOpen = profileAlbum.filter !== "all" || profileAlbum.open.length > 0;
+  return `
+    <div class="card pf-album-top">
+      <div class="pf-album-head">
+        <span class="pf-album-big">${pct}<small>%</small></span>
+        <span class="pf-album-head-text"><strong>📒 Álbum do Toba</strong><span>${unlocked.length} de ${all.length} troféus na estante</span></span>
+      </div>
+      ${renderPlayerBar(all.length ? unlocked.length / all.length : 0)}
+      <div class="pf-album-pips">${profileAlbumPips(all)}</div>
+      ${strip("🆕 Últimas que caíram", recent)}
+      ${strip("🎯 Na boca do gol", near)}
+      <div class="pf-album-tools">
+        <div class="pf-album-filters" role="tablist" aria-label="Filtrar o álbum">
+          ${PROFILE_ALBUM_FILTERS.map((f) => `<button type="button" role="tab" class="pf-album-chip${profileAlbum.filter === f.id ? " is-active" : ""}" aria-selected="${profileAlbum.filter === f.id}" data-click="setAlbumFilter" data-filter="${f.id}">${f.name}</button>`).join("")}
+        </div>
+        <button type="button" class="pf-album-all" data-click="toggleAlbumAll">${anyOpen ? "▴ Fechar tudo" : "▾ Abrir tudo"}</button>
+      </div>
+    </div>`;
+}
+
+function renderProfileAchievements(state) {
+  const unlocked = state.achievements.filter((a) => a.unlocked).length;
+  document.getElementById("pfAchCount").textContent = `${unlocked}/${state.achievements.length}`;
+  const filter = profileAlbum.filter;
+  const open = new Set(profileAlbum.open);
+  let shown = 0;
+  const groups = profileAlbumGroups(state).map((g) => {
+    const gItems = g.cats.flatMap((c) => c.items);
+    const gDone = gItems.filter((a) => a.unlocked).length;
+    const cats = g.cats.map(({ cat, items }) => {
+      let list = items.filter((a) => profileAlbumMatch(a, state, filter));
+      if (!list.length) return "";
+      if (filter === "near") list = [...list].sort((x, y) => y.progress - x.progress);
+      shown += list.length;
+      const done = items.filter((a) => a.unlocked).length;
+      const complete = done === items.length;
+      const next = profileAlbumNext(items, state);
+      const { icon, label } = profileAlbumSplit(cat.name);
+      const sub = complete
+        ? `<span class="pf-album-sub is-complete">💯 Coleção completa. Nunca foi sorte.</span>`
+        : next
+          ? `<span class="pf-album-sub">🎯 Próximo: ${escapeHtml(next.name)} <b>${Math.floor(next.progress * 100)}%</b></span>`
+          : `<span class="pf-album-sub">❓ Só sobrou segredo aqui</span>`;
+      const isOpen = filter !== "all" || open.has(cat.id);
+      return `
+      <details class="pf-album-cat${complete ? " is-complete" : ""}" data-cat="${cat.id}"${isOpen ? " open" : ""}>
+        <summary>
+          <span class="pf-album-icon" aria-hidden="true">${icon}</span>
+          <span class="pf-album-main">
+            <span class="pf-album-name"><span>${escapeHtml(label)}</span><b>${done}/${items.length}</b></span>
+            ${renderPlayerBar(items.length ? done / items.length : 0, " is-album")}
+            ${sub}
+          </span>
+          <span class="pf-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="pf-album-body">
+          <div class="pf-album-pips">${profileAlbumPips(items)}</div>
+          <div class="pf-ach-grid">${list.map((a) => profileAchTile(a, state)).join("")}</div>
+        </div>
+      </details>`;
+    }).join("");
+    if (!cats) return "";
+    return `
+    <div class="pf-album-app">
+      <div class="pf-album-app-title"><span>${g.name}</span><span>${gDone}/${gItems.length}</span></div>
+      ${cats}
+    </div>`;
+  }).join("");
+  const empty = filter === "near"
+    ? "Nenhum troféu passou da metade ainda. Bora caçar, monstro. 👊"
+    : filter === "got" ? "Nenhum troféu na estante ainda. O primeiro vem rapidinho." : "Pegou TUDO? Lenda. 🏆";
+  document.getElementById("pfAchievements").innerHTML = renderProfileAlbumTop(state)
+    + (shown ? groups : `<p class="pf-note pf-album-empty">${empty}</p>`);
+}
+
+// Abriu/fechou uma sanfona: lembra (só no filtro 📒 Todas, nos outros abre tudo que bate)
+function setupProfileAlbum() {
+  const box = document.getElementById("pfAchievements");
+  if (!box) return;
+  box.addEventListener("toggle", (event) => {
+    const el = event.target;
+    if (!(el instanceof HTMLDetailsElement) || !el.dataset.cat || profileAlbum.filter !== "all") return;
+    const set = new Set(profileAlbum.open);
+    if (el.open) set.add(el.dataset.cat);
+    else set.delete(el.dataset.cat);
+    const next = [...set];
+    if (next.length === profileAlbum.open.length && next.every((id) => profileAlbum.open.includes(id))) return;
+    profileAlbum.open = next;
+    saveProfileAlbum();
+    const btn = box.querySelector(".pf-album-all");
+    if (btn) btn.textContent = next.length ? "▴ Fechar tudo" : "▾ Abrir tudo";
+  }, true);
 }
 
 function openAchievement(id) {
@@ -698,6 +883,19 @@ tobaActions({
   },
   equipReward,
   openAchievement: (el) => openAchievement(el.dataset.id),
+  // 🏅 Álbum (v2.26)
+  setAlbumFilter: (el) => {
+    profileAlbum.filter = el.dataset.filter;
+    saveProfileAlbum();
+    if (tobaPlayerState) renderProfileAchievements(tobaPlayerState);
+  },
+  toggleAlbumAll: () => {
+    const anyOpen = profileAlbum.filter !== "all" || profileAlbum.open.length > 0;
+    profileAlbum.filter = "all";
+    profileAlbum.open = anyOpen ? [] : PLAYER_ACHIEVEMENT_CATS.map((c) => c.id);
+    saveProfileAlbum();
+    if (tobaPlayerState) renderProfileAchievements(tobaPlayerState);
+  },
   changeWeeklyGoal: (el) => {
     if (!isPlayerDbLoaded) return;
     const goal = Math.min(7, Math.max(1, playerDb.settings.weeklyGoal + Number(el.dataset.step)));
@@ -733,6 +931,7 @@ window.addEventListener("popstate", (event) => {
   else closeRpg({ fromHistory: true });
 });
 setupProfileHold();
+setupProfileAlbum();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") tobaPlayerCheck();
 });
