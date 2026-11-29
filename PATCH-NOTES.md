@@ -3465,3 +3465,18 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** Perfil › 🏅 Conquistas: abre/fecha as sanfonas, sai e volta (lembra), troca o filtro, toca num troféu (abre o detalhe de sempre), confere que o "X/Y" do card de cima bate com o de antes.
 
 **Commit sugerido:** `v2.26 - Quests do Toba RPG (11 trofeus novos) + explicacao em tudo no RPG + album de trofeus em sanfona por app`
+
+## v2.27 — 🎨 Toba RPG: todo ❔ no estilo "clobado"
+
+**Arquivos alterados:** `assets/perfil-rpg.js`, `assets/toba-common.js` (Patch v2.27)
+
+**Pedido do Rafa:** "2 menus tão clobados bonitinhos e 2 parecem bloco de notas. Coloca todos assim, lembra que é um jogo: explicação boa, simples, mas temática."
+
+1. **❔ de cada atributo** (💪 🦵 🧠 💰) agora em blocos com título pixel amarelo e divisória: 📥 DE ONDE VEM, 📏 TUA RÉGUA, 🏔️ GRIND e 📊 TEU ATRIBUTO AGORA.
+2. **Ficha do boss** (toque no bestiário, túmulo ou nome): ⚔️ COMO MATA, 🎁 LOOT (normal, ✨ e 🌈), 🎟️ FICHAS, 📊 PLACAR e 🪦 COMO MORREU.
+3. **🤡 Papo do Cloba** geral em blocos (O QUE É, FICHA, BOSS DA SEMANA, FICHAS, E MAIS), e 🏆 Cemitério e 📖 Diário também ganharam títulos de bloco.
+4. Um helper só (`rpgHelpHtml`) monta todos os ❔: `["#", "TÍTULO"]` = bloco, `[rótulo, texto]` = um item por linha. ❔ novo do RPG = mesmo formato.
+
+**Como testar:** Perfil › RPG: toca no ? de cada atributo e num boss do bestiário. ⚙️ = Patch v2.27.
+
+**Commit sugerido:** `v2.27 - Toba RPG: todo popup de ajuda em blocos no estilo do jogo`

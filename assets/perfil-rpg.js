@@ -297,13 +297,21 @@ function closeRpg({ fromHistory = false } = {}) {
  * ------------------------------------------------------------------- */
 function rpgHelpLines(attrId, data) {
   const a = data && data.attrs.find((x) => x.id === attrId);
+  const H = (t) => ["#", t];
+  // v2.27: tudo em blocos (Rafa: "2 tão clobados bonitinhos e 2 parecem bloco de notas")
   const stat = a ? [
-    ["Agora", `nível ${a.level} com ${rpgNum(a.points)} pontos nos últimos 365 dias${a.next ? `; o ${a.level + 1} chega em ${rpgNum(Math.ceil(a.next))}` : " (MÁXIMO!)"}.`],
-    ["Hoje", `+${rpgNum(a.today)} pontos.`],
+    H("📊 TEU ATRIBUTO AGORA"),
+    ["Nível", `${a.level}${a.next ? ` (o ${a.level + 1} chega em ${rpgNum(Math.ceil(a.next))} pontos)` : " MÁXIMO! 💎"}.`],
+    ["Pontos", `${rpgNum(a.points)} nos últimos 365 dias.`],
+    ...(attrId === "ouro" ? [] : [["Hoje", `+${rpgNum(a.today)} pontos.`]]),
     ["Semana", `+${rpgNum(a.week)} pontos (semana passada: ${rpgNum(a.lastWeek)}).`],
   ] : [];
-  const lvl = (a2) => ["Pro 99", `um ANO inteiro de dia monstro (${rpgNum(a2.day)} pontos por dia, ${rpgNum(a2.T)} no ano), igual RuneScape. O começo sobe rápido, o fim é grind.`];
-  const win = ["Forma", "vale o que tu fez nos últimos 365 dias. Parou de vez? O atributo vai caindo devagar, igual perder o shape."];
+  const grind = (a2) => [
+    H("🏔️ GRIND"),
+    ["Dia monstro", `${rpgNum(a2.day)} pontos, o máximo que um dia vale.`],
+    ["Pro 99", `um ANO inteiro de dia monstro (${rpgNum(a2.T)} pontos), igual RuneScape. O começo voa, o fim é grind.`],
+    ["Forma", "vale o que tu fez nos últimos 365 dias. Parou de vez? O atributo vai derretendo devagar, igual perder o shape."],
+  ];
   const A = (id) => RPG_ATTRS.find((x) => x.id === id);
   const ru = (data && data.ruler) || { ...RPG_RULER_DEFAULT, own: {}, days: {} };
   const mine = (key, what, min) => (ru.own[key]
@@ -312,45 +320,64 @@ function rpgHelpLines(attrId, data) {
   const hm = (min) => `${Math.floor(min / 60)}h${String(Math.round(min % 60)).padStart(2, "0")}`;
   const goal = (data && data.sleepGoal) || 450;
   if (attrId === "forca") return { title: "💪 Força", lines: [
-    ["Vem de", "toda repetição dos treinos: Saitama, elástico, força, treino em casa (1 por rep + 1 a cada 100 kg, o mesmo kg do Hall)."],
-    ["Teu treino top", `${rpgNum(ru.liftTop)} pontos num dia: ${mine("lift", "dias de treino", 8)}`],
-    ["Conta", `treino do tamanho do teu top = dia monstro cheio (${rpgNum(A("forca").day)} pontos). Metade do teu top = metade.`],
+    H("📥 DE ONDE VEM"),
+    ["Treinos", "toda repetição: Saitama, elástico, força, treino em casa."],
+    ["Conta", "1 ponto por rep + 1 a cada 100 kg levantados (o mesmo kg do Hall dos Heróis)."],
     ["Não conta", "🤖 treino que o relógio gravou sozinho."],
-    lvl(A("forca")), win, ...stat] };
+    H("📏 TUA RÉGUA"),
+    ["Treino top", `${rpgNum(ru.liftTop)} pontos num dia: ${mine("lift", "dias de treino", 8)}`],
+    ["Dia cheio", "treino do tamanho do teu top = dia monstro inteiro. Metade do top = metade."],
+    ...grind(A("forca")), ...stat] };
   if (attrId === "vigor") return { title: "🦵 Vigor", lines: [
-    ["Teu dia parado", `${rpgNum(ru.stepsLow)} passos (30% dos teus dias ficam abaixo disso). Até aí é rotina e não conta.`],
-    ["Teu dia top", `${rpgNum(ru.stepsTop)} passos (só 5% dos teus dias passam disso): ${mine("steps", "dias de relógio", RPG_RULER_MIN)}`],
-    ["Passos", "do dia parado até o dia top vale 3/4 do dia monstro."],
-    ["Treino", `km de treino de propósito (caminhada, bike, elíptico) vale o outro 1/4. Teu treino top: ${rpgNum(ru.kmTop)} km.`],
-    ["Não conta", "🤖 caminhada automática do relógio como treino (os passos dela já entram nos passos)."],
-    lvl(A("vigor")), win, ...stat] };
+    H("📥 DE ONDE VEM"),
+    ["Passos", "do relógio, todo dia. Valem 3/4 do dia monstro."],
+    ["Treino", "km de caminhada, bike e elíptico feitos de propósito. Valem o outro 1/4."],
+    ["Não conta", "🤖 caminhada automática como treino (os passos dela já entram nos passos)."],
+    H("📏 TUA RÉGUA"),
+    ["Dia parado", `${rpgNum(ru.stepsLow)} passos (30% dos teus dias ficam abaixo). Até aí é rotina e não conta.`],
+    ["Dia top", `${rpgNum(ru.stepsTop)} passos (só 5% dos teus dias passam): ${mine("steps", "dias de relógio", RPG_RULER_MIN)}`],
+    ["Treino top", `${rpgNum(ru.kmTop)} km.`],
+    ...grind(A("vigor")), ...stat] };
   if (attrId === "sabedoria") return { title: "🧠 Sabedoria", lines: [
-    ["Sono", `vale 1/3 do dia monstro: bateu tua meta de sono (${hm(goal)}) = cheio; até 1 h a menos = metade. A noite conta no dia em que acordou.`],
-    ["Tarefas", `valem 2/3: teu dia top é ${rpgNum(ru.tasksTop)} tarefas no Routine (${mine("tasks", "dias com tarefa", RPG_RULER_MIN)})`],
-    lvl(A("sabedoria")), win, ...stat] };
+    H("📥 DE ONDE VEM"),
+    ["😴 Sono", "1/3 do dia monstro. A noite conta no dia em que tu acordou."],
+    ["✅ Tarefas", "2/3: rotina e sessões de Task marcadas no Routine."],
+    H("📏 TUA RÉGUA"),
+    ["Meta de sono", `${hm(goal)} (a do Raio-X). Bateu = cheio; até 1 h a menos = metade.`],
+    ["Dia top", `${rpgNum(ru.tasksTop)} tarefas: ${mine("tasks", "dias com tarefa", RPG_RULER_MIN)}`],
+    ...grind(A("sabedoria")), ...stat] };
   if (attrId === "ouro") return { title: "💰 Ouro", lines: [
-    ["Vem de", "dia que fechou dentro do ritmo do orçamento no Gastos (o Cofre não ficou negativo)."],
-    ["Conta", "60 pontos por dia no ritmo. Mês sem orçamento diário não conta."],
-    ["Hoje", "o dia de hoje conta de cara, mas pode sair se estourar até a meia-noite."],
-    lvl(A("ouro")), win, ...stat.filter((x) => x[0] !== "Hoje")] };
+    H("📥 DE ONDE VEM"),
+    ["Gastos", "dia que fechou dentro do ritmo do orçamento (o Cofre não ficou negativo)."],
+    ["Sem orçamento", "mês sem orçamento diário não conta."],
+    H("📏 TUA RÉGUA"),
+    ["Dia no ritmo", `${rpgNum(A("ouro").day)} pontos, cheio. O ritmo já é o TEU orçamento.`],
+    ["Hoje", "conta de cara, mas pode sair se tu estourar até a meia-noite. 👀"],
+    ...grind(A("ouro")), ...stat] };
   const topic = rpgHelpTopic(attrId, data);
   if (topic) return topic;
   return { title: "🤡 Papo do Cloba", lines: [
-    ["O que é", "teu Toba virou RPG. Tudo que tu já fez nos apps vira atributo, classe e porrada em boss."],
+    H("🎮 O QUE É"),
+    ["Teu Toba", "virou RPG. Tudo que tu já fez nos apps vira atributo, classe e porrada em boss."],
+    ["Teus dados", "o RPG só LÊ os outros apps. Nunca muda nem apaga nada."],
+    H("📜 FICHA"),
     ["Atributos", "💪 Força, 🦵 Vigor, 🧠 Sabedoria e 💰 Ouro, de 1 a 99. Toca no ? de cada um pra ver a conta."],
     ["Pro 99", "um ano inteiro de dia monstro, igual RuneScape. Vale a forma dos últimos 365 dias."],
-    ["Tua régua", "nada de número chutado: dia parado e dia top saem do TEU histórico. Dia monstro = bater o teu dia top. Toca no ? de cada atributo pra ver os teus números."],
+    ["Tua régua", "nada de número chutado: dia parado e dia top saem do TEU histórico."],
     ["Classe", "sai do maior atributo: ⚔️ Bárbaro, 🏹 Andarilho, 🔮 Mago ou 💰 Mercador. Tudo parelho (10+) = 🛡️ Paladino."],
     ["Do Asfalto", `${RPG_ASPHALT_MIN} chegadas no 🧭 Toba Drive e tua classe ganha o sobrenome.`],
-    ["Nível e XP", "os mesmos do Perfil. Boss derrotado vira troféu, e troféu dá XP."],
-    ["Boss da semana", "toda segunda nasce um boss com desafio tirado da tua média das 4 semanas antes. Cada dia batido tira 1 coração."],
-    ["Derrotou", "100 XP + troféu no álbum + avatar do boss no 🧱 Personalizar + explosão na tela."],
+    ["Nível e XP", "os mesmos do Perfil. Boss derrotado dá XP e troféu."],
+    H("👹 BOSS DA SEMANA"),
+    ["Segunda", "nasce um boss com desafio tirado da tua média das 4 semanas antes. Cada dia batido tira 1 coração."],
+    ["Derrotou", "100 XP + troféu + avatar do boss no 🧱 Personalizar + explosão na tela."],
     ["Falhou", "não tira nada. O boss foge e segunda vem outro."],
-    ["Ficha lendária", "a cada 10 vitórias contra o mesmo boss tu ganha 1 🎟️ dele. Usa na semana em que ele aparecer: ele vem ✨ DOURADO, com o dobro de dificuldade e o dobro de XP."],
-    ["Ficha RGB", "a cada 10 bosses DOURADOS derrotados (de qualquer tipo) tu ganha 1 🌈 ficha RGB. Vale em qualquer boss: ele vem 🌈 RGB PISCANTE, com o triplo da meta e tem que bater os 7 dias da semana. Triplo de XP e troféu ULTRA RARO."],
+    H("✨ FICHAS"),
+    ["🎟️ Lendária", "10 vitórias contra o mesmo boss = 1 ficha dele. Ele vem ✨ DOURADO: dobro de meta, dobro de XP."],
+    ["🌈 RGB", "10 bosses dourados (de qualquer tipo) = 1 ficha RGB. Triplo da meta, os 7 dias, triplo de XP e troféu ULTRA RARO."],
+    H("📖 E MAIS"),
     ["Cemitério", "todo boss que tu já derrubou, desde o começo do teu histórico."],
     ["Diário", "o que deu XP hoje e na semana, com os atributos subindo."],
-    ["Teus dados", "o RPG só LÊ os outros apps. Nunca muda nem apaga nada."],
+    ["Dúvida?", "todo título do RPG tem um ? do lado. Toca sem medo. 🤡"],
   ] };
 }
 
@@ -436,18 +463,29 @@ function rpgHelpTopic(topic, data) {
     ["Sem volta", "gastou a ficha, já era. O Cloba não aceita devolução."],
   ] };
   if (topic === "cemiterio") return { title: "🏆 Cemitério dos Bosses", lines: [
+    ["#", "🪦 OS TÚMULOS"],
     ["Túmulos", "todo boss que tu já derrubou, desde o começo do teu histórico. ✨ dourado e 🌈 arco-íris têm túmulo chique."],
+    ["#", "📖 O BESTIÁRIO"],
     ["Bestiário", "os 6 bosses lá em cima. Toca em qualquer um pra ver a ficha: como mata, loot, placar, quando caiu."],
     ["🎟️ no bicho", "aparece no bestiário quando tu tem ficha lendária daquele boss."],
     ["???", "boss que tu nunca matou fica de sombra. O mistério é parte do charme."],
   ] };
   if (topic === "diario") return { title: "📖 Diário do Herói", lines: [
+    ["#", "🪶 O QUE O ESCRIBA ANOTA"],
     ["Hoje", "tudo que te deu XP hoje, com o atributo que subiu junto."],
     ["Semana", "dia a dia desde segunda. Repetiu a mesma coisa? Vira ×2, ×3 pra não encher linguiça."],
+    ["#", "📊 NA BALANÇA"],
     ["Atributos", "quanto cada atributo andou na semana contra a semana passada. Verde subiu, vermelho é preguiça (com carinho)."],
     ["Sem XP", "passo, sono e Gastos sobem atributo mesmo sem dar XP. Não aparece na lista, mas tá contando."],
   ] };
   return null;
+}
+
+// Linhas do ❔: ["#", título] = bloco com título pixel; [rótulo, texto] = um item por linha
+function rpgHelpHtml(lines) {
+  return lines.map(([label, text]) => (label === "#"
+    ? `<p class="rpg-help-sec">${escapeHtml(text)}</p>`
+    : `<p class="rpg-help-line"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(text)}</p>`)).join("");
 }
 
 function rpgShowHelp(attrId) {
@@ -455,9 +493,7 @@ function rpgShowHelp(attrId) {
   const help = rpgHelpLines(attrId, data);
   document.getElementById("rpgHelpTitle").textContent = help.title;
   document.getElementById("rpgHelpBody").innerHTML = help.lines
-    .map(([label, text]) => (label === "#"
-      ? `<p class="rpg-help-sec">${escapeHtml(text)}</p>`
-      : `<p class="rpg-help-line"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(text)}</p>`)).join("");
+    .map((x) => rpgHelpHtml([x])).join("");
   openTobaModal("rpgHelpModal");
 }
 
@@ -634,23 +670,31 @@ function rpgShowBoss(bossId) {
   const known = kills.length > 0;
   const loot = PLAYER_AVATARS.find((x) => x.achievement === `rpg-b-${b.id}`);
   const t = data ? data.tickets[b.id] : { have: 0, next: RPG_TICKET_EVERY };
+  const H = (x) => ["#", x];
   const lines = [
+    H("⚔️ COMO MATA"),
     ["Atributo", RPG_ATTR_NAMES[b.attr]],
-    ["Ficha lendária", t.have ? `🎟️ tu tem ${t.have}! Usa na semana em que ele aparecer pra encarar ele DOURADO (${RPG_GOLD_HOW[b.id]}, dobro de XP).` : `faltam ${t.next} ${t.next === 1 ? "vitória" : "vitórias"} contra ele pra ganhar 1 🎟️ (cada 10 vitórias = 1 ficha). Com ela ele vem DOURADO: ${RPG_GOLD_HOW[b.id]}, dobro de XP.`],
-    ["Ficha RGB", data && data.rgbTicket.have ? `🌈 tu tem ${data.rgbTicket.have}! Vale em qualquer boss: ${RPG_RGB_HOW[b.id]}, triplo de XP.` : `a cada 10 bosses dourados (de qualquer tipo) = 1 🌈. Com ela ele vem RGB: ${RPG_RGB_HOW[b.id]}, triplo de XP.`],
-    ["Como mata", RPG_BOSS_HOW[b.id]],
-    ["Loot", `troféu "Caiu: ${b.name}" + avatar ${loot ? loot.icon : b.icon} no 🧱 Personalizar.`],
+    ["Desafio", RPG_BOSS_HOW[b.id]],
+    H("🎁 LOOT"),
+    ["Normal", `${rpgNum(RPG_BOSS_XP)} XP + troféu "Caiu: ${b.name}" + avatar ${loot ? loot.icon : b.icon} no 🧱 Personalizar.`],
+    ["✨ Dourado", `${rpgNum(RPG_BOSS_XP * 2)} XP.`],
+    ["🌈 RGB", `${rpgNum(RPG_BOSS_XP * 3)} XP.`],
+    H("🎟️ FICHAS"),
+    ["✨ Dourada", t.have ? `tu tem ${t.have}! Usa na semana em que ele aparecer: ${RPG_GOLD_HOW[b.id]}.` : `faltam ${t.next} ${t.next === 1 ? "vitória" : "vitórias"} contra ele (cada 10 = 1 ficha). Dourado = ${RPG_GOLD_HOW[b.id]}.`],
+    ["🌈 RGB", data && data.rgbTicket.have ? `tu tem ${data.rgbTicket.have}! Vale em qualquer boss: ${RPG_RGB_HOW[b.id]}.` : `a cada 10 bosses dourados (de qualquer tipo) = 1. RGB = ${RPG_RGB_HOW[b.id]}.`],
+    H("📊 PLACAR"),
     ["Apareceu", f.seen ? `${f.seen} ${f.seen === 1 ? "semana" : "semanas"}${isNow ? " (tá aí AGORA)" : f.last ? `, a última na semana de ${isoToBrDate(f.last).slice(0, 5)}` : ""}.` : "ainda nunca. Ele aparece quando tu tem dado do atributo dele nas 4 semanas antes da segunda."],
-    ["Placar", `${f.won} ${f.won === 1 ? "vitória" : "vitórias"}, ${f.fled} ${f.fled === 1 ? "fuga" : "fugas"}.`],
+    ["Vitórias", `${f.won}${f.won ? " ⚔️" : ""}`],
+    ["Fugas", `${f.fled}${f.fled ? " 💨" : ""}`],
   ];
   if (first) lines.push(["1ª vitória", isoToBrDate(first.killDate)]);
-  if (lastKill && lastKill !== first) lines.push(["Última vitória", isoToBrDate(lastKill.killDate)]);
-  if (known) lines.push(["Como morreu", b.death]);
+  if (lastKill && lastKill !== first) lines.push(["Última", isoToBrDate(lastKill.killDate)]);
+  if (known) lines.push(H("🪦 COMO MORREU"), ["Cloba conta", b.death]);
   document.getElementById("rpgHelpTitle").textContent = `${b.icon} ${b.name}`;
   document.getElementById("rpgHelpBody").innerHTML = `
     <div class="rpg-bossinfo-art${known ? "" : " is-unknown"}">${rpgBossSvg(b.id, known ? "rpg-boss" : "rpg-boss is-shadow")}</div>
     <p class="rpg-help-line rpg-bossinfo-lore">${escapeHtml(b.lore)}</p>
-    ${lines.map(([label, text]) => `<p class="rpg-help-line"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(text)}</p>`).join("")}`;
+    ${rpgHelpHtml(lines)}`;
   openTobaModal("rpgHelpModal");
 }
 
