@@ -3314,3 +3314,31 @@ Testado em Playwright com APK de mentira (Health Connect respondendo 9.876 passo
 **Sem APK novo.** **Como testar:** DHU ou carro › Simular: ponteiro e número sobem até ~50 km/h devagarinho, risquinho no limite. Troca o velocímetro no 🎨 do celular e confere no carro.
 
 **Commit sugerido (juntar no do v2.22):** `Toba Auto com o velocimetro Need for Speed do Toba Drive, acelerando junto e com o limite da via no arco`
+
+---
+
+## v2.23 — 🗡️ TOBA RPG: o Toba virou RPG (Ficha, Boss da semana, Diário e o Cemitério dos Bosses)
+
+**Arquivos novos/alterados:** `assets/toba-rpg.js` (NOVO), `assets/rpg-art.js` (NOVO), `assets/perfil-rpg.js` (NOVO), `assets/perfil-rpg.css` (NOVO), `Toba-Perfil.html`, `assets/perfil.js`, `assets/toba-player.js`, `assets/toba-common.js` (Patch v2.23), `sw.js` (toba-v78), `index.html`, `Toba-Amigos.html`, `TobaFit/TobaFit-Treinos.html`, `TobaKitchen/TobaKitchen-Receitas.html`, `TobaKitchen/TobaKitchen-Semana.html`, `TobaRoutine/TobaRoutine-Rotina.html`, `TobaRoutine/TobaRoutine-Task.html`, `TobaRoutine/TobaRoutine-Agenda.html`, `TobaRacing/TobaRacing-Combustivel.html`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaTurism/TobaTurism-Places.html` (só carregam o `toba-rpg.js`), `CLAUDE.md`, `docs/player.md`
+
+**Pedido do Rafa:** "c h e g o u o m o m e n t o. CAPRICHA CLOBINHA. VAMO FAZE NOSSO RPG" 🗡️
+
+1. **Botão RPG no Perfil:** embaixo do 🎉 Temporada, um botão pixelado abre a telona do **TOBA RPG** com 3 abas. Quando tem boss derrotado esperando, ele fica marrom com um ❗ piscando.
+2. **📜 Ficha:** teu boneco em **pixel art 16-bit original** (muda de roupa e de arma conforme a classe) num cenário pixel, com nível e XP do Perfil, PODER e **4 atributos de 1 a 99**: 💪 Força (reps do Saitama, elástico e força + kg levantado), 🦵 Vigor (passos do relógio + km de caminhada/bike), 🧠 Sabedoria (noite bem dormida + tarefas do Routine) e 💰 Ouro (dia dentro do ritmo do orçamento no Gastos). Cada um mostra "+N hoje" e "▲ na semana" e tem um ❔ com a conta.
+3. **Classe automática** pelo maior atributo: ⚔️ Bárbaro, 🏹 Andarilho, 🔮 Mago, 💰 Mercador, 🛡️ Paladino (tudo parelho) ou 🐣 Aldeão (começando). Com 5 chegadas no 🧭 Toba Drive ganha o sobrenome **"do Asfalto"**.
+4. **Nasce com o histórico:** tudo que já tava nos apps conta, desde o primeiro dia.
+5. **👹 Boss da semana:** toda segunda nasce um boss (🗿 Golem de Concreto da Marginal, 🐲 Dragão do Sedentarismo, 🦑 Kraken do Sofá, 💀 Lich da Insônia, 🐍 Hidra da Procrastinação, 👺 Goblin do Pix) com desafio tirado da **tua média das 4 semanas antes**. Cada dia batido arranca um coração ❤️ da barra de vida. Matou = troféu no álbum + avatar do boss no 🧱 Personalizar. **Falhou não tira nada:** o boss foge e segunda tem outro.
+6. **💥 BOSS DERROTADO:** o boss treme, pisca branco, **explode em pixels**, a tela treme, aparece "⚔️ BOSS DERROTADO", o baú de loot cai quicando, chove confete pixel e o Cloba solta a piada, com fanfarra 8-bit (respeita o 🔊 e o 📳 do Perfil). Passa uma vez por boss; dá pra ver de novo no "▶ Ver a explosão de novo".
+7. **🏆 Cemitério dos Bosses:** bestiário com os 6 bosses (os que nunca caíram ficam de sombra ???) e uma lápide pra cada boss derrubado, com a data.
+8. **📖 Diário:** XP de hoje e da semana, o que deu XP dia a dia (coisa repetida vira "×4"), atributos que subiram e a semana contra a passada, com zoeira do Cloba.
+9. **❔ Papo do Cloba** no topo explicando tudo, um item por linha com o rótulo em negrito.
+10. **Troféus novos (categoria 🗡️ Toba RPG):** um por boss + 1, 5, 10, 25 e 52 bosses + Bestiário completo (secreto). Títulos 🗡️ Caçador de Bosses e 👑 Rei dos Bosses. Avatares novos: 🗿 🐲 🦑 💀 🐍 👺 🗡️ 🫅.
+11. **Celular frio:** a animação só existe na hora (é criada e apagada), o confete some em 5 s e o boneco/boss só balançam com a telona aberta.
+
+**Fica pra depois:** equipamento com bônus, dungeon do mês, pets Killua e Gon, party com os amigos.
+
+**Dados:** o RPG **só lê** Health, Routine, Bank e Drive, nunca muda nem apaga nada neles. Único campo novo: `TOBA_PLAYER_DB.rpg = { seenBoss: "AAAA-MM-DD" }` (opcional, segunda do último boss que já explodiu na tela; perfil e backups antigos sem ele continuam iguais). As conquistas `rpg-*` são calculadas como todas as outras (o XP delas entra no total do Perfil).
+
+**Como testar:** abrir o 🎮 Perfil › botão **RPG** › Ficha (boneco, atributos, ❔), Boss (boss da semana, dias, cemitério; se já matou o desta semana, a explosão toca sozinha) e Diário. Conferir se o XP/troféus aparecem no álbum na categoria 🗡️ Toba RPG e os avatares novos no 🧱 Personalizar. ⚙️ deve mostrar "Patch v2.23". Sem APK novo.
+
+**Commit sugerido:** `v2.23 - Toba RPG no Perfil: ficha com boneco pixel art, 4 atributos e classe, boss da semana com explosao, cemiterio dos bosses e diario`

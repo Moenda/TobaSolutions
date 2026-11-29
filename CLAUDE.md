@@ -87,9 +87,10 @@ index.html                 Portal (card do jogador, cards, Configurador de cards
                                 + assets/toba-player.js + TobaRoutine/js/routine-alerts.js + TobaKitchen/js/kitchen-recipes.js
                                 + TobaRacing/js/racing-metrics.js (desde v1.51) + TobaTurism/js/turism-metrics.js (desde v1.55)
                                 + assets/portal.js + portal.css
-Toba-Perfil.html           Perfil do jogador (XP, nível, streak, conquistas, recompensas, 🏆 Hall dos Heróis desde v1.47)
+Toba-Perfil.html           Perfil do jogador (XP, nível, streak, conquistas, recompensas, 🏆 Hall dos Heróis desde v1.47, 🗡️ Toba RPG desde v2.23)
                              -> TobaHealth/js/health-metrics.js + TobaRoutine/js/routine-metrics.js + TobaKitchen/js/kitchen-recipes.js
-                                + assets/toba-player.js + TobaHealth/js/hall-shared.js + assets/perfil-hall.js + assets/perfil.js + perfil.css
+                                + assets/toba-rpg.js + assets/toba-player.js + TobaHealth/js/hall-shared.js + assets/perfil-hall.js
+                                + assets/rpg-art.js + assets/perfil-rpg.js + assets/perfil.js + perfil.css + perfil-rpg.css
 manifest.webmanifest       PWA (atalhos: add_expense, Pesagem, Treinos, Rotina de hoje -> TobaRoutine-Rotina.html;
                            share_target desde v1.55: "Compartilhar" do Google Maps -> TobaTurism-Places.html?title=&text=&url=;
                            só vale pro Toba instalado pelo Chrome. No APK o mesmo caminho é o ACTION_SEND do MainActivity, desde v1.85 / APK 2.1)
@@ -106,6 +107,10 @@ assets/toba-player.js/.css Perfil do jogador (desde v1.40): cálculo de XP/níve
                            (+XP, medalha, level up). Usado no portal, no Toba-Perfil.html e no Treinos (ver 3.9)
 assets/perfil.js / .css    Só da página Toba-Perfil.html
 assets/perfil-hall.js      Hall dos Heróis no Perfil (desde v1.47): vitrine do peso, grade 2×2 e páginas (só lê o TOBA_HEALTH_DB)
+assets/toba-rpg.js         v2.23: 🗡️ Toba RPG, regras puras SÓ LEITURA (atributos, classe, boss da semana, cemitério, conquistas rpg-*).
+                           Lê Health/Routine/Bank/Drive. Vai ANTES do toba-player.js em TODA página do player (ver docs/player.md)
+assets/rpg-art.js          v2.23: pixel art do RPG em código (herói por classe, bosses, lápide). Só no Toba-Perfil.html
+assets/perfil-rpg.js / .css v2.23: telona do RPG no Perfil (Ficha / Boss / Diário, explosão do boss, ❔ Papo do Cloba)
 assets/pwa-register.js     Registra o sw.js (caminho relativo ao próprio script)
 _molde-app/                Molde de app novo (copiar e preencher; ver _molde-app/README.md). Fora do PRECACHE.
 icons/
@@ -265,7 +270,7 @@ firebase/firestore.rules   v2.21: cópia oficial das regras do Firestore publica
 | `toba_portal_sync` | `assets/portal-sync.js` | 🔄 Home (desde v2.22): `{ at: ms }` = última tentativa automática da home de puxar relógio/tela (espera 15 min, junto com o `pulledAt` do relógio/tela). Só deste aparelho (fora de `TOBA_CLOUD_KEYS`). Conveniência, não é dado |
 | `toba_screen_icons` | `TobaHealth/js/screen-core.js` | Ícones dos apps do 📱 Toba Screen (desde v2.08): `{ pacote: "data:image/png;base64,..." }`, PNG 48 px do APK, até 150. Fica FORA do `TOBA_HEALTH_DB` de propósito (imagem não vai no banco). Só deste aparelho; apagar só some com os ícones |
 | `toba_health_ex_detail` | `TobaHealth/js/treino-raiox.js` | 🔬 Raio-X do treino (desde v2.10): séries do treino lidas do Health Connect `{ "início-fim-tipo": { start, end, hr: [[s,bpm]], spd: [[s,km/h]], cad: [[s,ppm]], after: [[s depois do fim,bpm]], dist: [[s,m]], laps, route: [[s,lat,lng,alt]], vo2: [[ms,val]], used } }`, até 15 treinos (LRU, afinado em ~360 pontos). Só cache deste aparelho: apagar = relê do Health Connect ao abrir o treino. O resumo fica em `workouts[].watch.det` |
-| `TOBA_PLAYER_DB` | `assets/toba-player.js` | Perfil do jogador (desde v1.40), ver 3.9: `{ v: 1, createdAt, settings: { weeklyGoal }, seen: { xp, level, achievements: [ids] }, equipped: { title, avatar, frame, color, bg } }` (`bg` desde v1.62, opcional). **Não guarda XP de verdade**: o XP é calculado dos treinos; `seen` só serve para saber o que já foi comemorado |
+| `TOBA_PLAYER_DB` | `assets/toba-player.js` | Perfil do jogador (desde v1.40), ver 3.9: `{ v: 1, createdAt, settings: { weeklyGoal }, seen: { xp, level, achievements: [ids] }, equipped: { title, avatar, frame, color, bg } }` (`bg` desde v1.62, opcional; `rpg: { seenBoss: "AAAA-MM-DD" }` desde v2.23, opcional = segunda do último boss do 🗡️ Toba RPG que já explodiu na tela). **Não guarda XP de verdade**: o XP é calculado dos treinos; `seen` só serve para saber o que já foi comemorado |
 | `TOBA_PLAYER_DB_AUTO_BACKUP` | `assets/toba-player.js` | Cópia do valor **anterior** do perfil, atualizada a cada `savePlayerDb()` e no load |
 | `TOBA_PLAYER_DB_CORRUPT_<timestamp>` | `assets/toba-player.js` | Texto original quando o perfil não pôde ser lido (uma cópia por conteúdo); com ele ilegível nada é gravado até restaurar ou "Recomeçar perfil" |
 | `toba_player_prefs` | `assets/toba-player.js` | `{ sound, vibrate }` das comemorações (desde v1.40). Ausente = os dois ligados |
@@ -412,7 +417,7 @@ Dono: [TobaHealth/js/health-core.js](TobaHealth/js/health-core.js) (variável `h
 
 ### 3.9 Perfil do jogador — `TOBA_PLAYER_DB` (desde v1.40) → **[docs/player.md](docs/player.md)**
 
-Dono: [assets/toba-player.js](assets/toba-player.js). **O XP é calculado, nunca somado** (`computePlayer()` relê os bancos; nada de "XP ganho" gravado). `id` de conquista/recompensa/temporada nunca muda. Toda página que carrega o `toba-player.js` precisa carregar antes `health-metrics.js`, `routine-metrics.js`, `kitchen-recipes.js`, `racing-metrics.js`, `turism-metrics.js` e `drive-metrics.js` (senão `state.ok = false`). Regras de XP, streak, conquistas, recompensas, temporadas e comemorações: docs/player.md.
+Dono: [assets/toba-player.js](assets/toba-player.js). **O XP é calculado, nunca somado** (`computePlayer()` relê os bancos; nada de "XP ganho" gravado). `id` de conquista/recompensa/temporada nunca muda. Toda página que carrega o `toba-player.js` precisa carregar antes `health-metrics.js`, `routine-metrics.js`, `kitchen-recipes.js`, `racing-metrics.js`, `turism-metrics.js`, `drive-metrics.js` e (v2.23) `assets/toba-rpg.js` (senão `state.ok = false`). Regras de XP, streak, conquistas, recompensas, temporadas e comemorações: docs/player.md.
 
 ### 3.10 Toba Routine — `TOBA_ROUTINE_DB` (desde v1.41) → **[docs/routine.md](docs/routine.md)**
 

@@ -134,6 +134,7 @@ const PLAYER_ACHIEVEMENT_CATS = [
   { id: "pista", name: "🏁 Pista" },
   { id: "roles", name: "🌎 Rolês" },
   { id: "amizade", name: "🤝 Amizade" },
+  { id: "rpg", name: "🗡️ Toba RPG" }, // v2.23: bosses da semana (assets/toba-rpg.js, só troféu)
   { id: "sazonal", name: "🎉 Sazonais" },
 ];
 
@@ -508,7 +509,12 @@ function buildPlayerAchievements() {
   return list;
 }
 
-const PLAYER_ACHIEVEMENTS = [...buildPlayerAchievements(), ...buildPlayerSeasonAchievements()];
+// v2.23: RPG_ACHIEVEMENTS vem do assets/toba-rpg.js (carregado antes deste arquivo)
+const PLAYER_ACHIEVEMENTS = [
+  ...buildPlayerAchievements(),
+  ...(typeof RPG_ACHIEVEMENTS !== "undefined" ? RPG_ACHIEVEMENTS : []),
+  ...buildPlayerSeasonAchievements(),
+];
 
 /* ---------------------------------------------------------------------
  * Recompensas (só visuais). Liberadas por nível ou por conquista.
@@ -558,6 +564,15 @@ const PLAYER_AVATARS = [
   { id: "parca", icon: "🤜", achievement: "am-3" },
   { id: "trofeu", icon: "🏆", achievement: "am-placar" },
   { id: "fantasma", icon: "👻", achievement: "am-fantasma" },
+  // 🗡️ Toba RPG (v2.23): loot dos bosses da semana (conquistas rpg-* do toba-rpg.js)
+  { id: "rpg-golem", icon: "🗿", achievement: "rpg-b-golem" },
+  { id: "rpg-dragao", icon: "🐲", achievement: "rpg-b-dragao" },
+  { id: "rpg-kraken", icon: "🦑", achievement: "rpg-b-kraken" },
+  { id: "rpg-lich", icon: "💀", achievement: "rpg-b-lich" },
+  { id: "rpg-hidra", icon: "🐍", achievement: "rpg-b-hidra" },
+  { id: "rpg-goblin", icon: "👺", achievement: "rpg-b-goblin" },
+  { id: "rpg-espada", icon: "🗡️", achievement: "rpg-10" },
+  { id: "rpg-coroa", icon: "🫅", achievement: "rpg-52" },
   // Sazonais (v1.63): liberam com o troféu "Participou do ..." de qualquer ano
   { id: "festeiro", icon: "🥳", season: "ano-novo" },
   { id: "champanhe", icon: "🍾", season: "ano-novo" },
@@ -792,6 +807,11 @@ function normalizePlayerDb(db) {
       if (/^[a-z-]+-\d{4}$/.test(key) && /^\d{4}-\d{2}-\d{2}$/.test(String(db.seasons[key]))) seasons[key] = db.seasons[key];
     });
     db.seasons = seasons;
+  }
+  // v2.23 (opcional): 🗡️ Toba RPG { seenBoss: "AAAA-MM-DD" } = segunda do último boss que já explodiu na tela
+  if (db.rpg !== undefined) {
+    const seenBoss = isObj(db.rpg) && /^\d{4}-\d{2}-\d{2}$/.test(String(db.rpg.seenBoss)) ? db.rpg.seenBoss : "";
+    db.rpg = seenBoss ? { seenBoss } : {};
   }
   return db;
 }
@@ -1329,6 +1349,18 @@ function computePlayer(options = {}) {
   } else {
     console.warn("toba-player: drive-metrics.js não carregado; conquistas do Toba Drive fora da conta.");
   }
+  // 🗡️ Toba RPG (v2.23, assets/toba-rpg.js): bosses da semana, só conquistas (lê Health/Routine/Bank/Drive)
+  const hasRpgRules = typeof calcRpgPlayer === "function";
+  if (hasRpgRules) {
+    const rpgPlayer = calcRpgPlayer(today);
+    Object.assign(stats, rpgPlayer.zero);
+    rpgPlayer.timeline.forEach((step) => {
+      Object.assign(stats, step.stats);
+      checkAchievements(step.date);
+    });
+  } else {
+    console.warn("toba-player: toba-rpg.js não carregado; bosses do Toba RPG fora da conta.");
+  }
   const turismSource = readPlayerSource("TOBA_TURISM_DB");
   const hasTurismRules = typeof calcTurismPlayer === "function";
   if (hasTurismRules) {
@@ -1378,7 +1410,7 @@ function computePlayer(options = {}) {
   const unlockedIds = new Set(achievements.filter((a) => a.unlocked).map((a) => a.id));
   return {
     ok: healthSource.ok && routineSource.ok && hasRoutineRules && kitchenSource.ok && hasKitchenRules
-      && racingSource.ok && hasRacingRules && turismSource.ok && hasTurismRules && driveSource.ok && hasDriveRules,
+      && racingSource.ok && hasRacingRules && turismSource.ok && hasTurismRules && driveSource.ok && hasDriveRules && hasRpgRules,
     today,
     xp,
     ...info,

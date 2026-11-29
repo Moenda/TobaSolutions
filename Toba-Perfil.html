@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="assets/toba-common.css" />
   <link rel="stylesheet" href="assets/toba-player.css" />
   <link rel="stylesheet" href="assets/perfil.css" />
+  <link rel="stylesheet" href="assets/perfil-rpg.css" />
 </head>
 
 <body>
@@ -73,6 +74,9 @@
     <!-- 🎉 Temporada (v1.64, abre no lugar do Perfil pelo botão do card) -->
     <div id="pfSeasonView" hidden></div>
 
+    <!-- 🗡️ Toba RPG (v2.23, abre no lugar do Perfil pelo botão RPG do card) -->
+    <div id="pfRpgView" class="rpg" hidden></div>
+
     <!-- Página de um item do Hall dos Heróis (abre no lugar do Perfil) -->
     <div id="pfHallView" class="pfh" hidden></div>
   </main>
@@ -103,6 +107,20 @@
     </div>
   </div>
 
+  <!-- ❔ Papo do Cloba do Toba RPG (v2.23) -->
+  <div class="toba-modal" id="rpgHelpModal" role="dialog" aria-modal="true" aria-labelledby="rpgHelpTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="rpgHelpTitle">🤡 Papo do Cloba</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="rpgHelpBody" class="rpg-help"></div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn btn-primary" data-close>Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toba-modal" id="achModal" role="dialog" aria-modal="true" aria-labelledby="achModalTitle">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
@@ -121,10 +139,13 @@
   <script src="TobaRacing/js/racing-metrics.js"></script>
   <script src="TobaTurism/js/turism-metrics.js"></script>
   <script src="TobaRacing/TobaDrive/js/drive-metrics.js"></script>
+  <script src="assets/toba-rpg.js"></script>
   <script src="assets/toba-player.js"></script>
   <script src="assets/toba-social.js"></script>
   <script src="TobaHealth/js/hall-shared.js"></script>
   <script src="assets/perfil-hall.js"></script>
+  <script src="assets/rpg-art.js"></script>
+  <script src="assets/perfil-rpg.js"></script>
   <script src="assets/perfil.js"></script>
   <script src="assets/pwa-register.js"></script>
 </body>

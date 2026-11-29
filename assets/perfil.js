@@ -28,6 +28,7 @@ function renderProfileHero(state) {
     <span class="pf-hero-glow tp-bg-${look.bg.id}" aria-hidden="true"></span>
     ${renderPlayerFx(look.bg.id)}
     ${renderProfileSeasonButton(state)}
+    ${typeof renderProfileRpgButton === "function" ? renderProfileRpgButton(state) : ""}
     <button type="button" class="pf-lego" data-click="openCustomize" aria-label="Personalizar o perfil">${PROFILE_LEGO_SVG}<span>Personalizar</span></button>
     <button type="button" class="pf-hero-avatar" data-click="openCustomize" aria-label="Personalizar o perfil">${renderPlayerAvatar(state, "lg")}</button>
     <div class="pf-hero-title">${look.title.icon} ${escapeHtml(look.title.name)}</div>
@@ -614,6 +615,7 @@ function renderProfile(state) {
   renderProfileAchievements(state);
   renderProfileRewards(state);
   renderProfileSeason(state);
+  if (typeof renderRpg === "function") renderRpg(state); // 🗡️ Toba RPG (v2.23, perfil-rpg.js)
   renderProfileLedger(state);
   renderProfileLevels(state);
   fillProfileSettings();
@@ -718,13 +720,16 @@ tobaActions({
 
 document.addEventListener("toba:player", (event) => renderProfile(event.detail));
 // Recarregou com o Personalizar/Temporada no histórico: começa no Perfil
-if (history.state?.custom || history.state?.season) history.replaceState(null, "");
+if (history.state?.custom || history.state?.season || history.state?.rpg) history.replaceState(null, "");
 window.addEventListener("popstate", (event) => {
   hideProfileHow();
   if (event.state?.custom) openCustomize({ push: false });
   else closeCustomize({ fromHistory: true });
   if (event.state?.season) openSeason({ push: false });
   else closeSeason({ fromHistory: true });
+  // 🗡️ Toba RPG (v2.23)
+  if (event.state?.rpg) openRpg({ push: false });
+  else closeRpg({ fromHistory: true });
 });
 setupProfileHold();
 document.addEventListener("visibilitychange", () => {

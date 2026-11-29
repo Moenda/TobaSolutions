@@ -7,7 +7,7 @@
  *   cota grátis do TomTom e o mapa já visto abre offline. Trânsito NÃO entra.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v77";
+const VERSION = "toba-v78";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -37,6 +37,10 @@ const PRECACHE = [
   "./assets/perfil.css",
   "./assets/perfil.js",
   "./assets/perfil-hall.js",
+  "./assets/toba-rpg.js", // v2.23: 🗡️ Toba RPG (regras, em toda página do player)
+  "./assets/rpg-art.js",
+  "./assets/perfil-rpg.js",
+  "./assets/perfil-rpg.css",
   "./assets/toba-social.js",
   "./assets/amigos.css",
   "./assets/amigos.js",
