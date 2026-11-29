@@ -34,7 +34,8 @@
     <div class="am-bottom" id="amBottom">
       <!-- v1.81: velocidade + placa num bloco só (placa grudada na bolinha, tipo Waze) -->
       <div class="am-gauge">
-        <div class="am-speed" id="amSpeed"><b id="amSpeedNum">0</b><small>km/h</small></div>
+        <!-- v2.22: skin do velocímetro do Toba Drive (am-sp-<id>), ponteiro sobe junto e risquinho no limite -->
+        <div class="am-speed am-sp am-sp-toba" id="amSpeed"><i class="am-sp-tick" id="amSpeedTick" hidden></i><b id="amSpeedNum">0</b><small>km/h</small></div>
         <div class="am-limit" id="amLimit" hidden><b id="amLimitNum"></b></div>
       </div>
     </div>
@@ -55,6 +56,8 @@
   <script src="../../assets/toba-maps.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mapbox-gl@3.7.0/dist/mapbox-gl.js"></script>
   <script src="js/drive-radar.js"></script>
+  <!-- v2.22: os mesmos carangos 3D do 🎨 do Toba Drive no lugar da seta -->
+  <script src="js/drive-models.js"></script>
   <script src="js/auto-map.js"></script>
 </body>
 

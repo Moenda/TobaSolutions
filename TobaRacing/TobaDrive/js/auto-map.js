@@ -56,6 +56,20 @@ const AM_W_CITY_TRAFFIC = ["interpolate", ["linear"], ["zoom"], 10, 2, 13, 3.4, 
 const AM_FRAME_MS = 50;
 const AM_IDLE_MS = 400;
 const AM_READY_WAIT_MS = 20000;
+// v2.22 (Rafa: carrinho no lugar da seta): o MESMO carango 3D do 🎨 do Toba Drive do celular
+// (drive-models.js), pintado na cor da rota que ele escolheu lá. Lê o toba_drive_prefs (mesmo
+// site, mesmo app = mesmo localStorage) e NUNCA grava. "Seta clássica" no celular vira o 🚗
+// Carrinho aqui (o pedido foi justamente tirar a seta). Sem modelo 3D = volta pra seta chapada.
+// Sem sombra nem farol no chão: o modelo é só uns triângulos, não pesa no celular.
+const AM_CAR_PX = 40; // largura do carango na tela (o do celular é 34; a tela do carro fica mais longe)
+const AM_CAR_ROUTE_COLORS = { laranja: "#fb923c", azul: "#3b82f6", verde: "#22c55e", rosa: "#ec4899", roxo: "#a855f7", ciano: "#22d3ee" }; // = DRIVE_ROUTE_COLORS
+// id do DRIVE_VEHICLES -> modelo (o resto tem o mesmo nome). gt = prêmio do MAX TOBASTEN que saiu do 🎨 na v1.83
+const AM_CAR_KIND = { seta: "carro", gt: "carro", corujao: "viatura" };
+// v2.22: 🏁 velocímetro = a skin do 🎨 do Toba Drive (toba_drive_prefs › speedo). max = fundo
+// da escala do ponteiro, igual ao DRIVE_SPEEDOS (drive-metrics.js). Cores no auto-map.css (.am-sp-*).
+const AM_SPEEDO_MAX = { toba: 160, hud: 160, lcd: 160, drift: 180, neon: 200, nitro: 220, carbono: 200, ouro: 240, lenda: 300 };
+// número sobe/desce de 1 em 1 até a velocidade nova, em passinhos (não um laço por quadro)
+const AM_SPEED_STEP_MS = 90;
 
 const am = {
   map: null,
@@ -76,6 +90,12 @@ const am = {
   lastFrame: 0,
   lastPuck: "",
   floor: 0, // v2.02: px do painel de baixo debaixo da seta (a câmera sobe o carro pra cima dele)
+  carModel: null, // v2.22: { id, kind } do carango 3D na tela (null = seta)
+  carScale: 0,
+  speedo: "", // v2.22: skin do velocímetro na tela
+  speedShown: 0, // v2.22: número que tá na tela (anda até a velocidade de verdade)
+  speedWant: 0,
+  speedTimer: 0,
 };
 
 /* ---------- avisar o Java ---------- */
@@ -213,8 +233,7 @@ function amRenderHud() {
   const speed = Math.max(0, Math.round(Number(h.speed) || 0));
   // v1.80: limite da rua também sem rota (o app pega no TomTom pela rua onde o carro tá)
   const limit = am.overview ? 0 : Math.round(Number(h.limit) || 0);
-  document.getElementById("amSpeedNum").textContent = String(speed);
-  document.getElementById("amSpeed").classList.toggle("is-over", limit > 0 && speed > limit + 3);
+  amRenderSpeed(speed, limit);
   document.getElementById("amBottom").hidden = Boolean(am.overview);
   const lim = document.getElementById("amLimit");
   lim.hidden = !(limit > 0);
@@ -412,7 +431,150 @@ function amAddLayers() {
     },
     paint: { "icon-emissive-strength": 1, "icon-occlusion-opacity": 1 },
   });
+  amAddCarModel();
   amAddTraffic();
+}
+
+/* ---------- v2.22: 🏁 velocímetro Need for Speed do Toba Drive ---------- */
+function amApplySpeedo() {
+  let p = {};
+  try {
+    p = JSON.parse(localStorage.getItem("toba_drive_prefs") || "{}") || {};
+  } catch (err) {
+    p = {};
+  }
+  const id = AM_SPEEDO_MAX[p.speedo] ? p.speedo : "toba";
+  if (id === am.speedo) return;
+  am.speedo = id;
+  const box = document.getElementById("amSpeed");
+  if (!box) return;
+  box.className = box.className.replace(/\bam-sp-\S+/g, "").trim();
+  box.classList.add(`am-sp-${id}`);
+  amRenderSpeed(am.speedWant, am.speedLimit || 0);
+}
+
+// ponteiro/arco: o CSS desliza o --p em 0,9 s (≈ uma leitura do GPS), então ele vai
+// subindo junto com o carro. O número conta de 1 em 1 até a velocidade nova.
+function amRenderSpeed(speed, limit) {
+  const box = document.getElementById("amSpeed");
+  if (!box) return;
+  const max = AM_SPEEDO_MAX[am.speedo] || 160;
+  am.speedWant = speed;
+  am.speedLimit = limit;
+  box.style.setProperty("--p", Math.min(1, speed / max).toFixed(3));
+  box.classList.toggle("is-over", limit > 0 && speed > limit + 3);
+  const tick = document.getElementById("amSpeedTick");
+  tick.hidden = !(limit > 0);
+  if (limit > 0) box.style.setProperty("--q", Math.min(1, limit / max).toFixed(3));
+  amSpeedCount();
+}
+
+function amSpeedCount() {
+  if (am.speedTimer) return;
+  const step = () => {
+    const d = am.speedWant - am.speedShown;
+    if (!d) {
+      am.speedTimer = 0;
+      return;
+    }
+    // pulo grande (ex.: GPS voltou) anda mais rápido, mas sem passar de ~1 s
+    am.speedShown += Math.sign(d) * Math.max(1, Math.round(Math.abs(d) / 4));
+    document.getElementById("amSpeedNum").textContent = String(am.speedShown);
+    am.speedTimer = setTimeout(step, AM_SPEED_STEP_MS);
+  };
+  step();
+}
+
+/* ---------- v2.22: carango 3D do Toba Drive no lugar da seta ---------- */
+// O que o Rafa escolheu no 🎨 do celular: { kind, color } (só lê, nunca grava)
+function amCarPick() {
+  let p = {};
+  try {
+    p = JSON.parse(localStorage.getItem("toba_drive_prefs") || "{}") || {};
+  } catch (err) {
+    p = {};
+  }
+  const id = typeof p.vehicle === "string" ? p.vehicle : "seta";
+  let kind = AM_CAR_KIND[id] || id;
+  if (typeof DRIVE_MODELS !== "object" || !DRIVE_MODELS[kind] || kind === "arrow") kind = "carro";
+  const color = AM_CAR_ROUTE_COLORS[p.routeColor] || AM_CAR_ROUTE_COLORS.laranja;
+  return { kind, color };
+}
+
+function amAddCarModel() {
+  const map = am.map;
+  if (typeof driveModelUrl !== "function" || typeof map.addModel !== "function") return; // sem 3D: fica a seta
+  try {
+    map.addLayer({
+      id: "am-car-model",
+      type: "model",
+      source: "am-car",
+      layout: { visibility: "none" },
+      paint: {
+        "model-type": "common-3d",
+        "model-scale": ["literal", [8, 8, 8]],
+        // modelo nasce olhando pro sul: +180 = olhando pro rumo (igual drive-map.js)
+        "model-rotation": ["literal", [0, 0, 180]],
+        "model-cast-shadows": false,
+        "model-receive-shadows": false,
+        "model-emissive-strength": 0.3,
+      },
+    });
+  } catch (err) {
+    console.warn("Carango 3D:", err);
+    return;
+  }
+  amApplyCar();
+  // pinça/zoom: carango continua do mesmo tamanho na tela
+  map.on("zoom", amCarScale);
+}
+
+// troca seta <-> carango (e qual carango/cor). Só mexe se mudou.
+function amApplyCar() {
+  const map = am.map;
+  if (!map || !map.getLayer("am-car-model")) return;
+  const { kind, color } = amCarPick();
+  const id = `am-${kind}-${color.replace("#", "")}`;
+  if (am.carModel && am.carModel.id === id) return;
+  try {
+    if (!map.hasModel(id)) map.addModel(id, driveModelUrl(kind, color));
+    map.setLayoutProperty("am-car-model", "model-id", id);
+    map.setLayoutProperty("am-car-model", "visibility", "visible");
+    map.setLayoutProperty("am-car-arrow", "visibility", "none");
+    am.carModel = { id, kind };
+  } catch (err) {
+    console.warn("Carango 3D:", err);
+    map.setLayoutProperty("am-car-model", "visibility", "none");
+    map.setLayoutProperty("am-car-arrow", "visibility", "visible");
+    am.carModel = null;
+  }
+  am.carScale = 0;
+  am.lastPuck = ""; // próximo quadro já gira o carango pro rumo
+  amCarGlow();
+  amCarScale();
+  amWake();
+}
+
+// brilho próprio: OVNI/fantasma acesos sempre; o resto pega a luz do mapa e acende de noite
+function amCarGlow() {
+  const map = am.map;
+  if (!am.carModel || !map || !map.getLayer("am-car-model")) return;
+  const lit = typeof DRIVE_MODEL_SPECS === "object" && DRIVE_MODEL_SPECS[am.carModel.kind]?.lit;
+  const em = lit ? 0.9 : { night: 1, dusk: 0.85, dawn: 0.6 }[amLight()] ?? 0.3;
+  map.setPaintProperty("am-car-model", "model-emissive-strength", em);
+}
+
+// escala pro carango ter sempre AM_CAR_PX de largura na tela (só mexe se mudou 3%+)
+function amCarScale() {
+  const map = am.map;
+  if (!am.carModel || !map || !am.car) return;
+  const lat = am.car.to.lat;
+  const mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
+  const w = (typeof DRIVE_MODEL_SPECS === "object" && DRIVE_MODEL_SPECS[am.carModel.kind]?.w) || 1.9;
+  const s = Math.max(0.6, Math.min(900, (AM_CAR_PX * mpp) / w));
+  if (am.carScale && Math.abs(s - am.carScale) / am.carScale < 0.03) return;
+  am.carScale = s;
+  map.setPaintProperty("am-car-model", "model-scale", ["literal", [s, s, s]]);
 }
 
 const AM_TRAFFIC_BASE_FILTER = ["match", ["get", "congestion"], ["moderate", "heavy", "severe"], true, false];
@@ -530,6 +692,7 @@ function amApplyLook(force = false) {
   const dark = light === "night" || light === "dusk";
   document.body.classList.toggle("am-dark", dark);
   document.body.classList.toggle("am-light", !dark);
+  amCarGlow(); // v2.22: carango acende de noite
 }
 
 /* ---------- rota ---------- */
@@ -834,6 +997,8 @@ function amFrame(now) {
   if (key !== am.lastPuck) {
     am.lastPuck = key;
     am.map.getSource("am-car").setData({ type: "Feature", properties: { head: p.head }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } });
+    // v2.22: carango 3D gira com o rumo (só quando a posição/rumo mudou: parado = nada)
+    if (am.carModel) am.map.setPaintProperty("am-car-model", "model-rotation", ["literal", [0, 0, (p.head + 180) % 360]]);
   }
   if (am.free) return amSchedule(!sliding); // v1.80: arrastou o mapa: a seta anda, a câmera fica
   const kmh = (am.car.speed || 0) * 3.6;
@@ -1608,6 +1773,7 @@ window.tobaAuto = {
     const to = { lat: c.lat, lon: c.lon, head: Number(c.head) || 0 };
     if (!am.car) {
       am.car = { from: to, to, t0: now, dur: 0, speed: c.speed || 0 };
+      amCarScale(); // v2.22
       amNote("");
       amWake();
       return;
@@ -1620,6 +1786,8 @@ window.tobaAuto = {
     amRadarCheck(to.lat, to.lon, to.head, c.speed || 0);
   },
   route(r) {
+    amApplyCar(); // v2.22: trocou de carango no celular? pega na rota nova (barato: só compara o id)
+    amApplySpeedo();
     const old = am.route;
     const nr = amPrepRoute(r);
     if (nr && old && nr.id === old.id) {
@@ -1688,6 +1856,7 @@ window.tobaAuto = {
 
 /* ---------- abrir o mapa ---------- */
 (function amStart() {
+  amApplySpeedo(); // v2.22
   amRenderHud();
   if (!window.mapboxgl) {
     amFail("não carregou o Mapbox (sem internet?)");
@@ -1772,5 +1941,11 @@ window.tobaAuto = {
   window.addEventListener("resize", () => {
     map.resize();
     amPlaceRoad();
+  });
+  // v2.22: mudou o carango/cor no 🎨 do celular com o carro ligado: troca na hora
+  window.addEventListener("storage", (ev) => {
+    if (ev.key !== "toba_drive_prefs") return;
+    amApplySpeedo();
+    if (am.styleOk) amApplyCar();
   });
 })();

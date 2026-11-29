@@ -77,7 +77,8 @@ function getPortalViewConfig() {
 
 function savePortalViewConfig(cfg) {
   const pins = cfg.slots.filter((v) => v && !/^(app|x):/.test(v)).slice(0, PORTAL_PINS_MAX);
-  if (!writePortalJson(PORTAL_VIEW_KEY, { view: cfg.view, pins, layout: cfg.layout, slots: cfg.slots, widgets: cfg.widgets })) {
+  // v2.22: appsBar = 1 -> já ganhou a 📱 Barra de apps (portal-widgets.js wgWithAppsBar)
+  if (!writePortalJson(PORTAL_VIEW_KEY, { view: cfg.view, pins, layout: cfg.layout, slots: cfg.slots, widgets: cfg.widgets, ...(cfg.appsBar ? { appsBar: 1 } : {}) })) {
     showPageMessage("A memória do navegador encheu e a visão não foi salva.", { title: "Não salvou", icon: "💾" });
     return false;
   }

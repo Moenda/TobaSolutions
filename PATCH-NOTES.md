@@ -3234,3 +3234,83 @@ Rafa: "o Toba Health precisa passar por um revamp... health é saúde, mas dentr
 - APK 3.7: ⚙️ mostra "APK 3.7 · Patch v2.21"; 🩻 Raio-X › 🩺 Diagnóstico sem as linhas de HRV/andares; alarmes, compras lidas e Android Auto seguem funcionando.
 
 **Commit sugerido:** `v2.21 - Faxina 2: Raio-X sem sobras de HRV e andares, conta de datas unica (tobaAddDays), chave lixo do Mapbox apagada, CLAUDE.md dividido em docs/ sem perder nada, regras do Firestore no repo, graphify-out fora do git e APK 3.7 (Java todo em app/auto, sem permissao de HRV/andares)`
+
+## v2.22 — ⭐ Home: barra de apps editável, relógio sincroniza sozinho, puxar pra baixo sincroniza + "Ao tocar, abre…" voltou a funcionar
+
+**O BO:** na ⚙ de cada widget, tocar numa opção do "👆 Ao tocar, abre…" não fazia nada. O botão usava `data-open`, que o `toba-common.js` reserva pra **abrir modal**: o clique ia procurar um modal chamado "screen"/"tasks"... e nunca chegava no `wgSetOpen`. Ou seja, desde a v2.17 nenhuma troca de destino era gravada 💩
+E o widget **📱 Tempo de tela** ainda tinha o 🩻 Raio-X como destino padrão (sobra de quando o Screen morava no Health; na v2.17 ele foi pro Routine).
+
+**Conserto** (`assets/portal-widgets.js`):
+1. Botões do "Ao tocar, abre…" usam `data-dest` (com comentário no código: nunca `data-open`).
+2. `rt_screen` abre o **📱 Toba Screen** por padrão; o Raio-X saiu das opções dele.
+
+**Dados:** só o campo `open` do widget de Tempo de tela muda sozinho de Raio-X pra Toba Screen (ninguém conseguia ter escolhido o Raio-X de propósito, porque a troca nunca gravava). Resto dos widgets, tamanhos, cores e ordem ficam iguais.
+
+**Como testar:**
+- Home ⭐ › ✏️ Montar › toca no Tempo de tela: o ✓ tá no 📱 Toba Screen. Troca pra 📅 Agenda, toca ✔ Pronto, recarrega: tocar no widget abre a Agenda.
+- Troca o destino de outro widget qualquer (ex.: Livre hoje › 📈 Investimentos) e confere que vale.
+- ⚙️ mostra "Patch v2.22".
+
+### Mais acertos nos widgets (mesmo patch)
+- **⚡ Tarefas de hoje (grandão) sem buraco:** com "Esconder as feitas", se sobram até 3 tarefas ele encolhe pro tamanho médio sozinho (volta a ser grandão quando tiver mais). A escolha de tamanho gravada não muda.
+- **🌑 Escuro com borda virou o padrão** de widget novo (e da home de quem ainda não montou). Os widgets que já tão na home ficam como estão: troca na ⚙ › 🎨 Visual.
+- **🏋️ Treinos (médio):** o 3º quadrinho virou **🔁 repetições** do mês (Saitama + elástico + força, a mesma conta do 🔁 Repetições do Treinos via `calcWorkoutLift`), no lugar de "reps Saitama".
+- **Título do Treinos médio:** "9 Treinos - 47% de aproveitamento em Novembro". Aproveitamento = dias com treino ÷ dias do mês até hoje. Título comprido esconde o "↗ Treinos" do canto pra caber inteiro (tocar no widget continua abrindo).
+
+Testado em Playwright (widget com destino velho virou Toba Screen; trocar pra Tasks/Nada/Agenda grava e o link da home segue a escolha; nenhum modal abre por engano).
+
+### 📱 Barra de apps editável + 🔄 a home sincroniza sozinha (mesmo patch)
+
+**Arquivos novos/alterados:** `assets/portal-widgets.js`, `assets/portal-views.js`, `assets/portal.css`, `assets/portal-sync.js` (NOVO), `TobaHealth/TobaHealth-Sync.html` (NOVO), `TobaHealth/js/health-sync.js` (NOVO), `index.html`, `sw.js` (PRECACHE), `CLAUDE.md`, `docs/health.md`
+
+1. **📱 Barra de apps virou widget:** a barrinha de ícones que ficava presa lá embaixo do ⭐ Meus widgets agora é o widget **Barra de apps** (✨ Extras). Na ⚙ dela tu escolhe **quais apps aparecem** (☑/☐), a **ordem** (⬆️⬇️) e o tamanho: **Barrinha** (fina, igual antes, com "Nome embaixo" opcional) ou **Grandão** (ícones grandes com nome, 4 por linha, estilo tela de celular). Mudar de lugar é igual aos outros widgets: ⠿ arrasta ou "Mais pra cima" (dá pra deixar lá no **topo** da home). Cada ícone abre o menu do app. Dá até pra ter duas barras.
+2. **Ninguém perde nada:** quem já tinha a home montada ganha a Barra de apps sozinha no **fim** (onde a barrinha ficava), com os mesmos apps e a mesma ordem do 🔀 Ordem dos apps. Tirou a barra com ✕? Ela não volta sozinha (dá pra botar de novo pela galeria do ✨ Extras).
+3. **⌚ Relógio sincroniza sozinho ao abrir a home** (no app do celular, com o Health Connect liberado): se o relógio foi puxado há mais de **15 min**, a home puxa calada e os widgets (🩻 Raio-X, passos, sono, coração, tempo de tela...) já aparecem com o número novo, sem abrir o Health. Aparece uma pilulazinha "⌚ Atualizando o relógio…" lá em cima enquanto puxa. Mesma coisa ao voltar pro app. Pra não gastar bateria: no máximo 1 vez a cada 15 min (conta junto com o Raio-X e o Treinos: se tu acabou de abrir o Raio-X, a home nem tenta). No navegador do PC não faz nada (lá o relógio vem pela ☁️).
+4. **🔄 Puxar a tela pra baixo = sincronizar:** no topo da home, puxa pra baixo até aparecer "🔄 Solta pra sincronizar" e solta. Puxa o relógio e o tempo de tela **na hora** (sem esperar os 15 min), sincroniza a ☁️ Conta Toba e redesenha tudo. No fim aparece o resumo ("✅ ⌚ relógio em dia · 📱 tela em dia · ☁️ nuvem em dia"). Não atrapalha o ✏️ Montar nem as folhas abertas.
+5. **Por baixo do capô:** quem puxa é uma página escondida (`TobaHealth-Sync.html`) com o **mesmo motor do Raio-X** (`relogio.js` + `screen-core.js`), aberta num iframe invisível que nasce, puxa e some. Nenhuma conta nova do relógio, nenhum APK novo.
+
+**Dados:** nada muda no `TOBA_HEALTH_DB` (o relógio entra do mesmo jeito que pelo Raio-X). `toba_portal_view` ganha `appsBar: 1` (já ganhou a Barra de apps) e o widget `x_apps` com `opts.order`/`opts.off` (data-id dos cards) e `opts.names`. Chave nova `toba_portal_sync` = `{ at }` da última tentativa automática da home, só deste aparelho (conveniência, fora da nuvem). Backups antigos continuam funcionando: sem `appsBar` = ganha a barra no fim.
+
+**Como testar:**
+- Home ⭐: a barrinha continua lá embaixo, igual. ✏️ Montar › toca nela: desliga o 🎮 Games, sobe o ⚡ Routine, troca pra Grandão, "⬆️ Mais pra cima" até o topo, ✔ Pronto. Recarrega: ficou tudo. Toca num ícone: abre o menu do app.
+- ✕ na barra, ✔ Pronto, recarrega: não volta. ＋ Widget › ✨ Extras › Barra de apps: volta.
+- No celular (APK): fecha o app uns 15 min, abre: aparece "⌚ Atualizando o relógio…" e o widget de passos muda sozinho. Abre de novo logo em seguida: não puxa de novo.
+- Puxa a home pra baixo no topo e solta: "🔄 Sincronizando…" e o resumo no fim.
+- ⚙️ mostra "Patch v2.22".
+
+Testado em Playwright com APK de mentira (Health Connect respondendo 9.876 passos): a home puxou sozinha 1 vez, gravou no `TOBA_HEALTH_DB` pelo motor do Raio-X e o widget mudou de 0 pra 9.876; recarregar não puxou de novo; puxar pra baixo puxou na hora. Barra: ligar/desligar, ordem, Grandão, topo, tirar sem voltar e galeria, sem erro no console.
+
+**Commit sugerido:** `v2.22 - Home: barra de apps vira widget editavel (quais apps, ordem, tamanho e lugar, ate no topo), relogio sincroniza sozinho ao abrir a home (no max a cada 15 min) e puxar pra baixo sincroniza relogio, tela e nuvem + widgets: Ao tocar abre volta a gravar a escolha, Tempo de tela abre o Toba Screen, Tarefas sem buraco, Escuro com borda de padrao e Treinos com repeticoes e aproveitamento do mes`
+
+### 🚘 Toba Auto: carango no lugar da seta (mesmo patch v2.22)
+
+**Pedido do Rafa:** trocar a setinha do Android Auto por um carrinho girando com o rumo, de preferência o mesmo do Toba Drive do celular. Sem esquentar o celular.
+
+**O que mudou** (`TobaRacing/TobaDrive/js/auto-map.js`, `TobaRacing/TobaDrive/TobaDrive-Auto.html`):
+1. A tela do carro agora carrega o `drive-models.js` e desenha **o mesmo carango 3D do 🎨 do Toba Drive** (camada `am-car-model`), pintado na **cor da rota** escolhida lá. Lê o `toba_drive_prefs` (mesmo site dentro do mesmo app = mesmo localStorage) e **nunca grava nada**.
+2. Quem tá na ➤ Seta clássica no celular ganha o 🚗 **Carrinho** no carro (o pedido era tirar a seta). Viatura, busão, F1, OVNI etc. vêm iguais ao celular.
+3. Gira com o rumo, fica sempre do mesmo tamanho na tela (`AM_CAR_PX` 40 px, o do celular é 34) e acende de noite (`amCarGlow`, mesma regra do `driveModelGlow`).
+4. Trocou o carango no 🎨 do celular com o carro ligado: troca na hora (evento `storage`) ou na próxima rota.
+5. Se o Mapbox não aceitar modelo 3D, volta pra seta antiga sozinho.
+
+**Celular frio (v2.20 intacta):** o carango só é girado quando a posição muda (parado = zero trabalho, o laço continua dormindo), sem sombra e sem farol no chão. O modelo tem poucas centenas de triângulos, coisa à toa perto dos prédios 3D.
+
+**Sem APK novo:** é tudo do site, o APK que tá no celular (3.6 ou 3.7) pega sozinho (sw toba-v77 já cobre, `drive-models.js` já tava no PRECACHE).
+
+**Como testar:** DHU ou carro › Simular uma rota: no lugar da seta aparece o carango do 🎨 do Toba Drive girando nas curvas. Troca o carango/cor no celular e confere no carro.
+
+**Commit sugerido (juntar no do v2.22):** `Toba Auto com o carango 3D do Toba Drive no lugar da seta`
+
+### 🏁 Toba Auto: velocímetro Need for Speed (mesmo patch v2.22)
+
+**Pedido do Rafa:** "bora o velocímetro também, dá pra ele ir acelerando conforme o carro acelera? E manter a velocidade da via?"
+
+**O que mudou** (`auto-map.js`, `auto-map.css`, `TobaDrive-Auto.html`):
+1. A bolinha de velocidade do carro agora usa **a mesma skin do 🏁 Velocímetro do 🎨 do Toba Drive** (Toba, HUD limpo, Painel do Uno, Drift Tóquio, Underground, Nitro, Fibra de carbono, Max Tobasten, Lendário). Lê `toba_drive_prefs` › `speedo`, só leitura; trocou no celular, troca no carro na hora.
+2. **Acelera junto com o carro:** o arco e o ponteiro deslizam até a velocidade nova em 0,9 s (≈ o tempo entre duas leituras do GPS, `@property --p` no CSS, sem laço em JS), e o número conta de 1 em 1 (`amSpeedCount`, passinhos de 90 ms; pulo grande anda mais rápido).
+3. **Limite da via:** a placa continua grudada do lado e ganhou um **risquinho branco no arco** marcando o limite (`--q`). Passou do limite (+3 km/h): arco e borda ficam vermelhos (sem piscar).
+4. Celular frio: nada de animação infinita no carro (o 🌈 Lendário fica parado aqui) e o contador só roda enquanto o número tá mudando.
+
+**Sem APK novo.** **Como testar:** DHU ou carro › Simular: ponteiro e número sobem até ~50 km/h devagarinho, risquinho no limite. Troca o velocímetro no 🎨 do celular e confere no carro.
+
+**Commit sugerido (juntar no do v2.22):** `Toba Auto com o velocimetro Need for Speed do Toba Drive, acelerando junto e com o limite da via no arco`

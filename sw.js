@@ -7,7 +7,7 @@
  *   cota grátis do TomTom e o mapa já visto abre offline. Trânsito NÃO entra.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v76";
+const VERSION = "toba-v77";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -31,6 +31,7 @@ const PRECACHE = [
   "./assets/portal.js",
   "./assets/portal-widgets.js",
   "./assets/portal-views.js",
+  "./assets/portal-sync.js",
   "./assets/toba-player.css",
   "./assets/toba-player.js",
   "./assets/perfil.css",
@@ -58,6 +59,8 @@ const PRECACHE = [
   "./TobaHealth/TobaHealth-Relogio.html",
   "./TobaHealth/css/relogio.css",
   "./TobaHealth/js/relogio.js",
+  "./TobaHealth/TobaHealth-Sync.html",
+  "./TobaHealth/js/health-sync.js",
   "./TobaHealth/js/relogio-samsung.js",
   "./TobaHealth/js/relogio-analise.js",
   "./TobaHealth/js/relogio-dia.js",

@@ -21,6 +21,11 @@
  *   opts = escolhas do widget (ex.: { bar: false }, { app, key } no 🔢 Número)
  * v2.19: 🩻 Raio-X do dia (anel triplo + nota), 🏅 Nota, ❤️ Coração, 📊 Passos
  *   da semana, 🌙 Noite, 🧊 Freezer de sorvete e 🤡 Papo do Cloba.
+ * v2.22: 📱 Barra de apps (x_apps) = a barrinha de ícones que era fixa lá embaixo virou
+ *   widget: escolhe quais apps, a ordem (opts.order / opts.off = data-id dos cards) e o
+ *   lugar na home (até no topo). Não fica na grade: cada barra quebra a grade em duas
+ *   (wgSplitGrids). Quem já tinha widgets ganha uma no fim na 1ª vez (wgWithAppsBar,
+ *   marca toba_portal_view.appsBar = 1; tirou, não volta).
  * Quem vem da v2.14 (quadradinhos) ganha os widgets equivalentes na 1ª vez
  * (wgFromSlots); os slots continuam gravados.
  *
@@ -92,7 +97,7 @@ const WG_KINDS = {
   rt_hoje: { app: "routine", title: "Hoje", desc: "Anel das tarefas feitas hoje", sizes: ["P"], def: "P", open: "rotina" },
   rt_seq: { app: "routine", title: "Sequência", desc: "A maior sequência que tá rolando", sizes: ["P"], def: "P", open: "rotina" },
   rt_resumo: { app: "routine", title: "Rotina da semana", desc: "Feitas na semana, atrasadas e XP do mês", sizes: ["M"], def: "M", open: "routinemenu" },
-  rt_screen: { app: "routine", title: "Tempo de tela", desc: "Celular hoje x ontem (e os apps campeões no médio)", sizes: ["P", "M"], def: "P", open: "raiox", more: ["raiox"],
+  rt_screen: { app: "routine", title: "Tempo de tela", desc: "Celular hoje x ontem (e os apps campeões no médio)", sizes: ["P", "M"], def: "P", open: "screen",
     opts: [{ k: "top", l: "Top apps (no médio)", d: true }] },
   ft_kcal: { app: "fit", title: "Calorias", desc: "Ativas de hoje no anel + dias de treino da semana", sizes: ["P", "M"], def: "P", open: "treinos", more: ["raiox"] },
   ft_semana: { app: "fit", title: "Treinos", desc: "Treinos da semana e do mês", sizes: ["P", "M"], def: "P", open: "treinos", more: ["raiox"] },
@@ -118,10 +123,16 @@ const WG_KINDS = {
   x_atalho: { app: "extras", title: "Atalho de app", desc: "Ícone grandão que abre o app que tu escolher", sizes: ["P"], def: "P", open: "app" },
   x_cloba: { app: "extras", title: "Papo do Cloba", desc: "Uma do Cloba por dia (muda à meia-noite)", sizes: ["M"], def: "M", open: "nada" },
   x_num: { app: "extras", title: "🔢 Número", desc: "Qualquer número de qualquer app (os do painel antigo)", sizes: ["P"], def: "P", open: "app" },
+  // v2.22: a barrinha de apps que era fixa lá embaixo. M = barrinha fina, G = ícone grandão com nome
+  x_apps: { app: "extras", title: "Barra de apps", desc: "Os ícones dos apps: tu escolhe quais, a ordem e onde fica (até lá no topo)", sizes: ["M", "G"], def: "M", open: "nada", bar: true,
+    opts: [{ k: "names", l: "Nome embaixo (na barrinha)", d: false }] },
 };
 
 const wgUid = () => `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const WG_SIZE_NAMES = { P: "Pequeno", M: "Médio", G: "Grandão" };
+// v2.22: na 📱 Barra de apps os tamanhos têm outro nome
+const WG_BAR_SIZE_NAMES = { M: "Barrinha", G: "Grandão" };
+const wgSizeName = (w, s) => (WG_KINDS[w.kind] && WG_KINDS[w.kind].bar ? WG_BAR_SIZE_NAMES : WG_SIZE_NAMES)[s] || s;
 
 let wgSheet = { step: "", app: "", id: "" };
 const wgGalSize = {};
@@ -148,6 +159,7 @@ function wgOpensFor(w) {
   if (app === "extras") list.push(...Object.keys(WG_OPENS).filter((k) => WG_OPENS[k].app === "extras" && !list.includes(k)));
   ((WG_KINDS[w.kind] || {}).more || []).forEach((k) => { if (WG_OPENS[k] && !list.includes(k)) list.push(k); });
   if (w.kind === "x_atalho" || w.kind === "x_num") list.unshift("app");
+  if (WG_KINDS[w.kind] && WG_KINDS[w.kind].bar) return ["nada"]; // v2.22: cada ícone da barra abre o seu app
   list.push("nada");
   return [...new Set(list)];
 }
@@ -164,7 +176,7 @@ function wgNormalize(list) {
       if (seen.has(id)) id = wgUid();
       seen.add(id);
       const opts = w.opts && typeof w.opts === "object" && !Array.isArray(w.opts) ? { ...w.opts } : {};
-      const out = { id, kind: w.kind, size: kind.sizes.includes(w.size) ? w.size : kind.def, look: w.look === "escuro" ? "escuro" : "cor", opts };
+      const out = { id, kind: w.kind, size: kind.sizes.includes(w.size) ? w.size : kind.def, look: w.look === "cor" ? "cor" : "escuro", opts }; // v2.22: padrão = 🌑 Escuro com borda
       const opens = wgOpensFor(out);
       out.open = opens.includes(w.open) ? w.open : (opens.includes(kind.open) ? kind.open : opens[0]);
       return out;
@@ -211,11 +223,42 @@ const WG_DEFAULT = [
 // Chamado pelo getPortalViewConfig (portal-views.js)
 function wgConfigWidgets(cfg) {
   const saved = wgNormalize(cfg.widgets);
-  if (saved) return saved;
+  if (saved) return wgWithAppsBar(saved, cfg);
   const layout = PORTAL_LAYOUTS.find((l) => l.id === cfg.layout) || PORTAL_LAYOUTS[0];
   const migrated = wgFromSlots(cfg.slots, layout.sizes.length);
   // id fixo (m0, m1...) enquanto não grava: cada leitura devolve os mesmos widgets
-  return wgNormalize((migrated.length ? migrated : WG_DEFAULT).map((w, i) => ({ ...w, id: `m${i}` })));
+  return wgWithAppsBar(wgNormalize((migrated.length ? migrated : WG_DEFAULT).map((w, i) => ({ ...w, id: `m${i}` }))), cfg);
+}
+
+// v2.22: a barrinha fixa virou o widget 📱 Barra de apps. Na 1ª vez ela entra no FIM
+// (onde a barrinha ficava), com id fixo "apps0" até gravar; appsBar = 1 vai junto na
+// próxima gravação, então tirar a barra é pra sempre. Home lotada = segue a barrinha fixa.
+function wgWithAppsBar(list, cfg) {
+  if (cfg.appsBar || list.some((w) => w.kind === "x_apps")) {
+    cfg.appsBar = 1;
+    return list;
+  }
+  if (list.length >= WG_MAX) return list;
+  cfg.appsBar = 1;
+  return wgNormalize([...list, { id: "apps0", kind: "x_apps", size: "M", look: "escuro", open: "nada", opts: {} }]);
+}
+
+// v2.22: só os apps (pra folha da barra, sem ler os bancos)
+function wgAppsCtx() {
+  const byId = {};
+  portalCards.forEach((c) => { byId[c.id] = portalAppInfo(c); });
+  return { byId };
+}
+
+// v2.22: apps da barra na ordem dela. opts.order/opts.off = data-id dos cards; sem ordem
+// gravada = ordem e esconder do 🔀 Ordem dos apps. App novo (fora da ordem) entra no fim.
+function wgBarApps(w, ctx) {
+  const o = w.opts || {};
+  const all = portalCards.map((c) => c.id);
+  const order = Array.isArray(o.order) ? o.order.filter((id) => all.includes(id)) : [];
+  all.forEach((id) => { if (!order.includes(id)) order.push(id); });
+  const off = Array.isArray(o.off) ? o.off : portalCards.filter((c) => !c.visible).map((c) => c.id);
+  return order.map((id) => ({ app: ctx.byId[id], on: !off.includes(id) })).filter((x) => x.app);
 }
 
 function wgSave(mutator) {
@@ -398,6 +441,8 @@ const WG_BODY = {
     const rows = shown.map((t) => `<button type="button" class="wg-check${t.done ? " is-done" : ""}" data-click="toggleRoutineFromCard" data-id="${wgEsc(t.id)}" aria-pressed="${t.done}" aria-label="${t.done ? "Desmarcar" : "Marcar como feita"}: ${wgEsc(t.name)}"><span class="wg-check-box" aria-hidden="true">${t.done ? "✓" : ""}</span><span class="wg-check-name">${wgEsc(t.emoji)} ${wgEsc(t.name)}</span>${t.time ? `<span class="wg-check-time">${wgEsc(t.time)}</span>` : ""}</button>`).join("");
     const rest = list.length - shown.length;
     w.badge = `${done}/${all.length}${done === all.length ? " 🔥" : ""}`;
+    // v2.22: grandão com até 3 linhas (ex.: escondeu as feitas) encolhe pro médio, sem buraco
+    if (w.size === "G" && shown.length <= 3) w.fit = "M";
     return `<span class="wg-list">${rows || '<span class="wg-sub">Tudo feito, monstro 🔥</span>'}</span>${rest > 0 && w.size === "G" ? `<span class="wg-sub wg-foot">+${rest} na Rotina</span>` : ""}`;
   },
   rt_hoje(w, ctx) {
@@ -437,8 +482,9 @@ const WG_BODY = {
     const h = ctx.hs;
     if (!h) return wgEmpty("Sem treino ainda 🏋️");
     const big = `${h.weekCount} ${h.weekCount === 1 ? "treino" : "treinos"}`;
-    let html = `<span class="wg-push"></span>${wgBig(big)}${wgSub(`na semana · ${h.monthCount} no mês`)}`;
-    if (w.size === "M") html += `<span class="wg-tiles is-3"><span><b>${wgEsc(formatPortalNumber(h.monthKm, 1))}</b><i>km no mês</i></span><span><b>${wgEsc(wgMin(h.monthMinutes))}</b><i>treinado</i></span><span><b>${wgEsc(formatPortalNumber(h.monthSaitamaReps, 0))}</b><i>reps Saitama</i></span></span>`;
+    let html = `<span class="wg-push"></span>${wgBig(big)}${wgSub(w.size === "M" ? "na semana" : `na semana · ${h.monthCount} no mês`)}`;
+    // v2.22: 🔁 Repetições = Saitama + elástico + força (mesma conta do Treinos: calcWorkoutLift)
+    if (w.size === "M") html += `<span class="wg-tiles is-3"><span><b>${wgEsc(formatPortalNumber(h.monthKm, 1))}</b><i>km no mês</i></span><span><b>${wgEsc(wgMin(h.monthMinutes))}</b><i>treinado</i></span><span><b>${wgEsc(formatPortalNumber(wgMonthReps(ctx), 0))}</b><i>repetições</i></span></span>`;
     return html;
   },
   ft_kcal(w, ctx) {
@@ -695,6 +741,12 @@ const WG_BODY = {
     const day = Math.floor((ctx.now.getTime() - ctx.now.getTimezoneOffset() * 60000) / 86400000);
     return `<span class="wg-cloba-big"><span class="wg-cloba-face" aria-hidden="true">🤡</span><span>${wgEsc(WG_CLOBA_LINES[day % WG_CLOBA_LINES.length])}</span></span>`;
   },
+  x_apps(w, ctx, o) {
+    const apps = wgBarApps(w, ctx).filter((x) => x.on).map((x) => x.app);
+    if (!apps.length) return wgEmpty("Barra vazia: segura e escolhe os apps 📱");
+    const names = w.size === "G" || o.names;
+    return `<nav class="wg-bar-apps${names ? " has-names" : ""}" aria-label="Apps do Toba">${apps.map((app) => `<a ${portalLinkAttrs(app, "wg-bar-app")} aria-label="${wgEsc(app.title)}"><span class="wg-bar-icon">${app.icon}</span>${names ? `<span class="wg-bar-name">${wgEsc(app.short)}</span>` : ""}</a>`).join("")}</nav>`;
+  },
   x_num(w, ctx, o) {
     const def = PORTAL_APP_STATS[o.app];
     const item = def && def.items.find((i) => i.key === o.key);
@@ -705,9 +757,26 @@ const WG_BODY = {
   },
 };
 
+// v2.22: repetições do mês (Saitama + elástico + força), igual ao 🔁 Repetições do Treinos
+function wgMonthReps(ctx) {
+  const list = ctx.health && Array.isArray(ctx.health.workouts) ? ctx.health.workouts : [];
+  const month = ctx.today.slice(0, 7);
+  return list.reduce((total, wk) => {
+    if (!wk || typeof wk.date !== "string" || !wk.date.startsWith(month) || wk.date > ctx.today) return total;
+    return total + (Number(calcWorkoutLift(wk, ctx.health).reps) || 0);
+  }, 0);
+}
+
 // Título do widget (o 🔢 Número usa o nome do número escolhido)
-function wgTitle(w) {
+function wgTitle(w, ctx) {
   const kind = WG_KINDS[w.kind];
+  // v2.22: Treinos médio = "9 Treinos - 47% de aproveitamento em Novembro" (dias com treino / dias do mês até hoje)
+  if (w.kind === "ft_semana" && w.size === "M" && ctx && ctx.hs) {
+    const h = ctx.hs;
+    const pct = h.elapsedDays ? Math.round((h.monthActiveDays / h.elapsedDays) * 100) : 0;
+    const mes = new Date().toLocaleDateString("pt-BR", { month: "long" });
+    return `${h.monthCount} ${h.monthCount === 1 ? "Treino" : "Treinos"} - ${pct}% de aproveitamento em ${mes.charAt(0).toUpperCase()}${mes.slice(1)}`;
+  }
   if (w.kind === "x_num") {
     const def = PORTAL_APP_STATS[w.opts.app];
     const item = def && def.items.find((i) => i.key === w.opts.key);
@@ -752,9 +821,13 @@ function wgRender(w, ctx, mode = "home") {
   const openLabel = wgOpenLabel(w, ctx);
   const badge = w.badge ? `<span class="wg-badge">${wgEsc(w.badge)}</span>` : "";
   delete w.badge;
+  const size = w.fit || w.size;
+  delete w.fit;
   const icon = w.kind === "x_num" || w.kind === "x_atalho" ? (ctx.byId[w.opts.app] || {}).icon || app.icon : app.icon;
-  const head = `<span class="wg-head"><span class="wg-head-icon">${icon}</span><span class="wg-head-title">${wgEsc(wgTitle(w))}</span>${badge}${openLabel && mode !== "preview" ? `<span class="wg-head-go">↗ ${wgEsc(openLabel.replace(/^\S+\s/, ""))}</span>` : ""}</span>`;
-  const cls = `wg is-${w.size} is-${w.look}${app.soft ? " is-soft" : ""}${mode === "edit" ? " is-editing" : ""}`;
+  const title = wgTitle(w, ctx);
+  // v2.22: título comprido (ex.: Treinos com aproveitamento) esconde o "↗ destino" pra caber inteiro
+  const head = kind.bar ? "" : `<span class="wg-head"><span class="wg-head-icon">${icon}</span><span class="wg-head-title">${wgEsc(title)}</span>${badge}${openLabel && mode !== "preview" && title.length <= 30 ? `<span class="wg-head-go">↗ ${wgEsc(openLabel.replace(/^\S+\s/, ""))}</span>` : ""}</span>`;
+  const cls = `wg is-${size} is-${w.look}${app.soft ? " is-soft" : ""}${kind.bar ? " is-bar" : ""}${mode === "edit" ? " is-editing" : ""}`;
   const style = `--h:${app.hue}`;
   const href = wgHref(w, ctx);
   let cover = "";
@@ -777,21 +850,45 @@ function wgRender(w, ctx, mode = "home") {
 function renderPortalWidgets(apps, cfg) {
   const ctx = wgCtx();
   const editing = typeof painelEditing !== "undefined" && painelEditing;
-  const tiles = cfg.widgets.map((w) => wgRender(w, ctx, editing ? "edit" : "home")).join("");
-  const dock = apps.map((app) => `<a ${portalLinkAttrs(app, "pv-dock-btn")} aria-label="Menu do ${escapeHtml(app.title)}">${app.icon}</a>`).join("");
+  const tiles = wgSplitGrids(cfg.widgets, ctx, editing ? "edit" : "home", editing ? " is-editing" : "");
+  // v2.22: a barrinha fixa só aparece pra quem ainda não ganhou a 📱 Barra de apps (home lotada)
+  const fixedDock = !cfg.appsBar && !cfg.widgets.some((w) => w.kind === "x_apps");
+  const dock = fixedDock ? `<nav class="pv-dock" aria-label="Menu dos apps">${apps.map((app) => `<a ${portalLinkAttrs(app, "pv-dock-btn")} aria-label="Menu do ${escapeHtml(app.title)}">${app.icon}</a>`).join("")}</nav>` : "";
   const undo = wgLastRemoved ? '<button type="button" class="wg-undo" data-click="wgUndo">↩ Desfazer</button>' : "";
   if (editing) {
     return `<div class="wg-editbar">
         <div class="wg-editbar-head"><b>🛠️ Montando a home</b><span>${undo}<button type="button" class="wg-btn is-add" data-click="wgAddOpen">＋ Widget</button><button type="button" class="wg-btn is-done" data-click="painelEditDone">✔ Pronto</button></span></div>
         <p class="wg-hint">Toca num widget pra configurar · ⠿ arrasta pra mudar de lugar · ✕ tira da home</p>
       </div>
-      <div class="wg-grid is-editing">${tiles}</div>
+      ${tiles}
       <button type="button" class="wg-addbig" data-click="wgAddOpen">＋ Adicionar widget</button>`;
   }
   const empty = cfg.widgets.length ? "" : '<button type="button" class="wg-addbig" data-click="wgAddOpen">＋ Bota teu primeiro widget aqui 😎</button>';
-  return `${empty}<div class="wg-grid">${tiles}</div>
-    <nav class="pv-dock" aria-label="Menu dos apps">${dock}</nav>
+  return `${empty}${tiles}
+    ${dock}
     <button type="button" class="pv-edit" data-click="painelEdit">✏️ Montar a home <span>(ou segura um widget)</span></button>`;
+}
+
+// v2.22: a 📱 Barra de apps não entra na grade (seria um quadrado de 132 px): cada barra
+// fecha a grade de cima e abre outra embaixo. O ⠿ arrastar continua achando todo .wg.
+function wgSplitGrids(list, ctx, mode, extra) {
+  let html = "";
+  let run = "";
+  const flush = () => {
+    if (run) html += `<div class="wg-grid${extra}">${run}</div>`;
+    run = "";
+  };
+  list.forEach((w) => {
+    const tile = wgRender(w, ctx, mode);
+    if (WG_KINDS[w.kind].bar) {
+      flush();
+      html += tile;
+    } else {
+      run += tile;
+    }
+  });
+  flush();
+  return html;
 }
 
 /* ---------------------------------------------------------------------
@@ -837,7 +934,7 @@ function wgRenderSheet() {
       const size = kind.sizes.includes(wgGalSize[k]) ? wgGalSize[k] : kind.def;
       const w = wgNormalize([{ kind: k, size, opts: k === "x_atalho" ? { app: "toba-bank" } : k === "x_num" ? { app: "toba-bank", key: "livre" } : {} }])[0];
       const sizes = kind.sizes.length > 1
-        ? `<span class="wg-pills"><span class="wg-pills-label">Tamanho</span>${kind.sizes.map((s) => `<button type="button" class="wg-pill${pill(s === size)}" data-click="wgGalSize" data-kind="${k}" data-size="${s}">${WG_SIZE_NAMES[s]}</button>`).join("")}</span>`
+        ? `<span class="wg-pills"><span class="wg-pills-label">Tamanho</span>${kind.sizes.map((s) => `<button type="button" class="wg-pill${pill(s === size)}" data-click="wgGalSize" data-kind="${k}" data-size="${s}">${wgSizeName({ kind: k }, s)}</button>`).join("")}</span>`
         : "";
       return `<div class="wg-gal-card">
           <div class="wg-gal-text"><b>${wgEsc(kind.title)}</b><span>${wgEsc(kind.desc)}</span></div>
@@ -871,11 +968,21 @@ function wgRenderSheet() {
       }
     }
     if (kind.sizes.length > 1) {
-      html += sec("📐 Tamanho", `<span class="wg-pills">${kind.sizes.map((s) => `<button type="button" class="wg-pill${pill(s === w.size)}" data-click="wgSetSize" data-size="${s}">${WG_SIZE_NAMES[s]}</button>`).join("")}</span>`);
+      html += sec("📐 Tamanho", `<span class="wg-pills">${kind.sizes.map((s) => `<button type="button" class="wg-pill${pill(s === w.size)}" data-click="wgSetSize" data-size="${s}">${wgSizeName(w, s)}</button>`).join("")}</span>`);
     }
-    html += sec("👆 Ao tocar, abre…", `<span class="wg-opens">${wgOpensFor(w).map((o) => {
+    // v2.22: 📱 Barra de apps: no lugar do "Ao tocar, abre…" vem a lista dos apps (quais e a ordem)
+    if (kind.bar) {
+      const rows = wgBarApps(w, ctx);
+      html += sec("📱 Apps da barra", `<p class="wg-hint">Liga e desliga cada app e muda a ordem com as setas. Cada ícone abre o menu do app.</p><span class="wg-bar-list">${rows.map((x, i) => `<span class="wg-bar-row${x.on ? "" : " is-off"}">
+          <button type="button" class="wg-bar-toggle" data-click="wgBarToggle" data-card="${x.app.id}" aria-pressed="${x.on}"><span>${x.on ? "☑" : "☐"}</span><span>${x.app.icon} ${wgEsc(x.app.short)}</span></button>
+          <button type="button" class="wg-pill" data-click="wgBarMove" data-card="${x.app.id}" data-dir="-1" aria-label="Subir ${wgEsc(x.app.short)}" ${i === 0 ? "disabled" : ""}>⬆️</button>
+          <button type="button" class="wg-pill" data-click="wgBarMove" data-card="${x.app.id}" data-dir="1" aria-label="Descer ${wgEsc(x.app.short)}" ${i === rows.length - 1 ? "disabled" : ""}>⬇️</button>
+        </span>`).join("")}</span>`);
+    }
+    // v2.22: data-dest (NUNCA data-open: o toba-common usa data-open pra abrir modal e engolia o clique)
+    if (!kind.bar) html += sec("👆 Ao tocar, abre…", `<span class="wg-opens">${wgOpensFor(w).map((o) => {
       const label = o === "app" ? `${(ctx.byId[w.opts.app] || {}).icon || "📱"} O app (menu dele)` : WG_OPENS[o].label;
-      return `<button type="button" class="wg-open${pill(o === w.open)}" data-click="wgSetOpen" data-open="${o}"><span>${wgEsc(label)}</span><span>${o === w.open ? "✓" : ""}</span></button>`;
+      return `<button type="button" class="wg-open${pill(o === w.open)}" data-click="wgSetOpen" data-dest="${o}"><span>${wgEsc(label)}</span><span>${o === w.open ? "✓" : ""}</span></button>`;
     }).join("")}</span>`);
     if (kind.opts && kind.opts.length) {
       html += sec("👀 Mostrar", `<span class="wg-pills is-wrap">${kind.opts.map((o) => {
@@ -1027,7 +1134,7 @@ tobaActions({
     }
     const id = wgUid();
     const opts = el.dataset.kind === "x_atalho" ? { app: "toba-bank" } : el.dataset.kind === "x_num" ? { app: "toba-bank", key: "livre" } : {};
-    const ok = wgSave((list) => list.push({ id, kind: el.dataset.kind, size: el.dataset.size, open: kind.open, look: "cor", opts }));
+    const ok = wgSave((list) => list.push({ id, kind: el.dataset.kind, size: el.dataset.size, open: kind.open, look: "escuro", opts }));
     if (!ok) return;
     painelEditing = true;
     wgLastRemoved = null;
@@ -1041,7 +1148,7 @@ tobaActions({
   },
   wgConfig: (el) => wgOpenSheet("cfg", { id: el.dataset.wid }),
   wgSetSize: (el) => wgUpdate(wgSheet.id, (w) => { w.size = el.dataset.size; }),
-  wgSetOpen: (el) => wgUpdate(wgSheet.id, (w) => { w.open = el.dataset.open; }),
+  wgSetOpen: (el) => wgUpdate(wgSheet.id, (w) => { w.open = el.dataset.dest; }),
   wgSetLook: (el) => wgUpdate(wgSheet.id, (w) => { w.look = el.dataset.look; }),
   wgToggleOpt: (el) => wgUpdate(wgSheet.id, (w) => {
     const o = (WG_KINDS[w.kind].opts || []).find((x) => x.k === el.dataset.k);
@@ -1091,4 +1198,20 @@ tobaActions({
     if (ok) wgRedraw();
   },
   wgShopToggle,
+  // v2.22: 📱 Barra de apps (grava a ordem inteira + os desligados nas opts do widget)
+  wgBarToggle: (el) => wgUpdate(wgSheet.id, (w) => {
+    const rows = wgBarApps(w, wgAppsCtx());
+    w.opts.order = rows.map((x) => x.app.id);
+    w.opts.off = rows.filter((x) => (x.app.id === el.dataset.card ? x.on : !x.on)).map((x) => x.app.id);
+  }),
+  wgBarMove: (el) => wgUpdate(wgSheet.id, (w) => {
+    const rows = wgBarApps(w, wgAppsCtx());
+    const order = rows.map((x) => x.app.id);
+    const i = order.indexOf(el.dataset.card);
+    const j = i + Number(el.dataset.dir);
+    if (i < 0 || j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]];
+    w.opts.order = order;
+    w.opts.off = rows.filter((x) => !x.on).map((x) => x.app.id);
+  }),
 });

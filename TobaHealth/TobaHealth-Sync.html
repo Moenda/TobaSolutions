@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Toba Health | 🔄 Sincronizar</title>
+</head>
+
+<!--
+  v2.22: página INVISÍVEL. A página inicial abre num <iframe> escondido pra puxar o
+  ⌚ relógio e o 📱 tempo de tela sem abrir o Health (js/health-sync.js). Não tem tela.
+  #screenPage desliga a puxada automática do screen-core.js (quem decide é o health-sync.js).
+-->
+<body>
+  <div id="screenPage" hidden></div>
+
+  <script src="js/health-sync.js"></script>
+  <script src="../assets/toba-common.js"></script>
+  <script src="js/health-core.js"></script>
+  <script src="js/health-metrics.js"></script>
+  <script src="js/relogio.js"></script>
+  <script src="js/screen-core.js"></script>
+</body>
+
+</html>

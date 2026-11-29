@@ -491,3 +491,284 @@ body.am-narrow .am-road.is-tight {
 .mapboxgl-ctrl-attrib.mapboxgl-compact {
   opacity: 0.6;
 }
+
+/* =====================================================================
+ * v2.22 · 🏁 velocímetro Need for Speed no carro: a MESMA skin escolhida no 🎨 do
+ * Toba Drive do celular (toba_drive_prefs › speedo; cores = drive.css .dv-sp-*).
+ * --p (0 a 1) = velocidade na escala da skin, --q = limite da via (risquinho branco
+ * no arco). --p é registrada (@property) pra o arco e o ponteiro SUBIREM junto com o
+ * carro entre uma leitura do GPS e outra (transição de 0,9 s, sem laço em JS).
+ * Sem animação infinita (o 🌈 Lendário fica parado aqui): celular frio.
+ * ===================================================================== */
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* padrão (🟠 Toba): mesma especificidade das skins, que vêm depois e ganham */
+.am-sp {
+  --sp-bg: radial-gradient(circle at 50% 40%, rgba(30, 41, 59, 0.97), rgba(13, 17, 23, 0.97));
+  --sp-border: #fb923c;
+  --sp-arc: #fb923c;
+  --sp-track: rgba(251, 146, 60, 0.18);
+  --sp-num: #fff;
+  --sp-unit: #fdba74;
+  --sp-glow: rgba(251, 146, 60, 0.35);
+  --sp-needle: transparent;
+  --sp-font: inherit;
+}
+
+.am-speed.am-sp {
+  position: relative;
+  box-sizing: border-box;
+  background: var(--sp-bg);
+  border: 3px solid var(--sp-border);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 16px var(--sp-glow), inset 0 0 12px var(--sp-glow);
+  transition: --p 0.9s linear;
+}
+
+/* arco de 270° que enche com a velocidade */
+.am-sp::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: conic-gradient(from 225deg, var(--sp-arc) calc(var(--p) * 270deg), var(--sp-track) 0 270deg, transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+  pointer-events: none;
+}
+
+/* ponteiro (só nas skins analógicas: --sp-needle com cor) */
+.am-sp::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 2px);
+  bottom: 50%;
+  width: 4px;
+  height: 40%;
+  border-radius: 2px;
+  background: var(--sp-needle);
+  transform-origin: 50% 100%;
+  transform: rotate(calc(-135deg + var(--p) * 270deg));
+  box-shadow: 0 0 6px var(--sp-needle);
+  pointer-events: none;
+}
+
+/* 🚸 limite da via: risquinho branco no arco (a placa continua grudada do lado) */
+.am-sp-tick {
+  position: absolute;
+  inset: 0;
+  transform: rotate(calc(-135deg + var(--q, 0) * 270deg));
+  pointer-events: none;
+}
+
+.am-sp-tick::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 2px);
+  top: -1px;
+  width: 4px;
+  height: 13px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #dc2626, 0 0 6px rgba(0, 0, 0, 0.6);
+}
+
+.am-sp b,
+.am-sp small {
+  position: relative;
+  z-index: 1;
+  font-family: var(--sp-font);
+}
+
+.am-sp b {
+  color: var(--sp-num);
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+}
+
+.am-sp small {
+  color: var(--sp-unit);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* com ponteiro, o número desce pro pé do mostrador */
+.am-sp-drift,
+.am-sp-nitro,
+.am-sp-carbono {
+  justify-content: flex-end;
+  padding-bottom: 12px;
+}
+
+.am-sp-drift b,
+.am-sp-nitro b,
+.am-sp-carbono b {
+  font-size: 28px;
+}
+
+/* passou do limite: vale pra todas as skins (sem piscar) */
+.am-speed.am-sp.is-over {
+  --sp-border: #ef4444;
+  --sp-arc: #ef4444;
+  --sp-glow: rgba(239, 68, 68, 0.75);
+  background: var(--sp-bg);
+}
+
+.am-speed.am-sp.is-over b {
+  color: #fca5a5;
+}
+
+/* ⚪ HUD limpo: só o número grandão */
+.am-sp-hud {
+  --sp-bg: transparent;
+  --sp-border: transparent;
+  --sp-arc: transparent;
+  --sp-track: transparent;
+  --sp-glow: transparent;
+  --sp-unit: #e5e7eb;
+}
+
+.am-speed.am-sp-hud {
+  box-shadow: none;
+}
+
+.am-sp-hud b {
+  font-size: 48px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 2px #000;
+}
+
+.am-sp-hud small {
+  text-shadow: 0 1px 4px #000;
+}
+
+/* 📟 Painel do Uno: LCD verdinho com barra embaixo */
+.am-sp-lcd {
+  --sp-bg: linear-gradient(180deg, #0f2410, #071407);
+  --sp-border: #3f6212;
+  --sp-num: #a3e635;
+  --sp-unit: #65a30d;
+  --sp-glow: rgba(163, 230, 53, 0.18);
+  --sp-font: "Courier New", ui-monospace, monospace;
+}
+
+.am-speed.am-sp-lcd {
+  border-radius: 16px;
+}
+
+.am-sp-lcd b {
+  font-style: normal;
+  text-shadow: 0 0 8px rgba(163, 230, 53, 0.7);
+}
+
+.am-sp-lcd::before {
+  inset: auto 12px 9px;
+  height: 7px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--sp-arc, #a3e635) calc(var(--p) * 100%), rgba(163, 230, 53, 0.15) 0);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px);
+  mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px);
+}
+
+.am-sp-lcd {
+  --sp-arc: #a3e635;
+}
+
+.am-sp-lcd .am-sp-tick {
+  display: none;
+}
+
+/* 🇯🇵 Drift Tóquio */
+.am-sp-drift {
+  --sp-bg: radial-gradient(circle, #ffffff 0 55%, #e5e7eb);
+  --sp-border: #111827;
+  --sp-arc: #dc2626;
+  --sp-track: rgba(17, 24, 39, 0.15);
+  --sp-num: #111827;
+  --sp-unit: #dc2626;
+  --sp-glow: rgba(255, 255, 255, 0.25);
+  --sp-needle: #dc2626;
+}
+
+.am-sp-drift b {
+  font-style: normal;
+}
+
+/* 💜 Underground */
+.am-sp-neon {
+  --sp-bg: radial-gradient(circle at 50% 40%, #2a0a4a, #0d0221);
+  --sp-border: #e879f9;
+  --sp-arc: #22d3ee;
+  --sp-track: rgba(232, 121, 249, 0.2);
+  --sp-num: #f5d0fe;
+  --sp-unit: #22d3ee;
+  --sp-glow: rgba(232, 121, 249, 0.55);
+}
+
+.am-sp-neon b {
+  text-shadow: 0 0 6px #e879f9, 0 0 14px #c026d3;
+}
+
+/* 🔵 Nitro */
+.am-sp-nitro {
+  --sp-bg: radial-gradient(circle at 50% 35%, #0c2a5a, #020617);
+  --sp-border: #3b82f6;
+  --sp-arc: #38bdf8;
+  --sp-track: rgba(59, 130, 246, 0.2);
+  --sp-num: #e0f2fe;
+  --sp-unit: #38bdf8;
+  --sp-glow: rgba(56, 189, 248, 0.5);
+  --sp-needle: #67e8f9;
+}
+
+/* ⬛ Fibra de carbono */
+.am-sp-carbono {
+  --sp-bg: repeating-linear-gradient(45deg, #1f2937 0 3px, #0b0f14 3px 6px), #111;
+  --sp-border: #4b5563;
+  --sp-arc: #ef4444;
+  --sp-track: rgba(239, 68, 68, 0.15);
+  --sp-num: #f9fafb;
+  --sp-unit: #ef4444;
+  --sp-glow: rgba(239, 68, 68, 0.25);
+  --sp-needle: #ef4444;
+}
+
+/* 🥇 Max Tobasten */
+.am-sp-ouro {
+  --sp-bg: radial-gradient(circle at 50% 35%, #3b2a05, #120c01);
+  --sp-border: #facc15;
+  --sp-arc: #fde047;
+  --sp-track: rgba(250, 204, 21, 0.18);
+  --sp-num: #fef08a;
+  --sp-unit: #facc15;
+  --sp-glow: rgba(250, 204, 21, 0.5);
+}
+
+.am-sp-ouro:not(.is-over) b {
+  background: linear-gradient(180deg, #fef9c3, #facc15 60%, #a16207);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 🌈 Lendário (parado no carro: sem hue-rotate infinito) */
+.am-sp-lenda {
+  --sp-bg: radial-gradient(circle at 50% 40%, #1e1b4b, #020617);
+  --sp-border: #a78bfa;
+  --sp-glow: rgba(167, 139, 250, 0.55);
+  --sp-unit: #c4b5fd;
+}
+
+.am-sp-lenda:not(.is-over)::before {
+  background: conic-gradient(from 225deg, #ef4444, #f59e0b, #facc15, #22c55e, #22d3ee, #6366f1, #ec4899 calc(var(--p) * 270deg), rgba(255, 255, 255, 0.08) 0 270deg, transparent 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am-speed.am-sp {
+    transition: none;
+  }
+}
