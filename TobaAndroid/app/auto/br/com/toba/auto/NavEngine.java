@@ -364,10 +364,15 @@ final class NavEngine implements LocationListener {
     /** ✏ correção > TomTom > OpenStreetMap, por trecho da rota (LimitMatch.combine). */
     private void mergeLimits(Route r) {
         try {
-            r.merged = LimitMatch.combine(r.lat, r.lon, r.cum, r.tomtomPerSeg(), r.osm,
-                    LimitMatch.parseFixes(AutoStore.limitFixes(app)));
+            int[] tt = r.tomtomPerSeg();
+            boolean[] fx = new boolean[tt.length];
+            int[] m = LimitMatch.combine(r.lat, r.lon, r.cum, tt, r.osm,
+                    LimitMatch.parseFixes(AutoStore.limitFixes(app)), fx);
+            r.mergedFix = fx; // v2.38: antes do merged (quem lê o merged já acha a letrinha)
+            r.merged = m;
         } catch (RuntimeException e) {
             r.merged = null; // fica o do TomTom
+            r.mergedFix = null;
         }
     }
 
@@ -425,12 +430,14 @@ final class NavEngine implements LocationListener {
         int raw = rawLimit();
         if (raw == limShown) {
             limPend = -1;
+            limShownFix = rawFix; // mesmo número, fonte pode trocar (TomTom 30 -> ✏ 30)
         } else if (raw != limPend) {
             limPend = raw;
             limPendAt = now;
             limPendAlong = along;
         } else if (now - limPendAt >= 3000 || Math.abs(along - limPendAlong) >= 30 || state != State.NAVIGATING) {
             limShown = raw;
+            limShownFix = rawFix;
             limPend = -1;
             limChangedAt = now;
         }
@@ -863,13 +870,29 @@ final class NavEngine implements LocationListener {
 
     /** v2.13: o limite cru desta leitura (rota: ✏ > TomTom > OSM; sem rota: ✏ ou TomTom da rua). */
     private int rawLimit() {
+        rawFix = false;
         int fromRoute = state == State.NAVIGATING && route != null ? route.limitAt(seg) : 0;
-        if (fromRoute > 0) return fromRoute;
+        if (fromRoute > 0) {
+            rawFix = route.fixAt(seg);
+            return fromRoute;
+        }
         if (state != State.NAVIGATING && last != null && last.hasBearing() && last.getSpeed() > 2f) {
             LimitMatch.Fix f = LimitMatch.fixNear(fixesCache(), last.getLatitude(), last.getLongitude(), last.getBearing());
-            if (f != null) return Math.max(0, f.kmh);
+            if (f != null) {
+                rawFix = f.kmh > 0;
+                return Math.max(0, f.kmh);
+            }
         }
         return limitHere;
+    }
+
+    /** v2.38: de onde vem o número da placa (rawLimit) e o que a placa mostra agora. */
+    private boolean rawFix;
+    private boolean limShownFix;
+
+    /** v2.38: letrinha embaixo da placa: "fix" = ✏ correção do Rafa, "tt" = TomTom, "" = sem placa. */
+    String speedLimitSrc() {
+        return limShown <= 0 ? "" : limShownFix ? "fix" : "tt";
     }
 
     private java.util.List<LimitMatch.Fix> fixes;
@@ -953,6 +976,7 @@ final class NavEngine implements LocationListener {
             if (dest != null) o.put("dest", dest.name);
             if (state == State.ARRIVED && arriveInfo != null) o.put("arrive", arriveInfo); // v2.36
             o.put("limit", speedLimit());
+            o.put("limitSrc", speedLimitSrc()); // v2.38: ✏ ou T embaixo da placa
             String road = currentStreet();
             if (!road.isEmpty()) o.put("road", road);
             if (state == State.NAVIGATING) {
@@ -1065,10 +1089,57 @@ final class NavEngine implements LocationListener {
             o.put("limit", speedLimit());
             o.put("street", currentStreet());
             o.put("nav", state == State.NAVIGATING);
+            if (onRoute) {
+                org.json.JSONArray ahead = aheadPath(); // v2.38: o celular já abre o trecho traçado
+                if (ahead != null) o.put("ahead", ahead);
+            }
             return o;
         } catch (org.json.JSONException e) {
             return null;
         }
+    }
+
+    /**
+     * v2.38: pedaço da rota daqui até onde a rua muda (60 m a 800 m na frente), no máximo 150
+     * pontos [[lat,lng],...]. Vai junto do 📍 marcado: o celular abre o ✏ trecho já traçado.
+     */
+    private org.json.JSONArray aheadPath() throws org.json.JSONException {
+        Route r = route;
+        if (r == null || seg < 0 || seg + 1 >= r.lat.length) return null;
+        String here = currentStreet();
+        double end = Math.min(r.length, along + 800);
+        for (Route.Instr it : r.instr) {
+            if (it.offset <= along + 30) continue;
+            if (here != null && !here.isEmpty() && here.equals(it.street)) continue;
+            end = Math.min(end, it.offset);
+            break;
+        }
+        end = Math.min(r.length, Math.max(end, along + 60));
+        if (end - along < 20) return null;
+        java.util.List<double[]> pts = new java.util.ArrayList<>();
+        double len = r.cum[seg + 1] - r.cum[seg];
+        double t = len > 0.5 ? Math.max(0, Math.min(1, (along - r.cum[seg]) / len)) : 0;
+        pts.add(new double[] {r.lat[seg] + t * (r.lat[seg + 1] - r.lat[seg]), r.lon[seg] + t * (r.lon[seg + 1] - r.lon[seg])});
+        int i = seg + 1;
+        for (; i < r.lat.length && r.cum[i] < end; i++) pts.add(new double[] {r.lat[i], r.lon[i]});
+        if (i < r.lat.length && i > 0) {
+            double l2 = r.cum[i] - r.cum[i - 1];
+            double t2 = l2 > 0.5 ? Math.max(0, Math.min(1, (end - r.cum[i - 1]) / l2)) : 1;
+            pts.add(new double[] {r.lat[i - 1] + t2 * (r.lat[i] - r.lat[i - 1]), r.lon[i - 1] + t2 * (r.lon[i] - r.lon[i - 1])});
+        }
+        if (pts.size() < 2) return null;
+        org.json.JSONArray out = new org.json.JSONArray();
+        int max = 150;
+        double step = pts.size() <= max ? 1 : (pts.size() - 1) / (double) (max - 1);
+        int count = Math.min(max, pts.size());
+        for (int k = 0; k < count; k++) {
+            double[] q = pts.get((int) Math.round(k * step));
+            org.json.JSONArray p = new org.json.JSONArray();
+            p.put(Math.round(q[0] * 1e6) / 1e6);
+            p.put(Math.round(q[1] * 1e6) / 1e6);
+            out.put(p);
+        }
+        return out;
     }
 
     /** v2.02: modo de áudio (AutoStore.AUDIO_*). */

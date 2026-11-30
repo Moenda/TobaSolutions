@@ -7,7 +7,7 @@
  *   cota grátis do TomTom e o mapa já visto abre offline. Trânsito NÃO entra.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v85";
+const VERSION = "toba-v86";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -166,6 +166,7 @@ const PRECACHE = [
   "./TobaRacing/TobaDrive/js/drive-radar.js",
   "./TobaRacing/TobaDrive/js/drive-route.js",
   "./TobaRacing/TobaDrive/js/drive.js",
+  "./TobaRacing/TobaDrive/js/drive-fixmap.js",
   "./TobaRacing/TobaDrive/js/drive-models.js",
   "./TobaRacing/TobaDrive/js/drive-map.js",
   "./TobaRacing/TobaDrive/js/drive-game.js",

@@ -114,7 +114,8 @@ final class AutoStore {
 
     /**
      * v2.13: ajustes que o 🧭 Toba Drive do site manda pela ponte autoTuning:
-     * limitFixes = ✏ correções de limite [{lat, lng, head, kmh (-1 = sem limite), way?}];
+     * limitFixes = ✏ correções de limite [{lat, lng, head, kmh (-1 = sem limite), way?, at,
+     *   path? [[lat,lng]...] (v2.38: trecho desenhado no celular), both? (vale nos dois sentidos)}];
      * etaFactor = 🧠 Fator Rafa (quanto tu costuma levar a mais/menos que a TomTom, 1 = igual).
      * Quem calcula é o site: aqui só guarda e lê.
      */

@@ -326,6 +326,35 @@ body.am-light {
   font-weight: 900;
 }
 
+/* v2.38 (APK 4.0): letrinha da fonte do limite (✏ correção do Rafa / T TomTom) */
+.am-limit {
+  position: relative;
+}
+
+.am-limit[data-src]:not([data-src=""])::after {
+  content: attr(data-src);
+  position: absolute;
+  right: -9px;
+  bottom: -7px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 3px;
+  border-radius: 10px;
+  background: #0d1117;
+  border: 2px solid #30363d;
+  box-sizing: border-box;
+  color: #e6edf3;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 16px;
+  text-align: center;
+}
+
+.am-limit.is-fix[data-src]::after {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
 /* v2.02: chegada em 2 linhas grandes, no canto de baixo à direita */
 .am-eta {
   position: absolute;

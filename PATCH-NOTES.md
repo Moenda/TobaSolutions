@@ -3722,3 +3722,23 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 
 **Commit sugerido:** `v2.37 - Toba RPG: Vigor sem os primeiros 4 mil passos, regua do mes travada e estrelas mais duras`
 
+## v2.38 — ✏ Toba Drive: limite por trecho no mapinha, radar com sentido e filtro do 80 · APK 4.0 (versionCode 31)
+
+**Arquivos alterados:** `TobaRacing/TobaDrive/js/drive-fixmap.js` (NOVO), `TobaRacing/TobaDrive/js/drive.js`, `drive-metrics.js`, `drive-core.js`, `drive-radar.js`, `drive-game.js`, `auto-map.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `css/drive.css`, `css/auto-map.css`, `TobaAndroid/app/auto/br/com/toba/auto/LimitMatch.java`, `Route.java`, `NavEngine.java`, `AutoStore.java` (comentário), `TobaAndroid/app/build.gradle` (4.0 / 31), `assets/toba-common.js` (Patch v2.38 + correção com trecho pro carro), `sw.js` (toba-v86 + drive-fixmap.js no PRECACHE), `docs/drive.md`, `docs/android.md`
+
+**Pedido do Rafa:** Sherlock Clobhomes na Rua Jorge Valim (placa de verdade: 20 no começo, 30 no fim; o Toba mostrava 30→20→80→20). "quando eu marco uma rua... fico sem saber o que to alterando"; "tipo se eu marcar tem o mapinha la com o trecho?"; "refazer o do radar tbm, ter o sentido que tava andando... mostrar aonde foi marcado".
+
+**O que achamos:** o culpado é a TomTom (manda 30 | 80 | 20 | 30 | 20 | 30 na rua; o 80 é um pedaço de uns 180 m na esquina). O OpenStreetMap nem tem limite lá e está desligado desde a v2.15. A HERE também serrilha 20/30: descartada.
+
+1. **Filtro do "80":** pedaço da TomTom com 60+ em menos de 300 m, espremido entre ruas de até 40, vira o vizinho; pedacinho de menos de 40 m entre dois iguais vira o vizinho. No celular e no Auto. Tua ✏ correção nunca é filtrada.
+2. **Letrinha na placa:** ✏ (laranja) = tua correção, T = TomTom. No velocímetro do celular e no Android Auto (APK 4.0).
+3. **✏ Limite por trecho no mapinha:** tocou no velocímetro e escolheu o número? Abre um mapa com o trecho em roxo, do carro até onde a rua muda. ▶ e ■ arrastam pela rua de verdade, cinza com plaquinhas = o que a TomTom dizia, "Antes: 30 → 80 → 20" e ⇄ Vale nos dois sentidos. Vale em qualquer rota que passar por cima, aqui e no Auto.
+4. **✏ Minhas correções:** mapão com todas (toca no roxo pra editar), desenhinho do trecho em cada linha, ✏ abre o mapinha pra mexer, e **✏ Marcar no mapa** pra corrigir de casa (dá zoom, toca no começo e no fim, o app traça pela rua).
+5. **📍 Marcados no carro:** mapinha com o lugar marcado, a seta do teu sentido e os radares numerados com o sentido deles (🔴 teu, ⚪ outro, ⇄ os dois). Botões 📸 Tem, no meu sentido ➜ / ⇄ Tem, nos dois / 🚫 Não tem nada; tocar num 📸 do mapa deixa dizer que ele não existe. O número do limite abre o mapinha já com a rua da frente (o Auto 4.0 manda o pedaço da rota junto do 📍).
+6. **Radar ⇄:** marcação de radar pode valer nos dois sentidos (também na folha do velocímetro).
+
+**Dados:** `TOBA_DRIVE_DB.limitFixes[]` ganha `path`, `len`, `both`, `endStreet` (opcionais); `radarFixes[]` ganha `both`; `reports[]` ganha `ahead`. Correção velha (só ponto) segue valendo igual. APK velho ignora os campos novos.
+
+**Como testar:** Toba Drive › ⚙ › ✏ Minhas correções › ✏ Marcar no mapa: marca a Jorge Valim (▶ no começo, ■ onde vira 30), 20, Salvar; repete com 30 no resto. Navega por lá: placa com ✏ e sem o 80. 📍 no carro e abre "Marcados no carro". APK: Sync Gradle, gerar o APK 4.0 assinado e instalar pelo **KingInstaller**; no Auto a placa ganha ✏/T. ⚙️ = APK 4.0 · Patch v2.38.
+
+**Commit sugerido:** `v2.38 - Toba Drive: ✏ limite por trecho no mapinha, radar com sentido, filtro do 80 da TomTom e letrinha ✏/T, APK 4.0`

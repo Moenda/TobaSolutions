@@ -191,6 +191,144 @@ const DRIVE_FIX_NEAR_M = 25;
 const DRIVE_FIX_SAME_DIR = 35;
 const DRIVE_FIX_SPREAD_M = 400;
 
+/* ---------- v2.38: ✏ correção por TRECHO + filtro do "pontinho" da TomTom ----------
+ * Sherlock da Rua Jorge Valim (Casa Verde): a placa de verdade é 20 e depois 30, uma troca
+ * só. A TomTom manda 30 → 80 → 20 → 30 → 20 → 30 (a HERE também serrilha 20/30). O OSM nem
+ * tem limite lá. Então:
+ * 1) driveSmoothLimits: pedaço da TomTom com 60+ em menos de 300 m, espremido entre ruas de
+ *    até 40 (o "80" da esquina), vira o maior vizinho; pedacinho de menos de 40 m entre dois
+ *    iguais vira o vizinho. Só mexe no número da TomTom, nunca na ✏ correção.
+ * 2) ✏ correção com path = o trecho desenhado no mapinha (▶ começo e ⏹ fim, pela rua de
+ *    verdade). Vale em todo trecho de qualquer rota que passe por cima dele (até 15 m) no
+ *    mesmo sentido (both = nos dois). Correção velha (só ponto) segue a regra de antes.
+ * Mesma regra do LimitMatch.java do Android Auto (APK 4.0). */
+const DRIVE_PATH_NEAR_M = 15;
+const DRIVE_PATH_SAME_DIR = 35;
+const DRIVE_PATH_MAX_PTS = 150;
+const DRIVE_SPIKE_MAX_M = 300;
+const DRIVE_SPIKE_MIN_KMH = 60;
+const DRIVE_SPIKE_NEIGHBOR_KMH = 40;
+const DRIVE_CRUMB_M = 40;
+
+// tt = limite da TomTom por trecho, cum = metros acumulados -> mesmo tamanho, sem pontinho
+function driveSmoothLimits(tt, cum) {
+  const out = tt.slice();
+  const runs = [];
+  tt.forEach((v, i) => {
+    const last = runs[runs.length - 1];
+    if (last && last.kmh === v) last.to = i + 1;
+    else runs.push({ from: i, to: i + 1, kmh: v });
+  });
+  runs.forEach((r, k) => {
+    if (!r.kmh) return;
+    const len = (Number(cum?.[r.to]) || 0) - (Number(cum?.[r.from]) || 0);
+    const prev = runs[k - 1];
+    const next = runs[k + 1];
+    const nb = [prev, next].filter((x) => x && x.kmh > 0);
+    if (!nb.length) return;
+    let put = 0;
+    if (len < DRIVE_SPIKE_MAX_M && r.kmh >= DRIVE_SPIKE_MIN_KMH && nb.every((x) => x.kmh <= DRIVE_SPIKE_NEIGHBOR_KMH)) {
+      put = Math.max(...nb.map((x) => x.kmh));
+    } else if (len < DRIVE_CRUMB_M && prev && next && prev.kmh > 0 && prev.kmh === next.kmh) {
+      put = prev.kmh;
+    }
+    if (put) for (let i = r.from; i < r.to; i += 1) out[i] = put;
+  });
+  return out;
+}
+
+// Trecho desenhado válido? [[lat,lng], ...] com 2+ pontos
+function driveFixPath(f) {
+  const p = f && Array.isArray(f.path) ? f.path : null;
+  return p && p.length >= 2 ? p : null;
+}
+
+// Ponto x trecho desenhado: { dist (m), head (rumo do pedaço mais perto), along (m do ▶) }
+function drivePathNear(p, path) {
+  let best = { dist: Infinity, head: 0, along: 0 };
+  let acc = 0;
+  for (let i = 0; i < path.length - 1; i += 1) {
+    const len = driveDist(path[i], path[i + 1]);
+    const pr = driveProjectOnSegment(p, path[i], path[i + 1]);
+    if (pr.dist < best.dist) best = { dist: pr.dist, head: driveBearing(path[i], path[i + 1]), along: acc + pr.t * len };
+    acc += len;
+  }
+  return best;
+}
+
+// Caixinha do trecho (com folga de ~30 m), guardada no próprio array do desenho
+function drivePathBox(path) {
+  if (path._box) return path._box;
+  let s = Infinity;
+  let w = Infinity;
+  let n = -Infinity;
+  let e = -Infinity;
+  path.forEach(([la, lo]) => {
+    s = Math.min(s, la);
+    n = Math.max(n, la);
+    w = Math.min(w, lo);
+    e = Math.max(e, lo);
+  });
+  const pad = 0.0003;
+  Object.defineProperty(path, "_box", { value: [s - pad, w - pad, n + pad, e + pad], enumerable: false });
+  return path._box;
+}
+
+// O trecho (rumo "head" num ponto "p") tá em cima da correção com trecho? (sentido junto)
+function drivePathHit(f, p, head, nearM = DRIVE_PATH_NEAR_M) {
+  const path = driveFixPath(f);
+  if (!path) return false;
+  const [s, w, n, e] = drivePathBox(path);
+  if (p[0] < s || p[0] > n || p[1] < w || p[1] > e) return false;
+  const hit = drivePathNear(p, path);
+  if (hit.dist > nearM) return false;
+  const diff = driveAngleDiff(hit.head, head);
+  return diff <= DRIVE_PATH_SAME_DIR || (Boolean(f.both) && diff >= 180 - DRIVE_PATH_SAME_DIR);
+}
+
+// Tamanho do trecho em metros
+function drivePathLength(path) {
+  let m = 0;
+  for (let i = 0; i < (path?.length || 0) - 1; i += 1) m += driveDist(path[i], path[i + 1]);
+  return m;
+}
+
+// Encolhe o desenho pra no máximo DRIVE_PATH_MAX_PTS pontos (mantém ▶ e ⏹), 6 casas
+function driveSlimPath(path) {
+  const pts = (path || []).filter((q) => Array.isArray(q) && Number.isFinite(Number(q[0])) && Number.isFinite(Number(q[1])))
+    .map((q) => [Math.round(Number(q[0]) * 1e6) / 1e6, Math.round(Number(q[1]) * 1e6) / 1e6]);
+  const clean = pts.filter((q, i) => !i || driveDist(q, pts[i - 1]) >= 1);
+  if (clean.length <= DRIVE_PATH_MAX_PTS) return clean;
+  const step = (clean.length - 1) / (DRIVE_PATH_MAX_PTS - 1);
+  const out = [];
+  for (let k = 0; k < DRIVE_PATH_MAX_PTS; k += 1) out.push(clean[Math.round(k * step)]);
+  return out;
+}
+
+// Correção mais perto de um ponto solto (sem rota), no mesmo sentido; null = nenhuma
+function driveFixNear(fixes, p, head) {
+  if (!Number.isFinite(head)) return null;
+  let best = null;
+  let bestD = 30;
+  (Array.isArray(fixes) ? fixes : []).forEach((f) => {
+    if (!f || !Number(f.kmh)) return;
+    if (driveFixPath(f)) {
+      if (drivePathHit(f, p, head, 20)) {
+        best = f;
+        bestD = 0;
+      }
+      return;
+    }
+    if (driveAngleDiff(Number(f.head), head) > DRIVE_FIX_SAME_DIR) return;
+    const d = driveDist(p, [Number(f.lat), Number(f.lng)]);
+    if (d < bestD) {
+      bestD = d;
+      best = f;
+    }
+  });
+  return best;
+}
+
 // "60" -> 60; "60 km/h" -> 60; "40 mph" -> 64; "BR:urban", "none", "50;60" -> 0
 function driveParseMaxspeed(raw) {
   const s = String(raw ?? "").trim().toLowerCase();
@@ -295,14 +433,35 @@ function driveBuildLimits(route, fixes = []) {
     for (let i = Math.max(0, l.from); i < Math.min(n, Math.max(l.to, l.from + 1)); i += 1) tt[i] = l.kmh;
   });
   const osm = route?.osm?.kmh || [];
+  // v2.38: sem o "pontinho" da TomTom (o 80 da esquina na Jorge Valim)
+  const ttRaw = tt.slice();
+  const ttSmooth = driveSmoothLimits(tt, route?.cum || driveCumulative(coords));
+  ttSmooth.forEach((v, i) => {
+    tt[i] = v;
+  });
   const out = tt.slice(); // v2.15: só TomTom (osm fica de fora mesmo se vier)
   void osm;
   const fixOf = new Array(n).fill(""); // id da ✏ correção que vale em cada trecho
   const heads = [];
   for (let i = 0; i < n; i += 1) heads.push(driveBearing(coords[i], coords[i + 1]));
-  (Array.isArray(fixes) ? fixes : []).forEach((f) => {
-    if (!f || !Number.isFinite(Number(f.lat)) || !Number.isFinite(Number(f.head)) || !Number(f.kmh)) return;
+  const list = (Array.isArray(fixes) ? fixes : []).slice().sort((a, b) => (Number(a?.at) || 0) - (Number(b?.at) || 0));
+  // mais nova por último: ganha onde duas se encostam
+  list.forEach((f) => {
+    if (!f || !Number(f.kmh)) return;
     const val = f.kmh < 0 ? 0 : Number(f.kmh);
+    // 0) v2.38: correção com trecho desenhado = todo pedaço da rota em cima dele
+    if (driveFixPath(f)) {
+      for (let i = 0; i < n; i += 1) {
+        if (driveDist(coords[i], coords[i + 1]) < 0.5) continue;
+        const mid = [(coords[i][0] + coords[i + 1][0]) / 2, (coords[i][1] + coords[i + 1][1]) / 2];
+        if (drivePathHit(f, mid, heads[i])) {
+          out[i] = val;
+          fixOf[i] = f.id || "";
+        }
+      }
+      return;
+    }
+    if (!Number.isFinite(Number(f.lat)) || !Number.isFinite(Number(f.head))) return;
     // 1) a via do OSM inteira, no mesmo sentido da correção
     const way = Number(f.way) || 0;
     let byWay = false;
@@ -340,6 +499,7 @@ function driveBuildLimits(route, fixes = []) {
   });
   route.limFix = fixOf;
   route.limTT = tt;
+  route.limTTRaw = ttRaw; // v2.38: o que a TomTom mandou de verdade (o ✏ mostra quando o filtro mexeu)
   route.limArr = out;
   return out;
 }

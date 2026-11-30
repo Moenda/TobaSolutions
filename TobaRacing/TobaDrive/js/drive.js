@@ -639,7 +639,7 @@ function openLimitSheet() {
       ${chip("🤷", "pickLimitFix", { kmh: -1 })}
     </div>
     ${info.fix ? `<button type="button" class="btn btn-outline btn-block" data-click="clearLimitFix">↩️ Tirar minha correção</button>` : ""}
-    <p class="dv-hint">Vale pra essa rua inteira nesse sentido, aqui e no 🚘 Android Auto. 🤷 = não tem placa ou não sei (não conta pro 😇 Pé de anjo).</p>
+    <p class="dv-hint">Tocou no número? Abre o mapinha com o trecho em roxo pra tu ver até onde vale. Vale aqui e no 🚘 Android Auto. 🤷 = não tem placa ou não sei (não conta pro 😇 Pé de anjo).</p>
     ${radarSheetHtml(info)}`;
   openTobaModal("limitSheet");
 }
@@ -654,29 +654,22 @@ function limitFixChanged() {
   closeTobaModal("limitSheet");
 }
 
+// v2.38: o número abre o mapinha (drive-fixmap.js) com o trecho já traçado pela rota, do
+// carro até onde a rua muda; o Rafa ajusta ▶/■ e salva. Sem mapa (offline) salva só o ponto.
 function pickLimitFix(el) {
   const info = nav.limitInfo;
   const kmh = Number(el.dataset.kmh);
   if (!info || !kmh) return;
-  const list = Array.isArray(driveDb.limitFixes) ? driveDb.limitFixes : [];
-  // correção velha do mesmo lugar (mesma via e sentido, ou a menos de 40 m no mesmo sentido) sai
-  const same = (x) => driveAngleDiff(x.head, info.head) <= 45
-    && ((info.way && x.way === info.way) || driveDist([x.lat, x.lng], [info.lat, info.lng]) < 40);
-  driveDb.limitFixes = [
-    ...list.filter((x) => !same(x)),
-    {
-      id: driveNewId("lf"),
-      lat: Math.round(info.lat * 1e6) / 1e6,
-      lng: Math.round(info.lng * 1e6) / 1e6,
-      head: info.head,
-      kmh,
-      ...(info.way ? { way: info.way } : {}),
-      street: info.street,
-      at: Date.now(),
-    },
-  ].slice(-DRIVE_LIMIT_FIX_MAX);
-  limitFixChanged();
-  tobaToast(kmh < 0 ? "✏ Anotado: aqui não tem placa" : `✏ Anotado: ${kmh} km/h aqui`);
+  closeTobaModal("limitSheet");
+  openFixMap({
+    origin: "nav",
+    kmh,
+    head: info.head,
+    street: info.street,
+    start: [info.lat, info.lng],
+    route: nav.route || null,
+    editId: info.fix && !Array.isArray(info.fix.path) ? info.fix.id : "",
+  });
 }
 
 function clearLimitFix() {
@@ -722,11 +715,12 @@ function radarSheetHtml() {
     <h4 class="dv-lim-h">📸 Radar daqui</h4>
     <p class="dv-hint">${where}</p>
     <div class="dv-lim-radar">
-      <button type="button" class="btn btn-outline" data-click="pickRadarAdd">📸 Tem radar aqui</button>
-      <button type="button" class="btn btn-outline" data-click="pickRadarDel"${ri.target ? "" : " disabled"}>🚫 Esse radar não existe</button>
+      <button type="button" class="btn btn-outline" data-click="pickRadarAdd">📸 Tem, no meu sentido ➜</button>
+      <button type="button" class="btn btn-outline" data-click="pickRadarAdd" data-both="1">⇄ Tem, nos dois</button>
     </div>
+    <button type="button" class="btn btn-outline btn-block" data-click="pickRadarDel"${ri.target ? "" : " disabled"}>🚫 Esse radar não existe</button>
     ${ri.mine.length ? `<button type="button" class="btn btn-outline btn-block" data-click="clearRadarFix">↩️ Tirar minhas marcações de radar daqui (${ri.mine.length})</button>` : ""}
-    <p class="dv-hint">Vale aqui e no 🚘 Android Auto, só nesse sentido. Radares: CET-SP, DER-SP, Inmetro e outros pelo Pardal · © colaboradores do OpenStreetMap (ODbL).</p>`;
+    <p class="dv-hint">Vale aqui e no 🚘 Android Auto. ➜ = só no sentido que tu tá indo; ⇄ = ida e volta. Radares: CET-SP, DER-SP, Inmetro e outros pelo Pardal · © colaboradores do OpenStreetMap (ODbL).</p>`;
 }
 
 function radarFixChanged(msg) {
@@ -737,9 +731,10 @@ function radarFixChanged(msg) {
   tobaToast(msg);
 }
 
-function pickRadarAdd() {
+function pickRadarAdd(el) {
   const info = nav.limitInfo;
   if (!info) return;
+  const both = el?.dataset?.both === "1"; // v2.38: ⇄ radar que pega ida e volta
   const list = Array.isArray(driveDb.radarFixes) ? driveDb.radarFixes : [];
   // um 🚫 meu do mesmo lugar e sentido sai (mudei de ideia)
   const same = (x) => driveDist([x.lat, x.lng], [info.lat, info.lng]) < 40 && driveAngleDiff(x.head, info.head) <= 60;
@@ -751,12 +746,13 @@ function pickRadarAdd() {
       lat: Math.round(info.lat * 1e6) / 1e6,
       lng: Math.round(info.lng * 1e6) / 1e6,
       head: info.head,
+      ...(both ? { both: true } : {}),
       ...(info.now > 0 ? { limit: info.now } : {}),
       street: info.street,
       at: Date.now(),
     },
   ].slice(-DRIVE_LIMIT_FIX_MAX);
-  radarFixChanged("📸 Anotado: tem radar aqui");
+  radarFixChanged(both ? "⇄ Anotado: radar nos dois sentidos" : "📸 Anotado: tem radar aqui");
 }
 
 function pickRadarDel() {
@@ -836,7 +832,8 @@ function renderReports() {
     </div>`;
 }
 
-// radares em volta do ponto (Pardal + tuas marcações), no sentido em que tu ia
+// radares em volta do ponto (Pardal + tuas marcações). v2.38: vêm os dos dois sentidos,
+// com x.mineDir = pega o sentido em que tu ia (vermelho no mapinha; o outro fica cinza)
 function reportRadarsNear(r) {
   if (typeof tobaRadarMerge !== "function") return [];
   const pad = 0.005; // ~500 m
@@ -847,11 +844,11 @@ function reportRadarsNear(r) {
     .map((x) => {
       const d = driveDist([r.lat, r.lng], [x.lat, x.lng]);
       const ahead = d < 15 || driveAngleDiff(driveBearing([r.lat, r.lng], [x.lat, x.lng]), r.head) <= 90;
-      return { ...x, d: Math.round(d), ahead };
+      return { ...x, d: Math.round(d), ahead, mineDir: tobaRadarDirOk(x.dirs, r.head) };
     })
-    .filter((x) => x.d <= DRIVE_REPORT_RADAR_M && tobaRadarDirOk(x.dirs, r.head))
-    .sort((a, b) => a.d - b.d)
-    .slice(0, 4);
+    .filter((x) => x.d <= DRIVE_REPORT_RADAR_M)
+    .sort((a, b) => b.mineDir - a.mineDir || a.d - b.d)
+    .slice(0, 6);
 }
 
 function renderReportSheet() {
@@ -870,21 +867,27 @@ function renderReportSheet() {
   const showLimit = r.kind !== "radar";
   const showRadar = r.kind !== "limit";
   let radarHtml = "";
+  const near = showRadar ? reportRadarsNear(r) : [];
+  nav.reportRadars = near;
   if (showRadar) {
-    const near = reportRadarsNear(r);
+    // v2.38: lista numerada (o número bate com o 📸 do mapinha), sentido em cada um
     const rows = near.map((x, i) => `
-      <div class="dv-rep-radar">
-        <span>📸 ${x.d < 15 ? "Bem onde tu marcou" : `${Math.round(x.d / 10) * 10} m ${x.ahead ? "na frente" : "pra trás"}`}${x.lim ? ` · ${x.lim} km/h` : ""}${x.mine ? " · marcado por ti" : ""}</span>
-        <button type="button" class="chip-btn dv-chip dv-rep-del" data-click="reportRadarDel" data-i="${i}">🚫 Não existe</button>
+      <div class="dv-rep-radar${x.mineDir ? " is-mine" : ""}">
+        <span><b class="dv-rep-n">${i + 1}</b> ${x.d < 15 ? "Bem onde tu marcou" : `${Math.round(x.d / 10) * 10} m ${x.ahead ? "na frente" : "pra trás"}`}${x.lim ? ` · ${x.lim} km/h` : ""} · ${!Array.isArray(x.dirs) || !x.dirs.length ? "⇄ os dois sentidos" : x.mineDir ? "➜ teu sentido" : "↩ outro sentido"}${x.mine ? " · marcado por ti" : ""}</span>
+        <button type="button" class="chip-btn dv-chip dv-rep-del" data-click="reportRadarDel" data-i="${i}">🚫</button>
       </div>`).join("");
-    nav.reportRadars = near;
     radarHtml = `
-      <h4 class="dv-lim-h">📸 Radar daqui</h4>
-      ${rows || `<p class="dv-hint">Nenhum radar no mapa até ${DRIVE_REPORT_RADAR_M} m daqui, nesse sentido.</p>`}
-      <button type="button" class="btn btn-outline btn-block" data-click="reportRadarAdd">📸 Tem radar aqui (onde marquei)</button>
-      <p class="dv-hint">Vale aqui e no 🚘 Android Auto, só nesse sentido. Radares: Pardal · © colaboradores do OpenStreetMap (ODbL).</p>`;
+      <h4 class="dv-lim-h">📸 Tinha radar aí?</h4>
+      ${rows || `<p class="dv-hint">Nenhum radar no mapa até ${DRIVE_REPORT_RADAR_M} m daqui.</p>`}
+      <div class="dv-lim-radar">
+        <button type="button" class="btn btn-outline" data-click="reportRadarAdd">📸 Tem, no meu sentido ➜</button>
+        <button type="button" class="btn btn-outline" data-click="reportRadarAdd" data-both="1">⇄ Tem, nos dois</button>
+      </div>
+      <button type="button" class="btn btn-outline btn-block" data-click="reportRadarNone">🚫 Não tem nada</button>
+      <p class="dv-hint">🔴 = pega o teu sentido, ⚪ = o outro. Toca num 📸 do mapa (ou no 🚫 da lista) pra dizer que ele não existe. "Não tem nada" tira os radares do teu sentido até 150 m daqui. Radares: Pardal · © colaboradores do OpenStreetMap (ODbL).</p>`;
   }
   document.getElementById("reportSheetBody").innerHTML = `
+    <div class="dv-fm-map dv-rep-map" id="reportMapBox"></div>
     <p class="dv-rep-facts">${facts.map(escapeHtml).join("<br>")}</p>
     <div class="btn-row">
       <a class="btn btn-outline btn-grow-1" href="${sv}" target="_blank" rel="noopener">👀 Street View</a>
@@ -896,7 +899,7 @@ function renderReportSheet() {
         ${DRIVE_LIMIT_CHOICES.map((k) => chip(String(k), "reportLimit", { kmh: k }, r.limit === k ? " is-on" : "")).join("")}
         ${chip("🤷", "reportLimit", { kmh: -1 })}
       </div>
-      <p class="dv-hint">Vale pra essa rua nesse sentido, aqui e no 🚘 Android Auto (tua correção ganha da TomTom). 🤷 = não tem placa ou não sei.</p>` : ""}
+      <p class="dv-hint">O número abre o mapinha com o trecho em roxo${Array.isArray(r.ahead) ? " (já vem até o fim da rua que tu ia)" : ""}: ajusta ▶ e ■ e salva. Vale aqui e no 🚘 Android Auto. 🤷 = não tem placa ou não sei.</p>` : ""}
     ${radarHtml}
     <button type="button" class="btn btn-outline btn-block" data-click="reportDismiss">✅ Tava certo, tirar da lista</button>`;
   return true;
@@ -906,11 +909,12 @@ function openReport(el) {
   nav.reportAt = Number(el.dataset.at);
   if (!renderReportSheet()) return;
   openTobaModal("reportSheet");
+  setTimeout(drawReportMap, 150); // drive-fixmap.js (Leaflet), depois da folha abrir
   // Pardal ainda não baixado (ou velho)? baixa e redesenha com os radares
   if (typeof tobaRadarPardal === "function") {
     const had = typeof tobaRadarPardalStored === "function" && tobaRadarPardalStored();
     tobaRadarPardal().then((rows) => {
-      if (!had && rows && reportFind(nav.reportAt)) renderReportSheet();
+      if (!had && rows && reportFind(nav.reportAt) && renderReportSheet()) setTimeout(drawReportMap, 50);
     });
   }
 }
@@ -930,29 +934,36 @@ function reportDone(msg) {
   tobaToast(msg);
 }
 
+// v2.38: o número abre o mapinha (drive-fixmap.js); com "ahead" (APK 4.0) o trecho já vem
+// traçado até o fim da rua que o carro ia. Salvou lá = sai da lista (fmSave).
 function reportLimit(el) {
   const r = reportFind(nav.reportAt);
   const kmh = Number(el.dataset.kmh);
   if (!r || !kmh) return;
-  const list = Array.isArray(driveDb.limitFixes) ? driveDb.limitFixes : [];
-  const same = (x) => driveAngleDiff(x.head, r.head) <= 45 && driveDist([x.lat, x.lng], [r.lat, r.lng]) < 40;
-  driveDb.limitFixes = [
-    ...list.filter((x) => !same(x)),
-    { id: driveNewId("lf"), lat: r.lat, lng: r.lng, head: r.head, kmh, street: r.street, at: Date.now() },
-  ].slice(-DRIVE_LIMIT_FIX_MAX);
-  reportDone(kmh < 0 ? "✏ Anotado: aqui não tem placa" : `✏ Anotado: ${kmh} km/h aqui`);
+  closeTobaModal("reportSheet");
+  openFixMap({
+    origin: "report",
+    back: "report",
+    reportAt: r.at,
+    kmh,
+    head: r.head,
+    street: r.street || "",
+    start: [r.lat, r.lng],
+    ahead: Array.isArray(r.ahead) && r.ahead.length >= 2 ? r.ahead : null,
+  });
 }
 
-function reportRadarAdd() {
+function reportRadarAdd(el) {
   const r = reportFind(nav.reportAt);
   if (!r) return;
+  const both = el?.dataset?.both === "1";
   const list = Array.isArray(driveDb.radarFixes) ? driveDb.radarFixes : [];
   const same = (x) => driveDist([x.lat, x.lng], [r.lat, r.lng]) < 40 && driveAngleDiff(x.head, r.head) <= 60;
   driveDb.radarFixes = [
     ...list.filter((x) => !same(x)),
-    { id: driveNewId("rf"), kind: "add", lat: r.lat, lng: r.lng, head: r.head, ...(r.limit > 0 ? { limit: r.limit } : {}), street: r.street, at: Date.now() },
+    { id: driveNewId("rf"), kind: "add", lat: r.lat, lng: r.lng, head: r.head, ...(both ? { both: true } : {}), ...(r.limit > 0 ? { limit: r.limit } : {}), street: r.street, at: Date.now() },
   ].slice(-DRIVE_LIMIT_FIX_MAX);
-  reportDone("📸 Anotado: tem radar aqui");
+  reportDone(both ? "⇄ Anotado: radar nos dois sentidos" : "📸 Anotado: tem radar aqui");
 }
 
 function reportRadarDel(el) {
@@ -963,13 +974,34 @@ function reportRadarDel(el) {
   if (t.mine && list.some((x) => x.id === t.mine)) {
     driveDb.radarFixes = list.filter((x) => x.id !== t.mine); // radar que eu mesmo marquei: só tira
   } else {
-    const same = (x) => driveDist([x.lat, x.lng], [t.lat, t.lng]) < 40 && driveAngleDiff(x.head, r.head) <= 60;
+    // v2.38: radar do outro sentido sai com o sentido DELE (senão o 🚫 não pegava)
+    const head = t.mineDir || !Array.isArray(t.dirs) || !t.dirs.length ? r.head : Math.round(t.dirs[0]);
+    const same = (x) => driveDist([x.lat, x.lng], [t.lat, t.lng]) < 40 && driveAngleDiff(x.head, head) <= 60;
     driveDb.radarFixes = [
       ...list.filter((x) => !same(x)),
-      { id: driveNewId("rf"), kind: "del", lat: t.lat, lng: t.lng, head: r.head, street: r.street, at: Date.now() },
+      { id: driveNewId("rf"), kind: "del", lat: t.lat, lng: t.lng, head, street: r.street, at: Date.now() },
     ].slice(-DRIVE_LIMIT_FIX_MAX);
   }
   reportDone("🚫 Anotado: esse radar não existe");
+}
+
+// v2.38: 🚫 Não tem nada = tira os radares do meu sentido até 150 m do ponto e sai da lista
+function reportRadarNone() {
+  const r = reportFind(nav.reportAt);
+  if (!r) return;
+  let list = Array.isArray(driveDb.radarFixes) ? driveDb.radarFixes : [];
+  let n = 0;
+  (nav.reportRadars || []).filter((x) => x.mineDir && x.d <= 150).forEach((t) => {
+    n += 1;
+    if (t.mine && list.some((x) => x.id === t.mine)) {
+      list = list.filter((x) => x.id !== t.mine);
+      return;
+    }
+    const same = (x) => driveDist([x.lat, x.lng], [t.lat, t.lng]) < 40 && driveAngleDiff(x.head, r.head) <= 60;
+    list = [...list.filter((x) => !same(x)), { id: driveNewId("rf"), kind: "del", lat: t.lat, lng: t.lng, head: r.head, street: r.street, at: Date.now() }];
+  });
+  driveDb.radarFixes = list.slice(-DRIVE_LIMIT_FIX_MAX);
+  reportDone(n ? `🚫 Anotado: ${n === 1 ? "esse radar não existe" : `${n} radares não existem`}` : "✅ Beleza, nada aqui");
 }
 
 function reportDismiss() {
@@ -1008,18 +1040,22 @@ function fixRowHtml(f, kind) {
   const plate = kind === "lim"
     ? `<span class="dv-fix-plate${f.kmh < 0 ? " is-none" : ""}">${f.kmh < 0 ? "🤷" : f.kmh}</span>`
     : `<span class="dv-fix-plate is-radar">${f.kind === "del" ? "🚫" : "📸"}</span>`;
+  // v2.38: trecho desenhado mostra o tamanho e até onde vai; ⇄ = vale nos dois sentidos
+  const trecho = kind === "lim" && Array.isArray(f.path) ? ` · ${f.len || Math.round(drivePathLength(f.path))} m${f.endStreet ? ` até a ${escapeHtml(f.endStreet)}` : ""}` : "";
   const what = kind === "lim"
-    ? (f.kmh < 0 ? "Sem placa" : `${f.kmh} km/h`)
+    ? `${f.kmh < 0 ? "Sem placa" : `${f.kmh} km/h`}${trecho}`
     : (f.kind === "del" ? "Radar que não existe" : `Tem radar${f.limit ? ` (${f.limit})` : ""}`);
+  const dir = f.both ? "⇄ dois sentidos" : `sentido ${driveCompass(f.head)}`;
   const editing = kind === "lim" && nav.fixEdit === f.id;
   const map = `https://www.google.com/maps/search/?api=1&query=${f.lat},${f.lng}`;
   return `
     <div class="dv-fix-row${editing ? " is-edit" : ""}">
       <div class="dv-fix-main">
         ${plate}
-        <span class="dv-fix-txt"><b>${escapeHtml(f.street || "Rua sem nome")}</b><small>${what} · sentido ${driveCompass(f.head)}${when ? ` · ${when}` : ""}</small></span>
-        <a class="dv-fix-btn" href="${map}" target="_blank" rel="noopener" aria-label="Ver no mapa">🗺️</a>
-        ${kind === "lim" ? `<button type="button" class="dv-fix-btn" data-click="editLimitFix" data-id="${escapeHtml(f.id)}" aria-label="Editar">✏</button>` : ""}
+        ${kind === "lim" ? driveFixSketch(f) : ""}
+        <span class="dv-fix-txt"><b>${escapeHtml(f.street || "Rua sem nome")}</b><small>${what} · ${dir}${when ? ` · ${when}` : ""}</small></span>
+        ${kind === "lim" ? "" : `<a class="dv-fix-btn" href="${map}" target="_blank" rel="noopener" aria-label="Ver no mapa">🗺️</a>`}
+        ${kind === "lim" ? `<button type="button" class="dv-fix-btn" data-click="fmEditFix" data-id="${escapeHtml(f.id)}" aria-label="Editar no mapinha">✏</button>` : ""}
         <button type="button" class="dv-fix-btn is-del" data-click="delFix" data-kind="${kind}" data-id="${escapeHtml(f.id)}" aria-label="Apagar">🗑️</button>
       </div>
       ${editing ? `<div class="dv-lim-grid dv-fix-edit">
@@ -1038,8 +1074,11 @@ function renderFixesSheet() {
     : "Tudo limpo: vale só a TomTom e a base de radares";
   const empty = (txt) => `<p class="dv-hint dv-fix-empty">${txt}</p>`;
   document.getElementById("fixesSheetBody").innerHTML = `
+    <div class="dv-fm-map dv-fix-map" id="fixesMapBox"${c.lim || c.radar ? "" : " hidden"}></div>
+    ${c.lim || c.radar ? '<p class="dv-hint">Roxo = trecho corrigido (toca nele pra editar), 🟠 = correção antiga de um ponto só.</p>' : ""}
+    <button type="button" class="btn btn-outline btn-block" data-click="fmNewFix">✏ Marcar no mapa</button>
     <div class="section-title dv-title-row"><span>🐢 Limites</span><span class="dv-count">${c.lim}</span></div>
-    <div class="dv-fix-list">${lims.length ? lims.map((f) => fixRowHtml(f, "lim")).join("") : empty("Nenhum limite corrigido. Navegando, toca no velocímetro pra corrigir.")}</div>
+    <div class="dv-fix-list">${lims.length ? lims.map((f) => fixRowHtml(f, "lim")).join("") : empty("Nenhum limite corrigido. Navegando, toca no velocímetro; ou ✏ Marcar no mapa aqui de casa.")}</div>
     <div class="section-title dv-title-row"><span>📸 Radares</span><span class="dv-count">${c.radar}</span></div>
     <div class="dv-fix-list">${rads.length ? rads.map((f) => fixRowHtml(f, "radar")).join("") : empty("Nenhum radar marcado.")}</div>
     ${c.lim || c.radar ? `<div class="dv-fix-danger">
@@ -1055,6 +1094,7 @@ function openFixesSheet() {
   closeTobaModal("settingsModal");
   renderFixesSheet();
   openTobaModal("fixesSheet");
+  setTimeout(drawFixesMap, 150); // v2.38: mapão com todas (drive-fixmap.js)
 }
 
 function fixesChanged(msg) {
@@ -1065,6 +1105,7 @@ function fixesChanged(msg) {
   }
   if (nav.route && typeof gameRefreshRadars === "function") gameRefreshRadars();
   renderFixesSheet();
+  setTimeout(drawFixesMap, 50);
   if (msg) tobaToast(msg);
 }
 
@@ -1943,6 +1984,7 @@ tobaActions({
   reportLimit,
   reportRadarAdd,
   reportRadarDel,
+  reportRadarNone,
   reportDismiss,
   pickVehicle,
   pickRouteColor,

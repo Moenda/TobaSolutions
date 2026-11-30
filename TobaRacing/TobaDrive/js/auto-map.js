@@ -12,7 +12,7 @@
  *     pan(dx,dy) / scale(dz,fx,fy) / recenter()       v1.80: arrastar, pinçar e 🎯 centralizar
  *     overview({ route, origin:[lat,lon], alts:[[[lat,lon]...]] } | null)  prévia antes do "Bora!"
  *                                                     (v1.80: alts = outros caminhos, em cinza)
- *     hud({ nav, state, speed, limit, icon, dist, street, exit, eta, min, left, traffic, rerouting })
+ *     hud({ nav, state, speed, limit, limitSrc (v2.38), icon, dist, street, exit, eta, min, left, traffic, rerouting })
  * - A página avisa o Java: TobaAuto.ready() com o mapa pronto, TobaAuto.fail(motivo)
  *   se não der (aí o carro volta pro mapa de imagens, MapRenderer).
  * - v2.19: as listrinhas de trânsito das ruas só aparecem num corredor em volta das rotas
@@ -228,6 +228,10 @@ function amRenderHud() {
   const lim = document.getElementById("amLimit");
   lim.hidden = !(limit > 0);
   document.getElementById("amLimitNum").textContent = limit > 0 ? String(limit) : "";
+  // v2.38 (APK 4.0): letrinha embaixo da placa: ✏ = correção do Rafa, T = TomTom (APK velho não manda)
+  const src = limit > 0 ? String(h.limitSrc || "") : "";
+  lim.dataset.src = src === "fix" ? "✏" : src === "tt" ? "T" : "";
+  lim.classList.toggle("is-fix", src === "fix");
   // v1.80: faixas (do TomTom) embaixo da manobra
   const lanesEl = document.getElementById("amLanes");
   const lanes = navOn && !h.rerouting && Array.isArray(h.lanes) ? h.lanes : null;

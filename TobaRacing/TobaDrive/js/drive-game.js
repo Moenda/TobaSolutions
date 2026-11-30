@@ -406,7 +406,10 @@ function renderSpeedo(kmh = 0, limit = null, over = false) {
   sign.hidden = !limit;
   if (limit) sign.textContent = String(limit);
   // v2.13: borda laranja = limite que veio da tua ✏ correção
-  sign.classList.toggle("is-fix", Boolean(limit && nav.route?.limFix?.[nav.seg]));
+  const mine = Boolean(limit && nav.route?.limFix?.[nav.seg]);
+  sign.classList.toggle("is-fix", mine);
+  // v2.38: letrinha da fonte embaixo da placa (✏ = tua correção, T = TomTom)
+  sign.dataset.src = limit ? (mine ? "✏" : "T") : "";
 }
 
 function renderGhost(elapsed, frac) {

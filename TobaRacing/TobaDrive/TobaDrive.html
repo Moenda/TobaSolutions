@@ -229,6 +229,29 @@
     </div>
   </div>
 
+  <!-- ✏ Correção de limite por trecho no mapinha (v2.38, drive-fixmap.js) -->
+  <div class="toba-modal" id="fixMapSheet">
+    <div class="toba-sheet dv-fm-sheet">
+      <div class="toba-sheet-header">
+        <div class="dv-pl-head">
+          <h3 id="fixMapTitle">✏ Corrigir limite</h3>
+          <small id="fixMapSub"></small>
+        </div>
+        <button type="button" class="close-btn" data-click="fmClose" aria-label="Fechar">✕</button>
+      </div>
+      <p class="dv-fm-step" id="fixMapStep"></p>
+      <div class="dv-fm-map" id="fixMapBox"></div>
+      <div id="fixMapBody"></div>
+      <div class="toba-sheet-footer">
+        <div class="btn-row">
+          <button type="button" class="btn btn-danger" id="fixMapDelete" data-click="fmDelete" hidden>🗑️</button>
+          <button type="button" class="btn btn-outline btn-grow-1" data-click="fmClose">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-grow-2" id="fixMapSave" data-click="fmSave">✅ Salvar trecho</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 📌 Lugares de uma lista do Toba Places (v1.83) -->
   <div class="toba-modal" id="placesSheet">
     <div class="toba-sheet">
@@ -298,6 +321,7 @@
   <script src="js/drive-models.js"></script>
   <script src="js/drive-map.js"></script>
   <script src="js/drive.js"></script>
+  <script src="js/drive-fixmap.js"></script>
   <script src="js/drive-game.js"></script>
   <script src="../../assets/pwa-register.js"></script>
 </body>

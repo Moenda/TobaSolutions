@@ -22,10 +22,10 @@ function createEmptyDriveDb() {
     recent: [], // [{ name, address, lat, lng, at (ms), placeId? }] (mais novo primeiro)
     trips: [], // [{ id: "t-..", date, startedAt, endedAt, name, lat, lng, km, arrived, etaS?, source?: "auto", autoAt?, autoAts? (v2.03), joined? (v2.03: quantos pedaços), stops?/stopMs?/stopNames? (v2.05: paradas no caminho), parts? (v2.05: pedaços originais de um 🔗 Juntar, pro ✂️ Separar) }]
     autoSkip: [], // v2.02: "at" das viagens do Android Auto que foram apagadas (não voltam no import)
-    limitFixes: [], // v2.13: ✏ correções de limite [{ id: "lf-..", lat, lng, head (rumo), kmh (-1 = sem limite), way? (via do OSM), street?, at }]
-    radarFixes: [], // v2.13: 📸/🚫 marcações de radar [{ id: "rf-..", kind: "add"|"del", lat, lng, head (sentido), limit?, street?, at }] (drive-radar.js)
+    limitFixes: [], // v2.13: ✏ correções de limite [{ id: "lf-..", lat, lng, head (rumo), kmh (-1 = sem limite), way? (via do OSM), street?, at, path? (v2.38: trecho [[lat,lng]] do ▶ ao ⏹), len? (m), both? (vale nos dois sentidos), endStreet? }]
+    radarFixes: [], // v2.13: 📸/🚫 marcações de radar [{ id: "rf-..", kind: "add"|"del", lat, lng, head (sentido), limit?, street?, at, both? (v2.38: radar dos dois sentidos) }] (drive-radar.js)
     reportSkip: [], // v2.14: "at" dos 📍 já resolvidos (não voltam do carro)
-    reports: [], // v2.14: 📍 marcados no Android Auto pra conferir [{ at (id), kind: "radar"|"limit"|"check", lat, lng, head, kmh, limit, street, nav }]
+    reports: [], // v2.14: 📍 marcados no Android Auto pra conferir [{ at (id), kind: "radar"|"limit"|"check", lat, lng, head, kmh, limit, street, nav, ahead? (v2.38, APK 4.0: a rota até o fim da rua [[lat,lng]]) }]
   };
 }
 
@@ -36,6 +36,15 @@ function driveNum(v) {
 
 function driveValidPoint(p) {
   return p && driveNum(p.lat) !== null && driveNum(p.lng) !== null && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
+}
+
+// v2.38: desenho de um trecho [[lat,lng], ...] (2 a 200 pontos, 6 casas) ou null
+function driveCleanPath(raw) {
+  if (!Array.isArray(raw)) return null;
+  const pts = raw
+    .filter((q) => Array.isArray(q) && driveNum(q[0]) !== null && driveNum(q[1]) !== null && Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180)
+    .map((q) => [Math.round(Number(q[0]) * 1e6) / 1e6, Math.round(Number(q[1]) * 1e6) / 1e6]);
+  return pts.length >= 2 && pts.length <= 200 ? pts : null;
 }
 
 // "Migração": todo campo novo ganha default AQUI (load e import passam por ela).
@@ -73,6 +82,10 @@ function normalizeDriveDb(db) {
       ...(Number(x.way) ? { way: Number(x.way) } : {}),
       street: String(x.street || ""),
       at: Number(x.at) || 0,
+      // v2.38: trecho desenhado no mapinha (correção antiga não tem: vale o ponto, como antes)
+      ...(driveCleanPath(x.path) ? { path: driveCleanPath(x.path), len: Math.max(0, Math.round(Number(x.len) || 0)) } : {}),
+      ...(x.both ? { both: true } : {}),
+      ...(x.endStreet ? { endStreet: String(x.endStreet) } : {}),
     }))
     .slice(-300);
   // v2.13: 📸/🚫 marcações de radar (banco antigo não tem: vira [])
@@ -87,6 +100,7 @@ function normalizeDriveDb(db) {
       ...(x.kind === "add" && Number(x.limit) >= 5 && Number(x.limit) < 200 ? { limit: Number(x.limit) } : {}),
       street: String(x.street || ""),
       at: Number(x.at) || 0,
+      ...(x.kind === "add" && x.both ? { both: true } : {}), // v2.38: radar dos dois sentidos
     }))
     .slice(-300);
   // v2.14: 📍 marcados no carro (banco antigo não tem: vira [])
@@ -103,6 +117,7 @@ function normalizeDriveDb(db) {
       limit: Math.max(0, Math.round(Number(x.limit) || 0)),
       street: String(x.street || ""),
       nav: Boolean(x.nav),
+      ...(driveCleanPath(x.ahead) ? { ahead: driveCleanPath(x.ahead) } : {}), // v2.38 (APK 4.0)
     }))
     .slice(-DRIVE_REPORTS_MAX);
   out.trips.forEach((t) => {
@@ -169,6 +184,7 @@ function driveImportAutoReports() {
       limit: Math.max(0, Math.round(Number(c.limit) || 0)),
       street: String(c.street || ""),
       nav: Boolean(c.nav),
+      ...(driveCleanPath(c.ahead) ? { ahead: driveCleanPath(c.ahead) } : {}), // v2.38 (APK 4.0): rota até o fim da rua
     });
     n++;
   });

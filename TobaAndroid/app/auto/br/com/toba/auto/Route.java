@@ -69,6 +69,8 @@ final class Route {
      * NavEngine com o LimitMatch. null = ainda não juntou: vale só o do TomTom.
      */
     volatile int[] merged;
+    /** v2.38: true nos trechos onde vale a ✏ correção do Rafa (letrinha ✏ na placa). */
+    volatile boolean[] mergedFix;
     /** v2.13: limite e via do OpenStreetMap por trecho (null = o Overpass ainda não respondeu). */
     volatile LimitMatch.Osm osm;
 
@@ -108,6 +110,12 @@ final class Route {
         int[] m = merged;
         if (m != null) return seg >= 0 && seg < m.length ? m[seg] : 0;
         return tomtomAt(seg);
+    }
+
+    /** v2.38: o limite deste trecho é ✏ correção (e não TomTom)? */
+    boolean fixAt(int seg) {
+        boolean[] f = mergedFix;
+        return f != null && seg >= 0 && seg < f.length && f[seg];
     }
 
     private int tomtomAt(int seg) {

@@ -786,6 +786,34 @@ body:not(.is-nav) .dv-bubble,
   border-color: #f59e0b;
 }
 
+/* v2.38: letrinha de quem disse o limite (✏ tua correção / T TomTom) */
+.dv-speedo-limit {
+  position: relative;
+}
+
+.dv-speedo-limit[data-src]:not([data-src=""])::after {
+  content: attr(data-src);
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
+  border-radius: 9px;
+  background: #0d1117;
+  border: 1.5px solid #30363d;
+  color: #c9d1d9;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+}
+
+.dv-speedo-limit.is-fix[data-src]::after {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
 /* ✏ Limite daqui (v2.13) */
 .dv-lim-who {
   display: grid;
@@ -1728,4 +1756,231 @@ body.is-over .dv-route::after {
   display: grid;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* ---------- v2.38: ✏ correção por trecho no mapinha (drive-fixmap.js) ---------- */
+.dv-fm-map {
+  height: 260px;
+  margin: 0 0 0.6rem;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #11151c;
+  border: 1px solid var(--border);
+}
+
+.dv-fm-map[hidden] {
+  display: none;
+}
+
+.dv-rep-map {
+  height: 220px;
+}
+
+.dv-fix-map {
+  height: 230px;
+}
+
+.dv-fm-off {
+  padding: 1rem;
+  text-align: center;
+}
+
+.dv-fm-step {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(163, 113, 247, 0.14);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.dv-fm-step.is-warn {
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.dv-fm-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 0.5rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.dv-fm-info b {
+  flex: 0 0 auto;
+  font-size: 1rem;
+  color: #a371f7;
+}
+
+.dv-fm-move {
+  margin-bottom: 0.4rem;
+}
+
+.dv-fm-h {
+  margin: 0.4rem 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.dv-fm-both {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0.6rem 0 0.2rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* ícones dentro do Leaflet */
+.dv-fm-plate-ic,
+.dv-fm-arrow-ic,
+.dv-fm-handle-ic,
+.dv-fm-radar-ic {
+  background: none;
+  border: 0;
+}
+
+.dv-fm-plate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid #d62828;
+  background: #fff;
+  color: #111;
+  font: 800 10px/1 system-ui, sans-serif;
+  box-sizing: border-box;
+}
+
+.dv-fm-plate.is-big {
+  width: 30px;
+  height: 30px;
+  font-size: 12px;
+}
+
+.dv-fm-arrow {
+  display: inline-block;
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: 0 0 3px #000;
+  /* ➤ aponta pra direita (leste): -90° faz 0 = norte */
+  translate: 0 0;
+  rotate: -90deg;
+}
+
+.dv-fm-arrow.is-mini {
+  position: absolute;
+  right: -8px;
+  top: -6px;
+  font-size: 13px;
+}
+
+.dv-fm-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #a371f7;
+  color: #fff;
+  font-size: 13px;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  box-sizing: border-box;
+}
+
+.dv-fm-handle.is-end {
+  background: #1f2937;
+}
+
+.dv-fm-handle.is-pin {
+  background: #e3b341;
+  font-size: 14px;
+}
+
+.dv-fm-radar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #8b949e;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.dv-fm-radar i {
+  position: absolute;
+  left: -6px;
+  bottom: -6px;
+  min-width: 15px;
+  height: 15px;
+  border-radius: 8px;
+  background: #111;
+  color: #fff;
+  font: 800 10px/15px system-ui, sans-serif;
+  font-style: normal;
+  text-align: center;
+}
+
+.dv-fm-radar.is-add {
+  border-color: #f85149;
+}
+
+.dv-fm-both-ic {
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  font-size: 13px;
+  font-weight: 800;
+  text-shadow: 0 0 3px #000;
+}
+
+.dv-fm-pop {
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.dv-fm-pop .dv-chip {
+  margin-top: 6px;
+}
+
+.dv-rep-radar.is-mine .dv-rep-n {
+  background: #f85149;
+}
+
+.dv-rep-n {
+  display: inline-block;
+  min-width: 18px;
+  margin-right: 4px;
+  border-radius: 9px;
+  background: #6e7681;
+  color: #fff;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.dv-fix-sketch {
+  flex: 0 0 auto;
+  border-radius: 8px;
+  background: #11151c;
+}
+
+.dv-fix-sketch.is-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
 }

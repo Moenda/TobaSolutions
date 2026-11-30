@@ -793,7 +793,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v2.37";
+const TOBA_PATCH_VERSION = "v2.38";
 
 // v2.21: faxina de chave que ninguém lê mais (só apaga, nunca é dado do usuário).
 // toba_mapbox_state = plano B do mapa clássico do Drive (v1.69), sem uso desde v1.70.
@@ -841,7 +841,17 @@ function tobaShareDriveTuning(db) {
     const data = db || JSON.parse(localStorage.getItem("TOBA_DRIVE_DB") || "null");
     const fixes = (data && Array.isArray(data.limitFixes) ? data.limitFixes : [])
       .filter((f) => f && Number.isFinite(Number(f.lat)) && Number.isFinite(Number(f.lng)) && Number.isFinite(Number(f.head)) && Number(f.kmh))
-      .map((f) => ({ lat: Number(f.lat), lng: Number(f.lng), head: Number(f.head), kmh: Number(f.kmh), ...(Number(f.way) ? { way: Number(f.way) } : {}) }));
+      .map((f) => ({
+        lat: Number(f.lat),
+        lng: Number(f.lng),
+        head: Number(f.head),
+        kmh: Number(f.kmh),
+        ...(Number(f.way) ? { way: Number(f.way) } : {}),
+        // v2.38 (APK 4.0): trecho desenhado (5 casas = ~1 m) e "nos dois sentidos"; APK velho ignora
+        ...(Array.isArray(f.path) && f.path.length >= 2 ? { path: f.path.map((q) => [Math.round(q[0] * 1e5) / 1e5, Math.round(q[1] * 1e5) / 1e5]) } : {}),
+        ...(f.both ? { both: true } : {}),
+        at: Number(f.at) || 0,
+      }));
     TOBA_NATIVE.autoTuning(JSON.stringify({ limitFixes: fixes, etaFactor: driveEtaFactor(data).f }));
   } catch (err) {
     console.error("Não deu pra mandar os ajustes pro carro", err);

@@ -25,6 +25,14 @@ final class LimitMatch {
     static final double FIX_NEAR_M = 25;
     static final double FIX_SAME_DIR = 35;
     static final double FIX_SPREAD_M = 400;
+    // v2.38 (APK 4.0): ✏ correção por TRECHO desenhado + filtro do "pontinho" da TomTom.
+    // Mesmas regras do drive-metrics.js (driveSmoothLimits / drivePathHit).
+    static final double PATH_NEAR_M = 15;
+    static final double PATH_SAME_DIR = 35;
+    static final double SPIKE_MAX_M = 300;
+    static final int SPIKE_MIN_KMH = 60;
+    static final int SPIKE_NEIGHBOR_KMH = 40;
+    static final double CRUMB_M = 40;
 
     /** Uma via do OSM já mastigada. kmh = limite no sentido dos nós; back = no contrário. */
     static final class Way {
@@ -170,11 +178,23 @@ final class LimitMatch {
         return out;
     }
 
-    /** ✏ correção: {lat, lng, head, kmh (-1 = "não sei", sem limite), way? (id do OSM)}. */
+    /**
+     * ✏ correção: {lat, lng, head, kmh (-1 = "não sei", sem limite), way? (id do OSM),
+     * v2.38: path? [[lat,lng],...] (trecho desenhado no celular), both? (vale nos dois
+     * sentidos), at (quando: a mais nova ganha)}.
+     */
     static final class Fix {
         double lat, lng, head;
         int kmh;
         long way;
+        double[] pLat, pLon; // null = correção velha, de um ponto só
+        double s, w, n, e;   // caixinha do trecho (com folga de ~30 m)
+        boolean both;
+        long at;
+
+        boolean hasPath() {
+            return pLat != null && pLat.length >= 2;
+        }
     }
 
     static List<Fix> parseFixes(String json) {
@@ -190,13 +210,98 @@ final class LimitMatch {
                 f.head = o.optDouble("head", Double.NaN);
                 f.kmh = o.optInt("kmh", 0);
                 f.way = o.optLong("way", 0);
-                if (Double.isNaN(f.lat) || Double.isNaN(f.lng) || Double.isNaN(f.head) || f.kmh == 0) continue;
+                f.both = o.optBoolean("both", false);
+                f.at = o.optLong("at", 0);
+                JSONArray path = o.optJSONArray("path");
+                if (path != null && path.length() >= 2) {
+                    double[] la = new double[path.length()], lo = new double[path.length()];
+                    int k = 0;
+                    for (int j = 0; j < path.length(); j++) {
+                        JSONArray q = path.optJSONArray(j);
+                        if (q == null || q.length() < 2) continue;
+                        double a = q.optDouble(0, Double.NaN), b = q.optDouble(1, Double.NaN);
+                        if (Double.isNaN(a) || Double.isNaN(b)) continue;
+                        la[k] = a;
+                        lo[k] = b;
+                        k++;
+                    }
+                    if (k >= 2) {
+                        f.pLat = java.util.Arrays.copyOf(la, k);
+                        f.pLon = java.util.Arrays.copyOf(lo, k);
+                        f.s = Double.MAX_VALUE;
+                        f.w = Double.MAX_VALUE;
+                        f.n = -Double.MAX_VALUE;
+                        f.e = -Double.MAX_VALUE;
+                        for (int j = 0; j < k; j++) {
+                            f.s = Math.min(f.s, f.pLat[j]);
+                            f.n = Math.max(f.n, f.pLat[j]);
+                            f.w = Math.min(f.w, f.pLon[j]);
+                            f.e = Math.max(f.e, f.pLon[j]);
+                        }
+                        f.s -= 0.0003;
+                        f.w -= 0.0003;
+                        f.n += 0.0003;
+                        f.e += 0.0003;
+                    }
+                }
+                if (Double.isNaN(f.lat) || Double.isNaN(f.lng) || f.kmh == 0) continue;
+                if (Double.isNaN(f.head) && !f.hasPath()) continue;
                 out.add(f);
             }
         } catch (org.json.JSONException ignored) {
             // sem correções
         }
+        // a mais nova por último: ganha onde duas se encostam
+        out.sort((a, b) -> Long.compare(a.at, b.at));
         return out;
+    }
+
+    /** Filtro do "pontinho": 60+ em menos de 300 m entre vizinhos de até 40 = maior vizinho;
+     *  pedacinho de menos de 40 m entre dois iguais = o vizinho. Igual ao driveSmoothLimits. */
+    static int[] smoothTomTom(int[] tt, double[] cum) {
+        int n = tt.length;
+        int[] out = tt.clone();
+        List<int[]> runs = new ArrayList<>(); // {from, to, kmh}
+        for (int i = 0; i < n; i++) {
+            int[] last = runs.isEmpty() ? null : runs.get(runs.size() - 1);
+            if (last != null && last[2] == tt[i]) last[1] = i + 1;
+            else runs.add(new int[] {i, i + 1, tt[i]});
+        }
+        for (int k = 0; k < runs.size(); k++) {
+            int[] r = runs.get(k);
+            if (r[2] <= 0) continue;
+            double len = (r[1] < cum.length ? cum[r[1]] : 0) - (r[0] < cum.length ? cum[r[0]] : 0);
+            int[] prev = k > 0 ? runs.get(k - 1) : null;
+            int[] next = k + 1 < runs.size() ? runs.get(k + 1) : null;
+            int pk = prev != null && prev[2] > 0 ? prev[2] : 0;
+            int nk = next != null && next[2] > 0 ? next[2] : 0;
+            if (pk == 0 && nk == 0) continue;
+            int put = 0;
+            if (len < SPIKE_MAX_M && r[2] >= SPIKE_MIN_KMH
+                    && (pk == 0 || pk <= SPIKE_NEIGHBOR_KMH) && (nk == 0 || nk <= SPIKE_NEIGHBOR_KMH)) {
+                put = Math.max(pk, nk);
+            } else if (len < CRUMB_M && pk > 0 && pk == nk) {
+                put = pk;
+            }
+            if (put > 0) for (int i = r[0]; i < r[1]; i++) out[i] = put;
+        }
+        return out;
+    }
+
+    /** O ponto (rumo head) tá em cima do trecho desenhado, no mesmo sentido (ou nos dois)? */
+    static boolean pathHit(Fix f, double lat, double lon, double head, double nearM) {
+        if (!f.hasPath() || lat < f.s || lat > f.n || lon < f.w || lon > f.e) return false;
+        double bestD = Double.MAX_VALUE, bestH = 0;
+        for (int i = 0; i < f.pLat.length - 1; i++) {
+            double d = distToSeg(f.pLat[i], f.pLon[i], f.pLat[i + 1], f.pLon[i + 1], lat, lon);
+            if (d < bestD) {
+                bestD = d;
+                bestH = Geo.bearing(f.pLat[i], f.pLon[i], f.pLat[i + 1], f.pLon[i + 1]);
+            }
+        }
+        if (bestD > nearM || Double.isNaN(head)) return false;
+        double diff = Math.abs(Geo.angleDiff(bestH, head));
+        return diff <= PATH_SAME_DIR || (f.both && diff >= 180 - PATH_SAME_DIR);
     }
 
     /**
@@ -204,7 +309,13 @@ final class LimitMatch {
      * @param tt  limite do TomTom por trecho (0 = TomTom não mandou)
      */
     static int[] combine(double[] lat, double[] lon, double[] cum, int[] tt, Osm osm, List<Fix> fixes) {
-        int n = tt.length;
+        return combine(lat, lon, cum, tt, osm, fixes, null);
+    }
+
+    /** @param fixOut (pode ser null) true nos trechos onde vale a ✏ correção (letrinha da placa) */
+    static int[] combine(double[] lat, double[] lon, double[] cum, int[] ttIn, Osm osm, List<Fix> fixes, boolean[] fixOut) {
+        int n = ttIn.length;
+        int[] tt = smoothTomTom(ttIn, cum); // v2.38: sem o 80 da esquina
         int[] out = new int[n];
         for (int i = 0; i < n; i++) {
             int o = osm == null ? 0 : osm.kmh[i];
@@ -215,12 +326,25 @@ final class LimitMatch {
         for (int i = 0; i < n; i++) heads[i] = Geo.bearing(lat[i], lon[i], lat[i + 1], lon[i + 1]);
         for (Fix f : fixes) {
             int val = f.kmh < 0 ? 0 : f.kmh;
+            // 0) v2.38: trecho desenhado = todo pedaço da rota em cima dele
+            if (f.hasPath()) {
+                for (int i = 0; i < n; i++) {
+                    if (Geo.distance(lat[i], lon[i], lat[i + 1], lon[i + 1]) < 0.5) continue;
+                    if (pathHit(f, (lat[i] + lat[i + 1]) / 2, (lon[i] + lon[i + 1]) / 2, heads[i], PATH_NEAR_M)) {
+                        out[i] = val;
+                        if (fixOut != null) fixOut[i] = true;
+                    }
+                }
+                continue;
+            }
+            if (Double.isNaN(f.head)) continue;
             // 1) a via do OSM inteira, no mesmo sentido da correção
             boolean byWay = false;
             if (f.way != 0 && osm != null) {
                 for (int i = 0; i < n; i++) {
                     if (osm.way[i] == f.way && Math.abs(Geo.angleDiff(heads[i], f.head)) <= 45) {
                         out[i] = val;
+                        if (fixOut != null) fixOut[i] = true;
                         byWay = true;
                     }
                 }
@@ -241,9 +365,13 @@ final class LimitMatch {
             if (seed < 0) continue;
             int base = tt[seed];
             double at = cum[seed];
-            out[seed] = val;
-            for (int i = seed + 1; i < n && tt[i] == base && cum[i] - at <= FIX_SPREAD_M; i++) out[i] = val;
-            for (int i = seed - 1; i >= 0 && tt[i] == base && at - cum[i + 1] <= FIX_SPREAD_M; i--) out[i] = val;
+            int from = seed, to = seed;
+            while (to + 1 < n && tt[to + 1] == base && cum[to + 1] - at <= FIX_SPREAD_M) to++;
+            while (from - 1 >= 0 && tt[from - 1] == base && at - cum[from] <= FIX_SPREAD_M) from--;
+            for (int i = from; i <= to; i++) {
+                out[i] = val;
+                if (fixOut != null) fixOut[i] = true;
+            }
         }
         return out;
     }
@@ -254,7 +382,14 @@ final class LimitMatch {
         Fix best = null;
         double bestD = 30;
         for (Fix f : fixes) {
-            if (Math.abs(Geo.angleDiff(f.head, head)) > FIX_SAME_DIR) continue;
+            if (f.hasPath()) {
+                if (pathHit(f, lat, lon, head, 20)) {
+                    best = f; // mais nova por último (parseFixes ordena): ganha
+                    bestD = 0;
+                }
+                continue;
+            }
+            if (Double.isNaN(f.head) || Math.abs(Geo.angleDiff(f.head, head)) > FIX_SAME_DIR) continue;
             double d = Geo.distance(lat, lon, f.lat, f.lng);
             if (d < bestD) {
                 bestD = d;

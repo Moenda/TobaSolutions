@@ -12,6 +12,7 @@
  * 2) ✏ MARCAÇÃO DO RAFA (TOBA_DRIVE_DB.radarFixes, pelo celular: toque no velocímetro):
  *    📸 "Tem radar aqui" põe um radar; 🚫 "Esse radar não existe" tira os radares a até 40 m
  *    naquele sentido. Vale no celular e no 🚘 Android Auto (o carro lê o mesmo banco).
+ *    v2.38: "⇄ Tem, nos dois" (both: true) = radar que pega os dois sentidos.
  * Ordem: OSM (Overpass) + Pardal (o desligado some, o oficial entra) + marcação do Rafa.
  * Sem dependência: este arquivo roda no TobaDrive.html e no TobaDrive-Auto.html.
  * Fonte: "Pardal · © colaboradores do OpenStreetMap" (ODbL 1.0), citada na folha ✏ do celular.
@@ -174,14 +175,16 @@ function tobaRadarMerge(base, box, pardal, fixes) {
         out = out.filter((r) => !gone.includes(r));
         return;
       }
-      const same = near(f.lat, f.lng, TOBA_RADAR_SAME_M, head);
+      // v2.38: both = radar dos dois sentidos (sem sentido = vale pros dois)
+      const same = near(f.lat, f.lng, TOBA_RADAR_SAME_M, f.both ? NaN : head);
       if (same.length) {
         same.forEach((r) => {
           r.mine = f.id;
           if (f.limit) r.lim = f.limit;
+          if (f.both) r.dirs = [];
         });
       } else {
-        out.push({ lat: f.lat, lng: f.lng, lim: Number(f.limit) || 0, dirs: Number.isFinite(head) ? [Math.round(head)] : [], mine: f.id });
+        out.push({ lat: f.lat, lng: f.lng, lim: Number(f.limit) || 0, dirs: !f.both && Number.isFinite(head) ? [Math.round(head)] : [], mine: f.id });
       }
     });
   return out;
