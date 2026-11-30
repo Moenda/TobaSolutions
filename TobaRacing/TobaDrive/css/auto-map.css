@@ -773,3 +773,284 @@ body.am-narrow .am-road.is-tight {
     transition: none;
   }
 }
+
+/* =====================================================================
+ * v2.36 · 🏁 tela de chegada (auto-map.js amRenderArrive/amParty). Cartão no meio, em
+ * cima do velocímetro (que fica no canto dele). Toda animação tem fim: celular frio.
+ * Régua de tamanho = o cartão nativo "🏁 Chegou em Casa!" (~22px), aqui bem maior.
+ * ===================================================================== */
+.am-arrive {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  transform: translateX(-50%);
+  width: min(78%, 560px);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.am-arr-card {
+  background: rgba(13, 17, 23, 0.9);
+  color: #f0f6fc;
+  border: 3px solid #facc15;
+  border-radius: 22px;
+  padding: 14px 20px 16px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 24px rgba(250, 204, 21, 0.35);
+  animation: am-arr-in 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.am-arr-stamp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  line-height: 1;
+}
+
+.am-arr-stamp b {
+  white-space: nowrap;
+  font-size: 46px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  color: #facc15;
+  text-shadow: 0 3px 0 #b45309, 0 0 18px rgba(250, 204, 21, 0.6);
+  animation: am-arr-stamp 0.5s 0.25s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+
+.am-arr-flag {
+  font-size: 44px;
+  display: inline-block;
+  transform-origin: 20% 90%;
+  animation: am-arr-wave 0.5s ease-in-out 6 alternate;
+}
+
+.am-arr-dest {
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 800;
+  opacity: 0.9;
+}
+
+.am-arr-joke {
+  margin-top: 10px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.am-arr-chips {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.am-arr-chips span {
+  font-size: 20px;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.am-arrive.is-podio .am-arr-stamp b {
+  font-size: 38px;
+}
+
+.am-arrive.is-podio .am-arr-flag {
+  display: none;
+}
+
+.am-arrive.is-podio .am-arr-card {
+  border-color: #fde047;
+  background: radial-gradient(circle at 50% 0%, rgba(120, 85, 10, 0.95), rgba(18, 12, 1, 0.94));
+}
+
+/* tela dividida (< 620 px): cartão mais baixinho pra não cobrir o velocímetro */
+body.am-narrow .am-arrive {
+  top: 2%;
+  width: 94%;
+}
+
+body.am-narrow .am-arr-card {
+  padding: 8px 12px 10px;
+  border-radius: 16px;
+}
+
+body.am-narrow .am-arr-stamp b,
+body.am-narrow .am-arrive.is-podio .am-arr-stamp b {
+  font-size: 28px;
+}
+
+body.am-narrow .am-arr-flag {
+  font-size: 28px;
+}
+
+body.am-narrow .am-arr-dest {
+  display: none;
+}
+
+body.am-narrow .am-arr-joke {
+  margin-top: 6px;
+  font-size: 17px;
+}
+
+body.am-narrow .am-arr-chips {
+  margin-top: 8px;
+  gap: 6px;
+}
+
+body.am-narrow .am-arr-chips span {
+  font-size: 15px;
+  padding: 3px 9px;
+}
+
+body.am-narrow .am-fx-podio,
+body.am-narrow .am-fx-cloba {
+  transform: scale(0.7);
+  transform-origin: 100% 100%;
+}
+
+@keyframes am-arr-in {
+  from { opacity: 0; transform: translateY(-30px) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes am-arr-stamp {
+  from { transform: scale(2.4) rotate(-8deg); opacity: 0; }
+  to { transform: scale(1) rotate(-3deg); opacity: 1; }
+}
+
+@keyframes am-arr-wave {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(14deg); }
+}
+
+/* festinha: camada por cima do mapa, some sozinha em ~4,5 s */
+.am-fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 7; /* por cima do cartão (confete e fogos caem na frente) */
+}
+
+.am-fx-conf {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  animation: am-fx-fall 3.2s ease-in both;
+}
+
+@keyframes am-fx-fall {
+  to { transform: translate(var(--dx), 110vh) rotate(var(--rot)); }
+}
+
+.am-fx-spark {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  opacity: 0;
+  animation: am-fx-boom 1.3s ease-out both;
+}
+
+@keyframes am-fx-boom {
+  0% { opacity: 1; transform: translate(0, 0) scale(1.4); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 20px)) scale(0.4); }
+}
+
+/* pódio e Cloba no canto de baixo à direita (onde mora a chegada, que some no fim) */
+.am-fx-podio {
+  position: absolute;
+  right: 4%;
+  bottom: 6%;
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  font-size: 64px;
+}
+
+.am-fx-cup {
+  font-size: 84px;
+  animation: am-fx-jump 0.45s ease-in-out 6 alternate;
+}
+
+.am-fx-bubbly {
+  display: inline-block;
+  animation: am-fx-pop 0.6s ease-in-out 4 alternate;
+}
+
+.am-fx-bubbly.is-r {
+  animation-name: am-fx-pop-r;
+}
+
+@keyframes am-fx-jump {
+  to { transform: translateY(-26px); }
+}
+
+@keyframes am-fx-pop {
+  from { transform: rotate(-30deg); }
+  to { transform: rotate(10deg) translateY(-8px); }
+}
+
+@keyframes am-fx-pop-r {
+  from { transform: scaleX(-1) rotate(-30deg); }
+  to { transform: scaleX(-1) rotate(10deg) translateY(-8px); }
+}
+
+.am-fx-gold {
+  position: absolute;
+  bottom: 24%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 6px #facc15;
+  opacity: 0;
+  animation: am-fx-spray 1.6s ease-out both;
+}
+
+@keyframes am-fx-spray {
+  0% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(var(--dx), -160px); }
+}
+
+.am-fx-cloba {
+  position: absolute;
+  right: 5%;
+  bottom: 6%;
+  font-size: 80px;
+}
+
+.am-fx-cloba > span:first-child {
+  display: inline-block;
+  animation: am-fx-dance 0.4s ease-in-out 9 alternate;
+}
+
+.am-fx-notes {
+  display: inline-block;
+  font-size: 44px;
+  vertical-align: top;
+  animation: am-fx-jump 0.5s ease-in-out 8 alternate;
+}
+
+@keyframes am-fx-dance {
+  from { transform: rotate(-18deg) translateY(0); }
+  to { transform: rotate(18deg) translateY(-14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am-arr-card,
+  .am-arr-stamp b,
+  .am-arr-flag,
+  .am-fx > * { animation: none; }
+  .am-fx { display: none; }
+}

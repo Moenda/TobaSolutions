@@ -3683,3 +3683,24 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 
 **Como testar:** Perfil › RPG › 🎒 Mochila › 🥊 Treinar. A zona aparece, o voltar do celular no meio da luta não faz nada, a barra do boss trava com 🛡️ e ele cai na ULTIMATE.
 
+## v2.36 — Commit com vários patches · APK 3.9 (versionCode 30)
+
+### 🏁 Toba Auto: tela de chegada nova (sem velocímetro pulando pro meio)
+
+**O BO (Rafa):** no fim da viagem a tela do carro ficava doida: o velocímetro ia pro meio e aparecia o cartão "🏁 Chegou! Nunca foi sorte". Era o cartão NATIVO do Android Auto: ele ocupa a esquerda e o Auto encolhe a área livre do mapa, então tudo que mora no canto foi empurrado.
+
+**O que mudou:**
+1. **Java (APK 3.9):** com o mapa 3D, a chegada não mostra mais o cartão nativo (`HomeScreen.idleMessage`). O `NavEngine` manda pra página um resumo da chegada (`hud.arrive`: piada, km, minutos, 😇 Pé de anjo, destino), com a **mesma piada que o Cloba fala**.
+2. **Tela de chegada nossa** (`auto-map.js` `amRenderArrive`, `auto-map.css`, `TobaDrive-Auto.html`): cartão grande "🏁 CHEGOU!" entrando com pulo e bandeira balançando, "em Casa", a piada do Cloba e o resumo (🛣️ km, ⏱️ min, 😇 Pé de anjo, 🧪 Simulado).
+3. **Festinha sorteada** (nunca repete a anterior): 🎉 chuva de confete, 🎆 fogos, 🤡 Cloba dançando com 🎶. Viagem 😇 Pé de anjo ganha sempre o **🏆 MAX TOBASTEN** com troféu pulando e 🍾 espirrando ouro.
+4. **Celular frio:** toda animação acaba sozinha em ~4,5 s; o cartão fica parado até o carro voltar pro normal (20 s) ou começar outra rota. O velocímetro fica no canto dele o tempo todo.
+5. Tela dividida com o Spotify: cartão compacto (sem a linha do destino) pra não cobrir o velocímetro.
+
+**APK velho (3.8 ou antes)** não manda o resumo: continua com o cartão nativo, nada quebra.
+
+**Instalar:** Android Studio › Sync Gradle › Generate Signed APK (release) › conferir `output-metadata.json` (versionCode 30, versionName 3.9) › copiar pro celular e instalar **pelo KingInstaller** (senão o Auto esconde o Toba).
+
+**Como testar:** DHU ou carro › Simular até o fim: aparece o cartão CHEGOU! com a piada que o Cloba falou, a festinha some em uns 4 s, o velocímetro não sai do canto e em 20 s o cartão some.
+
+**Commit sugerido:** `v2.36 - Toba Auto: tela de chegada nova (CHEGOU, piada, resumo e festinha) sem o cartao nativo empurrar o velocimetro, APK 3.9`
+

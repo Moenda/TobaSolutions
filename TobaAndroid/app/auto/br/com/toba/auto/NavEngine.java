@@ -86,6 +86,8 @@ final class NavEngine implements LocationListener {
 
     private long startedAt;
     private double driven;
+    /** v2.36 (APK 3.9): resumo da chegada pra tela de chegada da página (piada, km, minutos, 😇). */
+    private org.json.JSONObject arriveInfo;
     private Location odo;
 
     /* v2.13: grudar na rota com rumo e continuidade (RouteSnap) */
@@ -128,6 +130,7 @@ final class NavEngine implements LocationListener {
     private final Runnable backToIdle = () -> {
         if (state == State.ARRIVED) {
             state = State.IDLE;
+            arriveInfo = null;
             pushHud();
             changed();
         }
@@ -467,11 +470,27 @@ final class NavEngine implements LocationListener {
     }
 
     private void arrive() {
+        // v2.36: a tela de chegada da página (CHEGOU!, confete, resumo) usa a MESMA piada da voz
+        String joke = arriveJoke();
+        long sec = Math.max(0, (System.currentTimeMillis() - startedAt) / 1000);
+        try {
+            org.json.JSONObject a = new org.json.JSONObject();
+            a.put("joke", joke);
+            a.put("km", Math.round(driven / 100.0) / 10.0);
+            a.put("min", Math.max(1, Math.round(sec / 60.0)));
+            // 😇 Pé de anjo: mesma conta do celular (gameTripExtras): metade+ com limite e < 3 s acima
+            a.put("clean", tripLimitS >= sec * 0.5 && tripOverS < 3);
+            a.put("sim", tripSimulated);
+            if (dest != null) a.put("dest", dest.name);
+            arriveInfo = a;
+        } catch (org.json.JSONException e) {
+            arriveInfo = null;
+        }
         finishTrip(true);
         state = State.ARRIVED;
         DriveSync.carEnded(true);
         pushHud();
-        voice.alert("Chegou! " + (dest == null ? "" : dest.name + ". ") + arriveJoke());
+        voice.alert("Chegou! " + (dest == null ? "" : dest.name + ". ") + joke);
         main.postDelayed(backToIdle, 20000);
         changed();
     }
@@ -932,6 +951,7 @@ final class NavEngine implements LocationListener {
             o.put("nav", state == State.NAVIGATING);
             o.put("state", state.name().toLowerCase(java.util.Locale.US));
             if (dest != null) o.put("dest", dest.name);
+            if (state == State.ARRIVED && arriveInfo != null) o.put("arrive", arriveInfo); // v2.36
             o.put("limit", speedLimit());
             String road = currentStreet();
             if (!road.isEmpty()) o.put("road", road);

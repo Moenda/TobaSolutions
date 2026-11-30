@@ -189,6 +189,9 @@ final class HomeScreen extends Screen implements NavEngine.Listener {
 
     private MessageInfo idleMessage() {
         if (engine.state() == NavEngine.State.ARRIVED) {
+            // v2.36 (APK 3.9): com o mapa 3D a página desenha a tela de chegada dela (CHEGOU!,
+            // confete, resumo). O cartão nativo empurrava o velocímetro pro meio (encolhe a área livre).
+            if (engine.map().drawsHud()) return null;
             Place d = engine.destination();
             return new MessageInfo.Builder("🏁 Chegou" + (d == null ? "!" : " em " + d.name + "!"))
                     .setText("Nunca foi sorte, Cloba. Nunca foi sorte. 🙏")

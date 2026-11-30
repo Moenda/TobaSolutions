@@ -251,6 +251,106 @@ function amRenderHud() {
   amPlaceRoad();
   amRenderBar();
   amJokeCheck(h);
+  amRenderArrive(h);
+}
+
+/* ---------- v2.36: 🏁 tela de chegada (APK 3.9 manda hud.arrive; APK velho segue com o cartão nativo) ----------
+ * Rafa: na chegada o cartão nativo do Auto encolhia a área livre e o velocímetro ia pro meio.
+ * Agora o Java não mostra o cartão e a página desenha: carimbo CHEGOU!, a MESMA piada da voz,
+ * resumo (km, minutos, 😇 Pé de anjo) e uma festinha sorteada (confete, fogos, pódio MAX TOBASTEN
+ * ou o Cloba dançando). Toda animação acaba sozinha em ~4 s (celular frio); o cartão some quando o
+ * Java volta pro "parado" (20 s) ou começa outra rota. */
+const AM_PARTY = ["confete", "fogos", "podio", "cloba"];
+const AM_PARTY_MS = 4500;
+const amArrive = { key: "", timer: 0, last: "" };
+
+function amEsc(t) {
+  return String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+function amRenderArrive(h) {
+  const box = document.getElementById("amArrive");
+  if (!box) return;
+  const a = h && h.state === "arrived" && h.arrive && !am.overview ? h.arrive : null;
+  if (!a) {
+    if (!box.hidden) {
+      box.hidden = true;
+      amClearParty();
+      amArrive.key = "";
+    }
+    return;
+  }
+  const key = `${a.joke}|${a.km}|${a.min}|${a.dest || ""}`;
+  if (key === amArrive.key) return;
+  amArrive.key = key;
+  // 😇 Pé de anjo sempre ganha o pódio; o resto sorteia (sem repetir a última festa)
+  let party = a.clean ? "podio" : AM_PARTY[Math.floor(Math.random() * AM_PARTY.length)];
+  if (!a.clean && party === amArrive.last) party = AM_PARTY[(AM_PARTY.indexOf(party) + 1) % AM_PARTY.length];
+  amArrive.last = party;
+  const km = Number(a.km) || 0;
+  const chips = [];
+  if (km > 0) chips.push(`🛣️ ${km.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`);
+  if (a.min) chips.push(`⏱️ ${a.min} min`);
+  if (a.clean) chips.push("😇 Pé de anjo");
+  if (a.sim) chips.push("🧪 Simulado");
+  const title = party === "podio" ? "🏆 MAX TOBASTEN" : "CHEGOU!";
+  box.innerHTML = `
+    <div class="am-arr-card">
+      <div class="am-arr-stamp"><span class="am-arr-flag">🏁</span><b>${title}</b></div>
+      ${a.dest ? `<div class="am-arr-dest">em ${amEsc(a.dest)}</div>` : ""}
+      ${a.joke ? `<div class="am-arr-joke">🤡 ${amEsc(a.joke)}</div>` : ""}
+      ${chips.length ? `<div class="am-arr-chips">${chips.map((c) => `<span>${c}</span>`).join("")}</div>` : ""}
+    </div>`;
+  box.className = `am-arrive is-${party}`;
+  box.hidden = false;
+  amParty(party);
+}
+
+// festinha de ~4 s, depois some tudo (nada fica animando parado)
+function amParty(kind) {
+  amClearParty();
+  const fx = document.getElementById("amFx");
+  if (!fx) return;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let html = "";
+  if (kind === "confete") {
+    const colors = ["#facc15", "#ef4444", "#22c55e", "#3b82f6", "#ec4899", "#a855f7", "#fb923c"];
+    for (let i = 0; i < 40; i += 1) {
+      html += `<i class="am-fx-conf" style="left:${rnd(2, 98).toFixed(1)}%;background:${colors[i % colors.length]};animation-delay:${rnd(0, 0.9).toFixed(2)}s;--dx:${rnd(-60, 60).toFixed(0)}px;--rot:${rnd(360, 1080).toFixed(0)}deg"></i>`;
+    }
+  } else if (kind === "fogos") {
+    const colors = ["#facc15", "#f472b6", "#22d3ee", "#a3e635", "#fb923c"];
+    for (let b = 0; b < 5; b += 1) {
+      const x = rnd(12, 88).toFixed(0);
+      const y = rnd(12, 55).toFixed(0);
+      const c = colors[b % colors.length];
+      const delay = (b * 0.55).toFixed(2);
+      for (let i = 0; i < 12; i += 1) {
+        const ang = (i / 12) * Math.PI * 2;
+        html += `<i class="am-fx-spark" style="left:${x}%;top:${y}%;background:${c};box-shadow:0 0 8px ${c};animation-delay:${delay}s;--dx:${(Math.cos(ang) * 90).toFixed(0)}px;--dy:${(Math.sin(ang) * 90).toFixed(0)}px"></i>`;
+      }
+    }
+  } else if (kind === "podio") {
+    html = `<div class="am-fx-podio"><span class="am-fx-bubbly">🍾</span><span class="am-fx-cup">🏆</span><span class="am-fx-bubbly is-r">🍾</span></div>`;
+    for (let i = 0; i < 18; i += 1) {
+      html += `<i class="am-fx-gold" style="left:${rnd(72, 92).toFixed(1)}%;animation-delay:${rnd(0, 1.4).toFixed(2)}s;--dx:${rnd(-90, 90).toFixed(0)}px"></i>`;
+    }
+  } else {
+    html = `<div class="am-fx-cloba"><span>🤡</span><span class="am-fx-notes">🎶</span></div>`;
+  }
+  fx.innerHTML = html;
+  fx.hidden = false;
+  amArrive.timer = setTimeout(amClearParty, AM_PARTY_MS);
+}
+
+function amClearParty() {
+  clearTimeout(amArrive.timer);
+  amArrive.timer = 0;
+  const fx = document.getElementById("amFx");
+  if (fx) {
+    fx.innerHTML = "";
+    fx.hidden = true;
+  }
 }
 
 // v2.02: rua atual SEMPRE no meio, debaixo da seta (antes deslizava pra direita e saía do centro).
