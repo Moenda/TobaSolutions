@@ -3642,3 +3642,20 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** ✅ Tarefas de hoje Grandão: marca as tarefas e o card encolhe junto. 🩻 Raio-X do dia sem vão entre os chips (bpm, O₂, km) e o "Faltam X passos". 📱 Tempo de tela com o número logo abaixo do título.
 
 **Commit sugerido (as três partes juntas):** `v2.33 - Toba RPG: loot rate no ? do loot + Sorvetes com leite em po + widgets da home sem espaco sobrando`
+
+## v2.34 — 🚘 Toba Auto: carango desenhado no chão (estilo Waze), seta de volta e rota sempre azul
+
+**O que o Rafa viu no carro (v2.22):** a rota passava POR CIMA do carrinho 3D, ele sumia atrás dos prédios, visto de trás parecia uma caixa, escolher a ➤ Seta clássica não voltava pra seta (o carro forçava o 🚗) e o texto do 🎨 dizia que a cor pintava a rota, mas no carro só pintava o carango.
+
+**O que mudou:**
+1. **Carango vira figurinha vista de cima**, desenhada no próprio auto-map.js (carro, táxi com placa, viatura com giroflex, picape com caçamba, F1, motoca, busão, tartaruga, foguete com fogo, OVNI, fantasma), com contorno branco igual à seta. Fica na mesma camada da seta, então **sempre por cima da rota e dos prédios**. Saiu o modelo 3D do carro (o `drive-models.js` não carrega mais na tela do carro).
+2. **➤ Seta clássica = seta de verdade** no carro, na cor do 🎨.
+3. **Rota do carro sempre azul**, com trânsito amarelo/vermelho/vinho (como já era). A cor do 🎨 só pinta o carango/seta.
+4. 🎨 do Toba Drive no celular: título virou "🎨 Cor do carango (no celular pinta a rota também; no Android Auto a rota fica sempre azul)".
+
+**Sem APK novo.** sw `toba-v82`, Patch v2.34.
+
+**Como testar:** DHU ou carro › Simular: com a Seta clássica aparece a seta; troca pra Busão/Viatura no 🎨 do celular e o carro troca na hora, sem rota por cima e sem sumir atrás de prédio.
+
+**Commit sugerido:** `v2.34 - Toba Auto: carango desenhado no chao estilo Waze (sem 3D), seta classica volta, rota sempre azul`
+

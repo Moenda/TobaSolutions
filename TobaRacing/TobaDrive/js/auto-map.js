@@ -56,15 +56,6 @@ const AM_W_CITY_TRAFFIC = ["interpolate", ["linear"], ["zoom"], 10, 2, 13, 3.4, 
 const AM_FRAME_MS = 50;
 const AM_IDLE_MS = 400;
 const AM_READY_WAIT_MS = 20000;
-// v2.22 (Rafa: carrinho no lugar da seta): o MESMO carango 3D do 🎨 do Toba Drive do celular
-// (drive-models.js), pintado na cor da rota que ele escolheu lá. Lê o toba_drive_prefs (mesmo
-// site, mesmo app = mesmo localStorage) e NUNCA grava. "Seta clássica" no celular vira o 🚗
-// Carrinho aqui (o pedido foi justamente tirar a seta). Sem modelo 3D = volta pra seta chapada.
-// Sem sombra nem farol no chão: o modelo é só uns triângulos, não pesa no celular.
-const AM_CAR_PX = 40; // largura do carango na tela (o do celular é 34; a tela do carro fica mais longe)
-const AM_CAR_ROUTE_COLORS = { laranja: "#fb923c", azul: "#3b82f6", verde: "#22c55e", rosa: "#ec4899", roxo: "#a855f7", ciano: "#22d3ee" }; // = DRIVE_ROUTE_COLORS
-// id do DRIVE_VEHICLES -> modelo (o resto tem o mesmo nome). gt = prêmio do MAX TOBASTEN que saiu do 🎨 na v1.83
-const AM_CAR_KIND = { seta: "carro", gt: "carro", corujao: "viatura" };
 // v2.22: 🏁 velocímetro = a skin do 🎨 do Toba Drive (toba_drive_prefs › speedo). max = fundo
 // da escala do ponteiro, igual ao DRIVE_SPEEDOS (drive-metrics.js). Cores no auto-map.css (.am-sp-*).
 const AM_SPEEDO_MAX = { toba: 160, hud: 160, lcd: 160, drift: 180, neon: 200, nitro: 220, carbono: 200, ouro: 240, lenda: 300 };
@@ -90,8 +81,7 @@ const am = {
   lastFrame: 0,
   lastPuck: "",
   floor: 0, // v2.02: px do painel de baixo debaixo da seta (a câmera sobe o carro pra cima dele)
-  carModel: null, // v2.22: { id, kind } do carango 3D na tela (null = seta)
-  carScale: 0,
+  carImg: "", // v2.34: figurinha do carango/seta na tela (am-arrow-<cor> / am-veh-<tipo>-<cor>)
   speedo: "", // v2.22: skin do velocímetro na tela
   speedShown: 0, // v2.22: número que tá na tela (anda até a velocidade de verdade)
   speedWant: 0,
@@ -431,7 +421,7 @@ function amAddLayers() {
     },
     paint: { "icon-emissive-strength": 1, "icon-occlusion-opacity": 1 },
   });
-  amAddCarModel();
+  amApplyCar(); // v2.34: carango/seta do 🎨 do celular
   amAddTraffic();
 }
 
@@ -485,7 +475,19 @@ function amSpeedCount() {
   step();
 }
 
-/* ---------- v2.22: carango 3D do Toba Drive no lugar da seta ---------- */
+/* ---------- v2.34: carango DESENHADO deitado no chão (estilo Waze) ----------
+ * A v2.22 usava o modelo 3D do celular, mas no carro ele ficava esquisito (Rafa testou
+ * 2026-11-29): a rota vazava por cima dele (line-occlusion-opacity desenha a rota de
+ * novo por cima de tudo que é 3D), sumia atrás dos prédios e visto de trás parecia uma
+ * caixa. Agora é uma figurinha vista de cima, na mesma camada da seta (am-car-arrow,
+ * symbol com icon-occlusion-opacity 1 = sempre por cima da rota e dos prédios).
+ * ➤ Seta clássica no celular = a seta de sempre. A cor é a do 🎨 do celular (só pinta o
+ * carango: a rota do carro é sempre azul, com o trânsito em amarelo/vermelho). */
+const AM_CAR_ROUTE_COLORS = { laranja: "#fb923c", azul: "#3b82f6", verde: "#22c55e", rosa: "#ec4899", roxo: "#a855f7", ciano: "#22d3ee" }; // = DRIVE_ROUTE_COLORS
+// id do DRIVE_VEHICLES -> desenho (gt = prêmio do MAX TOBASTEN que saiu do 🎨 na v1.83)
+const AM_CAR_KIND = { seta: "arrow", gt: "carro", corujao: "viatura" };
+const AM_CAR_SIZE = 1.3; // figurinha um tico maior que a seta (o carango é comprido)
+
 // O que o Rafa escolheu no 🎨 do celular: { kind, color } (só lê, nunca grava)
 function amCarPick() {
   let p = {};
@@ -496,85 +498,359 @@ function amCarPick() {
   }
   const id = typeof p.vehicle === "string" ? p.vehicle : "seta";
   let kind = AM_CAR_KIND[id] || id;
-  if (typeof DRIVE_MODELS !== "object" || !DRIVE_MODELS[kind] || kind === "arrow") kind = "carro";
+  if (kind !== "arrow" && !AM_CAR_DRAW[kind]) kind = "carro";
   const color = AM_CAR_ROUTE_COLORS[p.routeColor] || AM_CAR_ROUTE_COLORS.laranja;
   return { kind, color };
-}
-
-function amAddCarModel() {
-  const map = am.map;
-  if (typeof driveModelUrl !== "function" || typeof map.addModel !== "function") return; // sem 3D: fica a seta
-  try {
-    map.addLayer({
-      id: "am-car-model",
-      type: "model",
-      source: "am-car",
-      layout: { visibility: "none" },
-      paint: {
-        "model-type": "common-3d",
-        "model-scale": ["literal", [8, 8, 8]],
-        // modelo nasce olhando pro sul: +180 = olhando pro rumo (igual drive-map.js)
-        "model-rotation": ["literal", [0, 0, 180]],
-        "model-cast-shadows": false,
-        "model-receive-shadows": false,
-        "model-emissive-strength": 0.3,
-      },
-    });
-  } catch (err) {
-    console.warn("Carango 3D:", err);
-    return;
-  }
-  amApplyCar();
-  // pinça/zoom: carango continua do mesmo tamanho na tela
-  map.on("zoom", amCarScale);
 }
 
 // troca seta <-> carango (e qual carango/cor). Só mexe se mudou.
 function amApplyCar() {
   const map = am.map;
-  if (!map || !map.getLayer("am-car-model")) return;
+  if (!map || !map.getLayer("am-car-arrow")) return;
   const { kind, color } = amCarPick();
-  const id = `am-${kind}-${color.replace("#", "")}`;
-  if (am.carModel && am.carModel.id === id) return;
+  const id = kind === "arrow" ? `am-arrow-${color.slice(1)}` : `am-veh-${kind}-${color.slice(1)}`;
+  if (am.carImg === id) return;
   try {
-    if (!map.hasModel(id)) map.addModel(id, driveModelUrl(kind, color));
-    map.setLayoutProperty("am-car-model", "model-id", id);
-    map.setLayoutProperty("am-car-model", "visibility", "visible");
-    map.setLayoutProperty("am-car-arrow", "visibility", "none");
-    am.carModel = { id, kind };
+    if (!map.hasImage(id)) map.addImage(id, kind === "arrow" ? amArrowImage(color) : amCarImage(kind, color), { pixelRatio: 2 });
+    map.setLayoutProperty("am-car-arrow", "icon-image", id);
+    const k = kind === "arrow" ? 1 : AM_CAR_SIZE;
+    map.setLayoutProperty("am-car-arrow", "icon-size", ["interpolate", ["linear"], ["zoom"], 12, 0.55 * k, 16, 0.78 * k, 19, 1 * k]);
+    am.carImg = id;
   } catch (err) {
-    console.warn("Carango 3D:", err);
-    map.setLayoutProperty("am-car-model", "visibility", "none");
-    map.setLayoutProperty("am-car-arrow", "visibility", "visible");
-    am.carModel = null;
+    console.warn("Carango:", err);
+    map.setLayoutProperty("am-car-arrow", "icon-image", "am-arrow");
+    am.carImg = "am-arrow";
   }
-  am.carScale = 0;
-  am.lastPuck = ""; // próximo quadro já gira o carango pro rumo
-  amCarGlow();
-  amCarScale();
-  amWake();
 }
 
-// brilho próprio: OVNI/fantasma acesos sempre; o resto pega a luz do mapa e acende de noite
-function amCarGlow() {
-  const map = am.map;
-  if (!am.carModel || !map || !map.getLayer("am-car-model")) return;
-  const lit = typeof DRIVE_MODEL_SPECS === "object" && DRIVE_MODEL_SPECS[am.carModel.kind]?.lit;
-  const em = lit ? 0.9 : { night: 1, dusk: 0.85, dawn: 0.6 }[amLight()] ?? 0.3;
-  map.setPaintProperty("am-car-model", "model-emissive-strength", em);
+/* desenhos (vistos de cima, frente pra CIMA, centro no meio). Canvas 128 x 128,
+ * pixelRatio 2. Cada um recebe o contexto já no centro e a cor escolhida. */
+function amRound(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
 }
 
-// escala pro carango ter sempre AM_CAR_PX de largura na tela (só mexe se mudou 3%+)
-function amCarScale() {
-  const map = am.map;
-  if (!am.carModel || !map || !am.car) return;
-  const lat = am.car.to.lat;
-  const mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
-  const w = (typeof DRIVE_MODEL_SPECS === "object" && DRIVE_MODEL_SPECS[am.carModel.kind]?.w) || 1.9;
-  const s = Math.max(0.6, Math.min(900, (AM_CAR_PX * mpp) / w));
-  if (am.carScale && Math.abs(s - am.carScale) / am.carScale < 0.03) return;
-  am.carScale = s;
-  map.setPaintProperty("am-car-model", "model-scale", ["literal", [s, s, s]]);
+function amShade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+// carro de passeio (base de táxi, viatura, picape): w largura, l comprimento
+function amDrawSedan(g, color, o = {}) {
+  const w = o.w || 46;
+  const l = o.l || 92;
+  const x = -w / 2;
+  const y = -l / 2;
+  // rodas aparecendo dos lados
+  g.fillStyle = "#0b0b0d";
+  [[y + 14], [y + l - 30]].forEach(([wy]) => {
+    amRound(g, x - 4, wy, 8, 17, 3);
+    g.fill();
+    amRound(g, x + w - 4, wy, 8, 17, 3);
+    g.fill();
+  });
+  // lataria com contorno branco (igual a seta: aparece em qualquer mapa)
+  amRound(g, x, y, w, l, 14);
+  g.shadowColor = "rgba(0,0,0,0.45)";
+  g.shadowBlur = 8;
+  g.fillStyle = color;
+  g.fill();
+  g.shadowBlur = 0;
+  g.lineWidth = 5;
+  g.strokeStyle = "#ffffff";
+  g.stroke();
+  // capô mais escuro na frente
+  g.fillStyle = amShade(color, 0.82);
+  amRound(g, x + 6, y + 5, w - 12, 18, 7);
+  g.fill();
+  if (o.bed) {
+    // caçamba da picape
+    g.fillStyle = "#1f2937";
+    amRound(g, x + 6, y + l * 0.55, w - 12, l * 0.4, 4);
+    g.fill();
+  }
+  // para-brisa, teto e vidro de trás
+  g.fillStyle = "#0f172a";
+  g.beginPath();
+  g.moveTo(x + 7, y + 30);
+  g.lineTo(x + w - 7, y + 30);
+  g.lineTo(x + w - 10, y + 42);
+  g.lineTo(x + 10, y + 42);
+  g.closePath();
+  g.fill();
+  g.fillStyle = amShade(color, 1.15);
+  amRound(g, x + 9, y + 42, w - 18, o.bed ? 10 : 26, 5);
+  g.fill();
+  if (!o.bed) {
+    g.fillStyle = "#0f172a";
+    amRound(g, x + 9, y + 69, w - 18, 9, 4);
+    g.fill();
+  }
+  // faróis e lanternas
+  g.fillStyle = "#fef9c3";
+  amRound(g, x + 5, y + 1, 11, 5, 2);
+  g.fill();
+  amRound(g, x + w - 16, y + 1, 11, 5, 2);
+  g.fill();
+  g.fillStyle = "#ef4444";
+  amRound(g, x + 5, y + l - 6, 10, 4, 2);
+  g.fill();
+  amRound(g, x + w - 15, y + l - 6, 10, 4, 2);
+  g.fill();
+}
+
+const AM_CAR_DRAW = {
+  carro(g, c) {
+    amDrawSedan(g, c);
+  },
+  taxi(g, c) {
+    amDrawSedan(g, c);
+    // placa TÁXI no teto
+    g.fillStyle = "#facc15";
+    amRound(g, -10, -2, 20, 9, 3);
+    g.fill();
+    g.strokeStyle = "#111";
+    g.lineWidth = 1.5;
+    g.stroke();
+  },
+  viatura(g, c) {
+    amDrawSedan(g, c);
+    // giroflex vermelho e azul
+    g.fillStyle = "#ef4444";
+    amRound(g, -15, -3, 14, 8, 3);
+    g.fill();
+    g.fillStyle = "#3b82f6";
+    amRound(g, 1, -3, 14, 8, 3);
+    g.fill();
+  },
+  picape(g, c) {
+    amDrawSedan(g, c, { w: 50, l: 100, bed: true });
+  },
+  f1(g, c) {
+    g.fillStyle = "#0b0b0d";
+    // pneuzão de fora
+    [[-28, -34], [-28, 18], [18, -34], [18, 18]].forEach(([px, py]) => {
+      amRound(g, px, py, 10, 20, 3);
+      g.fill();
+    });
+    // asas
+    amRound(g, -26, -48, 52, 7, 2);
+    g.fill();
+    amRound(g, -22, 36, 44, 9, 2);
+    g.fill();
+    // corpo fino
+    g.beginPath();
+    g.moveTo(0, -50);
+    g.lineTo(9, -14);
+    g.lineTo(14, 26);
+    g.lineTo(-14, 26);
+    g.lineTo(-9, -14);
+    g.closePath();
+    g.shadowColor = "rgba(0,0,0,0.45)";
+    g.shadowBlur = 8;
+    g.fillStyle = c;
+    g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = 4;
+    g.strokeStyle = "#ffffff";
+    g.stroke();
+    // capacete amarelo
+    g.fillStyle = "#facc15";
+    g.beginPath();
+    g.arc(0, 2, 6, 0, Math.PI * 2);
+    g.fill();
+  },
+  moto(g, c) {
+    g.fillStyle = "#0b0b0d";
+    amRound(g, -5, -46, 10, 22, 4);
+    g.fill();
+    amRound(g, -5, 24, 10, 22, 4);
+    g.fill();
+    amRound(g, -12, -28, 24, 52, 10);
+    g.shadowColor = "rgba(0,0,0,0.45)";
+    g.shadowBlur = 8;
+    g.fillStyle = c;
+    g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = 4;
+    g.strokeStyle = "#ffffff";
+    g.stroke();
+    // guidão e capacete
+    g.fillStyle = "#9ca3af";
+    amRound(g, -22, -22, 44, 5, 2);
+    g.fill();
+    g.fillStyle = "#111827";
+    g.beginPath();
+    g.arc(0, 0, 9, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#fef9c3";
+    g.beginPath();
+    g.arc(0, -42, 3, 0, Math.PI * 2);
+    g.fill();
+  },
+  busao(g, c) {
+    const w = 48;
+    const l = 118;
+    amRound(g, -w / 2, -l / 2, w, l, 8);
+    g.shadowColor = "rgba(0,0,0,0.45)";
+    g.shadowBlur = 8;
+    g.fillStyle = c;
+    g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = 5;
+    g.strokeStyle = "#ffffff";
+    g.stroke();
+    // teto branco com as janelas dos lados e o vidrão da frente
+    g.fillStyle = "#e5e7eb";
+    amRound(g, -w / 2 + 8, -l / 2 + 16, w - 16, l - 26, 4);
+    g.fill();
+    g.fillStyle = "#0f172a";
+    amRound(g, -w / 2 + 5, -l / 2 + 4, w - 10, 9, 3);
+    g.fill();
+    g.fillStyle = "#fb923c";
+    amRound(g, -10, -l / 2 + 20, 20, 6, 2);
+    g.fill();
+  },
+  tartaruga(g) {
+    g.fillStyle = "#65a30d";
+    [[-26, -26], [18, -26], [-26, 16], [18, 16]].forEach(([px, py]) => {
+      amRound(g, px, py, 10, 12, 5);
+      g.fill();
+    });
+    g.beginPath();
+    g.arc(0, -40, 9, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.ellipse(0, 0, 25, 31, 0, 0, Math.PI * 2);
+    g.shadowColor = "rgba(0,0,0,0.45)";
+    g.shadowBlur = 8;
+    g.fillStyle = "#3f6212";
+    g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = 4;
+    g.strokeStyle = "#ffffff";
+    g.stroke();
+    g.strokeStyle = "#a3e635";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(0, -30);
+    g.lineTo(0, 30);
+    g.moveTo(-24, 0);
+    g.lineTo(24, 0);
+    g.stroke();
+  },
+  foguete(g, c) {
+    // fogo atrás
+    g.fillStyle = "#f97316";
+    g.beginPath();
+    g.moveTo(-9, 34);
+    g.lineTo(0, 58);
+    g.lineTo(9, 34);
+    g.closePath();
+    g.fill();
+    g.fillStyle = "#facc15";
+    g.beginPath();
+    g.moveTo(-5, 34);
+    g.lineTo(0, 48);
+    g.lineTo(5, 34);
+    g.closePath();
+    g.fill();
+    // aletas
+    g.fillStyle = c;
+    g.beginPath();
+    g.moveTo(-12, 12);
+    g.lineTo(-26, 34);
+    g.lineTo(26, 34);
+    g.lineTo(12, 12);
+    g.closePath();
+    g.fill();
+    // corpo
+    g.beginPath();
+    g.moveTo(0, -52);
+    g.quadraticCurveTo(16, -30, 14, 34);
+    g.lineTo(-14, 34);
+    g.quadraticCurveTo(-16, -30, 0, -52);
+    g.closePath();
+    g.shadowColor = "rgba(0,0,0,0.45)";
+    g.shadowBlur = 8;
+    g.fillStyle = "#e5e7eb";
+    g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = 4;
+    g.strokeStyle = "#ffffff";
+    g.stroke();
+    g.fillStyle = "#38bdf8";
+    g.beginPath();
+    g.arc(0, -14, 6, 0, Math.PI * 2);
+    g.fill();
+  },
+  ovni(g, c) {
+    g.beginPath();
+    g.arc(0, 0, 40, 0, Math.PI * 2);
+    g.shadowColor = c;
+    g.shadowBlur = 14;
+    g.fillStyle = "#9ca3af";
+    g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = 4;
+    g.strokeStyle = "#ffffff";
+    g.stroke();
+    g.fillStyle = c;
+    for (let i = 0; i < 10; i += 1) {
+      const a = (i / 10) * Math.PI * 2;
+      g.beginPath();
+      g.arc(Math.sin(a) * 31, Math.cos(a) * 31, 4, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.beginPath();
+    g.arc(0, 0, 17, 0, Math.PI * 2);
+    g.fillStyle = "#67e8f9";
+    g.fill();
+    g.fillStyle = "#a3e635";
+    g.beginPath();
+    g.arc(0, -4, 6, 0, Math.PI * 2);
+    g.fill();
+  },
+  fantasma(g) {
+    g.beginPath();
+    g.moveTo(-28, 38);
+    g.lineTo(-28, -10);
+    g.arc(0, -10, 28, Math.PI, 0);
+    g.lineTo(28, 38);
+    for (let i = 0; i < 4; i += 1) g.quadraticCurveTo(21 - i * 14, 28, 14 - i * 14, 38);
+    g.closePath();
+    g.shadowColor = "rgba(0,0,0,0.45)";
+    g.shadowBlur = 8;
+    g.fillStyle = "#f1f5f9";
+    g.fill();
+    g.shadowBlur = 0;
+    g.fillStyle = "#111827";
+    g.beginPath();
+    g.ellipse(-10, -12, 5, 8, 0, 0, Math.PI * 2);
+    g.ellipse(10, -12, 5, 8, 0, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.ellipse(0, 10, 6, 7, 0, 0, Math.PI * 2);
+    g.fill();
+  },
+};
+
+function amCarImage(kind, color) {
+  const size = 128;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const g = c.getContext("2d");
+  g.translate(size / 2, size / 2);
+  g.lineJoin = "round";
+  (AM_CAR_DRAW[kind] || AM_CAR_DRAW.carro)(g, color);
+  return g.getImageData(0, 0, size, size);
 }
 
 const AM_TRAFFIC_BASE_FILTER = ["match", ["get", "congestion"], ["moderate", "heavy", "severe"], true, false];
@@ -664,8 +940,7 @@ function amApplySkin() {
   map.setPaintProperty("am-route-line", "line-color", skin.route);
   map.setPaintProperty("am-route-casing", "line-color", skin.casing);
   amPaintRouteTraffic(am.overview ? am.overview.route : am.route); // v2.06: degradê usa o azul da skin
-  if (map.hasImage("am-arrow")) map.removeImage("am-arrow");
-  map.addImage("am-arrow", amArrowImage(skin.route), { pixelRatio: 2 });
+  // (v2.34: a seta/carango do carro usa a cor do 🎨 do celular, amApplyCar: não muda aqui)
   document.documentElement.style.setProperty("--am-accent", skin.route);
   amApplyLook(true);
 }
@@ -692,7 +967,6 @@ function amApplyLook(force = false) {
   const dark = light === "night" || light === "dusk";
   document.body.classList.toggle("am-dark", dark);
   document.body.classList.toggle("am-light", !dark);
-  amCarGlow(); // v2.22: carango acende de noite
 }
 
 /* ---------- rota ---------- */
@@ -997,8 +1271,6 @@ function amFrame(now) {
   if (key !== am.lastPuck) {
     am.lastPuck = key;
     am.map.getSource("am-car").setData({ type: "Feature", properties: { head: p.head }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } });
-    // v2.22: carango 3D gira com o rumo (só quando a posição/rumo mudou: parado = nada)
-    if (am.carModel) am.map.setPaintProperty("am-car-model", "model-rotation", ["literal", [0, 0, (p.head + 180) % 360]]);
   }
   if (am.free) return amSchedule(!sliding); // v1.80: arrastou o mapa: a seta anda, a câmera fica
   const kmh = (am.car.speed || 0) * 3.6;
@@ -1773,7 +2045,6 @@ window.tobaAuto = {
     const to = { lat: c.lat, lon: c.lon, head: Number(c.head) || 0 };
     if (!am.car) {
       am.car = { from: to, to, t0: now, dur: 0, speed: c.speed || 0 };
-      amCarScale(); // v2.22
       amNote("");
       amWake();
       return;
