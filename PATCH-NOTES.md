@@ -3704,3 +3704,21 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 
 **Commit sugerido:** `v2.36 - Toba Auto: tela de chegada nova (CHEGOU, piada, resumo e festinha) sem o cartao nativo empurrar o velocimetro, APK 3.9`
 
+## v2.37 — 🦵 Toba RPG: Vigor mais duro e sem esteira
+
+**Arquivos alterados:** `assets/toba-rpg.js`, `assets/perfil-rpg.js`, `assets/toba-common.js` (Patch v2.37), `sw.js` (toba-v85), `docs/player.md`
+
+**Pedido do Rafa:** "tô achando que o vigor não tá tirando os 5k de passo mínimo, já tô lvl 78"; "se tirar 4k?"; "tem que dar pra atingir... meu medo é ter que subir a média 25% toda semana durante 1 ano pra pegar 99".
+
+1. **Os primeiros 4.000 passos do dia não contam** no Vigor (é andar pela casa). Bike e elíptico contam inteiros (1 km = 1.000 passos).
+2. **Régua do mês travada:** o "dia normal" é a MEDIANA do que passou de 4 mil, de todo o histórico de ANTES do mês. Só muda no dia 1. Cada dia ganha estrela pela régua do mês dele, então estrela ganha nunca some (melhorar não tira estrela de dia antigo).
+3. **Estrelas mais duras:** ⭐ 90% do normal · ⭐⭐ +10% · ⭐⭐⭐ +25% (sempre do que passa de 4 mil).
+4. **Sem esteira:** simulado 1 ano: andando igual ao teu normal ≈ nível 64; 25% a mais que o ano anterior ≈ 80; 50% a mais ≈ 91. O 99 pede mudar de vida, mas dá pra chegar porque a régua vem do passado e anda devagar.
+5. ❔ do Vigor reescrito (como conta, régua do mês, estrelas em passos, hoje, pro 99) e o ❔ "Como o atributo sobe" avisa que o Vigor é mais duro. Força, Sabedoria e Ouro não mudaram.
+
+**Dados:** nada novo (tudo calculado).
+
+**Como testar:** Perfil › RPG › ❔ do 🦵 Vigor. O nível do Vigor deve cair um pouco. ⚙️ = Patch v2.37.
+
+**Commit sugerido:** `v2.37 - Toba RPG: Vigor sem os primeiros 4 mil passos, regua do mes travada e estrelas mais duras`
+

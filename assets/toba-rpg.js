@@ -60,19 +60,58 @@ function rpgAvg(vals) {
   return mid.reduce((acc, v) => acc + v, 0) / mid.length;
 }
 
+// v2.36 🦵 Vigor mais duro e SEM esteira (Rafa: "se tirar 4k?", "tem que dar pra atingir",
+// "não quero ter que subir a média 25% toda semana"):
+// - os primeiros 4.000 passos do dia não contam (é andar pela casa); bike conta inteira;
+// - a régua é a MEDIANA do que passou de 4 mil, de todo o histórico ANTES do mês;
+// - fica TRAVADA o mês inteiro e cada dia ganha a estrela pela régua do mês dele:
+//   estrela ganha nunca some (melhorar não tira estrela de dia antigo);
+// - ⭐ 90% da régua · ⭐⭐ +10% · ⭐⭐⭐ +25% (do que passa de 4 mil).
+const RPG_VIGOR_FREE = 4000;
+function rpgVigorVal(d) {
+  return Math.max(0, d.steps - RPG_VIGOR_FREE) + d.rideKm * 1000;
+}
+function rpgMedian(vals) {
+  if (!vals.length) return 0;
+  const s = [...vals].sort((x, y) => x - y);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+function rpgVigorThr(med) {
+  const m = Math.max(500, med);
+  const a = RPG_VIGOR_FREE + rpgRound(m * 0.9, 100);
+  const b = Math.max(a + 100, RPG_VIGOR_FREE + rpgRound(m * 1.1, 100));
+  const c = Math.max(b + 100, RPG_VIGOR_FREE + rpgRound(m * 1.25, 100));
+  return [a, b, c];
+}
+// régua de cada mês ("2026-11" → [⭐, ⭐⭐, ⭐⭐⭐] em passos do dia, já com os 4 mil)
+function rpgVigorRulers(series, today) {
+  const dates = Object.keys(series).sort();
+  const val = (date) => (series[date].steps + series[date].rideKm * 1000 > 0 ? rpgVigorVal(series[date]) : null);
+  const all = dates.map(val).filter((v) => v != null);
+  const fallback = all.length >= RPG_RULER_MIN ? rpgMedian(all) : RPG_RULER_DEFAULT.stepsBase - RPG_VIGOR_FREE;
+  const months = [...new Set(dates.map((d) => d.slice(0, 7)).concat(today.slice(0, 7)))].sort();
+  const out = {};
+  months.forEach((mo) => {
+    const before = dates.filter((d) => d < `${mo}-01`).map(val).filter((v) => v != null);
+    out[mo] = { thr: rpgVigorThr(before.length >= RPG_RULER_MIN ? rpgMedian(before) : fallback), own: before.length >= RPG_RULER_MIN };
+  });
+  return out;
+}
+
 // v2.29 (Rafa: "tua média = ⭐⭐, passou 10% = ⭐⭐⭐"). Régua igual pra todo atributo:
 // ⭐ chegou perto (80% da média) · ⭐⭐ bateu a média · ⭐⭐⭐ passou 10% da média.
 // A média é do histórico inteiro, então anda devagar (nunca pula a cada recorde).
-function rpgRuler(series, sleepGoal) {
+function rpgRuler(series, sleepGoal, today) {
   const days = Object.values(series);
   const pick = (fn) => days.map(fn).filter((v) => v > 0);
   const steps = pick((d) => d.steps + d.rideKm * 1000);
   const lift = pick((d) => d.reps + d.kg / 100);
   const tasks = pick((d) => d.tasks);
   const D = RPG_RULER_DEFAULT;
-  const own = { steps: steps.length >= RPG_RULER_MIN, lift: lift.length >= 8, tasks: tasks.length >= RPG_RULER_MIN };
-  // 🦵 passos (bike/elíptico: 1 km = 1.000 passos)
-  const sAvg = Math.max(1000, rpgRound(own.steps ? rpgAvg(steps) : D.stepsBase, 100));
+  const vigorMonths = rpgVigorRulers(series, today || Object.keys(series).sort().pop() || "2000-01-01");
+  const vigorNow = vigorMonths[(today || "").slice(0, 7)] || Object.values(vigorMonths).pop() || { thr: rpgVigorThr(RPG_RULER_DEFAULT.stepsBase - RPG_VIGOR_FREE), own: false };
+  const own = { steps: vigorNow.own, lift: lift.length >= 8, tasks: tasks.length >= RPG_RULER_MIN };
   // 💪 pontos de treino (1 repetição = 1, 100 kg = 1)
   const fAvg = Math.max(10, Math.round(own.lift ? rpgAvg(lift) : D.liftBase));
   // 🧠 tarefas por dia
@@ -81,7 +120,8 @@ function rpgRuler(series, sleepGoal) {
   return {
     own,
     days: { steps: steps.length, lift: lift.length, tasks: tasks.length },
-    vigor: stars(sAvg, 100),
+    vigor: vigorNow.thr, // v2.36: régua travada do mês (antes: stars(sAvg, 100))
+    vigorMonths,
     forca: stars(fAvg, 1),
     tasks: [tAvg, Math.max(tAvg + 1, Math.ceil(tAvg * 1.1))],
     sleep: sleepGoal,
@@ -570,11 +610,12 @@ function rpgBuildSeries(today) {
   });
 
   // ⭐ estrelas de cada dia, na régua do jogador (xp = estrelas, 0 a 3)
-  const ruler = rpgRuler(series, sleepGoal);
+  const ruler = rpgRuler(series, sleepGoal, today);
   Object.keys(series).forEach((date) => {
     const d = series[date];
     d.xp.forca = rpgStarsOf(d.reps + d.kg / 100, ruler.forca);
-    d.xp.vigor = rpgStarsOf(d.steps + d.rideKm * 1000, ruler.vigor);
+    const vm = ruler.vigorMonths[date.slice(0, 7)];
+    d.xp.vigor = rpgStarsOf(rpgVigorVal(d) + RPG_VIGOR_FREE, vm ? vm.thr : ruler.vigor);
     d.xp.sabedoria = rpgWisdomStars(d.sleepMin, d.tasks, ruler);
     d.xp.ouro = d.ouroStars;
   });

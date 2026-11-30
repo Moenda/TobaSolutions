@@ -502,19 +502,26 @@ function rpgHelpLines(attrId, data) {
   };
 
   if (attrId === "vigor" && ru) {
+    // v2.36: só conta o que passa de 4 mil; régua do mês travada (sem esteira)
     const v = ru.vigor;
     const today = td ? td.steps + td.rideKm * 1000 : 0;
     return { title: "🦵 Vigor", lines: L(
-      H("🦵 TUA MÉDIA"),
-      ["Passos por dia", `${n(v[1])} passos`],
-      still("steps", "Pouco dia registrado ainda.\nEm 2 semanas esse número vira o teu."),
-      ...rule(v.map((x) => `${n(x)} passos`)),
+      H("🦵 COMO CONTA"),
+      ["Os primeiros 4.000 passos", "Não contam.\nIsso é andar pela casa. 🏠"],
       ["🚴 Bike e elíptico", "1 km conta como 1.000 passos."],
+      H("📏 TUA RÉGUA DO MÊS"),
+      ["Teu dia normal", `${n(Math.round((v[0] + v[1]) / 200) * 100)} passos\n(metade dos teus dias passa disso)`],
+      still("steps", "Pouco dia registrado ainda.\nEm 2 semanas esse número vira o teu."),
+      ["Travada o mês todo", "Só muda no dia 1.\nEstrela que tu ganhou nunca some."],
+      H("⭐ COMO GANHA ESTRELA"),
+      ["⭐ Quase", `${n(v[0])} passos`],
+      ["⭐⭐ Passou do normal", `${n(v[1])} passos`],
+      ["⭐⭐⭐ Dia monstro", `${n(v[2])} passos`],
       H("📅 HOJE"),
       ["Até agora", `${n(today)} passos`],
       ["Próxima estrela", next(today, v, (x) => `${n(x)} passos`)],
       ...p99(`${n(v[2])}+ passos`, `${n(v[1])}+ passos`),
-      ["A média sobe?", "Devagar, junto contigo.\nUm recorde sozinho não mexe nela."],
+      ["Melhorou?", "A régua anda junto, mas devagar.\nÉ a mediana de TODO o teu histórico."],
       ...level) };
   }
   if (attrId === "forca" && ru) {
@@ -655,6 +662,7 @@ function rpgHelpTopic(topic, data) {
     ["⭐ Chegou perto", "80% da média"],
     ["⭐⭐ Bateu", "a média"],
     ["⭐⭐⭐ Passou", "10% acima da média"],
+    ["🦵 Vigor é mais duro", "Os primeiros 4 mil passos não contam.\n⭐⭐ = 10% acima do normal, ⭐⭐⭐ = 25%.\nA régua fica travada o mês todo."],
     ["#", "📈 BARRINHA"],
     ["As estrelas enchem a barrinha", "Cheia = sobe 1 nível.\nIgual barra de XP de jogo."],
     ["No começo", "Sobe rapidinho."],
