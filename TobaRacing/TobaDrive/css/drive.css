@@ -1984,3 +1984,183 @@ body.is-over .dv-route::after {
   height: 44px;
   font-size: 18px;
 }
+
+/* ---------- v2.39: 🚘 cartão do carro + 🛠️ Correções e Customizações (drive-tools.js) ---------- */
+.dv-carbox {
+  margin: 0 0 0.8rem;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(255, 255, 255, 0.02));
+}
+
+.dv-carbox-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dv-carbox-ic {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.dv-carbox-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dv-carbox-txt small {
+  color: var(--text-muted, #8b949e);
+  font-size: 0.78rem;
+}
+
+.dv-carbox-txt b {
+  font-size: 1.05rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dv-carbox-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.dv-carbox-btns .btn {
+  min-height: 48px;
+}
+
+.dv-tools-open {
+  margin-top: 0.6rem;
+  min-height: 52px;
+  font-weight: 800;
+}
+
+/* 4 quadradões: dá pra acertar com o dedão parado no farol */
+.dv-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 0.8rem;
+}
+
+.dv-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 118px;
+  padding: 14px 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(251, 146, 60, 0.14), rgba(255, 255, 255, 0.02));
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dv-tool:active {
+  transform: scale(0.97);
+}
+
+.dv-tool-ic {
+  position: relative;
+  font-size: 2rem;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.dv-tool-badge {
+  position: absolute;
+  right: -12px;
+  top: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #ef4444;
+  color: #fff;
+  font: 800 12px/20px system-ui, sans-serif;
+  font-style: normal;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.dv-tool b {
+  font-size: 1rem;
+}
+
+.dv-tool small {
+  color: var(--text-muted, #8b949e);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+/* 📸 Radares no mapa */
+.dv-rm-map {
+  height: min(52vh, 420px);
+}
+
+.dv-rm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -0.2rem 0 0.5rem;
+  font-size: 0.82rem;
+  color: var(--text-muted, #8b949e);
+}
+
+.dv-rm-what {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.dv-rm-big {
+  min-height: 52px;
+  font-weight: 800;
+}
+
+.dv-rm-dirs {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 0.6rem;
+}
+
+.dv-rm-dir {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.dv-rm-dir span {
+  display: inline-block;
+  line-height: 1;
+}
+
+.dv-rm-dir.is-on {
+  border-color: #e3b341;
+  background: rgba(227, 179, 65, 0.2);
+  color: #e3b341;
+}
+
+.dv-fm-radar.is-sel {
+  box-shadow: 0 0 0 4px rgba(227, 179, 65, 0.85);
+}
+
+.dv-fm-radar.is-del {
+  border-color: #8b949e;
+  background: #21262d;
+}

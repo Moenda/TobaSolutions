@@ -228,9 +228,9 @@ function amRenderHud() {
   const lim = document.getElementById("amLimit");
   lim.hidden = !(limit > 0);
   document.getElementById("amLimitNum").textContent = limit > 0 ? String(limit) : "";
-  // v2.38 (APK 4.0): letrinha embaixo da placa: ✏ = correção do Rafa, T = TomTom (APK velho não manda)
+  // v2.38 (APK 4.0): letrinha embaixo da placa: ✏ = correção do Rafa (APK velho não manda). v2.39: o T da TomTom saiu
   const src = limit > 0 ? String(h.limitSrc || "") : "";
-  lim.dataset.src = src === "fix" ? "✏" : src === "tt" ? "T" : "";
+  lim.dataset.src = src === "fix" ? "✏" : "";
   lim.classList.toggle("is-fix", src === "fix");
   // v1.80: faixas (do TomTom) embaixo da manobra
   const lanesEl = document.getElementById("amLanes");
@@ -377,8 +377,15 @@ function amPlaceRoad() {
   if (shown(road)) {
     road.style.bottom = "";
     road.style.maxWidth = "";
-    const leftEdge = shown(bottomEl) ? bottomEl.getBoundingClientRect().right : hud.left;
-    const rightEdge = shown(etaEl) ? etaEl.getBoundingClientRect().left : hud.right;
+    // v2.39: velocímetro foi pra direita e a chegada pra esquerda: cada bloco conta pelo lado onde está
+    let leftEdge = hud.left;
+    let rightEdge = hud.right;
+    [bottomEl, etaEl].forEach((el) => {
+      if (!shown(el)) return;
+      const r = el.getBoundingClientRect();
+      if (r.left + r.width / 2 < mid) leftEdge = Math.max(leftEdge, r.right);
+      else rightEdge = Math.min(rightEdge, r.left);
+    });
     const room = 2 * Math.min(mid - leftEdge, rightEdge - mid) - 2 * gap;
     road.classList.remove("is-tight");
     if (room >= 150) {
@@ -615,7 +622,8 @@ function amApplyCar() {
   const id = kind === "arrow" ? `am-arrow-${color.slice(1)}` : `am-veh-${kind}-${color.slice(1)}`;
   if (am.carImg === id) return;
   try {
-    if (!map.hasImage(id)) map.addImage(id, kind === "arrow" ? amArrowImage(color) : amCarImage(kind, color), { pixelRatio: 2 });
+    // v2.39: carango desenhado em 2x (AM_CAR_RES) = pixelRatio 4, mesmo tamanho na tela e mais nítido
+    if (!map.hasImage(id)) map.addImage(id, kind === "arrow" ? amArrowImage(color) : amCarImage(kind, color), { pixelRatio: kind === "arrow" ? 2 : 2 * AM_CAR_RES });
     map.setLayoutProperty("am-car-arrow", "icon-image", id);
     const k = kind === "arrow" ? 1 : AM_CAR_SIZE;
     map.setLayoutProperty("am-car-arrow", "icon-size", ["interpolate", ["linear"], ["zoom"], 12, 0.55 * k, 16, 0.78 * k, 19, 1 * k]);
@@ -627,22 +635,125 @@ function amApplyCar() {
   }
 }
 
-/* desenhos (vistos de cima, frente pra CIMA, centro no meio). Canvas 128 x 128,
- * pixelRatio 2. Cada um recebe o contexto já no centro e a cor escolhida. */
+/* desenhos (vistos de cima, frente pra CIMA, centro no meio). v2.39: "parece uma sulfite
+ * amassada" (Rafa) → redesenhados com cara de 3D: sombra no chão, lataria com degradê
+ * (borda escura, meio claro = carroceria arredondada), vidro com reflexo, teto com brilho,
+ * retrovisor, pneu, farol e lanterna acesos. Canvas 128 x 128 lógico desenhado em 2x
+ * (AM_CAR_RES): sai nítido na tela do carro. Cada um recebe o contexto já no centro e a cor. */
+const AM_CAR_RES = 2;
+
 function amRound(g, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
   g.beginPath();
-  g.moveTo(x + r, y);
-  g.arcTo(x + w, y, x + w, y + h, r);
-  g.arcTo(x + w, y + h, x, y + h, r);
-  g.arcTo(x, y + h, x, y, r);
-  g.arcTo(x, y, x + w, y, r);
+  g.moveTo(x + rr, y);
+  g.arcTo(x + w, y, x + w, y + h, rr);
+  g.arcTo(x + w, y + h, x, y + h, rr);
+  g.arcTo(x, y + h, x, y, rr);
+  g.arcTo(x, y, x + w, y, rr);
   g.closePath();
 }
 
+// k < 1 escurece, k > 1 clareia (puxa pro branco)
 function amShade(hex, k) {
   const n = parseInt(hex.slice(1), 16);
-  const f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
-  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+  const ch = [n >> 16, (n >> 8) & 255, n & 255];
+  const f = (v) => Math.max(0, Math.min(255, Math.round(k <= 1 ? v * k : v + (255 - v) * (k - 1))));
+  return `rgb(${ch.map(f).join(",")})`;
+}
+
+function amGrad(g, x0, y0, x1, y1, stops) {
+  const gr = g.createLinearGradient(x0, y0, x1, y1);
+  stops.forEach(([o, c]) => gr.addColorStop(o, c));
+  return gr;
+}
+
+// lataria "redonda": escuro nas bordas, claro no meio (luz vindo de cima-esquerda)
+function amBodyPaint(g, color, w) {
+  return amGrad(g, -w / 2, 0, w / 2, 0, [
+    [0, amShade(color, 0.78)],
+    [0.18, amShade(color, 1.08)],
+    [0.42, amShade(color, 1.38)],
+    [0.62, amShade(color, 1.12)],
+    [0.85, amShade(color, 0.98)],
+    [1, amShade(color, 0.72)],
+  ]);
+}
+
+// sombra macia no chão (deslocada pra baixo-direita)
+function amDropShadow(g, draw) {
+  g.save();
+  g.shadowColor = "rgba(0,0,0,0.55)";
+  g.shadowBlur = 10;
+  g.shadowOffsetX = 2;
+  g.shadowOffsetY = 5;
+  g.fillStyle = "rgba(0,0,0,0.35)";
+  draw();
+  g.fill();
+  g.restore();
+}
+
+// contorninho claro: aparece em mapa escuro e claro sem virar "adesivo"
+// v2.39 (Rafa: "na tela fica meio apagada"): contorno branco cheio + brilho em volta
+function amRim(g, width = 2.6) {
+  g.save();
+  g.shadowColor = "rgba(255,255,255,0.75)";
+  g.shadowBlur = 6;
+  g.lineWidth = width;
+  g.strokeStyle = "#ffffff";
+  g.stroke();
+  g.restore();
+}
+
+function amTire(g, x, y, w, h) {
+  amRound(g, x, y, w, h, 3);
+  g.fillStyle = amGrad(g, x, 0, x + w, 0, [[0, "#050506"], [0.5, "#2b2d31"], [1, "#050506"]]);
+  g.fill();
+}
+
+function amLight(g, x, y, w, h, color, glow) {
+  g.save();
+  g.shadowColor = glow;
+  g.shadowBlur = 7;
+  amRound(g, x, y, w, h, 2.5);
+  g.fillStyle = color;
+  g.fill();
+  g.restore();
+}
+
+// vidro escuro com reflexo em diagonal
+function amGlass(g, path, x0, y0, x1, y1) {
+  path();
+  g.fillStyle = amGrad(g, x0, y0, x1, y1, [[0, "#475569"], [0.55, "#1e293b"], [1, "#0f172a"]]);
+  g.fill();
+  g.save();
+  path();
+  g.clip();
+  g.fillStyle = "rgba(255,255,255,0.4)";
+  g.beginPath();
+  g.moveTo(x0 + (x1 - x0) * 0.15, y1);
+  g.lineTo(x0 + (x1 - x0) * 0.42, y0);
+  g.lineTo(x0 + (x1 - x0) * 0.56, y0);
+  g.lineTo(x0 + (x1 - x0) * 0.29, y1);
+  g.closePath();
+  g.fill();
+  g.restore();
+}
+
+// contorno de carro de passeio: frente um tico mais estreita e redonda
+function amSedanPath(g, w, l) {
+  const x = -w / 2;
+  const y = -l / 2;
+  g.beginPath();
+  g.moveTo(x + 9, y + 1);
+  g.quadraticCurveTo(0, y - 2, w / 2 - 9, y + 1);
+  g.quadraticCurveTo(w / 2 - 1, y + 3, w / 2, y + 16);
+  g.lineTo(w / 2, y + l - 12);
+  g.quadraticCurveTo(w / 2, y + l, w / 2 - 10, y + l);
+  g.lineTo(x + 10, y + l);
+  g.quadraticCurveTo(x, y + l, x, y + l - 12);
+  g.lineTo(x, y + 16);
+  g.quadraticCurveTo(x + 1, y + 3, x + 9, y + 1);
+  g.closePath();
 }
 
 // carro de passeio (base de táxi, viatura, picape): w largura, l comprimento
@@ -651,62 +762,107 @@ function amDrawSedan(g, color, o = {}) {
   const l = o.l || 92;
   const x = -w / 2;
   const y = -l / 2;
-  // rodas aparecendo dos lados
-  g.fillStyle = "#0b0b0d";
-  [[y + 14], [y + l - 30]].forEach(([wy]) => {
-    amRound(g, x - 4, wy, 8, 17, 3);
-    g.fill();
-    amRound(g, x + w - 4, wy, 8, 17, 3);
+  const body = () => amSedanPath(g, w, l);
+  amDropShadow(g, body);
+  // pneus aparecendo dos lados
+  [y + 13, y + l - 29].forEach((wy) => {
+    amTire(g, x - 3.5, wy, 7, 17);
+    amTire(g, x + w - 3.5, wy, 7, 17);
+  });
+  // lataria
+  body();
+  g.fillStyle = amBodyPaint(g, color, w);
+  g.fill();
+  amRim(g);
+  // capô: vinco no meio e brilho
+  g.save();
+  body();
+  g.clip();
+  g.fillStyle = amGrad(g, 0, y, 0, y + 26, [[0, "rgba(255,255,255,0.22)"], [1, "rgba(255,255,255,0)"]]);
+  g.fillRect(x, y, w, 26);
+  g.strokeStyle = "rgba(0,0,0,0.18)";
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(-7, y + 5);
+  g.lineTo(-5, y + 24);
+  g.moveTo(7, y + 5);
+  g.lineTo(5, y + 24);
+  g.stroke();
+  g.restore();
+  // retrovisores
+  g.fillStyle = amShade(color, 0.7);
+  [[x - 4, y + 29], [x + w - 1, y + 29]].forEach(([mx, my]) => {
+    g.beginPath();
+    g.ellipse(mx + 2.5, my, 3.5, 2.4, 0, 0, Math.PI * 2);
     g.fill();
   });
-  // lataria com contorno branco (igual a seta: aparece em qualquer mapa)
-  amRound(g, x, y, w, l, 14);
-  g.shadowColor = "rgba(0,0,0,0.45)";
-  g.shadowBlur = 8;
-  g.fillStyle = color;
-  g.fill();
-  g.shadowBlur = 0;
-  g.lineWidth = 5;
-  g.strokeStyle = "#ffffff";
-  g.stroke();
-  // capô mais escuro na frente
-  g.fillStyle = amShade(color, 0.82);
-  amRound(g, x + 6, y + 5, w - 12, 18, 7);
-  g.fill();
+  // para-brisa
+  const ws = () => {
+    g.beginPath();
+    g.moveTo(x + 6, y + 27);
+    g.quadraticCurveTo(0, y + 23, w / 2 - 6, y + 27);
+    g.lineTo(w / 2 - 9, y + 41);
+    g.lineTo(x + 9, y + 41);
+    g.closePath();
+  };
+  amGlass(g, ws, x + 6, y + 24, w / 2 - 6, y + 41);
   if (o.bed) {
-    // caçamba da picape
-    g.fillStyle = "#1f2937";
-    amRound(g, x + 6, y + l * 0.55, w - 12, l * 0.4, 4);
+    // cabine curta + caçamba
+    const roofH = 12;
+    amRound(g, x + 9, y + 41, w - 18, roofH, 4);
+    g.fillStyle = amGrad(g, x + 9, 0, w / 2 - 9, 0, [[0, amShade(color, 0.85)], [0.45, amShade(color, 1.3)], [1, amShade(color, 0.8)]]);
     g.fill();
-  }
-  // para-brisa, teto e vidro de trás
-  g.fillStyle = "#0f172a";
-  g.beginPath();
-  g.moveTo(x + 7, y + 30);
-  g.lineTo(x + w - 7, y + 30);
-  g.lineTo(x + w - 10, y + 42);
-  g.lineTo(x + 10, y + 42);
-  g.closePath();
-  g.fill();
-  g.fillStyle = amShade(color, 1.15);
-  amRound(g, x + 9, y + 42, w - 18, o.bed ? 10 : 26, 5);
-  g.fill();
-  if (!o.bed) {
-    g.fillStyle = "#0f172a";
-    amRound(g, x + 9, y + 69, w - 18, 9, 4);
+    amGlass(g, () => amRound(g, x + 9, y + 53, w - 18, 5, 2), x + 9, y + 53, w / 2 - 9, y + 58);
+    // caçamba com fundo e frisos
+    amRound(g, x + 6, y + 61, w - 12, l - 67, 4);
+    g.fillStyle = amGrad(g, 0, y + 61, 0, y + l - 6, [[0, "#0b1220"], [1, "#1f2937"]]);
     g.fill();
+    g.strokeStyle = "rgba(255,255,255,0.12)";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    for (let i = 1; i <= 3; i += 1) {
+      const fx = x + 6 + ((w - 12) * i) / 4;
+      g.moveTo(fx, y + 64);
+      g.lineTo(fx, y + l - 9);
+    }
+    g.stroke();
+  } else {
+    // janelas laterais (fio escuro dos dois lados do teto)
+    g.fillStyle = "#0b1220";
+    amRound(g, x + 5, y + 42, 4, 25, 2);
+    g.fill();
+    amRound(g, x + w - 9, y + 42, 4, 25, 2);
+    g.fill();
+    // teto com brilho
+    amRound(g, x + 9, y + 41, w - 18, 27, 6);
+    g.fillStyle = amGrad(g, x + 9, 0, w / 2 - 9, 0, [[0, amShade(color, 0.85)], [0.4, amShade(color, 1.35)], [1, amShade(color, 0.78)]]);
+    g.fill();
+    g.fillStyle = amGrad(g, 0, y + 41, 0, y + 68, [[0, "rgba(255,255,255,0.18)"], [1, "rgba(255,255,255,0)"]]);
+    amRound(g, x + 9, y + 41, w - 18, 27, 6);
+    g.fill();
+    // vidro de trás
+    const rw = () => {
+      g.beginPath();
+      g.moveTo(x + 9, y + 68);
+      g.lineTo(w / 2 - 9, y + 68);
+      g.lineTo(w / 2 - 7, y + 77);
+      g.quadraticCurveTo(0, y + 79, x + 7, y + 77);
+      g.closePath();
+    };
+    amGlass(g, rw, x + 7, y + 68, w / 2 - 7, y + 79);
+    // tampa do porta-malas
+    g.strokeStyle = "rgba(0,0,0,0.22)";
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(x + 7, y + l - 7);
+    g.lineTo(w / 2 - 7, y + l - 7);
+    g.stroke();
   }
-  // faróis e lanternas
-  g.fillStyle = "#fef9c3";
-  amRound(g, x + 5, y + 1, 11, 5, 2);
-  g.fill();
-  amRound(g, x + w - 16, y + 1, 11, 5, 2);
-  g.fill();
-  g.fillStyle = "#ef4444";
-  amRound(g, x + 5, y + l - 6, 10, 4, 2);
-  g.fill();
-  amRound(g, x + w - 15, y + l - 6, 10, 4, 2);
-  g.fill();
+  // faróis (amarelinho aceso) e lanternas (vermelho aceso)
+  amLight(g, x + 4, y + 2, 10, 5, "#fffbeb", "rgba(253,230,138,0.95)");
+  amLight(g, x + w - 14, y + 2, 10, 5, "#fffbeb", "rgba(253,230,138,0.95)");
+  amLight(g, x + 4, y + l - 5, 10, 4, "#f87171", "rgba(239,68,68,0.9)");
+  amLight(g, x + w - 14, y + l - 5, 10, 4, "#f87171", "rgba(239,68,68,0.9)");
 }
 
 const AM_CAR_DRAW = {
@@ -715,243 +871,366 @@ const AM_CAR_DRAW = {
   },
   taxi(g, c) {
     amDrawSedan(g, c);
-    // placa TÁXI no teto
-    g.fillStyle = "#facc15";
-    amRound(g, -10, -2, 20, 9, 3);
+    // luminoso TÁXI no teto
+    g.save();
+    g.shadowColor = "rgba(250,204,21,0.9)";
+    g.shadowBlur = 6;
+    amRound(g, -11, -3, 22, 10, 3);
+    g.fillStyle = amGrad(g, 0, -3, 0, 7, [[0, "#fde047"], [1, "#eab308"]]);
     g.fill();
+    g.restore();
     g.strokeStyle = "#111";
-    g.lineWidth = 1.5;
+    g.lineWidth = 1.2;
     g.stroke();
+    g.fillStyle = "#111";
+    g.font = "900 7px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("TÁXI", 0, 2.3);
   },
   viatura(g, c) {
     amDrawSedan(g, c);
-    // giroflex vermelho e azul
-    g.fillStyle = "#ef4444";
-    amRound(g, -15, -3, 14, 8, 3);
-    g.fill();
-    g.fillStyle = "#3b82f6";
-    amRound(g, 1, -3, 14, 8, 3);
-    g.fill();
+    // capô branco de viatura
+    g.save();
+    amSedanPath(g, 46, 92);
+    g.clip();
+    g.fillStyle = "rgba(255,255,255,0.55)";
+    g.fillRect(-23, -46, 46, 18);
+    g.restore();
+    // giroflex vermelho e azul acesos
+    amLight(g, -16, -4, 15, 8, "#ef4444", "rgba(239,68,68,1)");
+    amLight(g, 1, -4, 15, 8, "#3b82f6", "rgba(59,130,246,1)");
+    g.fillStyle = "#e5e7eb";
+    g.fillRect(-1, -4, 2, 8);
   },
   picape(g, c) {
-    amDrawSedan(g, c, { w: 50, l: 100, bed: true });
+    amDrawSedan(g, c, { w: 50, l: 102, bed: true });
   },
   f1(g, c) {
-    g.fillStyle = "#0b0b0d";
-    // pneuzão de fora
-    [[-28, -34], [-28, 18], [18, -34], [18, 18]].forEach(([px, py]) => {
-      amRound(g, px, py, 10, 20, 3);
-      g.fill();
+    const body = () => {
+      g.beginPath();
+      g.moveTo(0, -52);
+      g.quadraticCurveTo(7, -40, 8, -16);
+      g.quadraticCurveTo(17, -8, 17, 8);
+      g.lineTo(15, 26);
+      g.quadraticCurveTo(0, 32, -15, 26);
+      g.lineTo(-17, 8);
+      g.quadraticCurveTo(-17, -8, -8, -16);
+      g.quadraticCurveTo(-7, -40, 0, -52);
+      g.closePath();
+    };
+    amDropShadow(g, body);
+    // pneuzão de fora (largo e com faixa)
+    [[-30, -36, 11, 19], [-30, 14, 12, 22], [19, -36, 11, 19], [18, 14, 12, 22]].forEach(([px, py, tw, th]) => {
+      amTire(g, px, py, tw, th);
+      g.fillStyle = "rgba(250,204,21,0.8)";
+      g.fillRect(px + 1, py + th / 2 - 1, tw - 2, 2);
     });
-    // asas
-    amRound(g, -26, -48, 52, 7, 2);
-    g.fill();
-    amRound(g, -22, 36, 44, 9, 2);
-    g.fill();
-    // corpo fino
+    // braços da suspensão
+    g.strokeStyle = "#1f2937";
+    g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(0, -50);
-    g.lineTo(9, -14);
-    g.lineTo(14, 26);
-    g.lineTo(-14, 26);
-    g.lineTo(-9, -14);
-    g.closePath();
-    g.shadowColor = "rgba(0,0,0,0.45)";
-    g.shadowBlur = 8;
-    g.fillStyle = c;
-    g.fill();
-    g.shadowBlur = 0;
-    g.lineWidth = 4;
-    g.strokeStyle = "#ffffff";
+    g.moveTo(-20, -27);
+    g.lineTo(-6, -24);
+    g.moveTo(20, -27);
+    g.lineTo(6, -24);
+    g.moveTo(-19, 24);
+    g.lineTo(-12, 20);
+    g.moveTo(19, 24);
+    g.lineTo(12, 20);
     g.stroke();
-    // capacete amarelo
-    g.fillStyle = "#facc15";
+    // asa da frente e de trás
+    amRound(g, -27, -52, 54, 7, 2);
+    g.fillStyle = amGrad(g, -27, 0, 27, 0, [[0, "#111"], [0.5, amShade(c, 1.1)], [1, "#111"]]);
+    g.fill();
+    amRound(g, -22, 33, 44, 10, 2);
+    g.fillStyle = amGrad(g, 0, 33, 0, 43, [[0, amShade(c, 1.2)], [1, amShade(c, 0.5)]]);
+    g.fill();
+    // corpo
+    body();
+    g.fillStyle = amBodyPaint(g, c, 34);
+    g.fill();
+    amRim(g, 2);
+    // halo e capacete
+    g.strokeStyle = "#111827";
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.arc(0, -2, 8, Math.PI * 1.1, Math.PI * 1.9);
+    g.stroke();
     g.beginPath();
     g.arc(0, 2, 6, 0, Math.PI * 2);
+    g.fillStyle = amGrad(g, -6, -4, 6, 8, [[0, "#fef08a"], [1, "#ca8a04"]]);
     g.fill();
+    g.fillStyle = "#0f172a";
+    g.fillRect(-4, -1, 8, 2.5);
   },
   moto(g, c) {
-    g.fillStyle = "#0b0b0d";
-    amRound(g, -5, -46, 10, 22, 4);
-    g.fill();
-    amRound(g, -5, 24, 10, 22, 4);
-    g.fill();
-    amRound(g, -12, -28, 24, 52, 10);
-    g.shadowColor = "rgba(0,0,0,0.45)";
-    g.shadowBlur = 8;
-    g.fillStyle = c;
-    g.fill();
-    g.shadowBlur = 0;
-    g.lineWidth = 4;
-    g.strokeStyle = "#ffffff";
-    g.stroke();
-    // guidão e capacete
+    const body = () => amRound(g, -11, -27, 22, 52, 10);
+    amDropShadow(g, body);
+    amTire(g, -5, -48, 10, 22);
+    amTire(g, -5, 26, 10, 22);
+    // garfo e guidão
     g.fillStyle = "#9ca3af";
-    amRound(g, -22, -22, 44, 5, 2);
+    amRound(g, -23, -24, 46, 4.5, 2);
     g.fill();
     g.fillStyle = "#111827";
+    amRound(g, -25, -25, 6, 6.5, 2);
+    g.fill();
+    amRound(g, 19, -25, 6, 6.5, 2);
+    g.fill();
+    // tanque/carenagem
+    body();
+    g.fillStyle = amBodyPaint(g, c, 22);
+    g.fill();
+    amRim(g, 2);
+    // piloto: ombros e capacete com viseira
+    g.fillStyle = amGrad(g, -13, 0, 13, 0, [[0, "#111827"], [0.5, "#374151"], [1, "#111827"]]);
+    g.beginPath();
+    g.ellipse(0, 7, 13, 7, 0, 0, Math.PI * 2);
+    g.fill();
     g.beginPath();
     g.arc(0, 0, 9, 0, Math.PI * 2);
+    g.fillStyle = amGrad(g, -8, -8, 8, 8, [[0, "#4b5563"], [1, "#030712"]]);
     g.fill();
-    g.fillStyle = "#fef9c3";
+    g.fillStyle = "rgba(255,255,255,0.35)";
     g.beginPath();
-    g.arc(0, -42, 3, 0, Math.PI * 2);
+    g.ellipse(-3, -4, 3, 2, -0.5, 0, Math.PI * 2);
     g.fill();
+    amLight(g, -3, -46, 6, 4, "#fffbeb", "rgba(253,230,138,0.95)");
+    amLight(g, -3, 44, 6, 3, "#f87171", "rgba(239,68,68,0.9)");
   },
   busao(g, c) {
     const w = 48;
-    const l = 118;
-    amRound(g, -w / 2, -l / 2, w, l, 8);
-    g.shadowColor = "rgba(0,0,0,0.45)";
-    g.shadowBlur = 8;
-    g.fillStyle = c;
+    const l = 120;
+    const body = () => amRound(g, -w / 2, -l / 2, w, l, 9);
+    amDropShadow(g, body);
+    [-l / 2 + 16, l / 2 - 34, l / 2 - 16].forEach((wy) => {
+      amTire(g, -w / 2 - 3, wy, 6, 13);
+      amTire(g, w / 2 - 3, wy, 6, 13);
+    });
+    body();
+    g.fillStyle = amBodyPaint(g, c, w);
     g.fill();
-    g.shadowBlur = 0;
-    g.lineWidth = 5;
-    g.strokeStyle = "#ffffff";
-    g.stroke();
-    // teto branco com as janelas dos lados e o vidrão da frente
-    g.fillStyle = "#e5e7eb";
-    amRound(g, -w / 2 + 8, -l / 2 + 16, w - 16, l - 26, 4);
+    amRim(g);
+    // vidrão da frente
+    amGlass(g, () => amRound(g, -w / 2 + 4, -l / 2 + 3, w - 8, 10, 4), -w / 2 + 4, -l / 2 + 3, w / 2 - 4, -l / 2 + 13);
+    // janelas dos lados
+    g.fillStyle = "#0b1220";
+    amRound(g, -w / 2 + 3, -l / 2 + 16, 4, l - 26, 2);
     g.fill();
-    g.fillStyle = "#0f172a";
-    amRound(g, -w / 2 + 5, -l / 2 + 4, w - 10, 9, 3);
+    amRound(g, w / 2 - 7, -l / 2 + 16, 4, l - 26, 2);
     g.fill();
+    // teto claro com o ar-condicionado
+    amRound(g, -w / 2 + 9, -l / 2 + 16, w - 18, l - 26, 4);
+    g.fillStyle = amGrad(g, -w / 2 + 9, 0, w / 2 - 9, 0, [[0, "#cbd5e1"], [0.45, "#f8fafc"], [1, "#cbd5e1"]]);
+    g.fill();
+    [[-l / 2 + 26, 18], [6, 24]].forEach(([ay, ah]) => {
+      amRound(g, -10, ay, 20, ah, 3);
+      g.fillStyle = "#94a3b8";
+      g.fill();
+      g.strokeStyle = "rgba(0,0,0,0.15)";
+      g.lineWidth = 1;
+      for (let i = 1; i < 4; i += 1) {
+        g.beginPath();
+        g.moveTo(-8, ay + (ah * i) / 4);
+        g.lineTo(8, ay + (ah * i) / 4);
+        g.stroke();
+      }
+    });
+    // letreiro laranja
     g.fillStyle = "#fb923c";
-    amRound(g, -10, -l / 2 + 20, 20, 6, 2);
+    amRound(g, -10, -l / 2 + 17, 20, 5, 2);
     g.fill();
+    amLight(g, -w / 2 + 4, -l / 2 + 0.5, 8, 3, "#fffbeb", "rgba(253,230,138,0.95)");
+    amLight(g, w / 2 - 12, -l / 2 + 0.5, 8, 3, "#fffbeb", "rgba(253,230,138,0.95)");
+    amLight(g, -w / 2 + 4, l / 2 - 4, 8, 3, "#f87171", "rgba(239,68,68,0.9)");
+    amLight(g, w / 2 - 12, l / 2 - 4, 8, 3, "#f87171", "rgba(239,68,68,0.9)");
   },
   tartaruga(g) {
-    g.fillStyle = "#65a30d";
-    [[-26, -26], [18, -26], [-26, 16], [18, 16]].forEach(([px, py]) => {
-      amRound(g, px, py, 10, 12, 5);
+    const shell = () => {
+      g.beginPath();
+      g.ellipse(0, 0, 25, 31, 0, 0, Math.PI * 2);
+    };
+    amDropShadow(g, shell);
+    // patinhas e cabeça
+    g.fillStyle = amGrad(g, -30, 0, 30, 0, [[0, "#4d7c0f"], [0.5, "#84cc16"], [1, "#4d7c0f"]]);
+    [[-27, -26], [17, -26], [-27, 15], [17, 15]].forEach(([px, py]) => {
+      amRound(g, px, py, 10, 13, 5);
       g.fill();
     });
     g.beginPath();
-    g.arc(0, -40, 9, 0, Math.PI * 2);
+    g.ellipse(0, -39, 9, 10, 0, 0, Math.PI * 2);
+    g.fillStyle = "#84cc16";
     g.fill();
+    g.fillStyle = "#111";
     g.beginPath();
-    g.ellipse(0, 0, 25, 31, 0, 0, Math.PI * 2);
-    g.shadowColor = "rgba(0,0,0,0.45)";
-    g.shadowBlur = 8;
-    g.fillStyle = "#3f6212";
+    g.arc(-4, -42, 1.6, 0, Math.PI * 2);
+    g.arc(4, -42, 1.6, 0, Math.PI * 2);
     g.fill();
-    g.shadowBlur = 0;
-    g.lineWidth = 4;
-    g.strokeStyle = "#ffffff";
-    g.stroke();
-    g.strokeStyle = "#a3e635";
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(0, -30);
-    g.lineTo(0, 30);
-    g.moveTo(-24, 0);
-    g.lineTo(24, 0);
-    g.stroke();
+    // casco com degradê redondo e hexágonos
+    shell();
+    const gr = g.createRadialGradient(-6, -8, 3, 0, 0, 32);
+    gr.addColorStop(0, "#65a30d");
+    gr.addColorStop(0.7, "#3f6212");
+    gr.addColorStop(1, "#1a2e05");
+    g.fillStyle = gr;
+    g.fill();
+    amRim(g, 2);
+    g.strokeStyle = "rgba(190,242,100,0.65)";
+    g.lineWidth = 1.6;
+    const hex = (cx, cy, r) => {
+      g.beginPath();
+      for (let i = 0; i < 6; i += 1) {
+        const a = (Math.PI / 3) * i + Math.PI / 6;
+        g[i ? "lineTo" : "moveTo"](cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      g.closePath();
+      g.stroke();
+    };
+    hex(0, 0, 9);
+    [[0, -17], [0, 17], [-14, -8], [14, -8], [-14, 9], [14, 9]].forEach(([hx, hy]) => hex(hx, hy, 7));
   },
   foguete(g, c) {
-    // fogo atrás
-    g.fillStyle = "#f97316";
+    const body = () => {
+      g.beginPath();
+      g.moveTo(0, -54);
+      g.quadraticCurveTo(17, -30, 14, 34);
+      g.lineTo(-14, 34);
+      g.quadraticCurveTo(-17, -30, 0, -54);
+      g.closePath();
+    };
+    amDropShadow(g, body);
+    // fogo atrás (acesinho)
+    g.save();
+    g.shadowColor = "rgba(249,115,22,1)";
+    g.shadowBlur = 10;
     g.beginPath();
-    g.moveTo(-9, 34);
-    g.lineTo(0, 58);
-    g.lineTo(9, 34);
+    g.moveTo(-10, 34);
+    g.quadraticCurveTo(0, 70, 10, 34);
     g.closePath();
+    g.fillStyle = amGrad(g, 0, 34, 0, 62, [[0, "#fde047"], [0.5, "#f97316"], [1, "rgba(239,68,68,0)"]]);
     g.fill();
-    g.fillStyle = "#facc15";
-    g.beginPath();
-    g.moveTo(-5, 34);
-    g.lineTo(0, 48);
-    g.lineTo(5, 34);
-    g.closePath();
-    g.fill();
+    g.restore();
     // aletas
-    g.fillStyle = c;
     g.beginPath();
-    g.moveTo(-12, 12);
-    g.lineTo(-26, 34);
-    g.lineTo(26, 34);
-    g.lineTo(12, 12);
+    g.moveTo(-12, 10);
+    g.lineTo(-27, 36);
+    g.lineTo(27, 36);
+    g.lineTo(12, 10);
     g.closePath();
+    g.fillStyle = amGrad(g, -27, 0, 27, 0, [[0, amShade(c, 0.5)], [0.5, amShade(c, 1.15)], [1, amShade(c, 0.5)]]);
     g.fill();
-    // corpo
+    // corpo prateado
+    body();
+    g.fillStyle = amGrad(g, -15, 0, 15, 0, [[0, "#64748b"], [0.35, "#f8fafc"], [0.6, "#e2e8f0"], [1, "#475569"]]);
+    g.fill();
+    amRim(g, 2);
+    // bico na cor
+    g.save();
+    body();
+    g.clip();
+    g.fillStyle = amBodyPaint(g, c, 30);
+    g.fillRect(-16, -56, 32, 22);
+    g.restore();
+    // janelinha
     g.beginPath();
-    g.moveTo(0, -52);
-    g.quadraticCurveTo(16, -30, 14, 34);
-    g.lineTo(-14, 34);
-    g.quadraticCurveTo(-16, -30, 0, -52);
-    g.closePath();
-    g.shadowColor = "rgba(0,0,0,0.45)";
-    g.shadowBlur = 8;
-    g.fillStyle = "#e5e7eb";
+    g.arc(0, -10, 6.5, 0, Math.PI * 2);
+    g.fillStyle = amGrad(g, -6, -16, 6, -4, [[0, "#bae6fd"], [1, "#0369a1"]]);
     g.fill();
-    g.shadowBlur = 0;
-    g.lineWidth = 4;
-    g.strokeStyle = "#ffffff";
+    g.strokeStyle = "#94a3b8";
+    g.lineWidth = 2;
     g.stroke();
-    g.fillStyle = "#38bdf8";
-    g.beginPath();
-    g.arc(0, -14, 6, 0, Math.PI * 2);
-    g.fill();
   },
   ovni(g, c) {
-    g.beginPath();
-    g.arc(0, 0, 40, 0, Math.PI * 2);
-    g.shadowColor = c;
-    g.shadowBlur = 14;
-    g.fillStyle = "#9ca3af";
+    const disc = () => {
+      g.beginPath();
+      g.arc(0, 0, 40, 0, Math.PI * 2);
+    };
+    amDropShadow(g, disc);
+    disc();
+    const gr = g.createRadialGradient(-12, -12, 4, 0, 0, 42);
+    gr.addColorStop(0, "#f1f5f9");
+    gr.addColorStop(0.55, "#94a3b8");
+    gr.addColorStop(1, "#334155");
+    g.fillStyle = gr;
     g.fill();
-    g.shadowBlur = 0;
-    g.lineWidth = 4;
-    g.strokeStyle = "#ffffff";
+    amRim(g, 2);
+    g.strokeStyle = "rgba(15,23,42,0.35)";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(0, 0, 26, 0, Math.PI * 2);
     g.stroke();
-    g.fillStyle = c;
+    // luzinhas acesas na cor
     for (let i = 0; i < 10; i += 1) {
       const a = (i / 10) * Math.PI * 2;
-      g.beginPath();
-      g.arc(Math.sin(a) * 31, Math.cos(a) * 31, 4, 0, Math.PI * 2);
-      g.fill();
+      amLight(g, Math.sin(a) * 33 - 3, Math.cos(a) * 33 - 3, 6, 6, amShade(c, 1.3), c);
     }
+    // cúpula de vidro com o ET
     g.beginPath();
     g.arc(0, 0, 17, 0, Math.PI * 2);
-    g.fillStyle = "#67e8f9";
+    g.fillStyle = amGrad(g, -14, -14, 14, 14, [[0, "rgba(186,230,253,0.95)"], [1, "rgba(8,145,178,0.95)"]]);
     g.fill();
     g.fillStyle = "#a3e635";
     g.beginPath();
-    g.arc(0, -4, 6, 0, Math.PI * 2);
+    g.ellipse(0, -2, 6, 7, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#111";
+    g.beginPath();
+    g.ellipse(-2.5, -3, 1.6, 2.4, 0, 0, Math.PI * 2);
+    g.ellipse(2.5, -3, 1.6, 2.4, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "rgba(255,255,255,0.55)";
+    g.beginPath();
+    g.ellipse(-7, -8, 4, 2.5, -0.7, 0, Math.PI * 2);
     g.fill();
   },
   fantasma(g) {
-    g.beginPath();
-    g.moveTo(-28, 38);
-    g.lineTo(-28, -10);
-    g.arc(0, -10, 28, Math.PI, 0);
-    g.lineTo(28, 38);
-    for (let i = 0; i < 4; i += 1) g.quadraticCurveTo(21 - i * 14, 28, 14 - i * 14, 38);
-    g.closePath();
-    g.shadowColor = "rgba(0,0,0,0.45)";
-    g.shadowBlur = 8;
-    g.fillStyle = "#f1f5f9";
+    const ghost = () => {
+      g.beginPath();
+      g.moveTo(-28, 38);
+      g.lineTo(-28, -10);
+      g.arc(0, -10, 28, Math.PI, 0);
+      g.lineTo(28, 38);
+      for (let i = 0; i < 4; i += 1) g.quadraticCurveTo(21 - i * 14, 28, 14 - i * 14, 38);
+      g.closePath();
+    };
+    amDropShadow(g, ghost);
+    ghost();
+    g.fillStyle = amGrad(g, -28, 0, 28, 0, [[0, "#cbd5e1"], [0.4, "#ffffff"], [1, "#94a3b8"]]);
     g.fill();
-    g.shadowBlur = 0;
+    g.strokeStyle = "rgba(148,163,184,0.9)";
+    g.lineWidth = 1.5;
+    g.stroke();
     g.fillStyle = "#111827";
     g.beginPath();
     g.ellipse(-10, -12, 5, 8, 0, 0, Math.PI * 2);
     g.ellipse(10, -12, 5, 8, 0, 0, Math.PI * 2);
     g.fill();
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.arc(-11, -15, 1.8, 0, Math.PI * 2);
+    g.arc(9, -15, 1.8, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#111827";
     g.beginPath();
     g.ellipse(0, 10, 6, 7, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "rgba(244,114,182,0.45)";
+    g.beginPath();
+    g.ellipse(-17, 2, 5, 3, 0, 0, Math.PI * 2);
+    g.ellipse(17, 2, 5, 3, 0, 0, Math.PI * 2);
     g.fill();
   },
 };
 
 function amCarImage(kind, color) {
-  const size = 128;
+  const size = 128 * AM_CAR_RES;
   const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
   const g = c.getContext("2d");
-  g.translate(size / 2, size / 2);
+  g.scale(AM_CAR_RES, AM_CAR_RES);
+  g.translate(64, 64);
   g.lineJoin = "round";
   (AM_CAR_DRAW[kind] || AM_CAR_DRAW.carro)(g, color);
   return g.getImageData(0, 0, size, size);

@@ -1,6 +1,6 @@
 /* Toba Drive · mapa da tela do carro (Android Auto, v1.78)
- * Painel enxuto estilo Waze: manobra em cima, velocidade + placa embaixo à esquerda,
- * rua no meio e chegada embaixo à direita (v2.02: tudo maior, dá pra ler dirigindo). Fica dentro da área livre que o Android Auto informa
+ * Painel enxuto estilo Waze: manobra em cima, velocidade + placa embaixo à esquerda (v2.39: placa do lado direito
+ * da bolinha, sem encostar), rua no meio e chegada embaixo à direita (v2.02: tudo maior, dá pra ler dirigindo). Fica dentro da área livre que o Android Auto informa
  * (--am-t/--am-r/--am-b/--am-l, vindos do WebMap.java). */
 :root {
   --am-t: 0px;
@@ -289,18 +289,19 @@ body.am-light {
   color: rgba(255, 255, 255, 0.85);
 }
 
-/* placa grudada em cima à direita da bolinha */
+/* v2.39 (Rafa): placa do lado DIREITO da bolinha, com folga (antes ficava grudada por cima do aro
+ * e tampava o velocímetro). Mesma altura do topo da bolinha. */
 .am-gauge {
   position: relative;
-  padding: 20px 20px 0 0;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .am-gauge .am-limit {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 53px;
-  height: 53px;
+  width: 56px;
+  height: 56px;
   border-width: 5px;
 }
 
@@ -326,7 +327,7 @@ body.am-light {
   font-weight: 900;
 }
 
-/* v2.38 (APK 4.0): letrinha da fonte do limite (✏ correção do Rafa / T TomTom) */
+/* v2.38 (APK 4.0): letrinha da fonte do limite. v2.39: só o ✏ (correção do Rafa); o T saiu */
 .am-limit {
   position: relative;
 }

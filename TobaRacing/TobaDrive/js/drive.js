@@ -223,6 +223,7 @@ function kmFromHere(p) {
 
 function renderPick() {
   if (typeof renderFuelBanner === "function") renderFuelBanner();
+  if (typeof renderCarBox === "function") renderCarBox(); // v2.39: 🚘 carro navegando + 🛠️ (drive-tools.js)
   renderReports(); // v2.14: 📍 marcados no Android Auto
   // ⭐ Favoritos
   const favs = driveDb.favorites;
@@ -1186,7 +1187,7 @@ function pickSpeedo(el) {
 
 function renderPickVehicle() {
   const btn = document.getElementById("styleOpenBtn");
-  if (btn) btn.textContent = `🎨 Personalizar · ${currentVehicle().icon}`;
+  if (btn) btn.textContent = "🛠️ Correções e Customizações"; // v2.39: era "🎨 Personalizar · <carango>"
   const skin = document.getElementById("skinBtn");
   if (skin) {
     const v = currentVehicle();
@@ -1969,6 +1970,7 @@ tobaActions({
   toggleMapStyle,
   toggleTraffic,
   openStyleSheet,
+  followCarRoute,
   openLimitSheet,
   pickLimitFix,
   clearLimitFix,
@@ -2016,6 +2018,7 @@ document.addEventListener("visibilitychange", () => {
   }
   // v2.14: voltou do carro? 📍 marcados entram na lista
   if (driveImportAutoReports() && nav.mode === "pick") renderReports();
+  if (nav.mode === "pick" && typeof renderCarBox === "function") renderCarBox(); // v2.39
   if (nav.mode !== "nav") return;
   wakeGps();
   driveKeepAwake(true);
@@ -2190,6 +2193,7 @@ window.onTobaAutoRoute = function onTobaAutoRoute(d) {
     setTimeout(() => {
       const reps = driveImportAutoReports(); // v2.14: 📍 marcados no carro
       if ((driveImportAutoTrips() || reps) && nav.mode === "pick") renderPick();
+      else if (nav.mode === "pick" && typeof renderCarBox === "function") renderCarBox(); // v2.39: some o 🚘
     }, 1500);
     // só encerra se for a MESMA rota (o carro pode estar trocando de destino)
     if (nav.mode !== "nav" || !driveSameDest(nav.dest, d)) return;
@@ -2205,8 +2209,26 @@ window.onTobaAutoRoute = function onTobaAutoRoute(d) {
     nav.autoQuiet = false;
     return;
   }
-  driveFollowAuto(d);
+  // v2.39 (Rafa): o celular só segue a rota do carro se JÁ estava navegando. Na tela de
+  // escolher, só aparece o cartão 🚘 (com 🧭 Acompanhar aqui e 🛠️ Correções e Customizações).
+  if (nav.mode === "nav" || nav.loading) {
+    driveFollowAuto(d);
+    return;
+  }
+  if (nav.mode === "pick" && typeof renderCarBox === "function") renderCarBox(d);
 };
+
+// v2.39: 🧭 Acompanhar aqui (cartão 🚘): agora o celular entra na rota do carro só quando o Rafa pede
+function followCarRoute() {
+  const d = driveAutoRouteNow();
+  if (!d) {
+    tobaToast("🚘 O carro não tá navegando agora");
+    if (typeof renderCarBox === "function") renderCarBox();
+    return;
+  }
+  startGps();
+  driveFollowAuto(d);
+}
 
 (function initDrive() {
   syncPrefInputs();
@@ -2234,13 +2256,9 @@ window.onTobaAutoRoute = function onTobaAutoRoute(d) {
     }
     closeActiveTrip(active);
   }
-  // v1.78: o carro já está navegando? o celular entra na mesma rota
-  const carRoute = hasQs ? null : driveAutoRouteNow();
-  if (carRoute) {
-    startGps();
-    driveFollowAuto(carRoute);
-    return;
-  }
+  // v1.78 até v2.38: o carro já estava navegando = o celular abria o mapa na mesma rota sozinho.
+  // v2.39 (Rafa): não abre mais. Fica na tela de escolher com o cartão 🚘 (renderCarBox): dali dá
+  // pra 🧭 Acompanhar aqui ou abrir 🛠️ Correções e Customizações parado no farol.
   // v2.02: ➕ do ⭐ Favoritos do hub do Racing (?fav=1): escolhe o lugar e já abre o Favoritar
   if (qs.get("fav") === "1") {
     nav.favMode = true;

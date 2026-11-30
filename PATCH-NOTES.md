@@ -3742,3 +3742,28 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** Toba Drive › ⚙ › ✏ Minhas correções › ✏ Marcar no mapa: marca a Jorge Valim (▶ no começo, ■ onde vira 30), 20, Salvar; repete com 30 no resto. Navega por lá: placa com ✏ e sem o 80. 📍 no carro e abre "Marcados no carro". APK: Sync Gradle, gerar o APK 4.0 assinado e instalar pelo **KingInstaller**; no Auto a placa ganha ✏/T. ⚙️ = APK 4.0 · Patch v2.38.
 
 **Commit sugerido:** `v2.38 - Toba Drive: ✏ limite por trecho no mapinha, radar com sentido, filtro do 80 da TomTom e letrinha ✏/T, APK 4.0`
+
+## v2.39 — 🛠️ Toba Drive: Correções e Customizações, carro sem abrir o mapa sozinho e placa do Auto do lado do velocímetro
+
+**Arquivos alterados:** `TobaRacing/TobaDrive/js/drive-tools.js` (NOVO), `TobaRacing/TobaDrive/js/drive.js`, `drive-game.js`, `auto-map.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `css/drive.css`, `css/auto-map.css`, `assets/toba-common.js` (Patch v2.39), `sw.js` (toba-v87 + drive-tools.js no PRECACHE), `docs/drive.md`, `docs/android.md`
+
+**Pedido do Rafa:** tirar o T da placa; no Auto a placa ficava por cima do velocímetro ("o layout de antes tava perfeito, era só pra não ficar em cima do velocímetro"); com o celular no carro, abrir o Toba Drive não pode abrir o mapa com a rota do carro sozinho; e um lugar só pras correções e customizações, fácil de usar parado no farol.
+
+1. **Placa sem o T:** a letrinha T (TomTom) saiu do velocímetro do celular e do Auto. O ✏ laranja da tua correção continua.
+2. **Auto: placa do lado direito do velocímetro**, sem encostar no aro. O resto do layout ficou igual (velocímetro embaixo à esquerda, rua no meio, chegada embaixo à direita). Testado em tela em pé, deitada e dividida com o Spotify.
+3. **Celular no carro não abre mais o mapa sozinho:** com o Auto navegando, o Toba Drive abre na tela normal com o cartão 🚘 "O carro tá navegando pra X", com **🛠️ Correções e Customizações** e **🧭 Acompanhar aqui** (o jeito antigo, só se tu tocar).
+4. **🛠️ Correções e Customizações** (botão grande na tela do Drive, no cartão 🚘 e na ⚙): 4 quadradões
+   - 🎨 **Carango e velocímetro**
+   - ✏ **Limites** (Minhas correções e o mapinha de trecho)
+   - 📸 **Radares no mapa** (NOVO): toca num 📸 pra dizer que não existe, toca num lugar vazio pra marcar um radar novo e escolhe o lado com as setas (ou ⇄ os dois). 🚫 que tu marcou dá pra desfazer.
+   - 📍 **Marcados no carro**, com a lista embaixo
+   Tudo vale aqui e no 🚘 Android Auto.
+5. **Carangos novos no Auto** (Rafa: "parece uma sulfite amassada"): todos redesenhados com cara de 3D. Agora têm sombra no chão, lataria com degradê e reflexo no vidro. Também ganharam pneu, retrovisor, farol e lanterna acesos, o luminoso TÁXI e o giroflex aceso. Têm contorno branco com brilho pra não ficar apagado na tela do carro (pedido do Rafa) e são desenhados em 2x, mais nítidos.
+
+**Dados:** nada novo (radar usa o mesmo `radarFixes`).
+
+**Sem APK novo.**
+
+**Como testar:** com o Auto navegando, abre o Toba Drive no celular: não vai pro mapa, aparece o cartão 🚘. Troca o carango no 🎨 e confere no DHU. 🛠️ › 📸 Radares: toca num radar › 🚫; toca no vazio › seta › 📸. No carro: placa do lado direito da bolinha, sem tampar o velocímetro e sem T. ⚙️ = Patch v2.39.
+
+**Commit sugerido:** `v2.39 - Toba Drive: Correcoes e Customizacoes (radares no mapa), celular nao abre a rota do carro sozinho, placa do Auto do lado do velocimetro e sem o T, carangos novos com cara de 3D`

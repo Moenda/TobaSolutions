@@ -408,8 +408,8 @@ function renderSpeedo(kmh = 0, limit = null, over = false) {
   // v2.13: borda laranja = limite que veio da tua ✏ correção
   const mine = Boolean(limit && nav.route?.limFix?.[nav.seg]);
   sign.classList.toggle("is-fix", mine);
-  // v2.38: letrinha da fonte embaixo da placa (✏ = tua correção, T = TomTom)
-  sign.dataset.src = limit ? (mine ? "✏" : "T") : "";
+  // v2.38: letrinha da fonte embaixo da placa. v2.39: só o ✏ (tua correção); o T da TomTom saiu (Rafa)
+  sign.dataset.src = mine ? "✏" : "";
 }
 
 function renderGhost(elapsed, frac) {

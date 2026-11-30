@@ -38,6 +38,8 @@
       <span>⭐ <b>Favorito novo:</b> busca o endereço ou escolhe no mapa, aí é só dar nome.</span>
       <button type="button" class="chip-btn dv-mini" data-click="cancelFavMode" aria-label="Sair do modo favoritar">✕</button>
     </div>
+    <!-- v2.39: carro navegando = cartão 🚘 (o mapa NÃO abre mais sozinho), drive-tools.js -->
+    <div id="carBox" hidden></div>
     <div class="dv-gps" id="gpsStatus"></div>
     <div class="dv-fuel" id="fuelBanner" hidden></div>
     <div id="reportsBox" hidden></div>
@@ -61,7 +63,8 @@
       <button type="button" class="btn btn-outline btn-grow-1" data-click="chooseOnMap">🗺️ No mapa</button>
       <button type="button" class="btn btn-outline btn-grow-1" data-click="findFuel">⛽ Posto perto</button>
     </div>
-    <button type="button" class="btn btn-outline dv-full dv-style-open" id="styleOpenBtn" data-click="openStyleSheet">🎨 Personalizar</button>
+    <!-- v2.39: 🎨, ✏ limites, 📸 radares e 📍 marcados no carro num lugar só (era só o 🎨 Personalizar) -->
+    <button type="button" class="btn btn-outline dv-full dv-tools-open" id="styleOpenBtn" data-click="openToolsSheet">🛠️ Correções e Customizações</button>
   </div>
 
   <!-- 2. Mapa: escolher tocando / prévia da rota / navegando -->
@@ -157,6 +160,14 @@
     </div>
     <div class="toba-settings-section">
       <div class="toba-settings-label">✏ Correções</div>
+      <button type="button" class="toba-menu-btn" data-click="openToolsSheet">
+        <span class="toba-menu-icon">🛠️</span>
+        <span class="toba-menu-text">
+          <span class="toba-menu-title">Correções e Customizações</span>
+          <span class="toba-menu-desc">Carango, limites, radares e 📍 do carro</span>
+        </span>
+        <span class="toba-hub-chevron">›</span>
+      </button>
       <button type="button" class="toba-menu-btn" data-click="openFixesSheet">
         <span class="toba-menu-icon">✏</span>
         <span class="toba-menu-text">
@@ -165,6 +176,37 @@
         </span>
         <span class="toba-hub-chevron">›</span>
       </button>
+    </div>
+  </div>
+
+  <!-- 🛠️ Correções e Customizações (v2.39, drive-tools.js) -->
+  <div class="toba-modal" id="toolsSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <div class="dv-pl-head">
+          <h3>🛠️ Correções e Customizações</h3>
+          <small id="toolsSheetSub"></small>
+        </div>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="dv-tools-grid" id="toolsGrid"></div>
+      <div id="toolsReports"></div>
+    </div>
+  </div>
+
+  <!-- 📸 Radares no mapa (v2.39): toca num radar pra tirar, toca no vazio pra marcar -->
+  <div class="toba-modal" id="radarMapSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <div class="dv-pl-head">
+          <h3>📸 Radares no mapa</h3>
+          <small>Toca num 📸 pra tirar · no vazio pra marcar</small>
+        </div>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="dv-fm-map dv-rm-map" id="radarMapBox"></div>
+      <div class="dv-rm-bar"><span id="radarMapHint"></span><button type="button" class="chip-btn dv-mini" data-click="radarMapCenter">🎯 Onde eu tô</button></div>
+      <div id="radarMapPanel"></div>
     </div>
   </div>
 
@@ -322,6 +364,7 @@
   <script src="js/drive-map.js"></script>
   <script src="js/drive.js"></script>
   <script src="js/drive-fixmap.js"></script>
+  <script src="js/drive-tools.js"></script>
   <script src="js/drive-game.js"></script>
   <script src="../../assets/pwa-register.js"></script>
 </body>
