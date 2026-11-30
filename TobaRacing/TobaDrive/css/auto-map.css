@@ -252,8 +252,9 @@ body.am-light {
 }
 
 .am-speed {
-  width: 88px;
-  height: 88px;
+  /* v2.34: +10% (Rafa), era 88 */
+  width: 97px;
+  height: 97px;
   border-radius: 50%;
   background: var(--am-glass);
   border: 1px solid var(--am-line);
@@ -266,7 +267,7 @@ body.am-light {
 }
 
 .am-speed b {
-  font-size: 40px;
+  font-size: 44px;
   font-weight: 900;
   letter-spacing: -0.03em;
 }
@@ -291,20 +292,20 @@ body.am-light {
 /* placa grudada em cima à direita da bolinha */
 .am-gauge {
   position: relative;
-  padding: 18px 18px 0 0;
+  padding: 20px 20px 0 0;
 }
 
 .am-gauge .am-limit {
   position: absolute;
   top: 0;
   right: 0;
-  width: 48px;
-  height: 48px;
+  width: 53px;
+  height: 53px;
   border-width: 5px;
 }
 
 .am-gauge .am-limit b {
-  font-size: 19px;
+  font-size: 21px;
 }
 
 .am-limit {
@@ -394,12 +395,12 @@ body.am-narrow .am-turn-txt span {
 }
 
 body.am-narrow .am-speed {
-  width: 80px;
-  height: 80px;
+  width: 88px;
+  height: 88px;
 }
 
 body.am-narrow .am-speed b {
-  font-size: 36px;
+  font-size: 40px;
 }
 
 body.am-narrow .am-eta {
@@ -591,7 +592,7 @@ body.am-narrow .am-road.is-tight {
 
 .am-sp small {
   color: var(--sp-unit);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -608,7 +609,7 @@ body.am-narrow .am-road.is-tight {
 .am-sp-drift b,
 .am-sp-nitro b,
 .am-sp-carbono b {
-  font-size: 28px;
+  font-size: 31px;
 }
 
 /* passou do limite: vale pra todas as skins (sem piscar) */
@@ -638,7 +639,7 @@ body.am-narrow .am-road.is-tight {
 }
 
 .am-sp-hud b {
-  font-size: 48px;
+  font-size: 53px;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 2px #000;
 }
 

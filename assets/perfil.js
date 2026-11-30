@@ -921,6 +921,8 @@ document.addEventListener("toba:player", (event) => renderProfile(event.detail))
 // Recarregou com o Personalizar/Temporada no histórico: começa no Perfil
 if (history.state?.custom || history.state?.season || history.state?.rpg) history.replaceState(null, "");
 window.addEventListener("popstate", (event) => {
+  // v2.35: voltar com a batalha do RPG aberta não derruba a luta
+  if (typeof rpgBtBackGuard === "function" && rpgBtBackGuard(event)) return;
   hideProfileHow();
   if (event.state?.custom) openCustomize({ push: false });
   else closeCustomize({ fromHistory: true });

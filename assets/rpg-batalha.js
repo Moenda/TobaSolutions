@@ -22,10 +22,14 @@ const RPG_BT = {
   charge: 1050, // ms do boss carregando o golpe
   ultCharge: 2300, // ms da ultimate carregando (tela escurece)
   critFrac: 0.32, // tocou no começo do círculo = CRÍTICO
-  bossHp: 400,
+  // v2.35 (Rafa: "tem que chegar no ultimate sempre em toda luta"): o boss SEGURA no osso
+  // (lastStand = 20% da vida) até a ☠️ ULTIMATE e só cai nela. Acertando tudo sem crítico
+  // ele chega no osso e cai na ultimate; errando uns 2-3 fica apertado; crítico = nota S.
+  bossHp: 300,
+  lastStand: 0.2,
   heroHp: 5,
   dmg: 10,
-  crit: 22,
+  crit: 20,
 }
 
 // Golpes de cada boss (nome na tela + o que voa até o alvo)
@@ -363,9 +367,12 @@ function rpgLootOpen(training = false) {
     showPageMessage("O loot dessa semana já saiu. Segunda tem baú novo! 🎁\nQuer treinar? Toca em 🥊 Treinar.", { title: "Baú vazio", icon: "🎁" });
     return;
   }
-  rpgLootClose();
+  rpgLootClose({ keepHistory: true });
   rpgMusicStop();
   const { boss, art } = rpgBtBoss(data, training);
+  // v2.35: a batalha ganha um passo no histórico. O voltar do celular (inclusive o gesto
+  // da borda, que o Rafa disparava sem querer tocando alvo na esquerda) cai em rpgBtBackGuard.
+  if (!history.state?.bt) history.pushState({ rpg: 1, bt: 1 }, "");
   rpgBt = { phase: "intro", training, boss, art, classId: data.classId, monday: data.monday, today: data.today, picked: new Set(), raf: 0, timers: [] };
   const el = document.createElement("div");
   el.id = "rpgBattle";
@@ -387,8 +394,11 @@ function rpgLootIntroRender() {
   const lines = [
     H("⚔️ COMO É A LUTA"),
     ["O boss solta poder", "Aparece um alvo na tela."],
+    ["⚔️ Zona de combate", "Os alvos só aparecem no meio da tela.\nDá pra jogar com uma mão."],
     ["Toca no alvo", "Antes do círculo fechar."],
     ["💥 Tocou rapidinho?", "Enquanto o círculo tá AMARELO = CRÍTICO.\nDano dobrado."],
+    ["🛡️ Vida do boss", "Ele segura no osso até a ULTIMATE.\nSó cai na 6ª onda.\nAcertando tudo, nem precisa de crítico."],
+    ["Pra que crítico?", "Derruba mais rápido.\nE vale nota S: loot mais raro."],
     ["😵 Deixou passar?", "O poder acerta teu boneco.\nTu perde 1 ❤️ e o combo zera."],
     ["6 ondas", "Cada onda vem mais rápida.\nO amarelo some cada vez mais cedo."],
     ["☠️ 6ª onda", "A ULTIMATE do boss.\nA tela escurece e vêm 6 tiros no talo."],
@@ -442,7 +452,23 @@ function rpgLootPick(btn) {
   window.scrollTo(0, y);
 }
 
-function rpgLootClose() {
+// v2.35: voltar do celular com a batalha aberta. Na luta (e na entrada/saída) o voltar é
+// ignorado (devolve o passo no histórico); na abertura e no baú fecha só a batalha.
+// Retorna true quando tratou o popstate (o Perfil não mexe em mais nada).
+let rpgBtSkipPop = false;
+function rpgBtBackGuard(event) {
+  if (rpgBtSkipPop) { rpgBtSkipPop = false; return true; }
+  if (!rpgBt || !document.getElementById("rpgBattle") || event.state?.bt) return false;
+  if (rpgBt.phase === "intro" || rpgBt.phase === "chest") {
+    rpgLootClose({ fromHistory: true });
+    return Boolean(event.state?.rpg);
+  }
+  history.pushState({ rpg: 1, bt: 1 }, "");
+  return true;
+}
+
+function rpgLootClose({ fromHistory = false, keepHistory = false } = {}) {
+  const hadBattle = Boolean(rpgBt || document.getElementById("rpgBattle"));
   if (rpgBt) {
     cancelAnimationFrame(rpgBt.raf);
     (rpgBt.timers || []).forEach(clearTimeout);
@@ -456,6 +482,8 @@ function rpgLootClose() {
   const el = document.getElementById("rpgBattle");
   if (el) el.remove();
   document.body.classList.remove("rpg-bt-on", "rpg-shake");
+  // fechou por botão: tira o passo da batalha do histórico sem o Perfil reagir
+  if (hadBattle && !fromHistory && !keepHistory && history.state?.bt) { rpgBtSkipPop = true; history.back(); }
   if (rpgOpen) rpgMusicStart();
 }
 
@@ -505,6 +533,7 @@ function rpgBattleStart() {
       </div>
     </div>`;
   rpgBtHud();
+  requestAnimationFrame(rpgBtZoneDraw);
   // 3, 2, 1, LUTA!
   let at = 200;
   [["3", false], ["2", false], ["1", false], ["LUTA!", true]].forEach(([txt, go]) => {
@@ -674,13 +703,40 @@ function rpgBtUltimateEnd() {
 }
 
 // Lugar do alvo: longe dos outros alvos vivos (pra dar pra tocar com o dedão)
+// v2.35 ⚔️ Zona de combate (Rafa: "meus dedos não têm 20 cm"): os alvos só nascem numa faixa
+// no meio da tela, um pouco acima e abaixo do centro, e longe das bordas (na borda o Android
+// entende o toque como gesto de voltar). Volta os limites do CENTRO do alvo, em % da arena.
+const RPG_BT_ZONE = { top: 30, bottom: 66, side: 88 }; // side = px do centro do alvo até a borda
+function rpgBtZone() {
+  const arena = document.getElementById("rpgBtArena");
+  const w = (arena && arena.clientWidth) || 360;
+  const pad = Math.min(30, (RPG_BT_ZONE.side / w) * 100);
+  return { x0: pad, x1: 100 - pad, y0: RPG_BT_ZONE.top, y1: RPG_BT_ZONE.bottom };
+}
+
+// desenha a zona (a moldura cobre o alvo inteiro, que tem 66 px)
+function rpgBtZoneDraw() {
+  const arena = document.getElementById("rpgBtArena");
+  if (!arena || arena.querySelector(".rpg-bt-zone")) return;
+  const z = rpgBtZone();
+  const el = document.createElement("div");
+  el.className = "rpg-bt-zone";
+  el.style.left = `calc(${z.x0}% - 40px)`;
+  el.style.right = `calc(${100 - z.x1}% - 40px)`;
+  el.style.top = `calc(${z.y0}% - 40px)`;
+  el.style.bottom = `calc(${100 - z.y1}% - 40px)`;
+  el.innerHTML = '<span>⚔️ ZONA DE COMBATE</span>';
+  arena.insertBefore(el, arena.firstChild.nextSibling);
+}
+
 function rpgBtSpot() {
   const live = rpgBt.targets.filter((x) => !x.done);
+  const z = rpgBtZone();
   let best = null;
-  for (let i = 0; i < 12; i++) {
-    const x = 10 + Math.random() * 78;
-    const y = 14 + Math.random() * 62;
-    const far = live.every((o) => Math.hypot(o.x - x, (o.y - y) * 1.3) > 22);
+  for (let i = 0; i < 14; i++) {
+    const x = z.x0 + Math.random() * (z.x1 - z.x0);
+    const y = z.y0 + Math.random() * (z.y1 - z.y0);
+    const far = live.every((o) => Math.hypot(o.x - x, (o.y - y) * 1.3) > 19);
     best = { x, y };
     if (far) break;
   }
@@ -778,6 +834,19 @@ function rpgBtTap(tg) {
   if (crit) rpgBt.crits += 1;
   const dmg = (crit ? RPG_BT.crit : RPG_BT.dmg) + Math.min(8, Math.floor(rpgBt.combo / 5) * 2);
   rpgBt.bossHp -= dmg;
+  // 🛡️ antes da ULTIMATE o boss não cai: segura no osso
+  const ult = rpgBt.wave >= RPG_BT.waves.length;
+  const floor = Math.round(RPG_BT.bossHp * RPG_BT.lastStand);
+  if (!ult && rpgBt.bossHp < floor) {
+    rpgBt.bossHp = floor;
+    if (!rpgBt.stand) {
+      rpgBt.stand = true;
+      const bar = document.querySelector(".rpg-bt-hp");
+      if (bar) bar.classList.add("is-lock");
+      setTimeout(() => rpgBtPop(50, 22, "🛡️ SEGUROU NO OSSO PRA ULTIMATE!", "is-crit"), 300);
+    }
+  }
+  if (ult) { const bar = document.querySelector(".rpg-bt-hp.is-lock"); if (bar) bar.classList.remove("is-lock"); }
   tg.el.classList.add("is-hit");
   setTimeout(() => tg.el && tg.el.remove(), 260);
   rpgBtPop(tg.x, tg.y, crit ? `💥 CRÍTICO −${dmg}` : `−${dmg}`, crit ? "is-crit" : "");

@@ -3659,3 +3659,27 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 
 **Commit sugerido:** `v2.34 - Toba Auto: carango desenhado no chao estilo Waze (sem 3D), seta classica volta, rota sempre azul`
 
+## v2.35 — 🏁 Toba Auto: velocímetro 10% maior
+
+**Pedido do Rafa** (depois de dirigir com a v2.34): "dá pra aumentar uns 10% do velocímetro".
+
+**O que mudou** (`TobaRacing/TobaDrive/css/auto-map.css`, só a tela do carro): velocímetro e placa do limite 10% maiores. Bolinha 88 → 97 px, número 40 → 44 px (HUD limpo 48 → 53, skins de ponteiro 28 → 31), placa 48 → 53 px. Na tela dividida (< 620 px) a bolinha vai de 80 → 88 px. Skins, ponteiro e risquinho do limite iguais.
+
+**Sem APK novo.** sw `toba-v83`, Patch v2.35.
+
+**Commit sugerido:** `v2.35 - Toba Auto: velocimetro 10% maior + Toba RPG: zona de combate, voltar nao derruba a luta e boss cai na ULTIMATE`
+
+## v2.35 (parte 2) — ⚔️ Toba RPG: zona de combate, voltar sem querer e boss que cai na ULTIMATE
+
+**Arquivos alterados:** `assets/rpg-batalha.js`, `assets/perfil-rpg.js`, `assets/perfil-rpg.css`, `assets/perfil.js`, `docs/player.md` (versão e sw já subidos na parte 1)
+
+**Pedidos do Rafa:** "quando clico na esquerda da tela pra clicar no poder ele entende como voltar, pisca a tela anterior e volta no boss"; "limitar os poder a aparecer no centro da tela, meus dedos não têm 20 cm, tipo uma arena"; "pra matar tem que ser tudo crítico? não tô conseguindo matar... não é matar com folga, mas mata: tem que chegar no ultimate sempre em toda luta".
+
+1. **⚔️ Zona de combate:** os alvos só nascem numa faixa no meio da tela (30% a 66% da altura da arena) e a ~88 px das bordas. A zona aparece desenhada (moldura tracejada dourada que pisca vermelho na ULTIMATE). Dá pra jogar com uma mão e a borda (onde mora o gesto de voltar do Android) fica livre.
+2. **🔙 Voltar sem querer não derruba a luta:** a batalha ganha um passo no histórico. Durante a luta (e na entrada e na saída) o voltar do celular é ignorado. Na tela de abertura e no baú, o voltar fecha só a batalha e deixa o RPG aberto. Pra sair da luta continua o botão 🏳️.
+3. **🛡️ Boss segura no osso até a ULTIMATE:** vida 300 (era 400) e crítico 20 (era 22). Antes da 6ª onda ele nunca passa de 20% da vida ("🛡️ SEGUROU NO OSSO PRA ULTIMATE!", barra com escudo dourado); a ULTIMATE sempre acontece e é nela que ele cai.
+4. Robôs: tocando no instante = S (cai na ULTIMATE); acertando tudo sem nenhum crítico = A (cai no 4º alvo da ULTIMATE); reflexo humano com alguns críticos = A; 3 erros e zero crítico = B (sobra 52 de vida). Mata, mas não de graça.
+5. ❔ da abertura da luta e do 🎁 Loot: zona de combate, 🛡️ vida do boss ("só cai na 6ª onda, acertando tudo nem precisa de crítico"), pra que serve o crítico e o 🔥 combo.
+
+**Como testar:** Perfil › RPG › 🎒 Mochila › 🥊 Treinar. A zona aparece, o voltar do celular no meio da luta não faz nada, a barra do boss trava com 🛡️ e ele cai na ULTIMATE.
+

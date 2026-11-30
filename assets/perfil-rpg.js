@@ -447,7 +447,7 @@ function closeRpg({ fromHistory = false } = {}) {
     return;
   }
   rpgOpen = false;
-  if (typeof rpgLootClose === "function") rpgLootClose(); // v2.30: batalha aberta some junto
+  if (typeof rpgLootClose === "function") rpgLootClose({ fromHistory, keepHistory: true }); // v2.30: batalha aberta some junto
   rpgMusicStop();
   rpgStopKill();
   document.getElementById("pfRpgView").hidden = true;
@@ -708,8 +708,11 @@ function rpgHelpTopic(topic, data) {
     ["#", "⚔️ A LUTA"],
     ["O boss solta poder", "Aparece um alvo na tela."],
     ["Toca no alvo", "Antes do círculo fechar."],
+    ["⚔️ Zona de combate", "Os alvos só aparecem no meio da tela."],
     ["💥 Círculo amarelo", "Tocou nessa hora = CRÍTICO.\nDano dobrado."],
     ["😵 Deixou passar", "Tu perde 1 ❤️ e o combo zera."],
+    ["🛡️ Vida do boss", "Ele segura no osso até a ULTIMATE.\nSó cai na 6ª onda.\nAcertando tudo, nem precisa de crítico."],
+    ["🔥 Combo", "Cada 5 acertos seguidos\no golpe bate mais forte."],
     ["#", "🏆 NOTA"],
     ["S", "Nocaute, nenhum erro e metade crítico."],
     ["A", "Nocaute."],
