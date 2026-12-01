@@ -826,7 +826,8 @@ function normalizePlayerDb(db) {
     const loot = {};
     if (isObj(db.rpg) && isObj(db.rpg.loot)) Object.keys(db.rpg.loot).forEach((m) => {
       const r = db.rpg.loot[m];
-      if (!iso(m) || !isObj(r) || !iso(r.date)) return;
+      // v2.41: lutas extras da semana = "segunda#2", "segunda#3"...
+      if (!/^\d{4}-\d{2}-\d{2}(#\d{1,2})?$/.test(String(m)) || !isObj(r) || !iso(r.date)) return;
       const n = (v) => Math.max(0, Math.min(999, Math.round(Number(v) || 0)));
       loot[m] = {
         date: r.date, grade: ["S", "A", "B", "C"].includes(r.grade) ? r.grade : "C",

@@ -3796,3 +3796,21 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** abre o 🏁 Toba Racing: Raio-X no topo (hoje, dia 1, ele abre em novembro), ‹ › troca o mês, toca numa rota do 🏆, troca 30 dias / 90 dias / Tudo, toca no 📸 do 🛠️ (abre o Toba Drive já no mapa dos radares). No ⛽ Combustível toca no 📅 Gasto no mês e troca as abas do 📈. Testado em 360 e 384 px. ⚙️ = Patch v2.40.
 
 **Commit sugerido:** `v2.40 - Toba Racing repaginado: hub com Raio-X do mes, transito, top rotas, radares, custo por km e sequencia + Combustivel com Raio-X, graficos e datas do gasto do mes`
+
+## v2.41 — 🔎 Toba RPG: a conta de cada dia do boss + 15 itens de 🔥 desafio
+
+**Arquivos alterados:** `assets/toba-rpg.js`, `assets/perfil-rpg.js`, `assets/perfil-rpg.css`, `assets/rpg-batalha.js`, `assets/toba-player.js`, `assets/toba-common.js` (Patch v2.41), `sw.js` (toba-v89), `docs/player.md`
+
+**Pedidos do Rafa:** "dava pra clicar no dia da semana pra ver o status do dia, mostrar a matemática e de onde vem" (ele não entendia por que o Kraken mostrava 3,1 se tinha andado 7 km) e "15 itens que diminuem o boss e 15 que aumentam e dão bônus extra: aumenta 30% do desafio diário, cumpriu? pode batalhar mais uma vez".
+
+1. **🔎 Toca no dia da semana do boss** (todos os 6 bosses): abre "📅 SEG 30/11" com meta do dia, teu valor, resultado, itens do dia e "🧮 De onde vem". Kraken: km do relógio x km de treino (caminhada + bike/elíptico), vale o MAIOR, um não soma no outro, bike só ajuda somando com caminhada de treino, caminhada 🤖 não conta. Dragão: passos (bike não conta). Golem: repetições. Lich: sono da noite. Hidra: tarefas. Goblin: gasto x ritmo do orçamento. Embaixo dos dias: "🔎 Toca num dia pra ver a conta".
+2. **🔥 15 itens de desafio** (os de desconto já eram 18): deixam o desafio de HOJE de 15% a 50% MAIOR. Bateu? Prêmio: ❤️ golpe que vale 2 ou 3 corações, ⚔️ +1 Batalha do Loot na semana, ou ✨ +25% a +100% de XP se o boss cair. 4 comuns, 5 raros, 4 épicos, 2 lendários (Coroa do Rei Teimoso e Meteoro na Mochila: +50%, prêmio duplo). Não vale no Goblin. Tem que usar ANTES de bater o dia.
+3. **⚔️ Luta extra:** as lutas extras gravam em `rpg.loot["segunda#2"]`, `"#3"`... (normalizador aceita). A Mochila mostra "🔥 Luta extra liberada!" e o botão volta.
+4. ❔ dos itens com o bloco 🔥 ITENS DE DESAFIO, ❔ do loot e a abertura da luta falam da luta extra. Troféu Colecionador agora pede TODOS os itens (45).
+
+5. **🎟️ Fichas que dá pra pegar** (Rafa: "10 vitórias pra 1 ficha, 10 fichas pro RGB, são 100 bosses, 600 semanas"; "faz uma matemática tipo 1 ano pra completar todos os boss RGB"): ficha dourada = cada **3 vitórias contra QUALQUER boss** (era 10 contra o mesmo; Rafa escolheu 3) e vale em qualquer boss; ficha RGB = cada **2 dourados** (era 10). Simulado: jogador bom (ganha ~95% das semanas normais, 85% das douradas, 70% das RGB) fecha os 6 bosses em RGB em ~70 semanas; perfeito ~43; jogando normal ~2 anos e meio. O contador novo começa na semana de 30/11/2026 (o histórico antigo não vira pilha de ficha nova), mas as fichas que sobraram da regra velha continuam (Rafa: "conquista é conquista") e agora valem em qualquer boss; a dourada gasta no Kraken na semana de 30/11 sai dessa sobra. Mochila mostra uma pilha só de 🎟️; ❔ de fichas/bosses/cemitério com a regra nova e a meta "os 6 em RGB em pouco mais de 1 ano".
+
+**Como testar:** Perfil › RPG › 👹 Boss › toca num dia. 🎒 Mochila › item de 🔥 desafio › Usar. 🎒 Mochila › 🎟️ Fichas. ⚙️ = Patch v2.41.
+
+**Commit sugerido:** `v2.41 - Toba RPG: conta de cada dia do boss ao tocar + 15 itens de desafio com luta extra + ficha dourada a cada 3 vitorias e RGB a cada 2 dourados`
+

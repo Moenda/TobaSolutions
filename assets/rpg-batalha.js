@@ -352,7 +352,7 @@ function rpgBtBoss(data, training) {
 }
 
 function rpgLootDone(data) {
-  return Boolean(data && rpgLootLog()[data.monday]);
+  return !data || rpgLootWeek(data).left <= 0; // v2.41: +1 luta por item de 🔥 desafio batido
 }
 
 function rpgBattleItemsHave() {
@@ -364,7 +364,7 @@ function rpgLootOpen(training = false) {
   const data = tobaPlayerState ? rpgData(tobaPlayerState) : null;
   if (!data) return;
   if (!training && rpgLootDone(data)) {
-    showPageMessage("O loot dessa semana já saiu. Segunda tem baú novo! 🎁\nQuer treinar? Toca em 🥊 Treinar.", { title: "Baú vazio", icon: "🎁" });
+    showPageMessage("O loot dessa semana já saiu. Segunda tem baú novo! 🎁\nQuer mais uma luta? Bate um item de 🔥 desafio.\nQuer treinar? Toca em 🥊 Treinar.", { title: "Baú vazio", icon: "🎁" });
     return;
   }
   rpgLootClose({ keepHistory: true });
@@ -411,6 +411,7 @@ function rpgLootIntroRender() {
       ["3º item", "Só com combo perfeito:\nnenhum alvo pode passar."],
       ["Nota S, A, B ou C", "Quanto melhor a nota, mais raro o item."],
       ["1 vez por semana", "Fugiu no meio? Conta como nota C."],
+      ["🔥 Luta extra", "Bateu o desafio de um item de 🔥?\nGanha mais uma luta na semana."],
     ]),
   ];
   const pick = items.length ? `
@@ -996,8 +997,10 @@ function rpgLootSave(grade, perfect, items) {
   }
   const rpg = { ...(playerDb.rpg || {}) };
   const loot = { ...(rpg.loot || {}) };
-  if (loot[rpgBt.monday]) return; // já tinha loot nessa semana
-  loot[rpgBt.monday] = {
+  // v2.41: 1ª luta = chave "segunda"; extras ganhas com 🔥 desafio = "segunda#2", "#3"...
+  const wk = rpgLootWeek({ monday: rpgBt.monday, current: tobaPlayerState ? (rpgData(tobaPlayerState) || {}).current : null });
+  if (wk.left <= 0) return; // já usou as lutas dessa semana
+  loot[wk.next] = {
     date: rpgBt.today, grade, hits: rpgBt.hits, crits: rpgBt.crits, misses: rpgBt.misses,
     total: rpgBt.total, ko: rpgBt.ko, perfect, items,
   };

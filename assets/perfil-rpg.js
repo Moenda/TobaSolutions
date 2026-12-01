@@ -166,11 +166,12 @@ function rpgDayInfo(i) {
   const lines = [
     ["#", `🎯 ${b.icon} ${b.name.toUpperCase()}`],
     ...(b.id === "goblin" ? [] : [
-      ["Meta do dia", `${fmt(day.target)}${day.cut ? `\n(item tirou ${Math.round(day.cut * 100)}%)` : ""}`],
+      ["Meta do dia", `${fmt(day.target)}${day.cut ? `\n(item tirou ${Math.round(day.cut * 100)}%)` : ""}${day.up ? `\n(🔥 desafio somou ${Math.round(day.up * 100)}%)` : ""}`],
       ["Teu valor", fmt(day.value)],
     ]),
     ["Resultado", result],
     ...(day.items && day.items.length ? [["🎒 Itens nesse dia", day.items.join(" ")]] : []),
+    ...(day.up ? [["🔥 Desafio de item", `Meta ${Math.round(day.up * 100)}% maior.\n${day.won ? "BATEU! Prêmio:" : "Prêmio se bater:"} ${[day.win && day.win.heart ? `golpe vale ${day.win.heart + 1} ❤️` : "", day.win && day.win.battle ? `+${day.win.battle} ⚔️ luta do loot` : "", day.win && day.win.xp ? `+${Math.round(day.win.xp * 100)}% XP` : ""].filter(Boolean).join(", ")}`]] : []),
     ...rpgDayInfoLines(b, day, s, data),
   ];
   document.getElementById("rpgHelpTitle").textContent = `📅 ${RPG_WEEKDAYS[i]} ${isoToBrDate(day.date).slice(0, 5)}`;
@@ -232,8 +233,7 @@ function renderRpgBoss(state, data) {
   const graves = [...data.graveyard].reverse();
   const bestiary = RPG_BOSSES.map((b) => {
     const n = data.killsByBoss[b.id] || 0;
-    const t = data.tickets[b.id];
-    return `<button type="button" class="rpg-beast${n ? "" : " is-unknown"}" data-click="rpgBossInfo" data-boss="${b.id}" aria-label="Ver o boss">${n ? rpgBossSvg(b.id) : rpgBossSvg(b.id, "is-shadow")}<small>${n ? `${n}×` : "???"}</small>${t.have ? `<i class="rpg-ticket-badge">🎟️${t.have > 1 ? t.have : ""}</i>` : ""}</button>`;
+    return `<button type="button" class="rpg-beast${n ? "" : " is-unknown"}" data-click="rpgBossInfo" data-boss="${b.id}" aria-label="Ver o boss">${n ? rpgBossSvg(b.id) : rpgBossSvg(b.id, "is-shadow")}<small>${n ? `${n}×` : "???"}</small></button>`;
   }).join("");
   html += `<div class="rpg-sub">🏆 CEMITÉRIO DOS BOSSES <small>${graves.length}</small> ${rpgQ("cemiterio", "Cemitério e fichas")}</div>
     <section class="rpg-card">
@@ -261,7 +261,8 @@ function rpgItemSeen() {
 function renderRpgMochila(state, data) {
   const inv = rpgInventory();
   const seen = rpgItemSeen();
-  const done = rpgLootLog()[data.monday];
+  const wk = rpgLootWeek(data);
+  const done = wk.left > 0 ? null : wk.last; // v2.41: luta extra do 🔥 desafio reabre o baú
   const count = Object.values(inv).reduce((s, n) => s + n, 0);
   let html = `<div class="rpg-sub">🎁 LOOT DA SEMANA ${rpgQ("loot", "Como funciona o loot da semana")}</div>
     <section class="rpg-card rpg-loot-card${done ? " is-done" : ""}">
@@ -269,17 +270,20 @@ function renderRpgMochila(state, data) {
       ${done ? `<p class="rpg-loot-title">Baú aberto! Nota <b>${done.grade}</b></p>
         <div class="rpg-loot-got">${(done.items || []).filter((id) => RPG_ITEM[id]).map((id) => `<button type="button" class="rpg-loot-mini" data-click="rpgItemInfo" data-item="${id}" style="--rc:${RPG_RARITIES[RPG_ITEM[id].rarity].color}">${RPG_ITEM[id].icon}</button>`).join("")}</div>
         <p class="rpg-note">Segunda tem baú novo. 🗓️</p>`
+        : wk.keys.length ? `<p class="rpg-loot-title">🔥 Luta extra liberada!</p>
+        <p class="rpg-note">Tu bateu um desafio de item.<br>Mais um baú te esperando.${wk.left > 1 ? `<br>Sobram ${wk.left} lutas.` : ""}</p>
+        <button type="button" class="rpg-btn rpg-loot-btn" data-click="rpgLootOpen">🎁 Luta extra</button>`
         : `<p class="rpg-loot-title">O baú da semana tá esperando.</p>
         <p class="rpg-note">Uma luta rápida contra o boss.<br>2 itens garantidos. O 3º é pra quem não erra.</p>
         <button type="button" class="rpg-btn rpg-loot-btn" data-click="rpgLootOpen">🎁 Loot da semana</button>`}
       <button type="button" class="rpg-btn rpg-train-btn" data-click="rpgLootOpen" data-mode="treino">🥊 Treinar <small>(loot de mentirinha)</small></button>
     </section>`;
   // 🎟️ fichas (calculadas: vitórias contra o boss)
-  const tickets = RPG_BOSSES.filter((b) => data.tickets[b.id] && data.tickets[b.id].have > 0)
-    .map((b) => `<button type="button" class="rpg-ticket-row" data-click="rpgShowTab" data-tab="boss"><span>🎟️</span><span><strong>Ficha dourada: ${escapeHtml(b.name)}</strong><small>Usa na semana em que ele aparecer.</small></span><b>×${data.tickets[b.id].have}</b></button>`);
+  const ta = data.tickets.all;
+  const tickets = ta.have > 0 ? [`<button type="button" class="rpg-ticket-row" data-click="rpgShowTab" data-tab="boss"><span>🎟️</span><span><strong>Ficha dourada</strong><small>Vale em qualquer boss.</small></span><b>×${ta.have}</b></button>`] : [];
   if (data.rgbTicket.have > 0) tickets.push(`<button type="button" class="rpg-ticket-row is-rgb" data-click="rpgShowTab" data-tab="boss"><span>🌈</span><span><strong>Ficha RGB</strong><small>Vale em qualquer boss.</small></span><b>×${data.rgbTicket.have}</b></button>`);
   html += `<div class="rpg-sub">🎟️ FICHAS ${rpgQ("fichas", "Como ganha ficha dourada e RGB")}</div>
-    <section class="rpg-card">${tickets.length ? tickets.join("") : `<p class="rpg-note">Nenhuma ficha ainda.<br>Vence o mesmo boss 10 vezes = 1 🎟️ dourada.</p>`}</section>`;
+    <section class="rpg-card">${tickets.length ? tickets.join("") : `<p class="rpg-note">Nenhuma ficha ainda.<br>Cada 3 bosses vencidos = 1 🎟️ dourada.<br>Falta${ta.next === 1 ? "" : "m"} ${ta.next} ${ta.next === 1 ? "vitória" : "vitórias"}.${data.rgbTicket.earned || data.goldKills ? "" : "<br>Cada 2 dourados = 1 🌈 RGB."}</p>`}</section>`;
   // 🎒 os 30 itens: tem (cor), já teve (apagado), nunca viu (???)
   const order = (x) => RPG_RARITIES[x.rarity].order;
   const rank = (x) => (inv[x.id] ? 2 : seen.has(x.id) ? 1 : 0);
@@ -481,7 +485,7 @@ function renderRpg(state) {
   }
   const pending = rpgBossPending(data);
   const body = rpgTab === "boss" ? renderRpgBoss(state, data) : rpgTab === "mochila" ? renderRpgMochila(state, data) : rpgTab === "diario" ? renderRpgDiary(state, data) : renderRpgFicha(state, data);
-  const lootReady = data.current && !rpgLootLog()[data.monday];
+  const lootReady = data.current && rpgLootWeek(data).left > 0;
   view.innerHTML = `
     <div class="rpg-top">
       <div class="rpg-logo">TOBA RPG</div>
@@ -683,8 +687,9 @@ já tirando contas fixas e parcelas.` : "Não achei orçamento do dia no Gastos.
     ["Zerou", "XP, troféu, avatar e explosão. 💥"],
     ["Não zerou até domingo", "Ele foge. Não tira nada de ti."],
     H("✨ VERSÕES TURBO"),
-    ["✨ Dourado", "Venceu o mesmo boss 10 vezes?\nGanha ficha pra chamar ele dourado:\nmais difícil, dobro de XP."],
-    ["🌈 RGB", "Venceu 10 dourados?\nGanha a ficha RGB:\no mais difícil de todos."],
+    ["✨ Dourado", "Venceu 3 bosses (qualquer um)?\nGanha ficha pra chamar o boss dourado:\nmais difícil, dobro de XP."],
+    ["🌈 RGB", "Venceu 2 dourados?\nGanha a ficha RGB:\no mais difícil de todos."],
+    ["🎯 Meta", "Os 6 bosses em RGB.\nJogando bem: pouco mais de 1 ano."],
     H("🎒 MOCHILA"),
     ["Toda semana", "Um baú: luta rápida contra o boss.\n2 itens garantidos."],
     ["Itens", "Deixam o desafio menor\nou arrancam ❤️ do boss."],
@@ -752,11 +757,11 @@ function rpgHelpTopic(topic, data) {
     ["#", "⚔️ NORMAL"],
     ["Prêmio", `${rpgNum(RPG_BOSS_XP)} XP + troféu + avatar dele`],
     ["#", "✨ DOURADO"],
-    ["Como pega", "Venceu o mesmo boss 10 vezes?\nGanha 1 🎟️ ficha dele."],
+    ["Como pega", "Venceu 3 bosses (qualquer um)?\nGanha 1 🎟️ ficha dourada."],
     ["Como usa", "Quando ele aparecer, toca no botão dourado.\nDe preferência na segunda."],
     ["Como é", `Dobro de difícil.\n${rpgNum(RPG_BOSS_XP * 2)} XP. Explode em ouro.`],
     ["#", "🌈 RGB"],
-    ["Como pega", "Venceu 10 bosses dourados?\nGanha 1 🌈 ficha RGB."],
+    ["Como pega", "Venceu 2 bosses dourados?\nGanha 1 🌈 ficha RGB."],
     ["Como é", `Triplo de difícil.\nTem que cumprir os 7 dias.\n${rpgNum(RPG_BOSS_XP * 3)} XP + troféu ultra raro.`],
     ["#", "⚠️ ATENÇÃO"],
     ["Ficha gasta", "Não volta."],
@@ -768,7 +773,7 @@ function rpgHelpTopic(topic, data) {
     ["Dourado e RGB", "Ganham túmulo chique."],
     ["#", "📖 BESTIÁRIO"],
     ["Toca num bicho", "Vê a ficha dele:\ncomo vence, prêmio e placar."],
-    ["🎟️ no bicho", "Tu tem ficha dourada dele."],
+    ["🎟️ Fichas", "Na 🎒 Mochila.\nValem em qualquer boss."],
     ["Sombra", "Boss que tu nunca venceu."],
   ] };
   if (topic === "diario") return { title: "📖 Diário do Herói", lines: [
@@ -782,6 +787,7 @@ function rpgHelpTopic(topic, data) {
   if (topic === "loot") return { title: "🎁 Loot da semana", lines: [
     ["#", "🎁 O BAÚ"],
     ["Toda semana", "Tem 1 baú pra abrir.\nDe segunda a domingo."],
+    ["🔥 Baú extra", "Bateu o desafio de um item de 🔥?\nGanha mais uma luta na semana."],
     ["Como abre", "Numa luta rápida contra o boss."],
     ["#", "⚔️ A LUTA"],
     ["O boss solta poder", "Aparece um alvo na tela."],
@@ -810,11 +816,12 @@ function rpgHelpTopic(topic, data) {
   ] };
   if (topic === "fichas") return { title: "🎟️ Fichas", lines: [
     ["#", "🎟️ FICHA DOURADA"],
-    ["Como ganha", "Vence o mesmo boss 10 vezes.\nGanha 1 ficha DELE."],
-    ["Como usa", "Na semana em que ele aparecer,\ntoca no botão dourado no 👹 Boss."],
+    ["Como ganha", "Vence 3 bosses, qualquer um.\nGanha 1 ficha. Vale em qualquer boss."],
+    ["Como usa", "Em qualquer semana:\ntoca no botão dourado no 👹 Boss.\nMelhor na segunda (dá a semana toda)."],
     ["O que faz", "Boss dourado: mais difícil, dobro de XP."],
     ["#", "🌈 FICHA RGB"],
-    ["Como ganha", "Vence 10 bosses dourados."],
+    ["Como ganha", "Vence 2 bosses dourados."],
+    ["🎯 Todos em RGB", "Jogando bem, dá pra fechar os 6\nem pouco mais de 1 ano."],
     ["O que faz", "Boss RGB piscante: o mais difícil.\nTriplo de XP e troféu ultra raro."],
   ] };
   if (topic === "itens") return { title: "🎒 Itens", lines: [
@@ -830,8 +837,16 @@ function rpgHelpTopic(topic, data) {
     ["🔵 Raro", "10% a 15% menor, ou ajuda na luta."],
     ["🟣 Épico", "Volta ontem, vale a semana toda\nou dá +50% de XP."],
     ["🟡 Lendário", "Arranca 1 ❤️ do boss na hora."],
+    ["#", "🔥 ITENS DE DESAFIO"],
+    ["O que fazem", "Deixam o desafio de HOJE mais difícil.\nDe 15% a 50% a mais."],
+    ["Bateu?", "Ganha prêmio."],
+    ["❤️ Golpe forte", "O golpe do dia vale 2 ou 3 corações."],
+    ["⚔️ Luta extra", "Mais uma Batalha do Loot na semana."],
+    ["✨ XP", "Mais XP quando o boss cair."],
+    ["Não bateu?", "Não perde nada além do dia.\nO item foi embora."],
+    ["Quando usar", "De manhã, ANTES de bater a meta."],
     ["#", "👺 ATENÇÃO"],
-    ["Goblin", "Não aceita desconto.\nNele só funciona lendário."],
+    ["Goblin", "Não aceita desconto nem desafio.\nNele só funciona lendário."],
     ["❓", "Item que nunca dropou fica escondido."],
   ] };
   return null;
@@ -1123,7 +1138,7 @@ function rpgTicketBox(cur, data) {
     html += `<button type="button" class="rpg-btn rpg-gold-btn" data-click="rpgUseTicket" data-kind="gold">🎟️ Usar ficha lendária (${t.have}): boss DOURADO</button>
       <p class="rpg-note rpg-gold-note">Dourado = ${escapeHtml(RPG_GOLD_HOW[b.id])}, dobro de XP. Não dá pra voltar atrás.</p>`;
   } else {
-    html += `<p class="rpg-note rpg-gold-note">🎟️ Ficha lendária do ${escapeHtml(b.name.split(" ")[0])}: ${t.have ? `tu tem ${t.have}` : `faltam ${t.next} ${t.next === 1 ? "vitória" : "vitórias"} contra ele`}.</p>`;
+    html += `<p class="rpg-note rpg-gold-note">🎟️ Ficha dourada: ${t.have ? `tu tem ${t.have}` : `falta${t.next === 1 ? "" : "m"} ${t.next} ${t.next === 1 ? "vitória" : "vitórias"} contra qualquer boss`}. 🌈 RGB: ${r.have ? `tu tem ${r.have}` : `falta${r.next === 1 ? "" : "m"} ${r.next} ${r.next === 1 ? "dourado" : "dourados"}`}.</p>`;
   }
   if (live && r.have > 0 && !data.canRgb) html += late("🌈");
   else if (live && r.have > 0) {
@@ -1194,8 +1209,8 @@ function rpgShowBoss(bossId) {
     ["✨ Dourado", `${rpgNum(RPG_BOSS_XP * 2)} XP`],
     ["🌈 RGB", `${rpgNum(RPG_BOSS_XP * 3)} XP`],
     H("🎟️ FICHAS"),
-    ["✨ Ficha dourada", t.have ? `Tu tem ${t.have}! 🎟️\nUsa na semana em que ele aparecer.\nDourado = ${RPG_GOLD_HOW[b.id]}.` : `${t.next === 1 ? "Falta 1 vitória" : `Faltam ${t.next} vitórias`} contra ele.\nCada 10 vitórias = 1 ficha.\nDourado = ${RPG_GOLD_HOW[b.id]}.`],
-    ["🌈 Ficha RGB", data && data.rgbTicket.have ? `Tu tem ${data.rgbTicket.have}! Vale em qualquer boss.\nRGB = ${RPG_RGB_HOW[b.id]}.` : `Cada 10 bosses dourados = 1 ficha.\nRGB = ${RPG_RGB_HOW[b.id]}.`],
+    ["✨ Ficha dourada", t.have ? `Tu tem ${t.have}! 🎟️\nVale em qualquer boss.\nDourado = ${RPG_GOLD_HOW[b.id]}.` : `${t.next === 1 ? "Falta 1 vitória" : `Faltam ${t.next} vitórias`} contra qualquer boss.\nCada 3 vitórias = 1 ficha.\nDourado = ${RPG_GOLD_HOW[b.id]}.`],
+    ["🌈 Ficha RGB", data && data.rgbTicket.have ? `Tu tem ${data.rgbTicket.have}! Vale em qualquer boss.\nRGB = ${RPG_RGB_HOW[b.id]}.` : `Cada 2 bosses dourados = 1 ficha.\nRGB = ${RPG_RGB_HOW[b.id]}.`],
     H("📊 PLACAR"),
     ["Apareceu", f.seen ? `${f.seen} ${f.seen === 1 ? "semana" : "semanas"}${isNow ? "\nTá aí AGORA! ⚔️" : f.last ? `\nA última na semana de ${isoToBrDate(f.last).slice(0, 5)}.` : ""}` : "Ainda nunca.\nEle aparece quando tu tem dado do atributo dele\nnas 4 semanas antes da segunda."],
     ["Vitórias", `${f.won}${f.won ? " ⚔️" : ""}`],

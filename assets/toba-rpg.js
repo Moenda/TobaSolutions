@@ -176,7 +176,15 @@ const RPG_EPOCH = "2024-01-01"; // segunda-feira: base do rodízio
 // lendária DAQUELE boss (10 Krakens = ficha de Kraken). Na semana em que ele aparece, gastar
 // a ficha deixa ele dourado = dobro de dificuldade e dobro de XP. A escolha fica em
 // playerDb.rpg.golden (segundas-feiras).
-const RPG_TICKET_EVERY = 10;
+// v2.42 (Rafa: "100 bosses pra 1 RGB, 600 semanas, tamo apelando"; "1 ano pra completar
+// todos os boss RGB"): ficha dourada = cada 3 vitórias contra QUALQUER boss, vale em qualquer
+// boss; ficha RGB = cada 2 dourados. Simulado: jogador bom (ganha ~95% normal, 85% dourado,
+// 70% RGB) fecha os 6 RGB em ~70 semanas; perfeito ~43; normal ~2 anos e meio.
+// O contador novo começa na semana de 30/11/2026; a sobra das fichas da regra velha continua.
+const RPG_TICKET_EVERY = 3; // Rafa: "a cada 3 normal = ficha dourada"
+const RPG_TICKET_START = "2026-11-30";
+const RPG_TICKET_OLD = 10; // regra velha (até 30/11): sobra continua valendo
+const RPG_RGB_OLD = 10;
 const RPG_BOSS_XP = 100; // XP por boss derrotado (dourado = ×2)
 const RPG_GOLD_HOW = {
   golem: "dobro de reps no dia",
@@ -187,15 +195,24 @@ const RPG_GOLD_HOW = {
   goblin: "os 7 dias da semana no ritmo",
 };
 
-// 🎟️ por boss: { bossId: { have, earned, next } } (next = vitórias que faltam pra próxima)
-function rpgTickets(killsByBoss, fights) {
-  const out = {};
+// 🎟️ ficha dourada (v2.42: uma pilha só, vale em qualquer boss). Pra não mexer no resto do
+// código, devolve { bossId: mesma ficha } + all. next = vitórias que faltam pra próxima.
+function rpgTickets(graveyard, weeks) {
+  // 🏅 Rafa: "deixa as fichas antigas, conquista é conquista": o que sobrou da regra velha
+  // (10 vitórias contra o MESMO boss = 1 ficha dele) até a semana de 30/11 continua valendo,
+  // e agora vale em qualquer boss. A ficha gasta na semana de 30/11 sai dessa sobra.
+  let old = 0;
   RPG_BOSSES.forEach((b) => {
-    const kills = killsByBoss[b.id] || 0;
-    const earned = Math.floor(kills / RPG_TICKET_EVERY);
-    const used = (fights[b.id] && fights[b.id].goldUsed) || 0;
-    out[b.id] = { have: Math.max(0, earned - used), earned, next: RPG_TICKET_EVERY - (kills % RPG_TICKET_EVERY) };
+    const kills = graveyard.filter((w) => w.boss.id === b.id && w.monday < RPG_TICKET_START).length;
+    const used = weeks.filter((w) => w.boss.id === b.id && w.golden && w.monday <= RPG_TICKET_START).length;
+    old += Math.max(0, Math.floor(kills / RPG_TICKET_OLD) - used);
   });
+  const kills = graveyard.filter((w) => w.monday >= RPG_TICKET_START).length;
+  const used = weeks.filter((w) => w.golden && w.monday > RPG_TICKET_START).length;
+  const earned = Math.floor(kills / RPG_TICKET_EVERY);
+  const all = { have: old + Math.max(0, earned - used), earned, old, next: RPG_TICKET_EVERY - (kills % RPG_TICKET_EVERY) };
+  const out = { all };
+  RPG_BOSSES.forEach((b) => { out[b.id] = all; });
   return out;
 }
 
@@ -203,7 +220,7 @@ function rpgTickets(killsByBoss, fights) {
 // qualquer tipo) dão 1 🌈 ficha RGB, que vale no boss de qualquer semana. RGB = TRIPLO da
 // meta do boss e tem que bater os 7 dias da semana. Triplo de XP + troféu ULTRA RARO.
 // Gravado em playerDb.rpg.rgb (segundas-feiras).
-const RPG_RGB_EVERY = 10;
+const RPG_RGB_EVERY = 2; // v2.42: era 10
 const RPG_RGB_HOW = {
   golem: "triplo de reps no dia, os 7 dias",
   dragao: "triplo do extra de passos acima da tua média, os 7 dias",
@@ -266,6 +283,24 @@ const RPG_ITEMS = [
   { id: "espada-cloba", icon: "🗡️", name: "Espada Lendária do Cloba", rarity: "lendario", fx: { heart: 1 }, joke: "Forjada com a teimosia de quem nunca pula treino." },
   { id: "pena-fenix", icon: "🪶", name: "Pena de Fênix", rarity: "lendario", fx: { revive: "yday" }, joke: "A fênix renasce das cinzas. Teu ontem também." },
   { id: "estrela-cadente", icon: "🌟", name: "Estrela Cadente", rarity: "lendario", fx: { heart: 1, xp: 0.5 }, joke: "Faz um pedido. O boss não vai gostar." },
+  // 🔥 v2.41 itens de DESAFIO (ideia do Rafa): deixam o desafio de HOJE mais difícil (up),
+  // mas se tu bater, ganha o prêmio (win): heart = o golpe vale +N ❤️, xp = +% de XP do boss
+  // se ele cair, battle = +1 ⚔️ Batalha do Loot nessa semana. Não vale no Goblin.
+  { id: "pimenta", icon: "🌶️", name: "Pimenta do Desafio", rarity: "comum", fx: { up: 0.15, win: { heart: 1 } }, joke: "Arde na boca, arde na perna. Vale a pena." },
+  { id: "corda", icon: "🪢", name: "Corda de Pular Embolada", rarity: "comum", fx: { up: 0.15, win: { xp: 0.25 } }, joke: "Primeiro desembola. Depois pula. Depois chora." },
+  { id: "tenis-furado", icon: "👟", name: "Tênis Furado", rarity: "comum", fx: { up: 0.2, win: { heart: 1 } }, joke: "Entra pedrinha. Tu anda mais bravo. Bate mais forte." },
+  { id: "sino", icon: "🔔", name: "Sino do Desafio", rarity: "comum", fx: { up: 0.2, win: { xp: 0.3 } }, joke: "Tocou o sino: o boss sabe que tu veio pra briga." },
+  { id: "halter-pet", icon: "🏋️", name: "Halter de Garrafa PET", rarity: "raro", fx: { up: 0.25, win: { heart: 1 } }, joke: "Cheio de areia da praia. Pesa mais do que parece." },
+  { id: "megafone", icon: "📣", name: "Megafone do Treinador", rarity: "raro", fx: { up: 0.25, win: { xp: 0.4 } }, joke: "MAIS UMA! MAIS UMA! (era a última, ele mentiu)" },
+  { id: "mochila-pedra", icon: "🪨", name: "Mochila de Pedra", rarity: "raro", fx: { up: 0.3, win: { battle: 1 } }, joke: "Treino de monge. Tirou a mochila? Ganhou outra luta." },
+  { id: "gelo-cafe", icon: "🧊", name: "Gelo no Café", rarity: "raro", fx: { up: 0.3, win: { xp: 0.5 } }, joke: "Café gelado no inverno. Sofrimento escolhido." },
+  { id: "dado-torto", icon: "🎲", name: "Dado Viciado ao Contrário", rarity: "raro", fx: { up: 0.3, win: { heart: 1 } }, joke: "Sempre cai no pior número. Tu ganha mesmo assim." },
+  { id: "furacao", icon: "🌪️", name: "Furacão de Bolso", rarity: "epico", fx: { up: 0.4, win: { battle: 1 } }, joke: "Bagunça o dia inteiro. No fim, mais uma luta." },
+  { id: "bigorna", icon: "🔨", name: "Bigorna no Bolso", rarity: "epico", fx: { up: 0.4, win: { heart: 2 } }, joke: "Rasga a calça. Mas o golpe vale por três." },
+  { id: "vulcao", icon: "🌋", name: "Vulcão Portátil", rarity: "epico", fx: { up: 0.4, win: { xp: 1 } }, joke: "Não leva no avião. Dobra o XP do boss." },
+  { id: "mascara", icon: "🎭", name: "Máscara de Gladiador", rarity: "epico", fx: { up: 0.35, win: { battle: 1 } }, joke: "A plateia grita. Tu volta pra arena." },
+  { id: "coroa-teimoso", icon: "👑", name: "Coroa do Rei Teimoso", rarity: "lendario", fx: { up: 0.5, win: { heart: 1, battle: 1 } }, joke: "Pesa meio desafio. O rei não desiste nunca." },
+  { id: "meteoro", icon: "☄️", name: "Meteoro na Mochila", rarity: "lendario", fx: { up: 0.5, win: { heart: 2, xp: 0.5 } }, joke: "Metade do céu nas costas. O boss vê e treme." },
 ];
 const RPG_ITEM = Object.fromEntries(RPG_ITEMS.map((x) => [x.id, x]));
 // Chance de cada raridade por nota da batalha (soma 100)
@@ -297,6 +332,19 @@ function rpgLootLog() {
   return l && typeof l === "object" && !Array.isArray(l) ? l : {};
 }
 
+// ⚔️ Batalhas do Loot da semana (v2.41): 1 + as ganhas com item de 🔥 desafio.
+// Chaves: "segunda" (1ª luta) e "segunda#2", "segunda#3"... (extras).
+function rpgLootWeek(data) {
+  const log = rpgLootLog();
+  const m = data && data.monday;
+  if (!m) return { keys: [], last: null, left: 0, allowed: 0, next: "" };
+  const keys = Object.keys(log).filter((k) => k === m || k.startsWith(`${m}#`)).sort();
+  const allowed = 1 + ((data.current && data.current.monday === m && data.current.extraFights) || 0);
+  let n = 2;
+  while (log[`${m}#${n}`]) n += 1;
+  return { keys, last: keys.length ? log[keys[keys.length - 1]] : null, left: Math.max(0, allowed - keys.length), allowed, next: log[m] ? `${m}#${n}` : m };
+}
+
 // 🎒 mochila = dropado − usado. { id: quantidade } (só o que tem > 0)
 function rpgInventory() {
   const have = {};
@@ -320,6 +368,15 @@ function rpgItemFxText(item) {
   if (f.cut && f.when === "rest") parts.push(`Desafio ${pct(f.cut)} menor de hoje até domingo`);
   if (f.cut && f.when === "yday") parts.push(`Refaz ONTEM com desafio ${pct(f.cut)} menor`);
   if (f.xp) parts.push(`+${pct(f.xp)} de XP se o boss cair`);
+  if (f.up) {
+    parts.push(`🔥 Desafio de HOJE ${pct(f.up)} MAIOR`);
+    const w = f.win || {};
+    const prize = [];
+    if (w.heart) prize.push(`o golpe vale ${w.heart + 1} ❤️`);
+    if (w.battle) prize.push(`+${w.battle} ⚔️ Batalha do Loot na semana`);
+    if (w.xp) prize.push(`+${pct(w.xp)} de XP se o boss cair`);
+    parts.push(`Bateu? ${prize.join(" e ")}`);
+  }
   if (f.battle === "shield") parts.push(`Batalha do Loot: começa com +${f.n} ❤️`);
   if (f.battle === "slow") parts.push(`Batalha do Loot: alvos ${pct(f.n)} mais lentos`);
   if (f.battle === "luck") parts.push("Batalha do Loot: 1º item sobe uma raridade");
@@ -373,6 +430,8 @@ function rpgCanUseItem(itemId, data) {
     if (dayOf(yday) && dayOf(yday).hit) return { ok: false, why: "Ontem tu já bateu. Não precisa! 💪" };
   }
   if (f.cut && f.when === "today" && dayOf(today) && dayOf(today).hit) return { ok: false, why: "Hoje tu já bateu. Guarda pra um dia difícil. 🎒" };
+  if (f.up && cur.boss.id === "goblin") return { ok: false, why: "O 👺 Goblin não aceita desafio. Dinheiro é dinheiro." };
+  if (f.up && dayOf(today) && dayOf(today).hit) return { ok: false, why: "Hoje tu já bateu. Desafio é ANTES de bater! Usa amanhã cedo. 🔥" };
   return { ok: true, why: "" };
 }
 
@@ -704,6 +763,8 @@ function rpgBossWeek(series, monday, today, sleepGoal, mode = "", ruler = null, 
   const bonus = {};
   const revived = new Set();
   let xpMul = 1;
+  const up = {};
+  const win = {};
   const mark = (date, icon) => { (icons[date] = icons[date] || []).push(icon); };
   (uses || []).forEach((u) => {
     const item = RPG_ITEM[u.id];
@@ -720,7 +781,18 @@ function rpgBossWeek(series, monday, today, sleepGoal, mode = "", ruler = null, 
     if (f.revive && yday >= monday) { revived.add(yday); mark(yday, item.icon); }
     if (f.heart) { bonus[u.date] = (bonus[u.date] || 0) + f.heart; mark(u.date, item.icon); }
     if (f.xp) xpMul = Math.max(xpMul, 1 + f.xp);
+    // 🔥 desafio: meta de hoje maior, prêmio se bater
+    if (f.up && boss.id !== "goblin") {
+      up[u.date] = Math.min(1, (up[u.date] || 0) + f.up);
+      const w = (win[u.date] = win[u.date] || { heart: 0, xp: 0, battle: 0 });
+      const fw = f.win || {};
+      w.heart += fw.heart || 0;
+      w.xp = Math.max(w.xp, fw.xp || 0);
+      w.battle += fw.battle || 0;
+      mark(u.date, item.icon);
+    }
   });
+  let extraFights = 0;
   const days = [];
   let hits = 0;
   let itemHits = 0;
@@ -732,26 +804,38 @@ function rpgBossWeek(series, monday, today, sleepGoal, mode = "", ruler = null, 
     const future = date > today;
     // 👺 Goblin: o dia de hoje ainda não fechou (pode estourar até a meia-noite)
     const pending = boss.id === "goblin" && date === today;
-    const target = cut[date] ? (boss.id === "hidra" ? Math.max(1, Math.ceil(setup.target * (1 - cut[date]))) : setup.target * (1 - cut[date])) : setup.target;
+    const mul = 1 - (cut[date] || 0) + (up[date] || 0);
+    const target = mul !== 1 ? (boss.id === "hidra" ? Math.max(1, Math.ceil(setup.target * mul)) : setup.target * mul) : setup.target;
     const real = !future && !pending && (boss.id === "goblin" ? Boolean(d && d.ritmo === true) : value >= target - 1e-9);
     const hit = real || (!future && revived.has(date));
     if (hit) {
       hits += 1;
       if (hits === setup.hp && !killDate) killDate = date;
     }
+    // 🔥 bateu o desafio do item: prêmio
+    const won = real && win[date] ? win[date] : null;
+    if (won) {
+      if (won.heart) {
+        hits += won.heart;
+        itemHits += won.heart;
+        if (hits >= setup.hp && !killDate) killDate = date;
+      }
+      if (won.xp) xpMul = Math.max(xpMul, 1 + won.xp);
+      extraFights += won.battle;
+    }
     if (bonus[date] && !future) {
       hits += bonus[date];
       itemHits += bonus[date];
       if (hits >= setup.hp && !killDate) killDate = date;
     }
-    days.push({ date, value, hit, future, pending, today: date === today, target, cut: cut[date] || 0, revived: revived.has(date) && !real, items: icons[date] || [] });
+    days.push({ date, value, hit, future, pending, today: date === today, target, cut: cut[date] || 0, up: up[date] || 0, win: win[date] || null, won: Boolean(won), revived: revived.has(date) && !real, items: icons[date] || [] });
   }
   const defeated = hits >= setup.hp;
   const status = defeated ? "won" : sunday < today ? "fled" : "live";
   const lines = RPG_KILL_LINES;
   return {
     monday, sunday, boss, golden, rgb, mode, xp: Math.round(RPG_BOSS_XP * RPG_MODE_XP[mode] * (defeated ? xpMul : 1)), xpMul, itemHits, baseTarget: baseSetup.target, baseHp: baseSetup.hp, target: setup.target, hp: setup.hp, hits: Math.min(hits, setup.hp), extra: Math.max(0, hits - setup.hp),
-    left: Math.max(0, setup.hp - hits), defeated, killDate, status, days, weekNo,
+    left: Math.max(0, setup.hp - hits), defeated, killDate, status, days, weekNo, extraFights,
     line: lines[((weekNo % lines.length) + lines.length) % lines.length],
   };
 }
@@ -848,13 +932,18 @@ function calcRpg(todayInput) {
   return {
     today, monday, series, attrs, classId, cls, className, arrived: built.arrived, power,
     current, graveyard, weeks, killsByBoss, fights, canGold, canRgb,
-    tickets: rpgTickets(killsByBoss, fights),
+    tickets: rpgTickets(graveyard, weeks),
     goldKills: graveyard.filter((w) => w.golden).length,
     rgbKills: graveyard.filter((w) => w.rgb).length,
     rgbTicket: (() => {
-      const gk = graveyard.filter((w) => w.golden).length;
+      // sobra da regra velha (10 dourados = 1 RGB) continua valendo
+      const oldGk = graveyard.filter((w) => w.golden && w.monday < RPG_TICKET_START).length;
+      const oldUsed = weeks.filter((w) => w.rgb && w.monday < RPG_TICKET_START).length;
+      const old = Math.max(0, Math.floor(oldGk / RPG_RGB_OLD) - oldUsed);
+      const gk = graveyard.filter((w) => w.golden && w.monday >= RPG_TICKET_START).length;
+      const used = weeks.filter((w) => w.rgb && w.monday >= RPG_TICKET_START).length;
       const earned = Math.floor(gk / RPG_RGB_EVERY);
-      return { have: Math.max(0, earned - rgbUsed), earned, next: RPG_RGB_EVERY - (gk % RPG_RGB_EVERY) };
+      return { have: old + Math.max(0, earned - used), earned, old, next: RPG_RGB_EVERY - (gk % RPG_RGB_EVERY), rgbUsedAll: rgbUsed };
     })(), sleepGoal: built.sleepGoal, ruler: built.ruler, ok: built.ok, has: built.has,
   };
 }
@@ -898,7 +987,7 @@ const RPG_ACHIEVEMENTS = [
   { id: "rpg-crit100", cat: "rpg", tier: "ouro", icon: "💥", name: "Cem críticos", desc: "100 CRÍTICOS somando todas as Batalhas do Loot. Dedo de pianista.", hint: "Some 100 críticos nas Batalhas do Loot (treino não conta).", metric: (s) => s.rpgCrits, goal: 100 },
   { id: "rpg-lendario", cat: "rpg", tier: "lenda", icon: "🌟", name: "Brilho lendário", desc: "Dropou um item LENDÁRIO. O baú até tremeu.", hint: "Tire um item lendário na Batalha do Loot.", metric: (s) => s.rpgLegendDrop, goal: 1 },
   { id: "rpg-golpe", cat: "rpg", tier: "prata", icon: "🗡️", name: "Golpe de item", desc: "Usou um item da mochila no boss. Estratégia é treino também.", hint: "Use um item da 🎒 Mochila no boss da semana.", metric: (s) => s.rpgItemsUsed, goal: 1 },
-  { id: "rpg-colecao", cat: "rpg", tier: "lenda", icon: "📦", name: "Colecionador da taverna", desc: "Já teve os 30 itens do Toba RPG. O Cloba vai ter que forjar mais.", hint: "Tire cada um dos 30 itens na Batalha do Loot pelo menos uma vez.", metric: (s) => s.rpgItemKinds, goal: RPG_ITEMS.length, mystery: true },
+  { id: "rpg-colecao", cat: "rpg", tier: "lenda", icon: "📦", name: "Colecionador da taverna", desc: "Já teve TODOS os itens do Toba RPG. O Cloba vai ter que forjar mais.", hint: "Tire cada um dos itens na Batalha do Loot pelo menos uma vez.", metric: (s) => s.rpgItemKinds, goal: RPG_ITEMS.length, mystery: true },
   { id: "rpg-zoo", cat: "rpg", tier: "lenda", icon: "📖", name: "Bestiário completo", desc: "Derrotou todos os tipos de boss do Toba. O Cloba vai ter que inventar mais.", hint: "Derrote cada um dos bosses do Toba RPG pelo menos uma vez.", metric: (s) => s.rpgKinds, goal: RPG_BOSSES.length, mystery: true },
 ];
 
