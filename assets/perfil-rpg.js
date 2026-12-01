@@ -109,6 +109,75 @@ function rpgDayValue(boss, value) {
   return value >= 10000 ? `${rpgFmt(value / 1000, 1)}k` : rpgFmt(value);
 }
 
+// v2.38 🔎 Tocar no dia da semana do boss = a conta daquele dia (Rafa: "clicar no dia e
+// mostrar a matemática e de onde vem"). Mesmo modal do ❔, uma ideia por linha.
+function rpgDayInfoLines(b, day, s, data) {
+  const H = (t) => ["#", t];
+  const km = (v) => `${rpgFmt(v || 0, 1)} km`;
+  const fmt = (v) => (b.id === "lich" ? rpgFmtSleep(v || 0) : b.id === "kraken" ? km(v) : `${rpgFmt(v || 0)} ${b.unit || ""}`.trim());
+  const lines = [];
+  if (b.id === "kraken") {
+    const walk = Math.max(0, (s.trainKm || 0) - (s.rideKm || 0));
+    lines.push(H("🧮 DE ONDE VEM"),
+      ["⌚ Relógio no dia", km(s.km)],
+      ["🏋 Treinos do dia", `${km(s.trainKm)}\nCaminhada ${km(walk)} + bike/elíptico ${km(s.rideKm)}`],
+      ["Vale o MAIOR dos dois", `Hoje vale: ${km(Math.max(s.km || 0, s.trainKm || 0))}\nUm NÃO soma no outro.`],
+      ["🚴 Bike ajuda quando?", "Só somando com caminhada de TREINO.\nNão soma com o km do relógio."],
+      ["🤖 Caminhada automática", "Não conta como treino no RPG."]);
+  } else if (b.id === "dragao") {
+    lines.push(H("🧮 DE ONDE VEM"),
+      ["⌚ Passos do relógio", `${rpgFmt(s.steps || 0)} passos`],
+      ["🚴 Bike aqui não conta", "O Dragão só come passo de verdade."]);
+  } else if (b.id === "golem") {
+    lines.push(H("🧮 DE ONDE VEM"),
+      ["💪 Repetições do dia", `${rpgFmt(s.reps || 0)} reps`],
+      ["Vale tudo", "Saitama, elástico, treino do relógio."],
+      ["🤖 Treino automático", "Não conta."]);
+  } else if (b.id === "lich") {
+    lines.push(H("🧮 DE ONDE VEM"),
+      ["😴 Sono da noite", rpgFmtSleep(s.sleepMin || 0)],
+      ["Qual noite?", "A que TERMINOU nesse dia."]);
+  } else if (b.id === "hidra") {
+    lines.push(H("🧮 DE ONDE VEM"),
+      ["✅ Tarefas feitas", `${rpgFmt(s.tasks || 0)} no Routine`]);
+  } else if (b.id === "goblin") {
+    const bud = s.budget;
+    lines.push(H("🧮 DE ONDE VEM"),
+      ["💸 Gasto até esse dia", bud ? `R$ ${rpgFmt(Math.round(bud.spent))}` : "Sem orçamento nesse mês."],
+      ["🎯 Ritmo do orçamento", bud ? `R$ ${rpgFmt(Math.round(bud.net))}` : "–"],
+      ["Golpe", "Gasto no ritmo ou abaixo = golpe.\nO dia de hoje só fecha amanhã."]);
+  }
+  return lines;
+}
+
+function rpgDayInfo(i) {
+  const data = tobaPlayerState ? rpgData(tobaPlayerState) : null;
+  const cur = data && data.current;
+  const day = cur && cur.days[i];
+  if (!day) return;
+  const b = cur.boss;
+  const s = (data.series && data.series[day.date]) || {};
+  const fmt = (v) => (b.id === "lich" ? rpgFmtSleep(v || 0) : b.id === "kraken" ? `${rpgFmt(v || 0, 1)} km` : b.id === "goblin" ? "" : `${rpgFmt(v || 0)} ${b.unit || ""}`.trim());
+  const result = day.future ? "· Ainda não chegou."
+    : day.pending ? "… Fecha amanhã."
+      : day.hit ? (day.revived ? "⚔ Golpe! (item reviveu o dia)" : "⚔ Golpe no boss!")
+        : day.today ? "… Ainda dá tempo hoje."
+          : "✗ Não bateu.";
+  const lines = [
+    ["#", `🎯 ${b.icon} ${b.name.toUpperCase()}`],
+    ...(b.id === "goblin" ? [] : [
+      ["Meta do dia", `${fmt(day.target)}${day.cut ? `\n(item tirou ${Math.round(day.cut * 100)}%)` : ""}`],
+      ["Teu valor", fmt(day.value)],
+    ]),
+    ["Resultado", result],
+    ...(day.items && day.items.length ? [["🎒 Itens nesse dia", day.items.join(" ")]] : []),
+    ...rpgDayInfoLines(b, day, s, data),
+  ];
+  document.getElementById("rpgHelpTitle").textContent = `📅 ${RPG_WEEKDAYS[i]} ${isoToBrDate(day.date).slice(0, 5)}`;
+  document.getElementById("rpgHelpBody").innerHTML = rpgHelpHtml(lines);
+  openTobaModal("rpgHelpModal");
+}
+
 function renderRpgBoss(state, data) {
   const cur = data.current;
   let html = `<div class="rpg-sub">👹 BOSS DA SEMANA ${rpgQ("bosses", "Como funcionam os bosses: normal, dourado e RGB")}</div>`;
@@ -125,7 +194,7 @@ function renderRpgBoss(state, data) {
     const days = cur.days.map((d, i) => {
       const cls = d.hit ? "is-hit" : d.future ? "is-future" : d.pending ? "is-pending" : d.today ? "is-today" : "is-miss";
       const mark = d.hit ? "⚔" : d.future ? "·" : d.pending ? "…" : d.today ? "…" : "✗";
-      return `<span class="rpg-day ${cls}"><b>${RPG_WEEKDAYS[i]}</b><i>${mark}</i><small>${rpgDayValue(b, d.value)}</small>${d.items && d.items.length ? `<em class="rpg-day-item">${d.items.slice(0, 2).join("")}</em>` : ""}</span>`;
+      return `<button type="button" class="rpg-day ${cls}" data-click="rpgDayInfo" data-i="${i}" aria-label="Ver a conta de ${RPG_WEEKDAYS[i]}"><b>${RPG_WEEKDAYS[i]}</b><i>${mark}</i><small>${rpgDayValue(b, d.value)}</small>${d.items && d.items.length ? `<em class="rpg-day-item">${d.items.slice(0, 2).join("")}</em>` : ""}</button>`;
     }).join("");
     let status;
     if (won) status = `<div class="rpg-stamp">${cur.rgb ? "🌈 RGB " : cur.golden ? "✨ DOURADO " : "⚔️ "}DERROTADO</div><p class="rpg-boss-line">${escapeHtml(b.death)} Caiu ${isoToBrDate(cur.killDate).slice(0, 5)}${cur.extra ? ` e ainda levou ${cur.extra} ${cur.extra === 1 ? "porrada" : "porradas"} de bônus` : ""}.</p>
@@ -151,6 +220,7 @@ function renderRpgBoss(state, data) {
         return td && td.cut ? `<em class="rpg-quest-cut">${td.items.join("")} Hoje com item: ${escapeHtml(b.task(td.target))}</em>` : "";
       })()}<small>${modeNote}</small></div>
       <div class="rpg-week">${days}</div>
+      <p class="rpg-week-tip">🔎 Toca num dia pra ver a conta</p>
       ${status}
       <div class="rpg-loot-hint">🎁 Loot: ${cur.xp} XP${cur.xpMul > 1 && !won ? " (+50% com item)" : ""} + troféu${cur.rgb ? " 🌈 ULTRA RARO" : ""} + avatar ${b.icon} no 🧱 Personalizar${data.killsByBoss[b.id] ? ` (já tem: ${data.killsByBoss[b.id]}× derrotado)` : ""}</div>
       ${rpgTicketBox(cur, data)}
@@ -1163,5 +1233,6 @@ tobaActions({
   },
   rpgMusicToggle: () => rpgMusicToggle(),
   rpgItemInfo: (el) => rpgItemInfo(el.dataset.item),
+  rpgDayInfo: (el) => rpgDayInfo(Number(el.dataset.i)),
   rpgUseItem: (el) => rpgUseItem(el.dataset.item),
 });

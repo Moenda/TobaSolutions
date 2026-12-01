@@ -349,3 +349,17 @@ tobaActions({
 
 // o drive.js já desenhou a tela de escolher antes deste arquivo carregar: põe o 🚘 agora
 if (nav.mode === "pick") renderCarBox();
+
+// v2.40: card 🛠️ do hub do Racing abre direto (?tools=1 a folha; style/fixes/radar/reports o quadradão).
+// Só na tela de escolher (navegando ou rota voltando, não se mete). Limpa o ?tools do endereço.
+(function openToolsFromUrl() {
+  const qs = new URLSearchParams(location.search);
+  const tool = qs.get("tools");
+  if (!tool) return;
+  qs.delete("tools");
+  history.replaceState(null, "", location.pathname + (qs.toString() ? `?${qs.toString()}` : "") + location.hash);
+  if (nav.mode !== "pick") return;
+  openToolsSheet();
+  const go = { style: toolsOpenStyle, fixes: toolsOpenFixes, radar: openRadarMap, reports: toolsGoReports }[tool];
+  if (go) setTimeout(go, 250);
+})();

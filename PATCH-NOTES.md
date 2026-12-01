@@ -3767,3 +3767,32 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** com o Auto navegando, abre o Toba Drive no celular: não vai pro mapa, aparece o cartão 🚘. Troca o carango no 🎨 e confere no DHU. 🛠️ › 📸 Radares: toca num radar › 🚫; toca no vazio › seta › 📸. No carro: placa do lado direito da bolinha, sem tampar o velocímetro e sem T. ⚙️ = Patch v2.39.
 
 **Commit sugerido:** `v2.39 - Toba Drive: Correcoes e Customizacoes (radares no mapa), celular nao abre a rota do carro sozinho, placa do Auto do lado do velocimetro e sem o T, carangos novos com cara de 3D`
+
+## v2.40 — 🏁 Toba Racing repaginado: hub com Raio-X do mês e estatísticas + Combustível com Raio-X, gráficos e as datas do gasto do mês
+
+**Arquivos novos/alterados:** `TobaRacing/js/racing-stats.js` (NOVO), `TobaRacing/js/racing-hub.js` (NOVO), `TobaRacing/TobaRacing-Index.html`, `TobaRacing/TobaRacing-Combustivel.html`, `TobaRacing/js/combustivel.js`, `TobaRacing/js/racing-metrics.js`, `TobaRacing/css/racing-base.css`, `TobaRacing/TobaDrive/js/drive-tools.js`, `sw.js` (toba-v88 + racing-stats.js e racing-hub.js no PRECACHE), `assets/toba-common.js` (Patch v2.40), `docs/racing.md`, `docs/drive.md`
+
+**Pedido do Rafa:** "gostei de tudo, faz um revamp lá, estatística com combustível, TUDOOO"; "repaginar o hub do combustível também, gráficos, clicar no gasto do mês aparecer as datas que abasteceu (média 1 abastecimento a cada XX dias)" e "RAIO-X DOS COMBUSTÍVEL TAMBÉM". Inspiração: o Raio-X do Health.
+
+**🏁 Hub do Racing**
+1. **🩻 Raio-X do mês** (no topo): km, viagens, tempo ao volante, média, tempo no trânsito, combustível, km/l e radares, cada um contra o mês passado (no mês de agora, até o mesmo dia). ▲▼ verde = melhorou, vermelho = piorou. ‹ › anda pelos meses. Embaixo: quanto as viagens do Toba custaram de combustível e a frase do Cloba.
+2. **🛠️ Correções e Customizações** virou card fixo: 🎨 Carango, ✏ Limites, 📸 Radares e 📍 Do carro abrem direto a ferramenta no Toba Drive.
+3. **📊 Análises** (30 dias, 90 dias ou Tudo):
+   - 🚦 **Trânsito**: tempo perdido, quanto da viagem é trânsito por horário de saída (barrinhas), pior e melhor horário, pior dia e a pior viagem.
+   - 🏆 **Top rotas**: os 5 destinos mais repetidos com tempo médio; tocar abre recorde, pior vez, melhor e pior dia da semana, custo de cada ida e 🧭 Ir de novo.
+   - 📸 **Radares e limites**: radares passados, % de viagem limpa, correções ✏, radares 🚫/📸 e a rua que mais pega.
+   - 💸 **Custo por km**: R$ por km do combustível vezes os km das viagens, o ritmo por mês e quanto custa um tanque cheio.
+   - 🔥 **Sequência e conquistas**: semanas seguidas com o carro na rua, recorde e as 3 conquistas da 🏁 Pista mais perto de destravar (álbum e XP do Perfil, junto do 🗡️ Toba RPG).
+4. **❔ em cada bloco**: uma ideia por linha explicando a conta.
+
+**⛽ Combustível**
+5. **📅 Gasto no mês e ⏱️ Ritmo tocáveis**: abrem as paradas do mês com data, dia da semana e quantos dias depois da anterior, o "1 abastecimento a cada X dias" do mês e geral (últimas 10 paradas), a próxima prevista e o intervalo mais curto e mais longo. ‹ › troca o mês; tocar na parada abre pra editar.
+6. **🩻 Raio-X do combustível**: gasto, litros, paradas, preço médio do litro, km/l, R$ por km e km rodados contra o mês passado, com a frase do Cloba e ❔.
+7. **📈 Gráficos com abas**: 🏁 km/l por tanque, 💸 gasto por mês (12 meses, com a média) e 💲 preço do litro (últimos 20; laranja = gasolina, verde = etanol).
+8. Quadradinhos novos: ⏱️ Ritmo e 🏆 Melhor tanque.
+
+**Dados:** nada novo (tudo calculado, só leitura).
+
+**Como testar:** abre o 🏁 Toba Racing: Raio-X no topo (hoje, dia 1, ele abre em novembro), ‹ › troca o mês, toca numa rota do 🏆, troca 30 dias / 90 dias / Tudo, toca no 📸 do 🛠️ (abre o Toba Drive já no mapa dos radares). No ⛽ Combustível toca no 📅 Gasto no mês e troca as abas do 📈. Testado em 360 e 384 px. ⚙️ = Patch v2.40.
+
+**Commit sugerido:** `v2.40 - Toba Racing repaginado: hub com Raio-X do mes, transito, top rotas, radares, custo por km e sequencia + Combustivel com Raio-X, graficos e datas do gasto do mes`

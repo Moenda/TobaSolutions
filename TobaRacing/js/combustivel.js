@@ -4,14 +4,32 @@
  * histórico de km/l. Contas em racing-metrics.js; banco em racing-core.js.
  * ===================================================================== */
 const RACING_CHART_MAX = 12; // últimos trechos no gráfico
+const RACING_PRICE_MAX = 20; // v2.40: últimos abastecimentos no gráfico do preço do litro
+const FUEL_MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const FUEL_WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+// v2.40: estado de tela (só na memória)
+const fuelUi = {
+  xMonth: "", // mês do 🩻 Raio-X ("" = agora)
+  chart: "kml", // kml | spent | price
+  sheetMonth: "", // mês aberto na folha 📅 Gasto no mês
+};
+
+function fuelMonthLabel(key, long = true) {
+  const [y, m] = key.split("-").map(Number);
+  const name = FUEL_MONTHS_SHORT[m - 1] || "?";
+  return long ? `${name.charAt(0).toUpperCase()}${name.slice(1)} ${y}` : `${name}/${String(y).slice(-2)}`;
+}
 
 function renderFuelScreen() {
   const s = calcRacingSummary(racingDb);
   renderFuelHero(s);
   renderFuelStats(s);
+  renderFuelXray(s);
   renderFuelChart(s);
   renderFuelEthanol(s);
   renderFuelList(s);
+  if (document.getElementById("fuelMonthSheet")?.classList.contains("active")) renderFuelMonthSheet();
 }
 
 function renderFuelHero(s) {
@@ -57,29 +75,222 @@ function renderFuelStats(s) {
     box.innerHTML = "";
     return;
   }
-  const tile = (label, value, sub, cls = "") => `
-    <div class="toba-stat${cls}">
-      <span class="toba-stat-label">${label}</span>
-      <span class="toba-stat-value">${value}</span>
-      <span class="toba-stat-sub">${sub}</span>
-    </div>`;
+  const tile = (label, value, sub, action = "") => (action
+    ? `<button type="button" class="toba-stat rc-stat-btn" data-click="${action}">
+        <span class="toba-stat-label">${label}</span>
+        <span class="toba-stat-value">${value}</span>
+        <span class="toba-stat-sub">${sub} <b class="rc-drive-more">›</b></span>
+      </button>`
+    : `<div class="toba-stat">
+        <span class="toba-stat-label">${label}</span>
+        <span class="toba-stat-value">${value}</span>
+        <span class="toba-stat-sub">${sub}</span>
+      </div>`);
+  const every = calcRacingInterval(racingDb);
   box.innerHTML =
     tile("📊 Média geral", s.avgKml ? `${formatRacingKml(s.avgKml)} <small>km/l</small>` : "--", s.segments.length ? `${s.segments.length} ${s.segments.length === 1 ? "tanque medido" : "tanques medidos"}` : "falta 1 tanque cheio")
     + tile("💸 Custo por km", s.costPerKm ? formatCurrency(s.costPerKm) : "--", s.totalKm ? `em ${formatRacingKm(s.totalKm)} km medidos` : "aparece com o km/l")
-    + tile("📅 Gasto no mês", `<span class="text-red">${formatCurrency(s.monthSpent)}</span>`, s.monthCount ? `${formatRacingLiters(s.monthLiters)} L · ${s.monthCount} ${s.monthCount === 1 ? "parada" : "paradas"}` : "nenhuma parada no mês")
+    + tile("📅 Gasto no mês", `<span class="text-red">${formatCurrency(s.monthSpent)}</span>`, s.monthCount ? `${s.monthCount} ${s.monthCount === 1 ? "parada" : "paradas"} · ver datas` : "nenhuma parada no mês", "openFuelMonth")
+    + tile("⏱️ Ritmo", every ? `1 a cada <span class="text-racing">${formatRacingDays(every.avgDays)}</span>` : "--", every ? (every.late ? `a próxima já devia ter sido ${isoToBrDate(every.next).slice(0, 5)}` : `próxima lá por ${isoToBrDate(every.next).slice(0, 5)}`) : "precisa de 2 paradas", "openFuelMonth")
     + (s.rangeKm
       ? tile("🛣️ Autonomia", `~${formatRacingKm(s.rangeKm)} <small>km</small>`, `tanque de ${s.tank} L cheio`)
-      : tile("🏆 Melhor tanque", s.bestKml ? `${formatRacingKml(s.bestKml)} <small>km/l</small>` : "--", s.lastOdometer ? `odômetro: ${formatRacingKm(s.lastOdometer)} km` : "o recorde do pé leve"));
+      : tile("📍 Odômetro", s.lastOdometer ? `${formatRacingKm(s.lastOdometer)} <small>km</small>` : "--", "último anotado"))
+    + tile("🏆 Melhor tanque", s.bestKml ? `${formatRacingKml(s.bestKml)} <small>km/l</small>` : "--", "o recorde do pé leve");
 }
 
-// Barras de km/l por tanque (últimos 12) com a linha da média
-function renderFuelChart(s) {
-  const box = document.getElementById("fuelChartBox");
-  const segs = s.segments.slice(-RACING_CHART_MAX);
-  if (segs.length < 2) {
+/* ---------------------------------------------------------------------
+ * 🩻 Raio-X do combustível (v2.40): mês x mês anterior + frase do Cloba
+ * ------------------------------------------------------------------- */
+function fuelDeltaChip(cur, prev, better) {
+  if (!cur && !prev) return '<span class="rcx-delta">=</span>';
+  if (!prev || !cur) return '<span class="rcx-delta">·</span>';
+  const d = cur / prev - 1;
+  if (Math.abs(d) < 0.02) return '<span class="rcx-delta">=</span>';
+  const up = d > 0;
+  const good = better === "" ? "" : (up === (better === "up") ? " is-good" : " is-bad");
+  return `<span class="rcx-delta${good}">${up ? "▲" : "▼"} ${Math.min(999, Math.round(Math.abs(d) * 100))}%</span>`;
+}
+
+function fuelXrayLine(c, p, isNow) {
+  if (!c.count) return isNow ? "Nenhuma parada esse mês ainda. O tanque tá aguentando firme ou tu tá de bike? 🚲" : "Mês sem abastecer. O carro hibernou igual urso. 🐻";
+  if (c.kml && p.kml && c.kml >= p.kml * 1.03) return `km/l subiu de ${formatRacingKml(p.kml)} pra ${formatRacingKml(c.kml)}. O pé direito virou pluma! 🍃`;
+  if (c.kml && p.kml && c.kml <= p.kml * 0.97) return `km/l caiu de ${formatRacingKml(p.kml)} pra ${formatRacingKml(c.kml)}. Achou que era Interlagos? 🏎️`;
+  if (c.avgPrice && p.avgPrice && c.avgPrice >= p.avgPrice * 1.03) return `O litro subiu de ${formatRacingPrice(p.avgPrice)} pra ${formatRacingPrice(c.avgPrice)}. O frentista agradece, o bolso chora. 😭`;
+  if (c.avgPrice && p.avgPrice && c.avgPrice <= p.avgPrice * 0.97) return `O litro caiu pra ${formatRacingPrice(c.avgPrice)}. Caçador de posto barato detectado! 🎯`;
+  if (p.spent && c.spent <= p.spent * 0.8) return `Gastou ${formatCurrency(p.spent - c.spent)} a menos que no mês passado. Sobrou pro café coado. ☕`;
+  if (p.spent && c.spent >= p.spent * 1.2) return `Gastou ${formatCurrency(c.spent - p.spent)} a mais que no mês passado. Rodou muito ou o posto te passou a perna? 🤔`;
+  return `${c.count} ${c.count === 1 ? "parada" : "paradas"} e ${formatCurrency(c.spent)} no mês. Constância de piloto. 🏁`;
+}
+
+function renderFuelXray(s) {
+  const box = document.getElementById("fuelXray");
+  if (!s.count) {
     box.innerHTML = "";
     return;
   }
+  const now = toIsoDate().slice(0, 7);
+  // mês de agora sem parada ainda (dia 1, por exemplo)? abre no mês passado
+  if (!fuelUi.xMonth) fuelUi.xMonth = racingSortedFuelings(racingDb).some((f) => f.date.startsWith(now)) ? now : racingAddMonths(now, -1);
+  const month = fuelUi.xMonth;
+  const isNow = month === now;
+  const prevKey = racingAddMonths(month, -1);
+  const today = toIsoDate();
+  const prevLast = new Date(Number(prevKey.slice(0, 4)), Number(prevKey.slice(5, 7)), 0).getDate();
+  const prevUpTo = isNow ? `${prevKey}-${String(Math.min(Number(today.slice(8, 10)), prevLast)).padStart(2, "0")}` : "";
+  const c = calcRacingMonth(racingDb, month, isNow ? today : "");
+  const p = calcRacingMonth(racingDb, prevKey, prevUpTo);
+  const first = racingSortedFuelings(racingDb).map((f) => f.date).sort()[0].slice(0, 7);
+  const row = (icon, label, val, prevVal, chip) => `
+    <div class="rcx-row">
+      <span class="rcx-row-label">${icon} ${label}</span>
+      <span class="rcx-row-value">${val}</span>
+      <span class="rcx-row-cmp">${chip}<small>${prevVal}</small></span>
+    </div>`;
+  const money = (v) => (v ? formatCurrency(v) : "--");
+  box.innerHTML = `
+    <section class="rcx-card" aria-label="Raio-X do combustível">
+      <div class="rcx-top">
+        <span class="rcx-title">🩻 Raio-X do combustível</span>
+        <button type="button" class="rcx-help" data-open="fuelXrayHelp" aria-label="Como funciona">❔</button>
+      </div>
+      <div class="rcx-nav">
+        <button type="button" class="rcx-nav-btn" data-click="fuelXrayMonth" data-d="-1" ${month > first ? "" : "disabled"} aria-label="Mês anterior">‹</button>
+        <span class="rcx-nav-month">${fuelMonthLabel(month)}</span>
+        <button type="button" class="rcx-nav-btn" data-click="fuelXrayMonth" data-d="1" ${isNow ? "disabled" : ""} aria-label="Próximo mês">›</button>
+      </div>
+      <div class="rcx-hero"><span class="rcx-hero-value">${formatCurrency(c.spent)}</span></div>
+      <div class="rcx-hero-sub">${c.count} ${c.count === 1 ? "parada" : "paradas"} · ${formatRacingLiters(c.liters)} L</div>
+      <div class="rcx-vs">vs ${FUEL_MONTHS_SHORT[Number(prevKey.slice(5, 7)) - 1]}${isNow ? ` até o dia ${Number(today.slice(8, 10))}` : ""}</div>
+      <div class="rcx-rows">
+        ${row("💸", "Gasto", money(c.spent), money(p.spent), fuelDeltaChip(c.spent, p.spent, "down"))}
+        ${row("⛽", "Litros", `${formatRacingLiters(c.liters)} <small>L</small>`, `${formatRacingLiters(p.liters)} L`, fuelDeltaChip(c.liters, p.liters, ""))}
+        ${row("🛑", "Paradas", String(c.count), String(p.count), fuelDeltaChip(c.count, p.count, ""))}
+        ${row("💲", "Preço médio", c.avgPrice ? formatRacingPrice(c.avgPrice) : "--", p.avgPrice ? formatRacingPrice(p.avgPrice) : "--", fuelDeltaChip(c.avgPrice, p.avgPrice, "down"))}
+        ${row("🏁", "km/l", c.kml ? formatRacingKml(c.kml) : "--", p.kml ? formatRacingKml(p.kml) : "--", fuelDeltaChip(c.kml, p.kml, "up"))}
+        ${row("💸", "Por km", c.costPerKm ? formatCurrency(c.costPerKm) : "--", p.costPerKm ? formatCurrency(p.costPerKm) : "--", fuelDeltaChip(c.costPerKm, p.costPerKm, "down"))}
+        ${row("🛣️", "Rodou", c.km ? `${formatRacingKm(c.km)} <small>km</small>` : "--", p.km ? `${formatRacingKm(p.km)} km` : "--", fuelDeltaChip(c.km, p.km, ""))}
+      </div>
+      <div class="rcx-cloba"><span class="rcx-cloba-face">🤡</span><span>${escapeHtml(fuelXrayLine(c, p, isNow))}</span></div>
+    </section>`;
+}
+
+function fuelXrayMonth(el) {
+  const now = toIsoDate().slice(0, 7);
+  const next = racingAddMonths(fuelUi.xMonth || now, Number(el.dataset.d) || 0);
+  fuelUi.xMonth = next >= now ? now : next;
+  renderFuelXray(calcRacingSummary(racingDb));
+}
+
+// v2.40: 📈 Gráficos com abas (km/l por tanque, gasto por mês, preço do litro)
+const FUEL_CHARTS = [
+  { id: "kml", label: "🏁 km/l" },
+  { id: "spent", label: "💸 Gasto/mês" },
+  { id: "price", label: "💲 Preço/L" },
+];
+
+function renderFuelChart(s) {
+  const box = document.getElementById("fuelChartBox");
+  if (!s.count) {
+    box.innerHTML = "";
+    return;
+  }
+  const tabs = `<div class="rc-chips rc-chart-tabs">${FUEL_CHARTS.map((c) =>
+    `<button type="button" class="chip-btn rc-pick${fuelUi.chart === c.id ? " is-on" : ""}" data-click="pickFuelChart" data-chart="${c.id}">${c.label}</button>`).join("")}</div>`;
+  const body = fuelUi.chart === "spent" ? fuelSpentChart() : fuelUi.chart === "price" ? fuelPriceChart() : fuelKmlChart(s);
+  box.innerHTML = `<div class="section-title">📈 Gráficos</div>${tabs}${body}`;
+}
+
+function pickFuelChart(el) {
+  fuelUi.chart = el.dataset.chart;
+  renderFuelChart(calcRacingSummary(racingDb));
+}
+
+function fuelChartEmpty(text) {
+  return `<div class="card rc-chart-card">${tobaEmpty("📈", "Ainda sem gráfico", text, { compact: true })}</div>`;
+}
+
+// Gasto de cada mês (últimos 12), o mês de agora mais forte, com a linha da média dos meses com parada
+function fuelSpentChart() {
+  const months = calcRacingMonths(racingDb, 12);
+  const firstIdx = months.findIndex((m) => m.count);
+  const list = firstIdx < 0 ? [] : months.slice(Math.max(0, Math.min(firstIdx, months.length - 6)));
+  if (!list.some((m) => m.spent)) return fuelChartEmpty("Anota abastecimentos com o total pago e o gasto de cada mês aparece aqui.");
+  const w = 320;
+  const h = 140;
+  const padX = 8;
+  const top = 18;
+  const bottom = 20;
+  const max = Math.max(...list.map((m) => m.spent)) * 1.15 || 1;
+  const y = (v) => top + (1 - v / max) * (h - top - bottom);
+  const slot = (w - padX * 2) / list.length;
+  const bar = Math.min(22, slot * 0.62);
+  const now = toIsoDate().slice(0, 7);
+  const withSpent = list.filter((m) => m.spent > 0 && m.month !== now);
+  const avg = withSpent.length ? withSpent.reduce((a, m) => a + m.spent, 0) / withSpent.length : 0;
+  const bars = list.map((m, i) => {
+    const x = padX + slot * i + (slot - bar) / 2;
+    const yy = y(m.spent);
+    const k = m.spent >= 1000 ? `${(m.spent / 1000).toFixed(1).replace(".", ",")}k` : String(Math.round(m.spent));
+    return `
+      <rect x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${bar.toFixed(1)}" height="${Math.max(0, h - bottom - yy).toFixed(1)}" rx="4" class="rc-bar-month${m.month === now ? " is-now" : ""}"/>
+      ${m.spent ? `<text x="${(x + bar / 2).toFixed(1)}" y="${(yy - 4).toFixed(1)}" class="rc-bar-label" text-anchor="middle">${k}</text>` : ""}
+      <text x="${(x + bar / 2).toFixed(1)}" y="${h - 6}" class="rc-bar-date" text-anchor="middle">${FUEL_MONTHS_SHORT[Number(m.month.slice(5, 7)) - 1]}</text>`;
+  }).join("");
+  const avgY = avg ? y(avg) : null;
+  return `
+    <div class="card rc-chart-card">
+      <svg class="rc-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gasto com combustível por mês">
+        ${bars}
+        ${avgY !== null ? `<line x1="${padX}" x2="${w - padX}" y1="${avgY.toFixed(1)}" y2="${avgY.toFixed(1)}" class="rc-avg-line"/>` : ""}
+      </svg>
+      <div class="rc-chart-legend"><span><i class="rc-dot is-good" style="background:var(--racing)"></i>mês de agora</span>${avg ? `<span><i class="rc-dash"></i>média ${formatCurrency(avg)}</span>` : ""}</div>
+    </div>`;
+}
+
+// Preço do litro em cada abastecimento (últimos 20), bolinha na cor do combustível
+function fuelPriceChart() {
+  const list = [...racingDb.fuelings]
+    .filter((f) => f && racingIsIso(f.date) && racingNum(f.price) > 0)
+    .sort((a, b) => a.date.localeCompare(b.date) || racingNum(a.odometer) - racingNum(b.odometer))
+    .slice(-RACING_PRICE_MAX);
+  if (list.length < 2) return fuelChartEmpty("Com 2 abastecimentos com preço por litro, a linha do preço aparece aqui.");
+  const w = 320;
+  const h = 140;
+  const padX = 14;
+  const top = 20;
+  const bottom = 20;
+  const prices = list.map((f) => racingNum(f.price));
+  const lo = Math.min(...prices);
+  const hi = Math.max(...prices);
+  const span = hi - lo || hi * 0.1 || 1;
+  const min = lo - span * 0.25;
+  const max = hi + span * 0.35;
+  const x = (i) => padX + (i * (w - padX * 2)) / (list.length - 1);
+  const y = (v) => top + (1 - (v - min) / (max - min)) * (h - top - bottom);
+  const pts = list.map((f, i) => `${x(i).toFixed(1)},${y(racingNum(f.price)).toFixed(1)}`).join(" ");
+  const hiIdx = prices.indexOf(hi);
+  const loIdx = prices.indexOf(lo);
+  const lab = (i, cls) => `<text x="${Math.min(w - 22, Math.max(22, x(i))).toFixed(1)}" y="${(y(prices[i]) + (cls === "hi" ? -7 : 14)).toFixed(1)}" class="rc-bar-label" text-anchor="middle">${prices[i].toFixed(2).replace(".", ",")}</text>`;
+  const step = Math.max(1, Math.ceil(list.length / 6));
+  const dates = list.map((f, i) => ((i % step === 0 && list.length - 1 - i >= step / 2) || i === list.length - 1
+    ? `<text x="${x(i).toFixed(1)}" y="${h - 6}" class="rc-bar-date" text-anchor="middle">${isoToBrDate(f.date).slice(0, 5)}</text>` : "")).join("");
+  const used = [...new Set(list.map((f) => f.fuel || RACING_FUELS[0].key))];
+  return `
+    <div class="card rc-chart-card">
+      <svg class="rc-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Preço do litro nos últimos abastecimentos">
+        <polyline points="${pts}" class="rc-line"/>
+        ${list.map((f, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(racingNum(f.price)).toFixed(1)}" r="3.4" class="rc-line-dot is-${escapeHtml(f.fuel || "gasolina")}"/>`).join("")}
+        ${lab(hiIdx, "hi")}${loIdx !== hiIdx ? lab(loIdx, "lo") : ""}
+        ${dates}
+      </svg>
+      <div class="rc-chart-legend">${used.map((k) => `<span><i class="rc-dot" style="background:${k === "etanol" ? "var(--green)" : k === "diesel" ? "var(--gold-2)" : "var(--racing)"}"></i>${racingFuel(k).name}</span>`).join("")}<span>maior ${formatRacingPrice(hi)} · menor ${formatRacingPrice(lo)}</span></div>
+    </div>`;
+}
+
+// Barras de km/l por tanque (últimos 12) com a linha da média
+function fuelKmlChart(s) {
+  const segs = s.segments.slice(-RACING_CHART_MAX);
+  if (segs.length < 2) return fuelChartEmpty("Com 2 tanques medidos (cheio a cheio) as barrinhas do km/l aparecem aqui.");
   const w = 320;
   const h = 130;
   const padX = 10;
@@ -100,8 +311,7 @@ function renderFuelChart(s) {
       <text x="${(x + bar / 2).toFixed(1)}" y="${h - 6}" class="rc-bar-date" text-anchor="middle">${isoToBrDate(seg.date).slice(0, 5)}</text>`;
   }).join("");
   const avgY = s.avgKml ? y(s.avgKml) : null;
-  box.innerHTML = `
-    <div class="section-title">📈 Histórico de km/l <span class="text-muted rc-count">média ${formatRacingKml(s.avgKml)}</span></div>
+  return `
     <div class="card rc-chart-card">
       <svg class="rc-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="km/l dos últimos tanques">
         ${bars}
@@ -170,6 +380,87 @@ function renderFuelList(s) {
         <span class="rc-fuel-total">${f.total ? formatCurrency(f.total) : "--"}</span>
       </div>`;
   }).join("");
+}
+
+/* ---------------------------------------------------------------------
+ * 📅 Gasto no mês (v2.40, pedido do Rafa): tocar no gasto/ritmo abre as datas das
+ * paradas do mês, quantos dias entre uma e outra e "1 abastecimento a cada X dias".
+ * ------------------------------------------------------------------- */
+function openFuelMonth() {
+  const now = toIsoDate().slice(0, 7);
+  // mês de agora sem parada ainda? abre no mês passado (o ‹ › anda)
+  fuelUi.sheetMonth = racingSortedFuelings(racingDb).some((f) => f.date.startsWith(now)) ? now : racingAddMonths(now, -1);
+  renderFuelMonthSheet();
+  openTobaModal("fuelMonthSheet");
+}
+
+function fuelSheetMonthGo(el) {
+  const now = toIsoDate().slice(0, 7);
+  const next = racingAddMonths(fuelUi.sheetMonth || now, Number(el.dataset.d) || 0);
+  fuelUi.sheetMonth = next > now ? now : next;
+  renderFuelMonthSheet();
+}
+
+function fuelWeekday(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return FUEL_WEEK[new Date(y, m - 1, d).getDay()];
+}
+
+function renderFuelMonthSheet() {
+  const now = toIsoDate().slice(0, 7);
+  const month = fuelUi.sheetMonth || now;
+  const all = racingSortedFuelings(racingDb);
+  const first = all.length ? all.map((f) => f.date).sort()[0].slice(0, 7) : now;
+  const m = calcRacingMonth(racingDb, month);
+  const byDate = [...m.fuelings].sort((a, b) => a.date.localeCompare(b.date) || racingNum(a.odometer) - racingNum(b.odometer));
+  const general = calcRacingInterval(racingDb);
+  // ritmo do mês: intervalos entre as paradas do mês, contando a última do mês anterior
+  const before = all.filter((f) => f.date < `${month}-01`).map((f) => f.date).sort().slice(-1);
+  const monthEvery = byDate.length ? calcRacingInterval(null, new Date(), [...before.map((date) => ({ date })), ...byDate]) : null;
+  const byEnd = new Map(calcRacingSegments(racingDb).map((seg) => [seg.toId, seg]));
+  let prevDate = before[0] || "";
+  const rows = byDate.map((f) => {
+    const gap = prevDate && prevDate !== f.date ? racingDaysBetween(prevDate, f.date) : null;
+    prevDate = f.date;
+    const seg = byEnd.get(String(f.id));
+    const fuel = racingFuel(f.fuel);
+    return `
+      ${gap !== null ? `<div class="rc-gap-chip">↕ ${formatRacingDays(gap)} depois</div>` : ""}
+      <div class="toba-list-item rc-fuel rc-month-day" role="button" tabindex="0" data-click="editFuelingFromMonth" data-id="${escapeHtml(f.id)}">
+        <span class="rc-fuel-icon" title="${fuel.name}">${fuel.icon}</span>
+        <span class="rc-fuel-text">
+          <span class="rc-fuel-title">${isoToBrDate(f.date).slice(0, 5)} <span class="text-muted">· ${fuelWeekday(f.date)}</span></span>
+          <span class="rc-fuel-meta">${formatRacingLiters(f.liters)} L · ${formatRacingPrice(f.price)}/L${f.full ? "" : " · ½ parcial"}${seg ? ` · 🏁 ${formatRacingKml(seg.kml)} km/l` : ""}</span>
+        </span>
+        <span class="rc-fuel-total">${f.total ? formatCurrency(f.total) : "--"}</span>
+      </div>`;
+  }).join("");
+  const lines = [];
+  if (monthEvery && byDate.length) lines.push(`<div class="rcx-line"><b>⏱️ Nesse mês</b><span>1 abastecimento a cada <b class="text-racing">${formatRacingDays(monthEvery.avgDays)}</b></span></div>`);
+  if (general) {
+    lines.push(`<div class="rcx-line"><b>📊 No geral</b><span>1 a cada ${formatRacingDays(general.avgDays)} (últimas ${general.gaps.length + 1} paradas)</span></div>`);
+    lines.push(`<div class="rcx-line"><b>${general.late ? "⏰ Atrasado" : "🔮 Próxima"}</b><span>${general.late ? `pelo ritmo, devia ter abastecido em ${isoToBrDate(general.next).slice(0, 5)} (${formatRacingDays(general.late)} atrás)` : `lá por ${isoToBrDate(general.next).slice(0, 5)} (${fuelWeekday(general.next)})`}</span></div>`);
+    if (general.gaps.length > 1) lines.push(`<div class="rcx-line"><b>↔️ Intervalo</b><span>o mais curto foi ${formatRacingDays(general.shortest)} e o mais longo ${formatRacingDays(general.longest)}</span></div>`);
+  }
+  document.getElementById("fuelMonthNav").innerHTML = `
+    <div class="rcx-nav">
+      <button type="button" class="rcx-nav-btn" data-click="fuelSheetMonthGo" data-d="-1" ${month > first ? "" : "disabled"} aria-label="Mês anterior">‹</button>
+      <span class="rcx-nav-month">${fuelMonthLabel(month)}</span>
+      <button type="button" class="rcx-nav-btn" data-click="fuelSheetMonthGo" data-d="1" ${month < now ? "" : "disabled"} aria-label="Próximo mês">›</button>
+    </div>`;
+  document.getElementById("fuelMonthBody").innerHTML = `
+    <div class="toba-stats">
+      <div class="toba-stat"><span class="toba-stat-label">💸 Gasto</span><span class="toba-stat-value text-red">${formatCurrency(m.spent)}</span><span class="toba-stat-sub">${formatRacingLiters(m.liters)} L</span></div>
+      <div class="toba-stat"><span class="toba-stat-label">🛑 Paradas</span><span class="toba-stat-value">${m.count}</span><span class="toba-stat-sub">${m.avgPrice ? `${formatRacingPrice(m.avgPrice)}/L em média` : "no mês"}</span></div>
+    </div>
+    ${lines.length ? `<div class="rcx-lines">${lines.join("")}</div>` : ""}
+    <div class="section-title">🗓️ Datas</div>
+    ${byDate.length ? `<div class="toba-list">${rows}</div>` : tobaEmpty("⛽", "Nenhuma parada nesse mês", "Anda pros lados com ‹ › pra ver outro mês.", { compact: true })}`;
+}
+
+function editFuelingFromMonth(el) {
+  const f = racingDb.fuelings.find((x) => String(x.id) === el.dataset.id);
+  if (f) openFuelSheet(f); // abre por cima; ao salvar, a folha do mês se acerta (renderFuelScreen)
 }
 
 /* ---------------------------------------------------------------------
@@ -326,6 +617,12 @@ tobaActions({
   saveFueling,
   deleteFueling,
   pickFuelType: (el) => renderFuelTypeChips(el.dataset.fuel),
+  // v2.40
+  fuelXrayMonth,
+  pickFuelChart,
+  openFuelMonth,
+  fuelSheetMonthGo,
+  editFuelingFromMonth,
 });
 
 // Depois das máscaras (elas formatam o campo no mesmo "input"), por isso o setTimeout

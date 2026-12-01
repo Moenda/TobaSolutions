@@ -229,3 +229,90 @@ function calcRacingPlayer(data, today) {
   });
   return { stats, timeline };
 }
+
+/* ---------------------------------------------------------------------
+ * 🩻 Raio-X do combustível (v2.40): números de um mês e o ritmo das paradas.
+ * Só leitura. Mês = data do abastecimento ("AAAA-MM"); km/l do mês = trechos
+ * (tanque cheio a cheio) que FECHAM no mês. upTo = "AAAA-MM-DD": só conta até
+ * esse dia (pra comparar o mês atual com o passado no mesmo ponto).
+ * ------------------------------------------------------------------- */
+function racingAddMonths(key, delta) {
+  const [y, m] = String(key).split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function racingDaysBetween(a, b) {
+  return Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
+}
+
+function calcRacingMonth(db, monthKey, upTo = "") {
+  const data = db && typeof db === "object" ? db : {};
+  const cut = (d) => d.startsWith(monthKey) && (!upTo || d <= upTo);
+  const all = racingSortedFuelings(data);
+  const list = all.filter((f) => cut(f.date));
+  const segs = calcRacingSegments(data).filter((s) => cut(s.date));
+  const avg = calcRacingAverage(segs);
+  const spent = list.reduce((sum, f) => sum + racingNum(f.total), 0);
+  const liters = list.reduce((sum, f) => sum + racingNum(f.liters), 0);
+  const priced = list.filter((f) => racingNum(f.price) > 0);
+  const priceLiters = priced.reduce((sum, f) => sum + racingNum(f.liters), 0);
+  // km do mês pelo odômetro: maior do mês − último antes do mês (sem anterior, o primeiro do mês)
+  const before = all.filter((f) => f.date < `${monthKey}-01`);
+  let km = null;
+  if (list.length) {
+    const base = before.length ? racingNum(before[before.length - 1].odometer) : racingNum(list[0].odometer);
+    km = Math.max(0, Math.max(...list.map((f) => racingNum(f.odometer))) - base) || null;
+  }
+  return {
+    month: monthKey,
+    fuelings: list,
+    count: list.length,
+    spent,
+    liters,
+    avgPrice: priceLiters > 0 ? priced.reduce((sum, f) => sum + racingNum(f.price) * racingNum(f.liters), 0) / priceLiters : null,
+    kml: avg.kml,
+    costPerKm: avg.costPerKm || (km && spent ? spent / km : null),
+    km,
+    segments: segs.length,
+  };
+}
+
+// Gasto/litros dos últimos n meses (mais velho primeiro), pro gráfico
+function calcRacingMonths(db, n = 12, referenceDate = new Date()) {
+  const cur = toIsoDate(referenceDate).slice(0, 7);
+  const out = [];
+  for (let i = n - 1; i >= 0; i -= 1) out.push(calcRacingMonth(db, racingAddMonths(cur, -i)));
+  return out;
+}
+
+/* ⏱️ "1 abastecimento a cada X dias": média dos intervalos entre paradas (por data,
+ * no mesmo dia conta uma vez só). Usa as últimas RACING_INTERVAL_MAX paradas (o ritmo
+ * de agora, não o de 2 anos atrás). next = data prevista da próxima. */
+const RACING_INTERVAL_MAX = 10;
+
+function calcRacingInterval(db, referenceDate = new Date(), fuelings = null) {
+  const list = fuelings || racingSortedFuelings(db && typeof db === "object" ? db : {});
+  const days = [...new Set(list.map((f) => f.date))].sort().slice(-(RACING_INTERVAL_MAX + 1));
+  if (days.length < 2) return null;
+  const gaps = days.slice(1).map((d, i) => racingDaysBetween(days[i], d));
+  const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  const last = days[days.length - 1];
+  const nextIso = tobaAddDays(last, Math.max(1, Math.round(avg)));
+  const today = toIsoDate(referenceDate);
+  return {
+    avgDays: avg,
+    gaps,
+    shortest: Math.min(...gaps),
+    longest: Math.max(...gaps),
+    last,
+    next: nextIso,
+    late: nextIso < today ? racingDaysBetween(nextIso, today) : 0,
+  };
+}
+
+function formatRacingDays(n) {
+  const v = Math.round(Number(n) * 10) / 10;
+  const txt = Number.isInteger(v) ? String(v) : v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  return `${txt} ${v === 1 ? "dia" : "dias"}`;
+}

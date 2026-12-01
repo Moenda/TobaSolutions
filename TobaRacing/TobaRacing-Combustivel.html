@@ -38,6 +38,8 @@
 
     <div class="toba-stats" id="fuelStats"></div>
 
+    <!-- v2.40: 🩻 Raio-X do combustível + 📈 gráficos com abas -->
+    <div id="fuelXray"></div>
     <div id="fuelChartBox"></div>
     <div id="fuelEthanol"></div>
 
@@ -102,6 +104,43 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- v2.40: 📅 Gasto no mês (datas das paradas e o ritmo) -->
+  <div class="toba-modal" id="fuelMonthSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>📅 Paradas do mês</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="fuelMonthNav"></div>
+      <div id="fuelMonthBody"></div>
+    </div>
+  </div>
+
+  <!-- v2.40: ❔ do Raio-X do combustível -->
+  <div class="toba-modal" id="fuelXrayHelp">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>🩻 Raio-X do combustível</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="toba-sheet-text rcx-help-text">
+        <p class="rcx-help-line"><b>O que é</b>: o mês escolhido contra o mês anterior.</p>
+        <p class="rcx-help-line"><b>Mês de agora</b>: compara só até o mesmo dia do mês passado (dia 15 contra dia 15).</p>
+        <p class="rcx-help-line"><b>‹ ›</b>: anda pelos meses.</p>
+        <p class="rcx-help-line"><b>Gasto e litros</b>: soma dos abastecimentos com data no mês.</p>
+        <p class="rcx-help-line"><b>Preço médio</b>: o preço do litro pesado pelos litros (encher 40 L pesa mais que 5 L).</p>
+        <p class="rcx-help-line"><b>km/l</b>: tanques (cheio a cheio) que fecharam no mês.</p>
+        <p class="rcx-help-line"><b>Por km</b>: o que os tanques do mês custaram por km. Sem tanque medido, o gasto dividido pelo que o odômetro andou.</p>
+        <p class="rcx-help-line"><b>Rodou</b>: quanto o odômetro andou do último abastecimento antes do mês até o último do mês.</p>
+        <p class="rcx-help-line"><b>▲▼ verde</b>: melhorou. <b>Vermelho</b>: piorou. <b>Cinza</b>: nem bom nem ruim.</p>
+        <p class="rcx-help-line"><b>Ritmo</b>: tocar no 📅 Gasto no mês ou no ⏱️ Ritmo abre as datas e o "1 abastecimento a cada X dias" (média das últimas 10 paradas).</p>
+      </div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn btn-secondary" data-close>Entendi 🏎️</button>
+      </div>
     </div>
   </div>
 

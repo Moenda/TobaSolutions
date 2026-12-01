@@ -32,6 +32,10 @@
     </header>
 
     <div class="toba-kicker">Pé leve, bolso cheio. Ou não. 🏎️💨</div>
+
+    <!-- v2.40: 🩻 Raio-X do mês (js/racing-hub.js) -->
+    <div id="rcxBox"></div>
+
     <nav class="toba-hub-list" aria-label="Módulos do Toba Racing">
       <a class="toba-hub-card" href="TobaDrive/TobaDrive.html">
         <span class="toba-hub-icon">🧭</span>
@@ -51,12 +55,25 @@
       </a>
     </nav>
 
+    <!-- v2.40: 🛠️ Correções e Customizações (card fixo, abre a folha do Toba Drive) -->
+    <div id="rcxTools"></div>
+
     <div class="section-title">🧭 Na estrada <small class="rc-count">toca pra ver o histórico</small></div>
     <div class="toba-stats" id="hubDriveStats"></div>
-    <p class="rc-hint rc-hint-top">💡 No app Android o Toba Drive segue com a tela apagada e aparece sozinho no Android Auto 🚘. No navegador, deixa o Toba aberto na tela (site não usa GPS com a tela apagada).</p>
 
-    <div class="section-title">🏆 Seu pit stop</div>
-    <div class="toba-stats" id="hubStats"></div>
+    <!-- v2.40: 📊 Análises (js/racing-hub.js + js/racing-stats.js) -->
+    <div class="section-title rcx-section">📊 Análises</div>
+    <div class="rc-chips rcx-period" id="rcxPeriod"></div>
+    <div id="rcxTraffic"></div>
+    <div id="rcxRoutes"></div>
+    <div id="rcxRadars"></div>
+    <div id="rcxCost"></div>
+    <div id="rcxStreak"></div>
+
+    <div class="section-title">⛽ Seu pit stop <small class="rc-count">toca pra abrir o Combustível</small></div>
+    <a class="toba-stats rcx-pit" id="hubStats" href="TobaRacing-Combustivel.html"></a>
+
+    <p class="rc-hint">💡 No app Android o Toba Drive segue com a tela apagada e aparece sozinho no Android Auto 🚘. No navegador, deixa o Toba aberto na tela (site não usa GPS com a tela apagada).</p>
   </main>
 
   <!-- v2.02: 🛣️ Km mês a mês -->
@@ -126,12 +143,34 @@
     </div>
   </div>
 
+  <!-- v2.40: ❔ ajuda das estatísticas do hub -->
+  <div class="toba-modal" id="rcxHelpSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="rcxHelpTitle">❔ Como funciona</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="toba-sheet-text rcx-help-text" id="rcxHelpText"></div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn btn-secondary" data-close>Entendi, bora acelerar 🏎️</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../assets/toba-common.js"></script>
   <script src="../assets/toba-cloud.js"></script>
   <script src="js/racing-metrics.js"></script>
+  <script src="../TobaHealth/js/health-metrics.js"></script>
+  <script src="../TobaRoutine/js/routine-metrics.js"></script>
+  <script src="../TobaKitchen/js/kitchen-recipes.js"></script>
+  <script src="../TobaTurism/js/turism-metrics.js"></script>
   <script src="TobaDrive/js/drive-metrics.js"></script>
+  <script src="../assets/toba-rpg.js"></script>
+  <script src="../assets/toba-player.js"></script>
   <script src="js/racing-drive.js"></script>
   <script src="js/racing-core.js"></script>
+  <script src="js/racing-stats.js"></script>
+  <script src="js/racing-hub.js"></script>
   <script>
     // O Hub só mostra um resumo; quem grava é o módulo (e a ⚙️ com backup / Meu carro).
     function renderRacingHub() {
@@ -159,17 +198,18 @@
     // js/racing-drive.js desde v2.02. Quem é dono do TOBA_DRIVE_DB é o Toba Drive (TobaDrive/js/drive-core.js).
     function onRacingDataReplaced() {
       renderRacingHub();
+      renderRacingHubAll();
     }
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) {
         renderRacingHub();
         tobaSyncAutoTrips(); // v2.02: viagens do Android Auto
-        renderDriveHub();
+        renderDriveHub(); // v2.40: redesenha o Raio-X e as análises junto (racing-hub.js)
       }
     });
     renderRacingHub();
     tobaSyncAutoTrips(); // v2.02: rota feita só no Android Auto entra no histórico
-    renderDriveHub();
+    renderDriveHub(); // v2.40: + Raio-X, 🛠️ e análises (racing-hub.js embrulha)
     driveHubOpenFromHash();
   </script>
   <script src="../assets/pwa-register.js"></script>
