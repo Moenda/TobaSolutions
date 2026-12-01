@@ -3852,3 +3852,37 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** Perfil > RPG > Kraken > toca no dia em que pedalou: a linha da bike mostra a metade. ❔ do 🦵 Vigor: "Vale metade: 1 km conta como 500 passos." No 🩻 Raio-X, num dia com bike, a linha 📏 Distância mostra o a pé em azul + a bike em verde.
 
 **Commit sugerido:** `v2.43 - Bike vale metade no Toba RPG (Kraken 2 km = 1 km, Vigor 1 km = 500 passos) + Raio-X mostra a pe (azul) + bike (verde) na distancia`
+
+## v2.44 — 🚘 Auto: placa do limite no pé do velocímetro + 💸 Toba Bank: investimento que paga renda todo mês
+
+**Arquivos alterados:** `TobaRacing/TobaDrive/css/auto-map.css`, `docs/android.md`, `TobaBank/js/investimento.js`, `TobaBank/TobaBank-Investimento.html`, `CLAUDE.md`, `assets/toba-common.js` (v2.44), `sw.js` (toba-v92).
+
+**Rafa pediu tudo num commit só**, então as duas mudanças do dia entram aqui.
+
+### 🚘 Auto: placa do limite desceu pro pé do velocímetro
+
+**Pedido do Rafa:** print do Android Auto com uma bolinha desenhada logo abaixo da placa "40": "tem como colocar o limite de velocidade ali?".
+
+1. **Placa do limite** continua do lado DIREITO da bolinha do velocímetro, com a mesma folga, mas agora alinhada com o pé da bolinha (lá embaixo, perto do rodapé da tela) em vez do topo.
+2. **Velocímetro e chegada** ficam onde estavam. O ✏ da correção continua no cantinho da placa.
+
+**Sem APK:** o mapa do carro é a página do site (`TobaDrive-Auto.html`), então basta publicar e reabrir o Auto (o sw novo puxa o CSS).
+
+**Como testar:** DHU ou carro, navegando numa rua com limite: a placa aparece à direita do velocímetro, com a base na mesma linha da base da bolinha.
+
+### 💸 Toba Bank: investimento que paga renda todo mês
+
+**Pedido do Rafa:** CDB 130% que deposita uns R$ 165 na conta a cada 30 dias ("tipo um salário mensal"). Lançando como Retirada, o Investido caía e o % ia pros 25%. Sem poluir a tela, que esse tipo de investimento é raro.
+
+1. **💸 Foi renda:** no 🪙 Retirar de um investimento tem uma caixinha nova. Marcou, o pagamento conta como rendimento que caiu na conta e o **Investido não cai**.
+2. **Rendeu de verdade:** o Rendeu (e o %) soma o que ainda tá lá dentro + a renda que já caiu. A folha mostra "💸 Já caiu na conta: R$ X" (só nos investimentos que têm renda).
+3. **IR sem morder duas vezes:** o banco já tira o IR de cada pagamento, então o "IR hoje" e o Líquido hoje só olham o que ainda tá rendendo lá dentro.
+4. **Converter o que já foi lançado:** no 📜 Extrato cada Retirada tem um 💸 do lado. Um toque vira Renda (e o 🪙 desfaz). Nada é apagado.
+5. **Total da tela:** o lucro lá de cima também conta a renda recebida, batendo com o Rendeu de cada card.
+6. **❔ do IR:** explica o 💸 com exemplo do Cloba.
+
+**Dados:** campo novo opcional `isIncome: true` na retirada do investimento (`withdrawals`). Sem o campo = retirada normal, então bancos e backups antigos continuam iguais.
+
+**Como testar:** abrir o investimento, 📜 Extrato, tocar no 💸 de cada retirada de renda: o Investido volta pro valor aplicado. Apagar os saldos lançados errado e lançar no 🔄 Saldo o valor que o banco mostra hoje (depois do último pagamento). Conferir Rendeu e Por mês.
+
+**Commit sugerido:** `v2.44 - Auto: placa do limite no pe do velocimetro + Toba Bank: investimento que paga renda todo mes (Foi renda no Retirar, Investido nao cai)`

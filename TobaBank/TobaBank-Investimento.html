@@ -256,6 +256,10 @@
         <label class="inv-big-label" for="popupWithdrawAmount" id="invWdLabel">Quanto saiu?</label>
         <input type="text" inputmode="numeric" id="popupWithdrawAmount" class="form-control smart-money inv-big-input" placeholder="0,00" data-input="updateInvPreview" />
         <input type="date" id="popupWithdrawDate" class="form-control" />
+        <label class="check-row inv-exempt-row" id="popupIncomeRow" hidden>
+          <input type="checkbox" id="popupIncomeCheck" data-change="updateInvPreview" />
+          <span>💸 Foi renda <small class="text-muted">(juros que o investimento pagou na conta)</small></span>
+        </label>
         <div class="hint-box" id="invWdPreview"></div>
         <button type="button" class="btn btn-outline btn-gold" id="popupWithdrawBtn" data-click="submitPopupWithdraw">Efetuar retirada</button>
       </div>
@@ -324,6 +328,8 @@
         </div>
         <p>Cada aporte conta o prazo dele (o mais antigo sai primeiro). Sacou antes de 30 dias? Ainda tem o <b>IOF</b> comendo parte do lucro.</p>
         <p>LCI, LCA, poupança e afins são <b>isentos</b>: marque "🛡️ Isento de IR" no 📜 Extrato do investimento.</p>
+        <p><b>💸 Paga renda todo mês?</b> Tem CDB que deposita os juros na conta (ex.: o Cloba pôs R$ 10.000 e cai uns R$ 100 por mês). Lance cada pagamento no 🪙 Retirar marcando <b>"💸 Foi renda"</b>.</p>
+        <p><b>E o IR dela?</b> O banco já tira de cada pagamento. O "IR hoje" só olha o que ainda tá rendendo lá dentro.</p>
         <p class="hint-box">É uma <b>prévia</b> pra você se planejar. O valor de verdade é o que o banco mostra no extrato do resgate. 🦁</p>
       </div>
       <div class="toba-sheet-footer">

@@ -43,12 +43,24 @@ const sumAmounts = (list) => (list || []).reduce((acc, x) => acc + x.amount, 0);
  *   dinheiro no meio do caminho.
  * - profit/profitPct: lucro sobre o valor investido (aportes − retiradas).
  * - projection: ganho estimado nos próximos 12 meses sobre o saldo atual. */
+/* v2.44 · 💸 Renda recebida: retirada com isIncome = juros que o investimento
+ * pagou na conta (CDB que paga renda todo mês). Não baixa o Investido, conta
+ * no Rendeu e o banco já tirou o IR dela na hora do pagamento. */
+function isIncomeWd(w) {
+  return !!(w && w.isIncome);
+}
+
+function principalWithdrawals(fund) {
+  return (fund.withdrawals || []).filter((w) => !isIncomeWd(w));
+}
+
 function getFundStats(fund) {
   const deposits = fund.deposits || [];
   const withdrawals = fund.withdrawals || [];
   const totalDeposited = sumAmounts(deposits);
   const totalWithdrawn = sumAmounts(withdrawals);
-  const netInvested = totalDeposited - totalWithdrawn;
+  const incomeReceived = sumAmounts(withdrawals.filter(isIncomeWd));
+  const netInvested = totalDeposited - (totalWithdrawn - incomeReceived);
 
   const userLogs = (fund.balanceLogs || [])
     .filter((b) => !b.isSystem)
@@ -101,7 +113,8 @@ function getFundStats(fund) {
     }
   }
 
-  const profit = balance - netInvested;
+  // Rendeu = o que ainda tá lá dentro + a renda que já caiu na conta.
+  const profit = balance - netInvested + incomeReceived;
   const profitPct = netInvested > 0 ? (profit / netInvested) * 100 : 0;
   const projectedProfit =
     balance > 0 ? balance * (Math.pow(1 + dailyRate, 365) - 1) : 0;
@@ -110,6 +123,7 @@ function getFundStats(fund) {
   return {
     totalDeposited,
     totalWithdrawn,
+    incomeReceived,
     netInvested,
     balance,
     profit,
@@ -225,7 +239,7 @@ function getFundLots(fund, atIso) {
     .filter((d) => d.date && d.date <= atIso)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .map((d) => ({ date: d.date, amount: Number(d.amount) || 0 }));
-  let out = sumAmounts((fund.withdrawals || []).filter((w) => w.date <= atIso));
+  let out = sumAmounts(principalWithdrawals(fund).filter((w) => w.date <= atIso));
   for (const lot of lots) {
     if (out <= 0) break;
     const take = Math.min(lot.amount, out);
@@ -243,7 +257,8 @@ function getFundLots(fund, atIso) {
 function estimateFundIr(fund, opts = {}) {
   const at = opts.at || toIsoDate();
   const stats = getFundStats(fund);
-  const profit = opts.profit !== undefined ? opts.profit : stats.profit;
+  // A renda já veio com o IR descontado: o Leão daqui só morde o que ainda tá lá dentro.
+  const profit = opts.profit !== undefined ? opts.profit : stats.profit - stats.incomeReceived;
   const res = { exempt: !!fund.irExempt, profit, ir: 0, iof: 0, rate: 0, effRate: 0, days: 0, next: null, saving: 0 };
 
   const lots = getFundLots(fund, at);
@@ -394,7 +409,7 @@ function calcMonthlyYields() {
       const yieldAmount = pt.amount - (prev.amount + deps - wds);
       const totalDepAtEnd =
         sumAmounts((fund.deposits || []).filter((d) => d.date <= pt.date)) -
-        sumAmounts((fund.withdrawals || []).filter((w) => w.date <= pt.date));
+        sumAmounts(principalWithdrawals(fund).filter((w) => w.date <= pt.date));
 
       let tempDate = new Date(startD);
       while (tempDate < endD) {
@@ -452,7 +467,8 @@ function fundValueAt(fund, iso, timeline) {
 
   const invested =
     sumAmounts((fund.deposits || []).filter((d) => d.date <= iso)) -
-    sumAmounts((fund.withdrawals || []).filter((w) => w.date <= iso));
+    sumAmounts(principalWithdrawals(fund).filter((w) => w.date <= iso));
+  const income = sumAmounts((fund.withdrawals || []).filter((w) => isIncomeWd(w) && w.date <= iso));
   let k = 0;
   while (k + 1 < tl.length && tl[k + 1].date <= iso) k++;
   const p = tl[k];
@@ -463,7 +479,7 @@ function fundValueAt(fund, iso, timeline) {
     const total = daysBetween(p.date, q.date);
     if (total > 0) value += (segYield * daysBetween(p.date, iso)) / total;
   }
-  return { value, invested, gain: value - invested };
+  return { value, invested, gain: value - invested + income };
 }
 
 function endOfMonthIso(year, monthIndex) {
@@ -691,6 +707,7 @@ function renderInvestmentsScreen() {
   const funds = db.investmentFunds || [];
   let globalTotalBalance = 0;
   let globalTotalDeposited = 0;
+  let globalIncomeReceived = 0;
   let globalProjectedProfitSum = 0;
   let globalMonthlyPace = 0;
   let globalIrToday = 0;
@@ -728,6 +745,7 @@ function renderInvestmentsScreen() {
       globalProjectedProfitSum += stats.projection.profitAmount;
       globalTotalBalance += stats.balance;
       globalTotalDeposited += stats.netInvested;
+      globalIncomeReceived += stats.incomeReceived;
       globalMonthlyPace += getFundMonthlyPace(fund).amount;
       const est = estimateFundIr(fund);
       globalIrToday += est.ir + est.iof;
@@ -793,7 +811,8 @@ function renderInvestmentsScreen() {
     profitValEl.className = `inv-done-head-value ${totalLiquidProfit >= 0 ? "text-green" : "text-red"}`;
   }
 
-  const globalRealProfit = globalTotalBalance - globalTotalDeposited;
+  // 💸 Renda que já caiu na conta também é lucro (bate com o Rendeu de cada card).
+  const globalRealProfit = globalTotalBalance - globalTotalDeposited + globalIncomeReceived;
   const globalProfitPct = globalTotalDeposited > 0 ? (globalRealProfit / globalTotalDeposited) * 100 : 0;
   const globalProjPct = globalTotalBalance > 0 ? (globalProjectedProfitSum / globalTotalBalance) * 100 : 0;
 
@@ -978,6 +997,7 @@ function renderPopupHero(fund) {
   const est = estimateFundIr(fund);
   const cls = stats.profit >= 0 ? "text-green" : "text-red";
   const irTxt = est.exempt ? "🛡️ Isento de IR" : `🧾 IR hoje <b class="text-coral">-${formatCurrency(est.ir + est.iof)}</b> (${formatRate(est.rate)})`;
+  const incomeTxt = stats.incomeReceived > 0 ? `💸 Já caiu na conta: <b class="text-green">${formatCurrency(stats.incomeReceived)}</b><br>` : "";
   hero.innerHTML = `
     <div class="inv-hero-top">
       <div><div class="inv-hero-label">Saldo atual</div><div class="inv-hero-value">${formatCurrency(stats.balance)}</div></div>
@@ -988,7 +1008,7 @@ function renderPopupHero(fund) {
       ${heroCell("Rendeu", signedMoney(stats.profit), cls, signedPct(stats.profitPct))}
       ${heroCell("Por mês", signedMoney(pace.amount), pace.amount >= 0 ? "text-green" : "text-red", `${formatPct(pace.pct)} a.m.`)}
     </div>
-    <div class="inv-hero-tip">${irTxt}${irTipText(est, est.saving)}</div>`;
+    <div class="inv-hero-tip">${incomeTxt}${irTxt}${irTipText(est, est.saving)}</div>`;
 }
 
 function irTipText(info, saving) {
@@ -1019,6 +1039,8 @@ function openInvestActionPopup(fundId) {
   ["popupBalDate", "popupDepDate", "popupWithdrawDate"].forEach((id) => (document.getElementById(id).value = toIsoDate()));
   ["popupBalAmount", "popupDepAmount", "popupWithdrawAmount"].forEach((id) => (document.getElementById(id).value = ""));
   document.getElementById("popupExemptCheck").checked = !!fund.irExempt;
+  document.getElementById("popupIncomeRow").hidden = isCof;
+  document.getElementById("popupIncomeCheck").checked = false;
 
   renderPopupHero(fund);
   renderPopupLogs(fund);
@@ -1042,7 +1064,12 @@ function renderPopupLogs(fund) {
     ...(fund.isCofrinho
       ? []
       : (fund.balanceLogs || []).filter((b) => !b.isSystem).map((b) => ({ type: "saldo", id: b.id, date: b.date, amount: b.amount }))),
-    ...(fund.withdrawals || []).map((w) => ({ type: fund.isCofrinho ? "saque" : "resgate", id: w.id, date: w.date, amount: w.amount })),
+    ...(fund.withdrawals || []).map((w) => ({
+      type: fund.isCofrinho ? "saque" : isIncomeWd(w) ? "renda" : "resgate",
+      id: w.id,
+      date: w.date,
+      amount: w.amount,
+    })),
   ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
   if (allLogs.length === 0) {
@@ -1069,13 +1096,24 @@ function renderPopupLogs(fund) {
       label = "Retirada";
       color = "#ff7b72";
       sign = "-";
+    } else if (log.type === "renda") {
+      logIcon = "💸";
+      label = "Renda";
+      color = "#3fb950";
+      sign = "+";
     }
+    // Retirada <-> Renda num toque (pra quem lançou a renda como retirada).
+    const swapBtn =
+      log.type === "resgate" || log.type === "renda"
+        ? `<button type="button" class="action-icon-btn" data-click="toggleInvestIncome" data-fund="${escapeHtml(fund.id)}" data-log="${escapeHtml(log.id)}" aria-label="${log.type === "renda" ? "Virar retirada" : "Virar renda"}" title="${log.type === "renda" ? "Era retirada" : "Era renda"}">${log.type === "renda" ? "🪙" : "💸"}</button>`
+        : "";
     const item = document.createElement("div");
     item.className = "log-item";
     item.innerHTML = `
       <span>${logIcon} ${label} • ${isoToBrDate(log.date)}</span>
       <span class="log-item-right">
         <span style="color: ${color}">${sign}${formatCurrency(log.amount)}</span>
+        ${swapBtn}
         <button type="button" class="action-icon-btn delete" data-click="deleteInvestLog" data-fund="${escapeHtml(fund.id)}" data-log="${escapeHtml(log.id)}" data-type="${log.type}" aria-label="Apagar">🗑️</button>
       </span>`;
     historyList.appendChild(item);
@@ -1141,6 +1179,15 @@ function updateInvPreview() {
       return;
     }
     const stats = getFundStats(fund);
+    const isIncome = document.getElementById("popupIncomeCheck").checked;
+    const btn = document.getElementById("popupWithdrawBtn");
+    btn.innerText = isIncome ? "💸 Lançar renda" : "🪙 Efetuar retirada";
+    btn.className = isIncome ? "btn btn-primary" : "btn btn-outline btn-gold";
+    if (isIncome) {
+      box.className = "hint-box is-green";
+      box.innerHTML = `💸 Renda que já caiu: <b>${formatCurrency(stats.incomeReceived)}</b>${amount > 0 ? ` → <b>${formatCurrency(stats.incomeReceived + amount)}</b>` : ""}<br><small>Investido continua <b>${formatCurrency(stats.netInvested)}</b>. O banco já tirou o IR desse pagamento.</small>`;
+      return;
+    }
     box.className = "hint-box";
     if (amount > stats.balance + 0.005) {
       box.innerHTML = `⚠️ Isso é mais que o saldo (${formatCurrency(stats.balance)}).`;
@@ -1211,10 +1258,26 @@ function submitPopupWithdraw() {
   }
   // Nos investimentos, o saldo depois da retirada é derivado em getFundStats.
   if (!fund.withdrawals) fund.withdrawals = [];
-  fund.withdrawals.push({ id: Date.now().toString(), date, amount });
+  const wd = { id: Date.now().toString(), date, amount };
+  if (!fund.isCofrinho && document.getElementById("popupIncomeCheck").checked) wd.isIncome = true;
+  fund.withdrawals.push(wd);
   saveDatabase();
   closeTobaModal("investActionPopup");
   renderInvestmentsScreen();
+}
+
+// 📜 Extrato: vira uma retirada em 💸 renda (e volta). Só muda o tipo.
+function toggleInvestIncome(fundId, logId) {
+  const fund = (db.investmentFunds || []).find((f) => String(f.id) === String(fundId));
+  const wd = fund && (fund.withdrawals || []).find((w) => String(w.id) === String(logId));
+  if (!wd || fund.isCofrinho) return;
+  if (wd.isIncome) delete wd.isIncome;
+  else wd.isIncome = true;
+  saveDatabase();
+  openInvestActionPopup(fundId);
+  switchInvAction("log");
+  renderInvestmentsScreen();
+  tobaToast(wd.isIncome ? "💸 Virou renda: o Investido não cai mais" : "🪙 Voltou a ser retirada");
 }
 
 async function deleteInvestLogFromPopup(fundId, logId, type) {
@@ -1226,7 +1289,7 @@ async function deleteInvestLogFromPopup(fundId, logId, type) {
   if (confirmed) {
     if (type === "aporte")
       fund.deposits = fund.deposits.filter((d) => String(d.id) !== String(logId));
-    else if (type === "resgate" || type === "saque")
+    else if (type === "resgate" || type === "saque" || type === "renda")
       fund.withdrawals = fund.withdrawals.filter((w) => String(w.id) !== String(logId));
     else
       fund.balanceLogs = fund.balanceLogs.filter((b) => String(b.id) !== String(logId));
@@ -1312,7 +1375,7 @@ function openFinishFundModal(fundId) {
   if (!fund) return;
 
   const stats = getFundStats(fund);
-  const realProfit = Math.max(stats.profit, 0);
+  const realProfit = Math.max(stats.profit - stats.incomeReceived, 0);
 
   document.getElementById("finishFundIdInput").value = fund.id;
   const profitAlert = document.getElementById("availableProfitAlert");
@@ -1918,6 +1981,7 @@ tobaActions({
   submitPopupBalance,
   submitPopupDeposit,
   submitPopupWithdraw,
+  toggleInvestIncome: (el) => toggleInvestIncome(el.dataset.fund, el.dataset.log),
   deleteInvestLog: (el) => deleteInvestLogFromPopup(el.dataset.fund, el.dataset.log, el.dataset.type),
   openTotalFinishFundModalFromPopup,
   deleteFundFromPopup,

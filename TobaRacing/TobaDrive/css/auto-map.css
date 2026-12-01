@@ -290,12 +290,13 @@ body.am-light {
 }
 
 /* v2.39 (Rafa): placa do lado DIREITO da bolinha, com folga (antes ficava grudada por cima do aro
- * e tampava o velocímetro). Mesma altura do topo da bolinha. */
+ * e tampava o velocímetro). v2.44 (Rafa, print com bolinha desenhada): placa desceu, alinhada
+ * com o PÉ da bolinha (embaixo, encostada no rodapé), não mais com o topo. */
 .am-gauge {
   position: relative;
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 8px;
 }
 
