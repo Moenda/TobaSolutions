@@ -62,14 +62,20 @@ function rpgAvg(vals) {
 
 // v2.36 🦵 Vigor mais duro e SEM esteira (Rafa: "se tirar 4k?", "tem que dar pra atingir",
 // "não quero ter que subir a média 25% toda semana"):
-// - os primeiros 4.000 passos do dia não contam (é andar pela casa); bike conta inteira;
+// - os primeiros 4.000 passos do dia não contam (é andar pela casa); bike/elíptico conta metade (1 km = 500 passos, v2.43);
 // - a régua é a MEDIANA do que passou de 4 mil, de todo o histórico ANTES do mês;
 // - fica TRAVADA o mês inteiro e cada dia ganha a estrela pela régua do mês dele:
 //   estrela ganha nunca some (melhorar não tira estrela de dia antigo);
 // - ⭐ 90% da régua · ⭐⭐ +10% · ⭐⭐⭐ +25% (do que passa de 4 mil).
 const RPG_VIGOR_FREE = 4000;
+// v2.43 🚴 bike/elíptico vale METADE (Rafa: "pedalar é fácil; 9 km a pé = 18 km de bike"):
+// no Kraken 2 km pedalados = 1 km andado; no Vigor 1 km pedalado = 500 passos.
+// Vale a partir da semana de 30/11/2026: semana, estrela e boss antigos ficam como estavam.
+const RPG_RIDE_KM = 0.5;
+const RPG_RIDE_FROM = "2026-11-30";
+function rpgRideFactor(date) { return date >= RPG_RIDE_FROM ? RPG_RIDE_KM : 1; }
 function rpgVigorVal(d) {
-  return Math.max(0, d.steps - RPG_VIGOR_FREE) + d.rideKm * 1000;
+  return Math.max(0, d.steps - RPG_VIGOR_FREE) + d.rideEq * 1000;
 }
 function rpgMedian(vals) {
   if (!vals.length) return 0;
@@ -87,7 +93,7 @@ function rpgVigorThr(med) {
 // régua de cada mês ("2026-11" → [⭐, ⭐⭐, ⭐⭐⭐] em passos do dia, já com os 4 mil)
 function rpgVigorRulers(series, today) {
   const dates = Object.keys(series).sort();
-  const val = (date) => (series[date].steps + series[date].rideKm * 1000 > 0 ? rpgVigorVal(series[date]) : null);
+  const val = (date) => (series[date].steps + series[date].rideEq * 1000 > 0 ? rpgVigorVal(series[date]) : null);
   const all = dates.map(val).filter((v) => v != null);
   const fallback = all.length >= RPG_RULER_MIN ? rpgMedian(all) : RPG_RULER_DEFAULT.stepsBase - RPG_VIGOR_FREE;
   const months = [...new Set(dates.map((d) => d.slice(0, 7)).concat(today.slice(0, 7)))].sort();
@@ -105,7 +111,7 @@ function rpgVigorRulers(series, today) {
 function rpgRuler(series, sleepGoal, today) {
   const days = Object.values(series);
   const pick = (fn) => days.map(fn).filter((v) => v > 0);
-  const steps = pick((d) => d.steps + d.rideKm * 1000);
+  const steps = pick((d) => d.steps + d.rideEq * 1000);
   const lift = pick((d) => d.reps + d.kg / 100);
   const tasks = pick((d) => d.tasks);
   const D = RPG_RULER_DEFAULT;
@@ -525,7 +531,7 @@ function rpgDaysBetween(a, b) {
 }
 
 function rpgDay(series, date) {
-  if (!series[date]) series[date] = { reps: 0, kg: 0, steps: 0, km: 0, trainKm: 0, rideKm: 0, sleepMin: 0, tasks: 0, ritmo: null, ouroStars: 0, trained: false, xp: { forca: 0, vigor: 0, sabedoria: 0, ouro: 0 } };
+  if (!series[date]) series[date] = { reps: 0, kg: 0, steps: 0, km: 0, trainKm: 0, rideKm: 0, rideEq: 0, sleepMin: 0, tasks: 0, ritmo: null, ouroStars: 0, trained: false, xp: { forca: 0, vigor: 0, sabedoria: 0, ouro: 0 } };
   return series[date];
 }
 
@@ -623,9 +629,11 @@ function rpgBuildSeries(today) {
       day.reps += Number(lift.reps) || 0;
       day.kg += Number(lift.kg) || 0;
     }
-    if (["walking", "bike", "elliptical"].includes(w.type)) day.trainKm += Number(w.distanceKm) || 0;
-    // 🚴 bike/elíptico não dá passo no relógio: 1 km = 1.000 passos no Vigor
-    if (["bike", "elliptical"].includes(w.type)) day.rideKm += Number(w.distanceKm) || 0;
+    const dist = Number(w.distanceKm) || 0;
+    if (w.type === "walking") day.trainKm += dist;
+    // 🚴 bike/elíptico não dá passo no relógio e pedalar é mais fácil: vale metade
+    // (Kraken: 2 km = 1 km de treino; Vigor: 1 km = 500 passos). rideKm = km de verdade, rideEq = o que vale.
+    if (["bike", "elliptical"].includes(w.type)) { const eq = dist * rpgRideFactor(w.date); day.rideKm += dist; day.rideEq += eq; day.trainKm += eq; }
   });
 
   // ⌚ passos, km e sono do relógio

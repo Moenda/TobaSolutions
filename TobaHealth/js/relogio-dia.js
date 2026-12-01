@@ -119,10 +119,18 @@ function watchDeltaChip(key, v, ref, label, partial) {
   return `<span class="watch-delta ${info.cls}">${escapeHtml(info.txt)} <small>${label}</small></span>`;
 }
 
+// v2.43 🚴 (Rafa: "3,12 km a pé (barra azul) + 8 km bike (barra verde), tudo na mesma
+// janelinha"): o relógio só conta o que andou; a bike/elíptico vem dos treinos do dia (em metros).
+function watchRideM(date) {
+  const list = typeof healthDb !== "undefined" && Array.isArray(healthDb.workouts) ? healthDb.workouts : [];
+  return list.reduce((acc, w) => acc + (w && w.date === date && ["bike", "elliptical"].includes(w.type) ? (Number(w.distanceKm) || 0) * 1000 : 0), 0);
+}
+
 // Barrinha: o valor do dia + risquinho de ontem e da média dos 7 dias
-function watchCmpBar(key, r) {
+// (ride = metros de bike: vira um pedaço verde colado depois do azul do a pé)
+function watchCmpBar(key, r, ride = 0) {
   const m = WATCH_METRICS[key];
-  const vals = [r.v, r.y, r.w].filter((x) => x !== null);
+  const vals = [r.v, r.y, r.w, ride ? (r.v || 0) + ride : null].filter((x) => x !== null);
   if (!vals.length) return "";
   let lo = 0;
   let hi = Math.max(...vals) * 1.12 || 1;
@@ -133,6 +141,7 @@ function watchCmpBar(key, r) {
   const pos = (x) => Math.max(0, Math.min(100, ((x - lo) / (hi - lo || 1)) * 100));
   return `<div class="watch-cmp-bar">
       ${r.v !== null ? `<span class="watch-cmp-fill" style="width:${pos(r.v).toFixed(1)}%;background:${m.color}"></span>` : ""}
+      ${ride ? `<span class="watch-cmp-fill is-ride" style="left:${pos(r.v || 0).toFixed(1)}%;width:${(pos((r.v || 0) + ride) - pos(r.v || 0)).toFixed(1)}%"></span>` : ""}
       ${r.y !== null ? `<i class="watch-cmp-mark is-y" style="left:${pos(r.y).toFixed(1)}%"></i>` : ""}
       ${r.w !== null ? `<i class="watch-cmp-mark is-w" style="left:${pos(r.w).toFixed(1)}%"></i>` : ""}
     </div>`;
@@ -151,12 +160,14 @@ function watchCmpRow(row, date) {
   const m = WATCH_METRICS[row.key];
   const partial = watchIsPartial(row.key, date);
   const label = row.key === "kcal" ? (watchKcalBasal() ? "🔥 Calorias" : "🔥 Ativas") : row.key === "heart" ? "❤️ Batimento" : row.label;
+  const ride = row.key === "distance" ? watchRideM(date) : 0;
+  const val = r.v !== null ? escapeHtml(m.fmt(r.v)) : "--";
   return `<div class="watch-cmp-row watch-tap" role="button" tabindex="0" data-click="openWatchMetric" data-metric="${row.key}">
       <div class="watch-cmp-top">
         <span class="watch-cmp-name">${label}</span>
-        <b class="watch-cmp-val">${r.v !== null ? escapeHtml(m.fmt(r.v)) : "--"}${row.key === "heart" && r.v !== null ? ` <small>média</small>` : ""}</b>
+        <b class="watch-cmp-val">${ride ? `<span class="is-walk">${val}</span> <small>a pé</small> + <span class="is-ride">${escapeHtml(m.fmt(ride))}</span> <small>bike</small>` : val}${row.key === "heart" && r.v !== null ? ` <small>média</small>` : ""}</b>
       </div>
-      ${watchCmpBar(row.key, r)}
+      ${watchCmpBar(row.key, r, ride)}
       <div class="watch-cmp-deltas">
         ${watchDeltaChip(row.key, r.v, r.y, partial ? "pra ontem" : "vs ontem", partial)}
         ${watchDeltaChip(row.key, r.v, r.w, partial ? "pra tua média" : "vs 7 dias", partial)}
@@ -681,7 +692,7 @@ const WATCH_HELP = {
     tips: ["Caminhada e escada são as ativas mais fáceis de somar.", "Treino de força aumenta o músculo, e músculo gasta mais até parado."],
   },
   distance: {
-    what: "Distância que você andou/correu no dia, somando tudo.",
+    what: "Distância que você andou/correu no dia, pelo relógio (só a pé, em azul). Pedalou? O km da bike/elíptico aparece do lado, em verde.",
     dir: "MAIS é melhor. Uns 5-6 km por dia já dão a meta de passos.",
     tips: ["Trocar trajetos curtos de carro/app por caminhada.", "Caminhada de 30 min ≈ 2,5-3 km."],
   },

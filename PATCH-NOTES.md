@@ -3835,3 +3835,20 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 
 **Commit sugerido:** `v2.42 - Toba Racing: hub so com modulos (Drive, Combustivel, Telemetria nova e Oficina) e janelinhas mais escuras no padrao`
 
+## v2.43 — 🚴 Bike: vale metade no Toba RPG e aparece no Raio-X
+
+**Arquivos alterados:** `assets/toba-rpg.js`, `assets/perfil-rpg.js`, `docs/player.md`, `TobaHealth/js/relogio-dia.js`, `TobaHealth/css/relogio.css`, `docs/health.md`, `assets/toba-common.js` (v2.43), `sw.js` (toba-v91).
+
+**Pedido do Rafa:** "bike não pode ser 1:1 pra deitar os boss não; 9 km a pé? 18 km na bike"; "faz nos 2, porque é fácil pedalar"; "no Raio-X coloca tipo 3,12 km a pé (barra azul) + 8 km bike (barra verde), porque aí fica tudo na mesma janelinha".
+
+1. **🐙 Kraken:** 2 km pedalados = 1 km andado no km de treino (9 km a pé = 18 km de bike). Continua valendo o MAIOR entre o km do relógio e o km de treino, sem somar os dois.
+2. **🦵 Vigor:** 1 km de bike = 500 passos (era 1.000).
+3. **Elíptico** segue a bike (também é máquina e não dá passo no relógio).
+4. **Conta do dia** (tocar no dia do Kraken) mostra "Bike/elíptico X km pedalados = Y km", e o ❔ do Kraken e do Vigor explicam a metade.
+5. **🩻 Raio-X, 📏 Distância** no "📊 Hoje x ontem x 7 dias": em dia com bike ou elíptico mostra "3,12 km a pé + 8,0 km bike", com a barra azul (a pé, do relógio) + verde (km dos treinos de bike/elíptico do dia). As setinhas vs ontem e vs 7 dias continuam comparando só o a pé; o ❔ da distância explica o azul e o verde.
+
+**Dados:** nada novo. O km gravado no treino continua o de verdade; só a conta do RPG usa a metade. Vale a partir da semana de 30/11/2026 (`RPG_RIDE_FROM`): boss vencido, estrela e ficha de antes ficam como estavam.
+
+**Como testar:** Perfil > RPG > Kraken > toca no dia em que pedalou: a linha da bike mostra a metade. ❔ do 🦵 Vigor: "Vale metade: 1 km conta como 500 passos." No 🩻 Raio-X, num dia com bike, a linha 📏 Distância mostra o a pé em azul + a bike em verde.
+
+**Commit sugerido:** `v2.43 - Bike vale metade no Toba RPG (Kraken 2 km = 1 km, Vigor 1 km = 500 passos) + Raio-X mostra a pe (azul) + bike (verde) na distancia`

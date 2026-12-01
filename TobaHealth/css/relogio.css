@@ -1141,6 +1141,15 @@
   transition: width 0.5s ease;
 }
 
+/* v2.43: 🚴 bike na mesma barra da distância (azul a pé + verde bike) */
+.watch-cmp-fill.is-ride {
+  background: var(--green);
+  border-radius: 0 4px 4px 0;
+}
+
+.watch-cmp-val .is-walk { color: var(--blue); }
+.watch-cmp-val .is-ride { color: var(--green); }
+
 .watch-cmp-mark {
   position: absolute;
   top: -3px;

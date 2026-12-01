@@ -117,11 +117,13 @@ function rpgDayInfoLines(b, day, s, data) {
   const fmt = (v) => (b.id === "lich" ? rpgFmtSleep(v || 0) : b.id === "kraken" ? km(v) : `${rpgFmt(v || 0)} ${b.unit || ""}`.trim());
   const lines = [];
   if (b.id === "kraken") {
-    const walk = Math.max(0, (s.trainKm || 0) - (s.rideKm || 0));
+    const ride = s.rideEq || 0;
+    const walk = Math.max(0, (s.trainKm || 0) - ride);
     lines.push(H("🧮 DE ONDE VEM"),
       ["⌚ Relógio no dia", km(s.km)],
-      ["🏋 Treinos do dia", `${km(s.trainKm)}\nCaminhada ${km(walk)} + bike/elíptico ${km(s.rideKm)}`],
+      ["🏋 Treinos do dia", `${km(s.trainKm)}\nCaminhada ${km(walk)}${s.rideKm ? `\nBike/elíptico ${km(s.rideKm)} pedalados = ${km(ride)}` : ""}`],
       ["Vale o MAIOR dos dois", `Hoje vale: ${km(Math.max(s.km || 0, s.trainKm || 0))}\nUm NÃO soma no outro.`],
+      ["🚴 Bike vale metade", "2 km pedalados = 1 km andado.\nPedalar é mais fácil que andar."],
       ["🚴 Bike ajuda quando?", "Só somando com caminhada de TREINO.\nNão soma com o km do relógio."],
       ["🤖 Caminhada automática", "Não conta como treino no RPG."]);
   } else if (b.id === "dragao") {
@@ -582,7 +584,7 @@ function rpgHelpLines(attrId, data) {
     return { title: "🦵 Vigor", lines: L(
       H("🦵 COMO CONTA"),
       ["Os primeiros 4.000 passos", "Não contam.\nIsso é andar pela casa. 🏠"],
-      ["🚴 Bike e elíptico", "1 km conta como 1.000 passos."],
+      ["🚴 Bike e elíptico", "Vale metade: 1 km conta como 500 passos."],
       H("📏 TUA RÉGUA DO MÊS"),
       ["Teu dia normal", `${n(Math.round((v[0] + v[1]) / 200) * 100)} passos\n(metade dos teus dias passa disso)`],
       still("steps", "Pouco dia registrado ainda.\nEm 2 semanas esse número vira o teu."),
