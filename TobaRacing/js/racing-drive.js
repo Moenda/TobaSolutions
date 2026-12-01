@@ -625,7 +625,8 @@ function addDriveFavSearch() {
 function renderDriveHub() {
   const got = driveHubRead();
   const s = calcDriveSummary(got ? got.db : null);
-  document.getElementById("hubNavDesc").textContent = s.last
+  const nav = document.getElementById("hubNavDesc"); // v2.42: só existia no hub; a 📡 Telemetria não tem
+  if (nav) nav.textContent = s.last
     ? `Última: ${s.last.name} · ${driveHubKmText(s.last.km)} km${s.last.arrived ? " 🏁" : ""}${s.last.source === "auto" ? " 🚘" : ""}`
     : "GPS com voz e trânsito ao vivo. Destino da busca, dos favoritos ou do Toba Places.";
   document.getElementById("hubDriveStats").innerHTML =

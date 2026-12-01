@@ -1,6 +1,6 @@
 /* =====================================================================
- * Toba Racing · hub repaginado (v2.40)
- * Desenha o 🩻 Raio-X do mês, o card 🛠️ Correções e Customizações e as análises
+ * Toba Racing · 📡 Telemetria (v2.40 no hub; v2.42 virou módulo próprio, TobaRacing-Telemetria.html)
+ * Desenha o 🩻 Raio-X do mês e as análises
  * (🚦 trânsito, 🏆 rotas, 📸 radares/limites, 💸 custo por km, 🔥 sequência e conquistas).
  * Contas em racing-stats.js (só leitura). Lê o TOBA_DRIVE_DB pelo driveHubRead()
  * (racing-drive.js) e o TOBA_RACING_DB pelo racingDb (racing-core.js). Não grava nada.
@@ -113,41 +113,6 @@ function racingXrayMonth(el) {
   const next = racingAddMonths(rcx.month || now, Number(el.dataset.d) || 0);
   rcx.month = next >= now ? now : next;
   renderRacingXray();
-}
-
-/* ---------------------------------------------------------------------
- * 🛠️ Correções e Customizações (card fixo; abre a folha do Toba Drive)
- * ------------------------------------------------------------------- */
-function renderRacingTools() {
-  const db = rcxDrive();
-  const r = calcRacingRadars(db, []);
-  const prefs = (() => {
-    try {
-      return JSON.parse(localStorage.getItem("toba_drive_prefs") || "{}") || {};
-    } catch (err) {
-      return {};
-    }
-  })();
-  const veh = typeof driveVehicle === "function" ? driveVehicle(prefs.vehicle) : null;
-  const tile = (tool, icon, title, sub, badge = 0) => `
-    <a class="rcx-tool" href="TobaDrive/TobaDrive.html?tools=${tool}">
-      <span class="rcx-tool-ic">${icon}${badge ? `<i class="rcx-tool-badge">${badge}</i>` : ""}</span>
-      <b>${title}</b>
-      <small>${sub}</small>
-    </a>`;
-  document.getElementById("rcxTools").innerHTML = `
-    <section class="rcx-block rcx-tools-card">
-      <div class="rcx-block-head">
-        <a class="rcx-block-title" href="TobaDrive/TobaDrive.html?tools=1">🛠️ Correções e Customizações</a>
-        ${rcxHelpBtn("tools")}
-      </div>
-      <div class="rcx-tools">
-        ${tile("style", "🎨", "Carango", veh ? `${escapeHtml(veh.icon)} ${escapeHtml(veh.name)}` : "e velocímetro")}
-        ${tile("fixes", "✏", "Limites", r.limitFixes ? `${r.limitFixes} ${r.limitFixes === 1 ? "trecho" : "trechos"}` : "corrigir placa")}
-        ${tile("radar", "📸", "Radares", r.radarAdd || r.radarDel ? `${r.radarAdd} 📸 · ${r.radarDel} 🚫` : "marcar no mapa")}
-        ${tile("reports", "📍", "Do carro", r.reports ? "pra conferir" : "nada pendente", r.reports)}
-      </div>
-    </section>`;
 }
 
 /* ---------------------------------------------------------------------
@@ -376,7 +341,6 @@ function renderRacingAnalysis() {
 
 function renderRacingHubAll() {
   renderRacingXray();
-  renderRacingTools();
   renderRacingAnalysis();
 }
 
@@ -416,7 +380,7 @@ const RACING_HUB_HELP = {
     ["✏ Correções", "trechos de limite que você corrigiu (valem aqui e no Android Auto)."],
     ["🚫 / 📸", "radares que você disse que não existem e radares que marcou."],
     ["🎯 Rua que mais pega", "a rua com mais correção ✏, radar 📸/🚫 e 📍 do carro somados."],
-    ["Mexer", "no card 🛠️ Correções e Customizações, aqui em cima."],
+    ["Mexer", "no módulo 🛠️ Correções e Customizações, no hub do Racing."],
   ]],
   cost: ["💸 Custo por km", [
     ["De onde vem", "tudo que pagou nos tanques medidos dividido pelos km deles (tanque cheio a cheio)."],

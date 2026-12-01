@@ -32,10 +32,7 @@
     </header>
 
     <div class="toba-kicker">Pé leve, bolso cheio. Ou não. 🏎️💨</div>
-
-    <!-- v2.40: 🩻 Raio-X do mês (js/racing-hub.js) -->
-    <div id="rcxBox"></div>
-
+    <!-- v2.42: hub só com módulos (igual aos outros apps). Os números moram dentro de cada um. -->
     <nav class="toba-hub-list" aria-label="Módulos do Toba Racing">
       <a class="toba-hub-card" href="TobaDrive/TobaDrive.html">
         <span class="toba-hub-icon">🧭</span>
@@ -53,164 +50,92 @@
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
+      <a class="toba-hub-card" href="TobaRacing-Telemetria.html">
+        <span class="toba-hub-icon">📡</span>
+        <span class="toba-hub-text">
+          <span class="toba-hub-title">Telemetria</span>
+          <span class="toba-hub-desc" id="hubTeleDesc">Raio-X do mês, trânsito, top rotas, radares, custo por km e sequência.</span>
+        </span>
+        <span class="toba-hub-chevron">›</span>
+      </a>
+      <a class="toba-hub-card" href="TobaDrive/TobaDrive.html?tools=1">
+        <span class="toba-hub-icon rcx-hub-ic">🛠️<i class="rcx-tool-badge" id="hubToolsBadge" hidden></i></span>
+        <span class="toba-hub-text">
+          <span class="toba-hub-title">Oficina</span>
+          <span class="toba-hub-desc" id="hubToolsDesc">Correções e Customizações do Drive: carango, limites, radares e o 📍 do carro.</span>
+        </span>
+        <span class="toba-hub-chevron">›</span>
+      </a>
     </nav>
-
-    <!-- v2.40: 🛠️ Correções e Customizações (card fixo, abre a folha do Toba Drive) -->
-    <div id="rcxTools"></div>
-
-    <div class="section-title">🧭 Na estrada <small class="rc-count">toca pra ver o histórico</small></div>
-    <div class="toba-stats" id="hubDriveStats"></div>
-
-    <!-- v2.40: 📊 Análises (js/racing-hub.js + js/racing-stats.js) -->
-    <div class="section-title rcx-section">📊 Análises</div>
-    <div class="rc-chips rcx-period" id="rcxPeriod"></div>
-    <div id="rcxTraffic"></div>
-    <div id="rcxRoutes"></div>
-    <div id="rcxRadars"></div>
-    <div id="rcxCost"></div>
-    <div id="rcxStreak"></div>
-
-    <div class="section-title">⛽ Seu pit stop <small class="rc-count">toca pra abrir o Combustível</small></div>
-    <a class="toba-stats rcx-pit" id="hubStats" href="TobaRacing-Combustivel.html"></a>
 
     <p class="rc-hint">💡 No app Android o Toba Drive segue com a tela apagada e aparece sozinho no Android Auto 🚘. No navegador, deixa o Toba aberto na tela (site não usa GPS com a tela apagada).</p>
   </main>
 
-  <!-- v2.02: 🛣️ Km mês a mês -->
-  <div class="toba-modal" id="driveKmSheet">
-    <div class="toba-sheet">
-      <div class="toba-sheet-header">
-        <h3>🛣️ Km mês a mês</h3>
-        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
-      </div>
-      <div id="driveKmBody"></div>
-    </div>
-  </div>
-
-  <!-- v2.02: 🧭 Viagens -->
-  <div class="toba-modal" id="driveTripsSheet">
-    <div class="toba-sheet">
-      <div class="toba-sheet-header">
-        <div class="rc-drive-head">
-          <h3>🧭 Viagens</h3>
-          <small id="driveTripsSub"></small>
-        </div>
-        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
-      </div>
-      <div class="rc-chips" id="driveTripsFilter"></div>
-      <div id="driveTripsBody"></div>
-    </div>
-  </div>
-
-  <!-- v2.02: ⭐ Favoritos -->
-  <div class="toba-modal" id="driveFavSheet">
-    <div class="toba-sheet">
-      <div class="toba-sheet-header">
-        <h3>⭐ Favoritos</h3>
-        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
-      </div>
-      <div id="driveFavBody"></div>
-      <div class="toba-sheet-footer">
-        <div class="btn-row">
-          <button type="button" class="btn btn-outline btn-grow-1" data-click="addDriveFavHere">📍 Onde eu tô</button>
-          <button type="button" class="btn btn-primary btn-grow-1" data-click="addDriveFavSearch">🔍 Buscar lugar</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- v2.02: ⭐ novo / ✏️ editar favorito -->
-  <div class="toba-modal" id="driveFavEdit">
-    <div class="toba-sheet">
-      <div class="toba-sheet-header">
-        <h3 id="driveFavEditTitle">⭐ Favorito novo</h3>
-        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
-      </div>
-      <form data-submit="saveDriveFav" autocomplete="off">
-        <p class="rc-hint rc-hint-top" id="driveFavEditWhere"></p>
-        <div class="rc-chips" id="driveFavEmojis"></div>
-        <div class="form-group">
-          <label for="driveFavName">Nome</label>
-          <input type="text" id="driveFavName" class="form-control" maxlength="30" placeholder="Ex: Casa" />
-        </div>
-        <div class="toba-sheet-footer">
-          <div class="btn-row">
-            <button type="button" class="btn btn-danger btn-grow-1" id="driveFavDelete" data-click="deleteDriveFav" hidden>🗑️ Tirar</button>
-            <button type="submit" class="btn btn-primary btn-grow-2">Salvar</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- v2.40: ❔ ajuda das estatísticas do hub -->
-  <div class="toba-modal" id="rcxHelpSheet">
-    <div class="toba-sheet">
-      <div class="toba-sheet-header">
-        <h3 id="rcxHelpTitle">❔ Como funciona</h3>
-        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
-      </div>
-      <div class="toba-sheet-text rcx-help-text" id="rcxHelpText"></div>
-      <div class="toba-sheet-footer">
-        <button type="button" class="btn btn-secondary" data-close>Entendi, bora acelerar 🏎️</button>
-      </div>
-    </div>
-  </div>
-
   <script src="../assets/toba-common.js"></script>
   <script src="../assets/toba-cloud.js"></script>
   <script src="js/racing-metrics.js"></script>
-  <script src="../TobaHealth/js/health-metrics.js"></script>
-  <script src="../TobaRoutine/js/routine-metrics.js"></script>
-  <script src="../TobaKitchen/js/kitchen-recipes.js"></script>
-  <script src="../TobaTurism/js/turism-metrics.js"></script>
   <script src="TobaDrive/js/drive-metrics.js"></script>
-  <script src="../assets/toba-rpg.js"></script>
-  <script src="../assets/toba-player.js"></script>
-  <script src="js/racing-drive.js"></script>
   <script src="js/racing-core.js"></script>
   <script src="js/racing-stats.js"></script>
-  <script src="js/racing-hub.js"></script>
   <script>
-    // O Hub só mostra um resumo; quem grava é o módulo (e a ⚙️ com backup / Meu carro).
+    // v2.42: endereço velho do hub com folha (#km, #trips, #favs: ⭐ do Toba Drive, links antigos) vai pra 📡 Telemetria
+    if (["#km", "#trips", "#favs"].includes(location.hash)) location.replace(`TobaRacing-Telemetria.html${location.hash}`);
+
+    function readHubDrive() {
+      try {
+        const db = JSON.parse(localStorage.getItem("TOBA_DRIVE_DB") || "null");
+        return db && typeof db === "object" && !Array.isArray(db) ? db : {};
+      } catch (err) {
+        return {};
+      }
+    }
+
+    // O hub só mostra uma linha de cada módulo; quem grava é o módulo (e a ⚙️ com backup / Meu carro).
     function renderRacingHub() {
       const s = calcRacingSummary(racingDb);
+      const drive = readHubDrive();
+      const d = calcDriveSummary(drive);
+      const kmText = (km) => driveFormatKm((Number(km) || 0) * 1000);
       document.getElementById("hubCarName").textContent = racingDb.car.name ? `🚗 ${racingDb.car.name}` : "Hub";
+      document.getElementById("hubNavDesc").textContent = d.last
+        ? `Última: ${d.last.name} · ${kmText(d.last.km)} km${d.last.arrived ? " 🏁" : ""}${d.last.source === "auto" ? " 🚘" : ""}`
+        : "GPS com voz e trânsito ao vivo. Destino da busca, dos favoritos ou do Toba Places.";
       document.getElementById("hubFuelDesc").textContent = s.lastKml
         ? `Último tanque: ${formatRacingKml(s.lastKml)} km/l · média ${formatRacingKml(s.avgKml)}`
         : s.count
           ? `${s.count} ${s.count === 1 ? "abastecimento anotado" : "abastecimentos anotados"} · o km/l sai no próximo tanque cheio`
           : "Anota cada abastecimento e o Toba mostra seu km/l tanque a tanque.";
-      const badge = racingTrendBadge(s.trend);
-      const tile = (label, value, sub) => `
-        <div class="toba-stat">
-          <span class="toba-stat-label">${label}</span>
-          <span class="toba-stat-value">${value}</span>
-          <span class="toba-stat-sub">${sub}</span>
-        </div>`;
-      document.getElementById("hubStats").innerHTML =
-        tile("🏁 Último tanque", s.lastKml ? `<span class="text-racing">${formatRacingKml(s.lastKml)}</span> <small>km/l</small>` : "--", badge ? `${badge.icon} ${badge.label}` : "precisa de 2 tanques cheios")
-        + tile("📊 Média", s.avgKml ? `${formatRacingKml(s.avgKml)} <small>km/l</small>` : "--", s.costPerKm ? `${formatCurrency(s.costPerKm)} por km` : "de tanque cheio a cheio")
-        + tile("📅 No mês", formatCurrency(s.monthSpent), s.monthKm ? `${formatRacingKm(s.monthKm)} km rodados` : "em combustível")
-        + tile("📍 Odômetro", s.lastOdometer ? `${formatRacingKm(s.lastOdometer)} <small>km</small>` : "--", s.lastFillDaysAgo === null ? "nenhuma parada ainda" : s.lastFillDaysAgo === 0 ? "abasteceu hoje" : `última parada há ${s.lastFillDaysAgo} ${s.lastFillDaysAgo === 1 ? "dia" : "dias"}`);
+      // 📡: uma linha do mês (o de agora; vazio = o passado)
+      const now = toIsoDate().slice(0, 7);
+      const hasNow = (drive.trips || []).some((t) => t && String(t.date || "").startsWith(now));
+      const x = calcRacingXray(drive, racingDb, hasNow ? now : racingAddMonths(now, -1));
+      const month = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(x.month.slice(5, 7)) - 1];
+      document.getElementById("hubTeleDesc").textContent = x.cur.trips
+        ? `${month.charAt(0).toUpperCase()}${month.slice(1)}: ${kmText(x.cur.km)} km${x.cur.lostS >= 60 ? ` · 🚦 ${driveFormatDuration(x.cur.lostS)} no trânsito` : ""}${x.cost ? ` · ${formatCurrency(x.cost.value)}/km` : ""}`
+        : "Raio-X do mês, trânsito, top rotas, radares, custo por km e sequência.";
+      // 🛠️: o que já foi corrigido e o que o carro marcou pra conferir
+      const r = calcRacingRadars(drive, []);
+      const bits = [
+        r.limitFixes ? `${r.limitFixes} ✏` : "",
+        r.radarAdd || r.radarDel ? `${r.radarAdd + r.radarDel} 📸` : "",
+        r.reports ? `${r.reports} 📍 pra conferir` : "",
+      ].filter(Boolean);
+      document.getElementById("hubToolsDesc").textContent = bits.length ? `Correções e Customizações: ${bits.join(" · ")}` : "Correções e Customizações do Drive: carango, limites, radares e o 📍 do carro.";
+      const badge = document.getElementById("hubToolsBadge");
+      badge.hidden = !r.reports;
+      badge.textContent = r.reports ? String(r.reports) : "";
     }
-    // 🧭 Na estrada: renderDriveHub e as folhas (km mês a mês, viagens, favoritos) moram em
-    // js/racing-drive.js desde v2.02. Quem é dono do TOBA_DRIVE_DB é o Toba Drive (TobaDrive/js/drive-core.js).
     function onRacingDataReplaced() {
       renderRacingHub();
-      renderRacingHubAll();
     }
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) {
+        tobaSyncAutoTrips();
         renderRacingHub();
-        tobaSyncAutoTrips(); // v2.02: viagens do Android Auto
-        renderDriveHub(); // v2.40: redesenha o Raio-X e as análises junto (racing-hub.js)
       }
     });
-    renderRacingHub();
     tobaSyncAutoTrips(); // v2.02: rota feita só no Android Auto entra no histórico
-    renderDriveHub(); // v2.40: + Raio-X, 🛠️ e análises (racing-hub.js embrulha)
-    driveHubOpenFromHash();
+    renderRacingHub();
   </script>
   <script src="../assets/pwa-register.js"></script>
 </body>

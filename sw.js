@@ -7,7 +7,7 @@
  *   cota grátis do TomTom e o mapa já visto abre offline. Trânsito NÃO entra.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v89";
+const VERSION = "toba-v90";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -146,6 +146,7 @@ const PRECACHE = [
   "./TobaKitchen/js/compras.js",
   "./TobaRacing/TobaRacing-Index.html",
   "./TobaRacing/TobaRacing-Combustivel.html",
+  "./TobaRacing/TobaRacing-Telemetria.html", // v2.42: 📡 Telemetria (Raio-X e análises saíram do hub)
   "./TobaRacing/css/racing-base.css",
   "./TobaRacing/js/racing-metrics.js",
   "./TobaRacing/js/racing-core.js",

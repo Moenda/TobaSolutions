@@ -614,8 +614,8 @@
   border-radius: var(--radius-lg);
   border: 1px solid rgba(240, 136, 62, 0.45);
   background:
-    radial-gradient(120% 80% at 100% 0%, rgba(240, 136, 62, 0.2), transparent 60%),
-    linear-gradient(180deg, var(--surface), var(--surface-2));
+    radial-gradient(120% 80% at 100% 0%, rgba(240, 136, 62, 0.16), transparent 60%),
+    var(--surface-2); /* v2.42: janelinha mais escura que a tela, padrão dos outros apps */
 }
 
 .rcx-card::before {
@@ -831,8 +831,18 @@
   margin-bottom: 0.8rem;
   padding: 0.85rem 0.9rem;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-2); /* v2.42: mais escura que a tela (era da mesma cor) */
+}
+
+/* dentro da janelinha escura, o que é caixinha fica mais clara (igual .card .toba-stat) */
+.rcx-block .toba-stat,
+.rcx-block .toba-list-item {
   background: var(--surface);
+}
+
+.rcx-hub-ic {
+  position: relative;
 }
 
 .rcx-block-head {

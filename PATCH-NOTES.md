@@ -3814,3 +3814,24 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 
 **Commit sugerido:** `v2.41 - Toba RPG: conta de cada dia do boss ao tocar + 15 itens de desafio com luta extra + ficha dourada a cada 3 vitorias e RGB a cada 2 dourados`
 
+## v2.42 — 📡 Toba Racing: hub de volta pros módulos (Telemetria nova) e janelinhas mais escuras
+
+**Arquivos novos/alterados:** `TobaRacing/TobaRacing-Telemetria.html` (NOVO), `TobaRacing/TobaRacing-Index.html`, `TobaRacing/js/racing-hub.js`, `TobaRacing/js/racing-drive.js`, `TobaRacing/css/racing-base.css`, `sw.js` (toba-v90 + Telemetria no PRECACHE), `assets/toba-common.js` (Patch v2.42), `docs/racing.md`
+
+**Pedido do Rafa:** "são sempre módulos as coisas, mas o Racing não, o Racing já aparece tudo as info lá, estranho"; "Drive, Combustível, Raio-X Drive (precisamos de um nome melhor) e aí lá entra as coisas"; "você deixou as coisas com a mesma cor do fundo, as janelinhas são mais escuras, padrãozinho dos outros módulos".
+
+1. **Hub só com módulos**, igual aos outros apps:
+   - 🧭 **Toba Drive**
+   - ⛽ **Combustível**
+   - 📡 **Telemetria** (NOVO): o Raio-X do mês, o 🧭 Na estrada e todas as 📊 análises (trânsito, top rotas, radares e limites, custo por km, sequência e conquistas) moram aqui. No hub, o card mostra só o resumo do mês.
+   - 🛠️ **Oficina**: as Correções e Customizações do Drive (carango, limites, radares e o 📍 do carro, com bolinha vermelha quando tem coisa pra conferir).
+2. **Janelinhas mais escuras que a tela**: o Raio-X e os blocos das análises ganharam o fundo escuro dos outros apps; as caixinhas de dentro ficam mais claras.
+3. O "⛽ Seu pit stop" saiu do hub (os mesmos números estão no Combustível).
+4. O ⭐ Favoritar do Toba Drive e links antigos do hub (`#km`, `#trips`, `#favs`) caem na Telemetria.
+
+**Dados:** nada novo.
+
+**Como testar:** abre o 🏁 Toba Racing: só 4 cards. Toca no 📡 Telemetria: Raio-X, Na estrada e análises com as janelinhas escuras. Toca no 🛠️ Oficina: abre o Toba Drive na folha de Correções e Customizações. Testado em 360 e 384 px. ⚙️ = Patch v2.42.
+
+**Commit sugerido:** `v2.42 - Toba Racing: hub so com modulos (Drive, Combustivel, Telemetria nova e Oficina) e janelinhas mais escuras no padrao`
+
