@@ -1449,16 +1449,17 @@ function kitchenIceMacros(db, items, factor = 1) {
 /* v2.33: 🥛 Leite em pó. Com o modo ligado (db.iceMilk), todo "leite desnatado"
  * das receitas vira leite em pó desnatado + água. powderPer100 = colheres de
  * sopa (≈8 g) de pó pra cada 100 ml de leite; waterPer100 = ml de água.
- * "po" = igual ao leite pronto (≈10 g pra 90 ml); "cremoso" = mais pó e
- * menos água (base mais concentrada = mais cremosa e um tico mais proteica).
+ * "po" = igual ao leite pronto (≈10 g pra 90 ml).
+ * v2.45: "cremoso" (mais pó, menos água) saiu a pedido do Rafa: só líquido ou
+ * em pó. Quem tinha "cremoso" gravado cai no "po" (kitchenIceMilk).
  * A key é gravada em db.iceMilk: não renomeie. */
 const KITCHEN_ICE_MILK = {
   liquido: { key: "liquido", icon: "🥛", name: "Leite líquido", short: "Líquido", powderPer100: 0, waterPer100: 100, about: "Leite desnatado de caixinha, como nas receitas." },
   po: { key: "po", icon: "🥄", name: "Leite em pó", short: "Em pó", powderPer100: 1.25, waterPer100: 90, about: "Pó + água no ponto de leite pronto (1¼ colher de sopa + 90 ml de água pra cada 100 ml). Mesmo sorvete, sem caixinha aberta estragando." },
-  cremoso: { key: "cremoso", icon: "🍦", name: "Em pó cremoso", short: "Pó cremoso", powderPer100: 1.75, waterPer100: 80, about: "Mais pó e menos água (1¾ colher de sopa + 80 ml de água pra cada 100 ml): base mais grossa, sorvete mais cremoso e mais proteína. O favorito do fit." },
 };
 
 function kitchenIceMilk(key) {
+  if (key === "cremoso") return KITCHEN_ICE_MILK.po; // v2.45: modo antigo vira em pó
   return KITCHEN_ICE_MILK[key] || KITCHEN_ICE_MILK.liquido;
 }
 

@@ -23,7 +23,7 @@ function createEmptyDriveDb() {
     trips: [], // [{ id: "t-..", date, startedAt, endedAt, name, lat, lng, km, arrived, etaS?, source?: "auto", autoAt?, autoAts? (v2.03), joined? (v2.03: quantos pedaços), stops?/stopMs?/stopNames? (v2.05: paradas no caminho), parts? (v2.05: pedaços originais de um 🔗 Juntar, pro ✂️ Separar) }]
     autoSkip: [], // v2.02: "at" das viagens do Android Auto que foram apagadas (não voltam no import)
     limitFixes: [], // v2.13: ✏ correções de limite [{ id: "lf-..", lat, lng, head (rumo), kmh (-1 = sem limite), way? (via do OSM), street?, at, path? (v2.38: trecho [[lat,lng]] do ▶ ao ⏹), len? (m), both? (vale nos dois sentidos), endStreet? }]
-    radarFixes: [], // v2.13: 📸/🚫 marcações de radar [{ id: "rf-..", kind: "add"|"del", lat, lng, head (sentido), limit?, street?, at, both? (v2.38: radar dos dois sentidos) }] (drive-radar.js)
+    radarFixes: [], // v2.13: 📸/🚫 marcações de radar [{ id: "rf-..", kind: "add"|"del", lat, lng, head (sentido), limit?, street?, at, both? (v2.38: radar dos dois sentidos), any? (v2.45: 🚫 qualquer rumo) }] (drive-radar.js)
     reportSkip: [], // v2.14: "at" dos 📍 já resolvidos (não voltam do carro)
     reports: [], // v2.14: 📍 marcados no Android Auto pra conferir [{ at (id), kind: "radar"|"limit"|"check", lat, lng, head, kmh, limit, street, nav, ahead? (v2.38, APK 4.0: a rota até o fim da rua [[lat,lng]]) }]
   };
@@ -101,6 +101,7 @@ function normalizeDriveDb(db) {
       street: String(x.street || ""),
       at: Number(x.at) || 0,
       ...(x.kind === "add" && x.both ? { both: true } : {}), // v2.38: radar dos dois sentidos
+      ...(x.kind === "del" && x.any === true ? { any: true } : {}), // v2.45: 🚫 de radar sem sentido (qualquer rumo)
     }))
     .slice(-300);
   // v2.14: 📍 marcados no carro (banco antigo não tem: vira [])

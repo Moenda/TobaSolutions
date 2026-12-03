@@ -1,0 +1,331 @@
+/* =====================================================================
+ * Toba Routine · 🌱 Toba Garden: regras puras (desde v2.45)
+ * - Catálogo das plantas (GARDEN_KINDS) e das escolhas do vaso.
+ * - "Caixinha d'água" de cada vaso: 100% logo depois de regar, vai
+ *   esvaziando por dia conforme a evaporação (ET0 do Open-Meteo), o vaso, a
+ *   luz e o lugar. Ao ar livre a chuva enche de novo. Chegou no "seco" da
+ *   espécie (dryTo) = dia de regar.
+ * - Previsão: cache em localStorage["toba_garden_weather"] (conveniência deste
+ *   aparelho, quem grava é o garden.js). Sem cache = média do mês em SP.
+ * - Nada aqui grava no TOBA_ROUTINE_DB. Formato do garden em routine-core.js.
+ * - Também carregado onde tem routine-alerts.js (portal, Rotina, Task,
+ *   Agenda, Calendar): o aviso de rega opcional vai na mesma lista do Android.
+ * ===================================================================== */
+const GARDEN_WEATHER_KEY = "toba_garden_weather";
+const GARDEN_REF_ET0 = 3.5; // mm/dia de um dia "normal" (a base de cada espécie foi pensada nele)
+const GARDEN_SP = { lat: -23.55, lng: -46.63, name: "São Paulo" };
+// Média de evaporação (mm/dia) de SP por mês: usada sem previsão
+const GARDEN_MONTH_ET0 = [4.6, 4.5, 3.9, 3.2, 2.6, 2.3, 2.5, 3.1, 3.5, 4.0, 4.4, 4.6];
+const GARDEN_SIM_MAX_DAYS = 90;
+
+// base = dias entre regas num vaso médio de plástico, meia-luz, dentro de casa.
+// dryTo = até onde a terra pode secar (0 = seca total, 50 = sempre úmida).
+// A key é gravada (plants[].kind): nunca renomear, só acrescentar.
+const GARDEN_KINDS = {
+  jiboia: { name: "Jiboia", emoji: "🌿", base: 7, dryTo: 30, water: "Rega quando os 2 cm de cima secarem.", light: "Meia-luz. Sol forte queima a folha.", tip: "Folha amarela de montão = água demais.", joke: "Cresce mais que boleto." },
+  espada: { name: "Espada-de-são-jorge", emoji: "🗡️", base: 18, dryTo: 0, water: "Só quando a terra secar TODA.", light: "Aguenta sombra e sol.", tip: "Água parada no meio das folhas apodrece.", joke: "Praticamente imortal. Igual o Cloba." },
+  zamioculca: { name: "Zamioculca", emoji: "🌱", base: 18, dryTo: 0, water: "Só com a terra bem seca.", light: "Sombra ou meia-luz.", tip: "Guarda água na raiz: esquecer não mata, afogar mata.", joke: "A planta de quem esquece que tem planta." },
+  costela: { name: "Costela-de-adão", emoji: "🍃", base: 8, dryTo: 30, water: "Rega quando a parte de cima secar.", light: "Bastante luz, sem sol direto.", tip: "Passa pano úmido nas folhas pra brilhar.", joke: "Cada folha nova é um evento." },
+  samambaia: { name: "Samambaia", emoji: "🌾", base: 3.5, dryTo: 50, water: "Terra sempre úmida, nunca encharcada.", light: "Meia-sombra.", tip: "Gosta de ar úmido: borrifa água nas folhas no calor.", joke: "Diva. Secou, fez drama." },
+  suculenta: { name: "Suculenta", emoji: "🪴", base: 14, dryTo: 0, water: "Só com a terra seca até o fundo.", light: "Sol direto ou muita luz.", tip: "Sem luz ela estica toda (fica pernuda).", joke: "Bebe pouco, tipo o Gon." },
+  cacto: { name: "Cacto", emoji: "🌵", base: 21, dryTo: 0, water: "Bem pouca água, só com tudo seco.", light: "Sol direto.", tip: "No frio quase não precisa de água.", joke: "O camelo das plantas." },
+  liriodapaz: { name: "Lírio-da-paz", emoji: "🤍", base: 5, dryTo: 40, water: "Murchou um pouco = tá pedindo água.", light: "Meia-sombra.", tip: "Folha caída volta em horas depois da rega.", joke: "Desmaia pra chamar atenção." },
+  orquidea: { name: "Orquídea", emoji: "🌸", base: 7, dryTo: 20, water: "Rega a casca/substrato e deixa escorrer tudo.", light: "Bastante luz, sem sol do meio-dia.", tip: "Raiz verde = hidratada; prateada = sede.", joke: "Chique. Exige respeito." },
+  manjericao: { name: "Manjericão", emoji: "🌿", base: 2.5, dryTo: 50, water: "Terra úmida sempre.", light: "Sol de manhã (umas 4 h).", tip: "Corta as flores pra folha continuar crescendo.", joke: "Molho de tomate agradece." },
+  hortela: { name: "Hortelã", emoji: "🍃", base: 2.5, dryTo: 55, water: "Adora água: nunca deixa secar.", light: "Meia-luz ou sol da manhã.", tip: "Espalha rápido: vaso próprio, longe das outras.", joke: "Invade o vaso do vizinho." },
+  alecrim: { name: "Alecrim", emoji: "🌲", base: 6, dryTo: 20, water: "Deixa secar entre as regas.", light: "Sol direto.", tip: "Água demais mata mais que falta.", joke: "Cheiro de churrasco do bom." },
+  babosa: { name: "Babosa", emoji: "🌵", base: 16, dryTo: 0, water: "Só com a terra seca.", light: "Sol ou muita luz.", tip: "Folha murcha e fina = sede; mole e escura = água demais.", joke: "Farmacinha de vaso." },
+  anturio: { name: "Antúrio", emoji: "❤️", base: 5, dryTo: 40, water: "Terra levemente úmida.", light: "Bastante luz, sem sol direto.", tip: "Gosta de umidade no ar.", joke: "Coração de plástico que é de verdade." },
+  calathea: { name: "Maranta / Calathea", emoji: "🎨", base: 4, dryTo: 50, water: "Úmida sempre, sem encharcar.", light: "Sombra clara.", tip: "Ponta da folha queimada = ar seco ou água com cloro.", joke: "Fecha as folhas de noite. Vai dormir." },
+  pimenta: { name: "Pimenta", emoji: "🌶️", base: 3, dryTo: 40, water: "Úmida, com mais água na frutificação.", light: "Sol direto.", tip: "Flor caindo no calor = sede.", joke: "Ardida que nem a Diablo season." },
+  ficus: { name: "Ficus lyrata", emoji: "🌳", base: 8, dryTo: 30, water: "Rega quando os 3 cm de cima secarem.", light: "Muita luz, perto da janela.", tip: "Não gosta de mudar de lugar: larga folha.", joke: "Planta de revista. Frescurenta." },
+  peperomia: { name: "Peperômia", emoji: "🍀", base: 9, dryTo: 25, water: "Deixa secar um pouco entre as regas.", light: "Meia-luz.", tip: "Folha grossa guarda água: segura uns dias sem.", joke: "Fofinha e de boa." },
+  outro: { name: "Outra planta", emoji: "🪴", base: 7, dryTo: 30, water: "Confere a terra com o dedo antes de regar.", light: "Depende da planta.", tip: "Usa o 🤚 Conferi: o Garden aprende o ritmo dela.", joke: "Mistério botânico." },
+};
+
+// Planta "Outra": quanto ela bebe (plants[].thirst)
+const GARDEN_THIRST = {
+  high: { label: "💦 Bebe muito", base: 3, dryTo: 50 },
+  mid: { label: "💧 Normal", base: 7, dryTo: 30 },
+  low: { label: "🏜️ Bebe pouco", base: 15, dryTo: 0 },
+};
+
+// As keys são gravadas: nunca renomear
+const GARDEN_POTS = {
+  S: { label: "Pequeno", hint: "até 15 cm", f: 1.35 },
+  M: { label: "Médio", hint: "15 a 25 cm", f: 1 },
+  L: { label: "Grande", hint: "25 cm+", f: 0.75 },
+};
+const GARDEN_MATERIALS = {
+  plastic: { label: "Plástico", f: 1 },
+  clay: { label: "Barro", f: 1.25 },
+  self: { label: "Autoirrigável", f: 0.5 },
+};
+const GARDEN_LIGHTS = {
+  shade: { label: "🌥️ Sombra", f: 0.8 },
+  half: { label: "⛅ Meia-luz", f: 1 },
+  sun: { label: "☀️ Sol direto", f: 1.3 },
+};
+// porch = varanda COBERTA (a chuva não chega). rain: a chuva chega na terra; weather: quanto o tempo lá fora pesa (1 = tudo)
+const GARDEN_SPOTS = {
+  in: { label: "🏠 Dentro", weather: 0.35, rain: false, f: 1 },
+  porch: { label: "🪟 Varanda", weather: 1, rain: false, f: 1 },
+  out: { label: "🌳 Ao ar livre", weather: 1, rain: true, f: 1.1 },
+};
+
+// Nível da planta (pontos de cuidado)
+const GARDEN_LEVELS = [
+  { min: 0, emoji: "🌱", name: "Muda" },
+  { min: 40, emoji: "🌿", name: "Brotinho" },
+  { min: 120, emoji: "🪴", name: "Firmeza" },
+  { min: 300, emoji: "🌳", name: "Raiz Forte" },
+  { min: 600, emoji: "🌸", name: "Lenda do Jardim" },
+];
+
+function gardenIsIso(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function gardenOf(db) {
+  const g = db && db.garden && typeof db.garden === "object" ? db.garden : {};
+  return {
+    plants: Array.isArray(g.plants) ? g.plants.filter((p) => p && p.id) : [],
+    log: Array.isArray(g.log) ? g.log.filter((e) => e && e.plantId && gardenIsIso(e.date)) : [],
+    place: g.place && Number.isFinite(Number(g.place.lat)) ? g.place : null,
+    remind: g.remind && typeof g.remind === "object" ? g.remind : { on: false, time: "08:00" },
+  };
+}
+
+function gardenActivePlants(db) {
+  return gardenOf(db).plants.filter((p) => !p.archivedAt);
+}
+
+function gardenKind(plant) {
+  return GARDEN_KINDS[plant && plant.kind] || GARDEN_KINDS.outro;
+}
+
+// base e dryTo da planta (a "Outra" usa o quanto bebe)
+function gardenProfile(plant) {
+  const kind = gardenKind(plant);
+  if (plant && plant.kind === "outro") {
+    const thirst = GARDEN_THIRST[plant.thirst] || GARDEN_THIRST.mid;
+    return { base: thirst.base, dryTo: thirst.dryTo };
+  }
+  return { base: kind.base, dryTo: kind.dryTo };
+}
+
+/* ---------------- Previsão (cache do Open-Meteo) ---------------- */
+
+// { at, lat, lng, days: { "AAAA-MM-DD": [et0, chuvaMm, máx, código, chanceChuva] } } ou null
+function gardenReadWeather() {
+  try {
+    const data = JSON.parse(localStorage.getItem(GARDEN_WEATHER_KEY) || "null");
+    return data && typeof data === "object" && data.days && typeof data.days === "object" ? data : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function gardenDayWeather(weather, date) {
+  const row = weather && weather.days ? weather.days[date] : null;
+  if (Array.isArray(row) && Number.isFinite(Number(row[0]))) {
+    return { et0: Number(row[0]), rain: Number(row[1]) || 0, tmax: Number(row[2]), code: Number(row[3]), prob: Number(row[4]), real: true };
+  }
+  const month = Number(String(date).slice(5, 7)) - 1;
+  return { et0: GARDEN_MONTH_ET0[month] || GARDEN_REF_ET0, rain: 0, tmax: NaN, code: NaN, prob: NaN, real: false };
+}
+
+// Emoji do código do tempo (WMO)
+function gardenWeatherEmoji(code) {
+  if (!Number.isFinite(code)) return "❔";
+  if (code === 0) return "☀️";
+  if (code <= 2) return "🌤️";
+  if (code === 3) return "☁️";
+  if (code <= 48) return "🌫️";
+  if (code <= 57) return "🌦️";
+  if (code <= 67) return "🌧️";
+  if (code <= 77) return "🌨️";
+  if (code <= 82) return "🌧️";
+  return "⛈️";
+}
+
+/* ---------------- Caixinha d'água ---------------- */
+
+// Quanto (%) a caixinha esvazia num dia
+function gardenDailyUse(plant, day) {
+  const profile = gardenProfile(plant);
+  const spot = GARDEN_SPOTS[plant.spot] || GARDEN_SPOTS.in;
+  const ratio = Math.min(2.2, Math.max(0.35, day.et0 / GARDEN_REF_ET0));
+  const weatherF = 1 + (ratio - 1) * spot.weather;
+  const f = (GARDEN_POTS[plant.pot] || GARDEN_POTS.M).f
+    * (GARDEN_MATERIALS[plant.material] || GARDEN_MATERIALS.plastic).f
+    * (GARDEN_LIGHTS[plant.light] || GARDEN_LIGHTS.half).f
+    * spot.f
+    * (plant.hole === false ? 0.85 : 1)
+    * (Number(plant.learn) || 1)
+    * weatherF;
+  return ((100 - profile.dryTo) / Math.max(1, profile.base)) * f;
+}
+
+// Chuva que chega no vaso (%): só ao ar livre, a partir de 1 mm
+function gardenRainGain(plant, day) {
+  const spot = GARDEN_SPOTS[plant.spot] || GARDEN_SPOTS.in;
+  if (!spot.rain || day.rain < 1) return 0;
+  return Math.min(100, day.rain * 10);
+}
+
+// Último "marco" da caixinha: rega (100%), conferi úmida/seca ou o chute inicial
+function gardenStartPoint(plant, log) {
+  const profile = gardenProfile(plant);
+  const events = log.filter((e) => String(e.plantId) === String(plant.id)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const last = events[events.length - 1];
+  if (!last) {
+    return { date: gardenIsIso(plant.createdAt) ? plant.createdAt : toIsoDate(), level: profile.dryTo + (100 - profile.dryTo) * 0.5, guess: true };
+  }
+  if (last.kind === "wet") return { date: last.date, level: profile.dryTo + (100 - profile.dryTo) * 0.5, guess: false };
+  if (last.kind === "dry") return { date: last.date, level: profile.dryTo, guess: false };
+  return { date: last.date, level: 100, guess: false };
+}
+
+// Simula do marco até achar o dia do seco (ou o limite). Devolve o nível de hoje e o dia de regar.
+function gardenSimulate(plant, start, today, weather) {
+  const profile = gardenProfile(plant);
+  let level = start.level;
+  let due = level <= profile.dryTo ? start.date : null;
+  let todayLevel = start.date >= today ? level : null;
+  let day = start.date;
+  for (let i = 0; i < GARDEN_SIM_MAX_DAYS; i++) {
+    if (day >= today && due) break;
+    day = tobaAddDays(day, 1);
+    const w = gardenDayWeather(weather, day);
+    level = Math.min(100, Math.max(0, level - gardenDailyUse(plant, w) + gardenRainGain(plant, w)));
+    if (day === today) todayLevel = level;
+    if (!due && level <= profile.dryTo + 0.01) due = day;
+    if (due && level > profile.dryTo + 0.01 && day <= today) due = null; // a chuva encheu de novo
+  }
+  if (todayLevel === null) todayLevel = level;
+  return { level: todayLevel, due: due || tobaAddDays(today, GARDEN_SIM_MAX_DAYS) };
+}
+
+// Situação da planta hoje
+//   state: "water" (regar hoje/atrasada) | "rain" (devia regar, mas vem chuva) | "soon" (amanhã) | "ok" | "check" (nunca registrou)
+function gardenPlantStatus(plant, db, today = toIsoDate(), weather = gardenReadWeather()) {
+  const g = gardenOf(db);
+  const profile = gardenProfile(plant);
+  const start = gardenStartPoint(plant, g.log);
+  const sim = gardenSimulate(plant, start, today, weather);
+  const daysLeft = Math.round((new Date(`${sim.due}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000);
+  const span = 100 - profile.dryTo;
+  const fill = span > 0 ? Math.max(0, Math.min(100, ((sim.level - profile.dryTo) / span) * 100)) : 0;
+  let state = daysLeft <= 0 ? "water" : daysLeft === 1 ? "soon" : "ok";
+  let rainMm = 0;
+  if (state === "water" && (GARDEN_SPOTS[plant.spot] || {}).rain) {
+    const t = gardenDayWeather(weather, today);
+    const tm = gardenDayWeather(weather, tobaAddDays(today, 1));
+    rainMm = Math.max(t.real ? t.rain : 0, tm.real ? tm.rain : 0);
+    if (rainMm >= 4) state = "rain";
+  }
+  if (start.guess && state !== "water") state = "check";
+  const hot = [0, 1, 2].some((i) => gardenDayWeather(weather, tobaAddDays(today, i)).tmax >= 32);
+  return { level: sim.level, fill, due: sim.due, daysLeft, late: Math.max(0, -daysLeft), state, rainMm: Math.round(rainMm), hot, guess: start.guess };
+}
+
+// Pontos de cuidado e nível (das regas no log, com a caixinha de cada momento)
+function gardenPlantCare(plant, db, weather = gardenReadWeather()) {
+  const g = gardenOf(db);
+  const profile = gardenProfile(plant);
+  const events = g.log.filter((e) => String(e.plantId) === String(plant.id)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  let points = 0;
+  let onTime = 0;
+  let waters = 0;
+  events.forEach((entry, i) => {
+    if (entry.kind !== "water" || entry.first) return;
+    waters += 1;
+    const before = events.slice(0, i);
+    const start = gardenStartPoint(plant, before);
+    const sim = gardenSimulate(plant, start, entry.date, weather);
+    const span = 100 - profile.dryTo;
+    const fill = span > 0 ? ((sim.level - profile.dryTo) / span) * 100 : 0;
+    const lateDays = Math.round((new Date(`${entry.date}T12:00:00`) - new Date(`${sim.due}T12:00:00`)) / 86400000);
+    if (fill > 70) points += 1; // afogou: quase não conta
+    else if (lateDays > 2) points += 4; // atrasou feio
+    else if (fill <= 25) {
+      points += 10;
+      onTime += 1;
+    } else points += 6;
+  });
+  // Conferir a terra também é cuidado
+  points += events.filter((e) => e.kind === "wet" || e.kind === "dry").length * 3;
+  let level = GARDEN_LEVELS[0];
+  GARDEN_LEVELS.forEach((l) => {
+    if (points >= l.min) level = l;
+  });
+  const next = GARDEN_LEVELS.find((l) => l.min > points) || null;
+  return { points, waters, onTime, level, next };
+}
+
+// Resumo do jardim (hub e card)
+function gardenSummary(db, today = toIsoDate()) {
+  const weather = gardenReadWeather();
+  const plants = gardenActivePlants(db);
+  const list = plants.map((plant) => ({ plant, status: gardenPlantStatus(plant, db, today, weather) }));
+  return {
+    total: plants.length,
+    water: list.filter((x) => x.status.state === "water"),
+    rain: list.filter((x) => x.status.state === "rain"),
+    soon: list.filter((x) => x.status.state === "soon"),
+    list,
+  };
+}
+
+/* ---------------- Aviso de rega (opcional, desligado por padrão) ---------------- */
+
+const GARDEN_PAGE_URL = (() => {
+  try {
+    return new URL("../TobaRoutine-Garden.html", document.currentScript.src).href;
+  } catch (err) {
+    return "TobaRoutine/TobaRoutine-Garden.html";
+  }
+})();
+
+const GARDEN_ALERT_LINES = [
+  "Elas tão com sede, chefia. Bora de regador 💧",
+  "Dia de molhar as meninas 🌿",
+  "Cloba avisa: terra seca à vista 🏜️",
+  "Rega rapidinho e segue o baile 🪴",
+];
+
+// Um aviso por dia (no horário escolhido) nos dias com planta pra regar.
+// taskId "garden-water": o "✅ Feito" do Android só vira ciente (routineApplyNativeDone).
+function gardenAlerts(db, now = Date.now(), days = 3) {
+  const g = gardenOf(db);
+  if (!g.remind || g.remind.on !== true) return [];
+  const time = /^\d{2}:\d{2}$/.test(String(g.remind.time || "")) ? g.remind.time : "08:00";
+  const plants = gardenActivePlants(db);
+  if (!plants.length) return [];
+  const today = toIsoDate(new Date(now));
+  const weather = gardenReadWeather();
+  const alerts = [];
+  for (let i = 0; i < days; i++) {
+    const day = tobaAddDays(today, i);
+    const at = new Date(`${day}T${time}:00`).getTime();
+    if (at <= now) continue;
+    const due = plants.filter((plant) => {
+      if (g.log.some((e) => String(e.plantId) === String(plant.id) && e.date === day && e.kind !== "dry")) return false;
+      const st = gardenPlantStatus(plant, db, day, weather);
+      return st.state === "water";
+    });
+    if (!due.length) continue;
+    const first = `${due[0].emoji || gardenKind(due[0]).emoji} ${due[0].name || gardenKind(due[0]).name}`;
+    alerts.push({
+      key: `garden-water|${day}|0`,
+      at,
+      title: `💧 Dia de regar: ${first}${due.length > 1 ? ` e mais ${due.length - 1}` : ""}`,
+      body: GARDEN_ALERT_LINES[Math.floor(Math.random() * GARDEN_ALERT_LINES.length)],
+      url: GARDEN_PAGE_URL,
+      taskId: "garden-water",
+      date: day,
+    });
+  }
+  return alerts;
+}

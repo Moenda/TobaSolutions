@@ -833,14 +833,15 @@ function renderReports() {
     </div>`;
 }
 
-// radares em volta do ponto (Pardal + tuas marcações). v2.38: vêm os dos dois sentidos,
+// radares em volta do ponto (Pardal + OSM do carro (v2.45) + tuas marcações). v2.38: vêm os dos dois sentidos,
 // com x.mineDir = pega o sentido em que tu ia (vermelho no mapinha; o outro fica cinza)
 function reportRadarsNear(r) {
   if (typeof tobaRadarMerge !== "function") return [];
   const pad = 0.005; // ~500 m
   const box = [r.lat - pad, r.lng - pad, r.lat + pad, r.lng + pad];
   const stored = typeof tobaRadarPardalStored === "function" ? tobaRadarPardalStored() : null;
-  const all = tobaRadarMerge([], box, stored ? stored.r : null, typeof tobaRadarFixes === "function" ? tobaRadarFixes() : []);
+  const carOsm = typeof tobaRadarCarOsm === "function" ? tobaRadarCarOsm(box) : []; // v2.45: o que o carro vê
+  const all = tobaRadarMerge(carOsm, box, stored ? stored.r : null, typeof tobaRadarFixes === "function" ? tobaRadarFixes() : []);
   return all
     .map((x) => {
       const d = driveDist([r.lat, r.lng], [x.lat, x.lng]);

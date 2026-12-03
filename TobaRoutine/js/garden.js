@@ -1,0 +1,541 @@
+/* =====================================================================
+ * Toba Routine · 🌱 Toba Garden (desde v2.45)
+ * Tela das plantas: regar hoje, o jardim, a previsão, cadastro por chips,
+ * 🤚 Conferi (o Garden aprende o ritmo de cada vaso) e o nível da planta.
+ * - Grava pelo saveRoutineDb() do routine-core (campo garden, formato lá).
+ * - Regras puras em garden-metrics.js. Aqui também mora quem busca a
+ *   previsão no Open-Meteo e grava o cache toba_garden_weather.
+ * ===================================================================== */
+const GARDEN_WEATHER_MAX_AGE = 3 * 60 * 60 * 1000; // busca de novo depois de 3 h
+const GARDEN_WEATHER_KEEP_DAYS = 45;
+const GARDEN_LAST_WATER = [
+  { key: "0", label: "Hoje" },
+  { key: "1", label: "Ontem" },
+  { key: "3", label: "Uns 3 dias" },
+  { key: "7", label: "1 semana+" },
+  { key: "?", label: "Não lembro" },
+];
+const GARDEN_NAME_IDEAS = ["Cloboaçu", "Dona Folhinha", "Plantossauro", "Verdinha", "Sir Raiz", "Clorofila Jr."];
+
+let gardenPlantKind = "jiboia";
+let gardenDetailId = "";
+let gardenCheckId = "";
+let gardenWeatherBusy = false;
+
+/* ---------------- Dados ---------------- */
+
+function gardenDb() {
+  if (!routineDb.garden || typeof routineDb.garden !== "object") routineDb.garden = createEmptyRoutineGarden();
+  return routineDb.garden;
+}
+
+function gardenFind(id) {
+  return gardenDb().plants.find((p) => String(p.id) === String(id)) || null;
+}
+
+function gardenNewId(prefix) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function gardenPlantName(plant) {
+  return plant.name || gardenKind(plant).name;
+}
+
+function gardenPlace() {
+  return gardenDb().place || GARDEN_SP;
+}
+
+/* ---------------- Previsão (Open-Meteo, grátis e sem chave) ---------------- */
+
+async function gardenRefreshWeather(force = false) {
+  if (gardenWeatherBusy) return;
+  const place = gardenPlace();
+  const cache = gardenReadWeather();
+  const samePlace = cache && Math.abs(Number(cache.lat) - place.lat) < 0.05 && Math.abs(Number(cache.lng) - place.lng) < 0.05;
+  if (!force && samePlace && Date.now() - Number(cache.at || 0) < GARDEN_WEATHER_MAX_AGE) return;
+  gardenWeatherBusy = true;
+  try {
+    const url = "https://api.open-meteo.com/v1/forecast"
+      + `?latitude=${place.lat.toFixed(3)}&longitude=${place.lng.toFixed(3)}`
+      + "&daily=et0_fao_evapotranspiration,precipitation_sum,temperature_2m_max,weather_code,precipitation_probability_max"
+      + "&past_days=14&forecast_days=7&timezone=auto";
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const d = data && data.daily;
+    if (!d || !Array.isArray(d.time)) throw new Error("Resposta sem previsão");
+    // Junta com o que já tinha (mesmo lugar): guarda o passado pra conta da caixinha
+    const days = samePlace && cache.days ? { ...cache.days } : {};
+    d.time.forEach((date, i) => {
+      const et0 = Number(d.et0_fao_evapotranspiration?.[i]);
+      if (!gardenIsIso(date) || !Number.isFinite(et0)) return;
+      days[date] = [
+        Math.round(et0 * 100) / 100,
+        Math.round((Number(d.precipitation_sum?.[i]) || 0) * 10) / 10,
+        Math.round(Number(d.temperature_2m_max?.[i])),
+        Number(d.weather_code?.[i]),
+        Number(d.precipitation_probability_max?.[i]),
+      ];
+    });
+    const oldest = tobaAddDays(toIsoDate(), -GARDEN_WEATHER_KEEP_DAYS);
+    Object.keys(days).forEach((date) => {
+      if (date < oldest) delete days[date];
+    });
+    try {
+      localStorage.setItem(GARDEN_WEATHER_KEY, JSON.stringify({ at: Date.now(), lat: place.lat, lng: place.lng, days }));
+    } catch (err) {
+      console.warn("Cache da previsão não coube:", err);
+    }
+    renderGarden();
+    syncRoutineAlerts(isRoutineDbLoaded ? routineDb : null);
+  } catch (err) {
+    console.warn("Previsão do Garden não veio:", err);
+    if (force) tobaToast("Sem previsão agora 🌫️ (uso a média do mês)");
+  } finally {
+    gardenWeatherBusy = false;
+  }
+}
+
+/* ---------------- Tela ---------------- */
+
+function gardenDayLabel(date, today) {
+  if (date === today) return "hoje";
+  if (date === tobaAddDays(today, 1)) return "amanhã";
+  const diff = Math.round((new Date(`${date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000);
+  if (diff > 1 && diff < 7) return TOBA_WEEK_DAYS[(new Date(`${date}T12:00:00`).getDay() + 6) % 7][1].toLowerCase();
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+}
+
+function gardenNextText(status, today) {
+  if (status.state === "rain") return `🌧️ Segura: chuva de ${status.rainMm} mm`;
+  if (status.state === "water") return status.late ? `💧 Seca há ${status.late} dia${status.late > 1 ? "s" : ""}` : "💧 Regar hoje";
+  if (status.state === "check") return "🤚 Confere a terra";
+  if (status.daysLeft >= 60) return "💤 Sem rega à vista";
+  return `Rega ${gardenDayLabel(status.due, today)}${status.daysLeft > 1 ? ` · ${status.daysLeft} dias` : ""}`;
+}
+
+function gardenGauge(fill) {
+  const tone = fill <= 10 ? "is-dry" : fill <= 35 ? "is-low" : "";
+  return `<span class="gd-gauge ${tone}" aria-label="Água no vaso: ${Math.round(fill)}%"><span style="width:${Math.max(4, Math.round(fill))}%"></span></span>`;
+}
+
+function gardenPlantCard(plant, status, care, today) {
+  const kind = gardenKind(plant);
+  const showWater = status.state === "water" || status.state === "rain" || status.state === "soon" || status.state === "check";
+  return `<div class="card gd-plant is-${status.state}" role="button" tabindex="0" data-click="openGardenDetail" data-id="${escapeHtml(plant.id)}">
+    <span class="gd-plant-emoji">${escapeHtml(plant.emoji || kind.emoji)}<small title="${escapeHtml(care.level.name)}">${care.level.emoji}</small></span>
+    <span class="gd-plant-body">
+      <strong>${escapeHtml(gardenPlantName(plant))}</strong>
+      <span class="gd-plant-meta">${plant.name ? `${escapeHtml(kind.name)} · ` : ""}${escapeHtml(care.level.name)}</span>
+      ${gardenGauge(status.fill)}
+      <span class="gd-plant-next">${gardenNextText(status, today)}</span>
+    </span>
+    <span class="gd-plant-actions">
+      ${showWater ? `<button type="button" class="gd-act is-water" data-click="waterGardenPlant" data-id="${escapeHtml(plant.id)}" aria-label="Reguei ${escapeHtml(gardenPlantName(plant))}">💧</button>` : ""}
+      <button type="button" class="gd-act" data-click="openGardenCheck" data-id="${escapeHtml(plant.id)}" aria-label="Conferi a terra">🤚</button>
+    </span>
+  </div>`;
+}
+
+function renderGardenHero(summary, weather, today) {
+  const t = gardenDayWeather(weather, today);
+  const place = gardenPlace();
+  const waterN = summary.water.length;
+  const headline = !summary.total
+    ? "Bora começar o jardim? 🌱"
+    : waterN
+      ? `💧 ${waterN} pra regar hoje`
+      : summary.rain.length
+        ? "🌧️ A chuva rega por você hoje"
+        : "😎 Tudo molhadinho hoje";
+  const sub = !summary.total
+    ? "Cadastra a primeira planta no + Planta."
+    : summary.soon.length
+      ? `Amanhã: ${summary.soon.length} planta${summary.soon.length > 1 ? "s" : ""}.`
+      : `${summary.total} planta${summary.total > 1 ? "s" : ""} no jardim.`;
+  const weatherLine = t.real
+    ? `${gardenWeatherEmoji(t.code)} ${Number.isFinite(t.tmax) ? `${t.tmax}°` : ""}${t.rain >= 1 ? ` · 🌧️ ${t.rain} mm` : ""}`
+    : "🌫️ sem previsão";
+  document.getElementById("gdHero").innerHTML = `
+    <div class="gd-hero-top">
+      <span class="gd-hero-big">🌱</span>
+      <span class="gd-hero-text">
+        <strong>${headline}</strong>
+        <span>${sub}</span>
+      </span>
+      <button type="button" class="toba-icon-btn" data-click="openGardenHelp" aria-label="Como funciona">❔</button>
+    </div>
+    <button type="button" class="gd-weather" data-click="openGardenPlace" aria-label="Lugar da previsão">
+      <span>📍 ${escapeHtml(place.name || "Aqui")}</span><strong>${weatherLine}</strong>
+    </button>
+    <div class="gd-forecast">${[0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const date = tobaAddDays(today, i);
+      const w = gardenDayWeather(weather, date);
+      const label = i === 0 ? "Hoje" : TOBA_WEEK_DAYS[(new Date(`${date}T12:00:00`).getDay() + 6) % 7][1];
+      return `<span class="gd-fday${w.rain >= 4 ? " is-rain" : ""}"><small>${label}</small><b>${w.real ? gardenWeatherEmoji(w.code) : "·"}</b><small>${w.real && Number.isFinite(w.tmax) ? `${w.tmax}°` : "--"}</small><small class="gd-mm">${w.real && w.rain >= 1 ? `${Math.round(w.rain)}mm` : ""}</small></span>`;
+    }).join("")}</div>`;
+}
+
+function renderGarden() {
+  const today = toIsoDate();
+  const weather = gardenReadWeather();
+  const summary = gardenSummary(routineDb, today);
+  renderGardenHero(summary, weather, today);
+  const items = summary.list.map((x) => ({ ...x, care: gardenPlantCare(x.plant, routineDb, weather) }));
+  const order = { water: 0, rain: 1, check: 2, soon: 3, ok: 4 };
+  items.sort((a, b) => (order[a.status.state] - order[b.status.state]) || (a.status.daysLeft - b.status.daysLeft) || gardenPlantName(a.plant).localeCompare(gardenPlantName(b.plant)));
+  const now = items.filter((x) => x.status.state === "water" || x.status.state === "rain");
+  const rest = items.filter((x) => !now.includes(x));
+  document.getElementById("gdToday").innerHTML = now.length
+    ? `<div class="section-title">💧 Regar hoje</div>${now.map((x) => gardenPlantCard(x.plant, x.status, x.care, today)).join("")}`
+    : "";
+  document.getElementById("gdList").innerHTML = items.length
+    ? (rest.length ? `<div class="section-title">🌿 Teu jardim</div>${rest.map((x) => gardenPlantCard(x.plant, x.status, x.care, today)).join("")}` : "")
+    : `<div class="card">${tobaEmpty("🪴", "Nenhuma planta ainda", "Toca em + Planta: espécie, vaso e lugar em poucos toques.")}</div>`;
+  const gone = gardenDb().plants.filter((p) => p.archivedAt).length;
+  document.getElementById("gdGone").innerHTML = gone
+    ? `<p class="gd-gone">🪦 ${gone} planta${gone > 1 ? "s" : ""} no cemitério verde (o histórico fica guardado).</p>`
+    : "";
+}
+
+/* ---------------- Ações rápidas ---------------- */
+
+function waterGardenPlant(el, event) {
+  if (event) event.stopPropagation();
+  const plant = gardenFind(el.dataset.id);
+  if (!plant || !isRoutineDbLoaded) return saveRoutineDb();
+  const today = toIsoDate();
+  const g = gardenDb();
+  if (g.log.some((e) => e.plantId === plant.id && e.date === today && e.kind === "water")) {
+    tobaToast("Já regou hoje 💧 Não afoga a coitada");
+    return;
+  }
+  const before = gardenPlantCare(plant, routineDb).points;
+  g.log.push({ id: gardenNewId("w"), plantId: plant.id, date: today, at: Date.now(), kind: "water" });
+  if (!saveRoutineDb({ silent: true })) {
+    g.log.pop();
+    return;
+  }
+  const after = gardenPlantCare(plant, routineDb);
+  const gained = after.points - before;
+  const lines = gained >= 10 ? "Na hora certa! 🎯" : gained <= 1 ? "Tava molhada ainda... 🤔" : gained <= 4 ? "Atrasou, mas salvou 😅" : "Boa! 🌿";
+  tobaToast(`💧 ${gardenPlantName(plant)} regada · ${lines} +${gained} 🌱`);
+  renderGarden();
+  if (gardenDetailId === plant.id && document.getElementById("gardenDetail").classList.contains("active")) renderGardenDetail();
+}
+
+function openGardenCheck(el, event) {
+  if (event) event.stopPropagation();
+  const plant = gardenFind(el.dataset.id);
+  if (!plant) return;
+  gardenCheckId = plant.id;
+  document.getElementById("gardenCheckTitle").textContent = `🤚 ${gardenPlantName(plant)}`;
+  openTobaModal("gardenCheck");
+}
+
+// Conferiu a terra: "úmida" ou "seca". Ajusta o ritmo (learn) quando o cálculo errou.
+function gardenCheckAnswer(el) {
+  const plant = gardenFind(gardenCheckId);
+  if (!plant) return closeTobaModal("gardenCheck");
+  if (!isRoutineDbLoaded) return saveRoutineDb();
+  const kind = el.dataset.kind; // "wet" | "dry"
+  const status = gardenPlantStatus(plant, routineDb);
+  const oldLearn = plant.learn;
+  // Achava que tava seca e tava úmida: essa planta bebe menos que o chute (e vice-versa)
+  if (!status.guess) {
+    if (kind === "wet" && status.fill <= 25) plant.learn = Math.max(0.5, Math.round(plant.learn * 0.88 * 100) / 100);
+    if (kind === "dry" && status.fill >= 45) plant.learn = Math.min(2, Math.round(plant.learn * 1.14 * 100) / 100);
+  }
+  const g = gardenDb();
+  g.log.push({ id: gardenNewId("w"), plantId: plant.id, date: toIsoDate(), at: Date.now(), kind });
+  if (!saveRoutineDb({ silent: true })) {
+    g.log.pop();
+    plant.learn = oldLearn;
+    return;
+  }
+  closeTobaModal("gardenCheck");
+  const learned = plant.learn !== oldLearn ? " Anotei o ritmo dela 🧠" : "";
+  tobaToast(kind === "wet" ? `💦 Úmida: segura a rega.${learned}` : `🏜️ Seca: rega hoje!${learned}`);
+  renderGarden();
+  if (gardenDetailId === plant.id && document.getElementById("gardenDetail").classList.contains("active")) renderGardenDetail();
+}
+
+/* ---------------- Detalhe da planta ---------------- */
+
+function openGardenDetail(el) {
+  gardenDetailId = el.dataset.id;
+  renderGardenDetail();
+  openTobaModal("gardenDetail");
+}
+
+function renderGardenDetail() {
+  const plant = gardenFind(gardenDetailId);
+  if (!plant) return closeTobaModal("gardenDetail");
+  const today = toIsoDate();
+  const kind = gardenKind(plant);
+  const status = gardenPlantStatus(plant, routineDb, today);
+  const care = gardenPlantCare(plant, routineDb);
+  const pct = care.next ? Math.round(((care.points - care.level.min) / (care.next.min - care.level.min)) * 100) : 100;
+  const days = Math.max(0, Math.round((new Date(`${today}T12:00:00`) - new Date(`${plant.createdAt}T12:00:00`)) / 86400000));
+  const warn = [];
+  if (plant.hole === false) warn.push("🚫 <b>Vaso sem furo:</b> rega pouquinho, a água não tem por onde sair.");
+  if (status.hot && plant.spot !== "in") warn.push("🔥 <b>Calorão chegando:</b> confere a terra no fim da tarde.");
+  if (status.state === "rain") warn.push(`🌧️ <b>Chuva vindo:</b> ${status.rainMm} mm entre hoje e amanhã, deixa ela regar.`);
+  if (plant.learn !== 1) warn.push(`🧠 <b>Ritmo aprendido:</b> ela bebe ${plant.learn > 1 ? "mais" : "menos"} que o normal da espécie (${Math.round(plant.learn * 100)}%).`);
+  const log = gardenDb().log.filter((e) => e.plantId === plant.id).sort((a, b) => b.at - a.at).slice(0, 8);
+  const logIcon = { water: "💧 Regou", wet: "💦 Conferiu: úmida", dry: "🏜️ Conferiu: seca" };
+  document.getElementById("gardenDetailTitle").textContent = `${plant.emoji || kind.emoji} ${gardenPlantName(plant)}`;
+  document.getElementById("gardenDetailBody").innerHTML = `
+    <div class="gd-level">
+      <span class="gd-level-badge">${care.level.emoji}</span>
+      <span class="gd-level-text">
+        <strong>${escapeHtml(care.level.name)}</strong>
+        <span>${care.points} pontos de cuidado${care.next ? ` · faltam ${care.next.min - care.points} pra ${care.next.emoji} ${care.next.name}` : " · nível máximo 👑"}</span>
+        <span class="gd-gauge is-xp"><span style="width:${Math.max(4, pct)}%"></span></span>
+      </span>
+    </div>
+    <div class="toba-stats is-3">
+      <div class="toba-stat"><span class="toba-stat-label">Água</span><span class="toba-stat-value">${Math.round(status.fill)}%</span></div>
+      <div class="toba-stat"><span class="toba-stat-label">Regar</span><span class="toba-stat-value">${status.daysLeft <= 0 ? "Hoje" : status.daysLeft >= 60 ? "—" : gardenDayLabel(status.due, today)}</span></div>
+      <div class="toba-stat"><span class="toba-stat-label">No jardim</span><span class="toba-stat-value">${days} d</span></div>
+    </div>
+    ${warn.length ? `<div class="gd-warn">${warn.map((w) => `<p>${w}</p>`).join("")}</div>` : ""}
+    <div class="gd-care">
+      <p><b>💧 Rega:</b> ${escapeHtml(kind.water)}</p>
+      <p><b>☀️ Luz:</b> ${escapeHtml(kind.light)}</p>
+      <p><b>💡 Dica:</b> ${escapeHtml(kind.tip)}</p>
+      <p><b>🤡 Cloba:</b> ${escapeHtml(kind.joke)}</p>
+    </div>
+    <div class="gd-setup">${[
+      kind.name,
+      `Vaso ${GARDEN_POTS[plant.pot].label.toLowerCase()}`,
+      GARDEN_MATERIALS[plant.material].label,
+      plant.hole === false ? "Sem furo" : "Com furo",
+      GARDEN_SPOTS[plant.spot].label,
+      GARDEN_LIGHTS[plant.light].label,
+    ].map((t) => `<span>${escapeHtml(t)}</span>`).join("")}</div>
+    ${plant.note ? `<p class="gd-note">📝 ${escapeHtml(plant.note)}</p>` : ""}
+    <div class="section-title">📜 Últimas</div>
+    ${log.length ? `<div class="gd-log">${log.map((e) => `<div class="gd-log-row"><span>${logIcon[e.kind] || "💧"}${e.first ? " (chute)" : ""}</span><span>${isoToBrDate(e.date).slice(0, 5)}</span><button type="button" class="gd-log-del" data-click="deleteGardenLog" data-id="${escapeHtml(e.id)}" aria-label="Apagar esse registro">🗑️</button></div>`).join("")}</div>` : `<p class="gd-note">Nada ainda. O 💧 e o 🤚 aparecem aqui.</p>`}`;
+  document.getElementById("gardenDetailWater").dataset.id = plant.id;
+  document.getElementById("gardenDetailCheck").dataset.id = plant.id;
+}
+
+async function deleteGardenLog(el) {
+  const g = gardenDb();
+  const entry = g.log.find((e) => e.id === el.dataset.id);
+  if (!entry) return;
+  const ok = await showPageMessage("Apaga esse registro? A conta da rega e os pontos recalculam.", { title: "Apagar registro?", icon: "🗑️", confirm: true, confirmLabel: "Apagar" });
+  if (!ok) return;
+  g.log = g.log.filter((e) => e !== entry);
+  saveRoutineDb();
+  renderGarden();
+  renderGardenDetail();
+}
+
+function editGardenPlant() {
+  closeTobaModal("gardenDetail");
+  openGardenSheet(gardenFind(gardenDetailId));
+}
+
+async function archiveGardenPlant() {
+  const plant = gardenFind(gardenDetailId);
+  if (!plant) return;
+  const g = gardenDb();
+  const hasLog = g.log.some((e) => e.plantId === plant.id && !e.first);
+  const ok = await showPageMessage(
+    hasLog ? `${gardenPlantName(plant)} vai pro 🪦 cemitério verde: some da lista, o histórico fica.` : `Apaga ${gardenPlantName(plant)} de vez?`,
+    { title: hasLog ? "Aposentar a planta?" : "Apagar a planta?", icon: "🪦", confirm: true, confirmLabel: hasLog ? "Aposentar" : "Apagar" },
+  );
+  if (!ok) return;
+  if (hasLog) plant.archivedAt = toIsoDate();
+  else {
+    g.plants = g.plants.filter((p) => p !== plant);
+    g.log = g.log.filter((e) => e.plantId !== plant.id);
+  }
+  saveRoutineDb();
+  closeTobaModal("gardenDetail");
+  renderGarden();
+}
+
+/* ---------------- Cadastro (fast UI: só chips) ---------------- */
+
+function gardenChips(name, options, value) {
+  return options.map(([key, label]) => `<label><input type="radio" name="${name}" value="${key}"${key === value ? " checked" : ""} /><span>${label}</span></label>`).join("");
+}
+
+function openGardenSheet(plant = null) {
+  gardenPlantKind = plant ? plant.kind : "jiboia";
+  document.getElementById("gardenSheetTitle").textContent = plant ? "✏️ Editar planta" : "🌱 Planta nova";
+  document.getElementById("gardenPlantId").value = plant ? plant.id : "";
+  document.getElementById("gardenPlantName").value = plant ? plant.name : "";
+  document.getElementById("gardenPlantName").placeholder = `Apelido (ex: ${GARDEN_NAME_IDEAS[Math.floor(Math.random() * GARDEN_NAME_IDEAS.length)]})`;
+  document.getElementById("gardenPlantNote").value = plant ? plant.note : "";
+  document.getElementById("gardenKinds").innerHTML = Object.entries(GARDEN_KINDS).map(([key, k]) => `<button type="button" class="gd-kind${key === gardenPlantKind ? " is-on" : ""}" data-click="pickGardenKind" data-kind="${key}"><b>${k.emoji}</b><span>${escapeHtml(key === "outro" ? "Outra" : k.name)}</span></button>`).join("");
+  document.getElementById("gardenThirst").innerHTML = gardenChips("gdThirst", Object.entries(GARDEN_THIRST).map(([k, v]) => [k, v.label]), plant && plant.thirst ? plant.thirst : "mid");
+  document.getElementById("gardenPot").innerHTML = gardenChips("gdPot", Object.entries(GARDEN_POTS).map(([k, v]) => [k, `${v.label}<small>${v.hint}</small>`]), plant ? plant.pot : "M");
+  document.getElementById("gardenMaterial").innerHTML = gardenChips("gdMaterial", Object.entries(GARDEN_MATERIALS).map(([k, v]) => [k, v.label]), plant ? plant.material : "plastic");
+  document.getElementById("gardenHole").innerHTML = gardenChips("gdHole", [["yes", "🕳️ Tem furo"], ["no", "🚫 Sem furo"]], plant && plant.hole === false ? "no" : "yes");
+  document.getElementById("gardenSpot").innerHTML = gardenChips("gdSpot", Object.entries(GARDEN_SPOTS).map(([k, v]) => [k, v.label]), plant ? plant.spot : "in");
+  document.getElementById("gardenLight").innerHTML = gardenChips("gdLight", Object.entries(GARDEN_LIGHTS).map(([k, v]) => [k, v.label]), plant ? plant.light : "half");
+  document.getElementById("gardenLastGroup").hidden = Boolean(plant);
+  document.getElementById("gardenLast").innerHTML = gardenChips("gdLast", GARDEN_LAST_WATER.map((o) => [o.key, o.label]), "0");
+  updateGardenSheet();
+  openTobaModal("gardenSheet");
+}
+
+function pickGardenKind(el) {
+  gardenPlantKind = el.dataset.kind;
+  document.querySelectorAll("#gardenKinds .gd-kind").forEach((b) => b.classList.toggle("is-on", b === el));
+  updateGardenSheet();
+}
+
+function updateGardenSheet() {
+  const kind = GARDEN_KINDS[gardenPlantKind] || GARDEN_KINDS.outro;
+  document.getElementById("gardenThirstGroup").hidden = gardenPlantKind !== "outro";
+  document.getElementById("gardenKindHelp").textContent = gardenPlantKind === "outro"
+    ? "Escolhe quanto ela bebe. O 🤚 Conferi ajusta o resto."
+    : `${kind.emoji} ${kind.water}`;
+}
+
+function gardenRadio(name, fallback) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : fallback;
+}
+
+function saveGardenPlant() {
+  if (!isRoutineDbLoaded) return saveRoutineDb();
+  const g = gardenDb();
+  const id = document.getElementById("gardenPlantId").value;
+  const existing = id ? gardenFind(id) : null;
+  const kind = GARDEN_KINDS[gardenPlantKind] ? gardenPlantKind : "outro";
+  const data = {
+    kind,
+    name: document.getElementById("gardenPlantName").value.trim().slice(0, 40),
+    emoji: GARDEN_KINDS[kind].emoji,
+    pot: gardenRadio("gdPot", "M"),
+    material: gardenRadio("gdMaterial", "plastic"),
+    hole: gardenRadio("gdHole", "yes") !== "no",
+    spot: gardenRadio("gdSpot", "in"),
+    light: gardenRadio("gdLight", "half"),
+    note: document.getElementById("gardenPlantNote").value.trim().slice(0, 300),
+  };
+  if (kind === "outro") data.thirst = gardenRadio("gdThirst", "mid");
+  if (existing) {
+    if (existing.kind !== kind) existing.learn = 1; // outra espécie: o ritmo aprendido não vale mais
+    if (kind !== "outro") delete existing.thirst;
+    Object.assign(existing, data);
+  } else {
+    const plant = { id: gardenNewId("g"), ...data, learn: 1, createdAt: toIsoDate() };
+    g.plants.push(plant);
+    const last = gardenRadio("gdLast", "0");
+    if (last !== "?") {
+      const date = tobaAddDays(toIsoDate(), -Number(last));
+      g.log.push({ id: gardenNewId("w"), plantId: plant.id, date, at: new Date(`${date}T12:00:00`).getTime(), kind: "water", first: true });
+    }
+  }
+  if (!saveRoutineDb()) return;
+  closeTobaModal("gardenSheet");
+  renderGarden();
+}
+
+/* ---------------- ❔, 📍 lugar e 🔔 aviso ---------------- */
+
+function openGardenHelp() {
+  openTobaModal("gardenHelp");
+}
+
+function openGardenPlace() {
+  const place = gardenDb().place;
+  document.getElementById("gardenPlaceNow").textContent = place
+    ? `Hoje: 📍 ${place.name} (${place.lat.toFixed(2)}, ${place.lng.toFixed(2)})`
+    : "Hoje: 📍 São Paulo (padrão)";
+  openTobaModal("gardenPlace");
+}
+
+function useGardenGps() {
+  if (!navigator.geolocation) {
+    showPageMessage("Esse aparelho não deixou usar a localização.", { title: "Sem GPS", icon: "📍" });
+    return;
+  }
+  tobaToast("📍 Procurando você...");
+  navigator.geolocation.getCurrentPosition((pos) => {
+    // Arredonda (~1 km): pra previsão basta, e não guarda o endereço exato
+    gardenDb().place = { lat: Math.round(pos.coords.latitude * 100) / 100, lng: Math.round(pos.coords.longitude * 100) / 100, name: "Minha casa" };
+    if (!saveRoutineDb()) return;
+    closeTobaModal("gardenPlace");
+    renderGarden();
+    gardenRefreshWeather(true);
+  }, () => {
+    showPageMessage("Não consegui a localização. Confere se o GPS tá ligado e se o Toba tem permissão.", { title: "Sem GPS", icon: "📍" });
+  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+}
+
+function useGardenSp() {
+  gardenDb().place = null;
+  if (!saveRoutineDb()) return;
+  closeTobaModal("gardenPlace");
+  renderGarden();
+  gardenRefreshWeather(true);
+}
+
+function openGardenRemind() {
+  const remind = gardenDb().remind;
+  document.getElementById("gardenRemindOn").checked = remind.on === true;
+  document.getElementById("gardenRemindTime").innerHTML = gardenChips("gdRemindTime", [["07:00", "7h"], ["08:00", "8h"], ["12:00", "12h"], ["18:00", "18h"]], remind.time);
+  document.getElementById("gardenRemindHelp").textContent = routineAlertMode() === "app"
+    ? "Um aviso só, nos dias de rega. Sem cobrança."
+    : "No navegador o aviso só chega com o Toba aberto. No app Android chega sempre.";
+  openTobaModal("gardenRemind");
+}
+
+async function saveGardenRemind() {
+  const on = document.getElementById("gardenRemindOn").checked;
+  gardenDb().remind = { on, time: gardenRadio("gdRemindTime", "08:00") };
+  if (!saveRoutineDb()) return;
+  if (on && routineAlertMode() === "browser" && typeof tobaAskNotify === "function") await tobaAskNotify();
+  closeTobaModal("gardenRemind");
+}
+
+/* ---------------- Ganchos do core ---------------- */
+
+function onRoutineDataSaved() {
+  syncRoutineAlerts(routineDb);
+}
+
+function onRoutineDataReplaced() {
+  syncRoutineAlerts(routineDb);
+  renderGarden();
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  renderGarden();
+  gardenRefreshWeather();
+});
+
+tobaActions({
+  newGardenPlant: () => openGardenSheet(null),
+  saveGardenPlant,
+  pickGardenKind,
+  updateGardenSheet,
+  openGardenDetail,
+  waterGardenPlant,
+  openGardenCheck,
+  gardenCheckAnswer,
+  deleteGardenLog,
+  editGardenPlant,
+  archiveGardenPlant,
+  openGardenHelp,
+  openGardenPlace,
+  useGardenGps,
+  useGardenSp,
+  openGardenRemind,
+  saveGardenRemind,
+  refreshGardenWeather: () => gardenRefreshWeather(true),
+});
+
+renderGarden();
+gardenRefreshWeather();
+syncRoutineAlerts(isRoutineDbLoaded ? routineDb : null);
+startRoutineWatcher(() => (isRoutineDbLoaded ? routineDb : null));

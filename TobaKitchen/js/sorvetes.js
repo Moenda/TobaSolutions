@@ -9,7 +9,7 @@
  * O catálogo e as contas puras moram em kitchen-recipes.js
  * (KITCHEN_ICE_*); aqui só a tela. Carrega DEPOIS do receitas.js.
  * Banco: db.ices, db.icePints, db.iceLabels, db.iceSize (kitchen-core.js).
- * v2.33: 🥛 db.iceMilk = leite líquido, em pó ou em pó cremoso
+ * v2.33: 🥛 db.iceMilk = leite líquido ou em pó (v2.45: "em pó cremoso" saiu)
  * (kitchenIceItemsOf troca o leite desnatado por pó + água nas telas e contas).
  * ===================================================================== */
 let iceId = null; // receita/pote aberto
@@ -232,7 +232,7 @@ function iceRespinText(recipe) {
   return "1 a 2 colheres de sopa de leite desnatado";
 }
 
-// v2.33: modo do leite (🥛 líquido, 🥄 em pó, 🍦 em pó cremoso)
+// v2.33: modo do leite (🥛 líquido ou 🥄 em pó; v2.45 tirou o 🍦 em pó cremoso)
 function iceMilkNow() {
   return kitchenIceMilk(kitchenDb.iceMilk);
 }
@@ -857,7 +857,7 @@ function renderIceGuide() {
     <div class="hint-box kt-hint kt-tea-about">• <b>Goma xantana:</b> ¼ de colher de chá por pote. É o segredo do fit.<br>• <b>Leite em pó desnatado:</b> 1 colher de sopa encorpa e ainda dá proteína.<br>• <b>Banana bem madura:</b> faz papel de gordura.<br>• <b>Pó de pudim zero:</b> 1 colher, se achar o instantâneo.<br>• <b>Fruta madura</b> no sorbet: açúcar da fruta = menos gelo.<br>• <b>Adoçante a mais</b> que o normal: o frio tira o doce.</div>
     <div class="section-title">🥛 Leite líquido ou em pó?</div>
     <div class="kt-chips is-wrap">${iceMilkChips()}</div>
-    <div class="hint-box kt-hint kt-tea-about">Não vai usar 1 litro de leite na semana? Liga o <b>🥄 Leite em pó</b>: o Toba troca o leite desnatado de toda receita por pó + água e refaz as contas. O <b>🍦 Em pó cremoso</b> usa mais pó e menos água: a base fica mais grossa, o sorvete sai mais cremoso (menos água = menos cristal de gelo) e ainda ganha proteína. Dica: dissolve o pó na água gelada antes do whey, e no Re-spin usa água mesmo.</div>
+    <div class="hint-box kt-hint kt-tea-about">Não vai usar 1 litro de leite na semana? Liga o <b>🥄 Leite em pó</b>: o Toba troca o leite desnatado de toda receita por pó + água e refaz as contas. Dica: dissolve o pó na água gelada antes do whey, e no Re-spin usa água mesmo.</div>
     <div class="section-title">📏 Tamanho do pote</div>
     <div class="card kt-ing-list">${Object.values(KITCHEN_ICE_SIZES).map((s) => `
       <div class="kt-ing"><span class="kt-ing-name">${s.icon} <b>${s.name}</b> ${s.short}<span class="kt-tea-role">${s.models}${s.factor !== 1 ? ` · receita × ${String(s.factor).replace(".", ",")}` : ""}</span></span>

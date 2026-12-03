@@ -1,0 +1,437 @@
+/* Toba Routine · 🌱 Toba Garden (v2.45). Base em routine-base.css */
+
+:root {
+  --gd-water: #58a6ff;
+  --gd-leaf: #3fb950;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* Topo */
+.gd-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(63, 185, 80, 0.16), transparent 55%),
+    var(--surface);
+}
+
+.gd-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gd-hero-big {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.gd-hero-text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.gd-hero-text strong {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.gd-weather {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.gd-weather strong {
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.gd-forecast {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.gd-fday {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.62rem;
+  color: var(--muted);
+}
+
+.gd-fday b {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.gd-fday.is-rain {
+  box-shadow: inset 0 0 0 1px rgba(88, 166, 255, 0.55);
+}
+
+.gd-mm {
+  color: var(--gd-water);
+  min-height: 0.8em;
+}
+
+/* Card da planta */
+.gd-plant {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.gd-plant.is-water {
+  border-color: rgba(88, 166, 255, 0.6);
+}
+
+.gd-plant.is-rain {
+  border-color: rgba(88, 166, 255, 0.3);
+}
+
+.gd-plant-emoji {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 1.5rem;
+}
+
+.gd-plant-emoji small {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  font-size: 0.85rem;
+}
+
+.gd-plant-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gd-plant-body strong {
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gd-plant-meta,
+.gd-plant-next {
+  font-size: 0.7rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gd-plant.is-water .gd-plant-next {
+  color: var(--gd-water);
+  font-weight: 700;
+}
+
+.gd-plant-actions {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.gd-act {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.gd-act.is-water {
+  background: rgba(88, 166, 255, 0.16);
+  border-color: rgba(88, 166, 255, 0.6);
+}
+
+/* Barrinha de água */
+.gd-gauge {
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.gd-gauge > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--gd-water);
+  transition: width 0.4s ease;
+}
+
+.gd-gauge.is-low > span {
+  background: var(--gold, #e3b341);
+}
+
+.gd-gauge.is-dry > span {
+  background: var(--red, #f85149);
+}
+
+.gd-gauge.is-xp > span {
+  background: var(--gd-leaf);
+}
+
+.gd-gone {
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* Cadastro */
+.gd-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  max-height: 228px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.gd-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+
+.gd-kind b {
+  font-size: 1.2rem;
+  font-weight: 400;
+}
+
+.gd-kind.is-on {
+  border-color: var(--gd-leaf);
+  background: rgba(63, 185, 80, 0.16);
+  color: var(--text);
+}
+
+.rt-segment.gd-seg2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.rt-segment.gd-seg3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.rt-segment.gd-seg5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.rt-segment.gd-seg5 span {
+  font-size: 0.64rem;
+  line-height: 1.1;
+}
+
+.rt-segment.gd-tall span {
+  flex-direction: column;
+  height: 44px;
+  line-height: 1.15;
+}
+
+.rt-segment span small {
+  font-size: 0.6rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+/* Detalhe */
+.gd-level {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.gd-level-badge {
+  font-size: 2rem;
+}
+
+.gd-level-text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.gd-level-text strong {
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.gd-warn,
+.gd-care {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.76rem;
+}
+
+.gd-warn p,
+.gd-care p,
+.gd-help p {
+  margin: 0 0 5px;
+}
+
+.gd-warn p:last-child,
+.gd-care p:last-child,
+.gd-help-block p:last-child {
+  margin-bottom: 0;
+}
+
+.gd-setup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.gd-setup span {
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
+.gd-note {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.gd-log-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 0.76rem;
+}
+
+.gd-log-row span:first-child {
+  flex: 1 1 auto;
+}
+
+.gd-log-row span:nth-child(2) {
+  color: var(--muted);
+}
+
+.gd-log-del {
+  border: 0;
+  background: none;
+  font-size: 0.85rem;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.gd-detail-tools {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 12px 0 4px;
+}
+
+/* Conferi */
+.gd-check-ask {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.gd-check-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gd-check-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gd-check-btn b {
+  font-size: 1.8rem;
+  font-weight: 400;
+}
+
+.gd-place-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ❔ */
+.gd-help {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.gd-help-block {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}

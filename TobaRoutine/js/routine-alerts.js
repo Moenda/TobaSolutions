@@ -13,6 +13,8 @@
  *   dia, 1 h antes (com hora) ou 8h (dia inteiro). taskId = id do evento;
  *   o "✅ Feito" do Android vira "ciente" (cancela o resto dos avisos dele e a
  *   Rotina só tira da fila, porque não acha tarefa com esse id).
+ * - 🌱 Toba Garden (v2.45): um aviso por dia de rega no horário escolhido,
+ *   taskId "garden-water" (o "✅ Feito" também só vira ciente).
  * ===================================================================== */
 const ROUTINE_NAG_STEPS = [0, 30, 120]; // minutos depois do horário: aviso + 2 cobranças
 const ROUTINE_ALERT_DAYS = 3;
@@ -151,6 +153,9 @@ function buildRoutineAlerts(data, now = Date.now()) {
     });
   }
   routineEventAlerts(db, now, done).forEach((alert) => alerts.push(alert));
+  // 🌱 Toba Garden (v2.45): aviso de rega opcional (desligado por padrão). Toda página que carrega
+  // este arquivo carrega o garden-metrics.js antes, senão a lista do Android perde o aviso.
+  if (typeof gardenAlerts === "function") gardenAlerts(db, now, ROUTINE_ALERT_DAYS).forEach((alert) => alerts.push(alert));
   return alerts.sort((a, b) => a.at - b.at).slice(0, ROUTINE_ALERT_MAX);
 }
 

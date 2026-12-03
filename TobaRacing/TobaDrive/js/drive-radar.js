@@ -14,6 +14,11 @@
  *    naquele sentido. Vale no celular e no 🚘 Android Auto (o carro lê o mesmo banco).
  *    v2.38: "⇄ Tem, nos dois" (both: true) = radar que pega os dois sentidos.
  * Ordem: OSM (Overpass) + Pardal (o desligado some, o oficial entra) + marcação do Rafa.
+ * v2.45: 🚫 de radar SEM sentido (📸 Radares no mapa) vale pra qualquer rumo (any: true). Antes
+ *   gravava head 0 e no carro a cópia do OSM com sentido (ex.: pro sul) não saía. Os 🚫 velhos
+ *   com head 0 (antes de TOBA_RADAR_ANY_UNTIL) também passam a valer pra qualquer rumo.
+ *   tobaRadarCarOsm: o que o 🚘 Auto guardou do OSM (toba_auto_radar_cache), pro celular mostrar
+ *   no mapa os mesmos radares que o carro vê (e dar pra tirar os que só o OSM tem).
  * Sem dependência: este arquivo roda no TobaDrive.html e no TobaDrive-Auto.html.
  * Fonte: "Pardal · © colaboradores do OpenStreetMap" (ODbL 1.0), citada na folha ✏ do celular.
  */
@@ -24,6 +29,8 @@ const TOBA_RADAR_SP_BOX = [-25.4, -53.2, -19.7, -44.1]; // s, w, n, e (estado de
 const TOBA_RADAR_SAME_M = 30; // mesmo radar (OSM x Pardal)
 const TOBA_RADAR_FIX_M = 40; // 🚫 tira o que estiver a até 40 m
 const TOBA_RADAR_DIR_TOL = 60; // sentido do radar x rumo (graus)
+const TOBA_RADAR_ANY_UNTIL = 1796320000000; // v2.45: 🚫 com head 0 gravado antes disso = radar sem sentido
+const TOBA_RADAR_CAR_KEY = "toba_auto_radar_cache"; // cache do Overpass do carro (auto-map.js)
 
 let tobaRadarPardalMem = null; // { t, r }
 let tobaRadarPardalBusy = null;
@@ -134,6 +141,38 @@ function tobaRadarFixes() {
   }
 }
 
+// v2.45: 🚫 que vale pra qualquer rumo (radar sem sentido)
+function tobaRadarFixAny(f) {
+  if (!f || f.kind !== "del") return false;
+  if (f.any === true) return true;
+  return Number(f.head) === 0 && (Number(f.at) || 0) < TOBA_RADAR_ANY_UNTIL;
+}
+
+// v2.45: radares do OSM que o 🚘 Auto guardou (linhas [lat, lng, limite, [rumos], [sentidos]])
+// numa caixa, no formato do base do tobaRadarMerge. Sem carro / sem cache = [].
+function tobaRadarCarOsm(box) {
+  const [s, w, n, e] = box;
+  const out = [];
+  const seen = new Set();
+  try {
+    const all = JSON.parse(localStorage.getItem(TOBA_RADAR_CAR_KEY) || "{}") || {};
+    Object.keys(all).forEach((k) => {
+      const [cs, cw, cn, ce] = k.split(",").map(Number);
+      if (!(cs <= n && cn >= s && cw <= e && ce >= w)) return; // caixa do cache fora da tela
+      (Array.isArray(all[k]?.r) ? all[k].r : []).forEach(([lat, lng, lim, heads, dirs]) => {
+        if (!(lat >= s && lat <= n && lng >= w && lng <= e)) return;
+        const id = `${lat},${lng}`;
+        if (seen.has(id)) return;
+        seen.add(id);
+        out.push({ lat, lng, lim: lim || 0, heads: Array.isArray(heads) ? heads : [], dirs: Array.isArray(dirs) ? dirs : [] });
+      });
+    });
+  } catch (err) {
+    /* sem storage */
+  }
+  return out;
+}
+
 /* Junta tudo numa caixa (s, w, n, e).
  * base: radares do Overpass [{ lat, lng, lim, dirs: [], heads?: [] }] (pode ser []).
  * Devolve a mesma forma; o que veio da marcação do Rafa sai com mine: "rf-..". */
@@ -171,7 +210,7 @@ function tobaRadarMerge(base, box, pardal, fixes) {
     .forEach((f) => {
       const head = Number(f.head);
       if (f.kind === "del") {
-        const gone = near(f.lat, f.lng, TOBA_RADAR_FIX_M, head);
+        const gone = near(f.lat, f.lng, TOBA_RADAR_FIX_M, tobaRadarFixAny(f) ? NaN : head);
         out = out.filter((r) => !gone.includes(r));
         return;
       }

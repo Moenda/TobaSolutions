@@ -3886,3 +3886,63 @@ Os troféus entram na seção **🗡️ Toba RPG** do álbum, junto dos que já 
 **Como testar:** abrir o investimento, 📜 Extrato, tocar no 💸 de cada retirada de renda: o Investido volta pro valor aplicado. Apagar os saldos lançados errado e lançar no 🔄 Saldo o valor que o banco mostra hoje (depois do último pagamento). Conferir Rendeu e Por mês.
 
 **Commit sugerido:** `v2.44 - Auto: placa do limite no pe do velocimetro + Toba Bank: investimento que paga renda todo mes (Foi renda no Retirar, Investido nao cai)`
+
+## v2.45 — 🍦 Toba Sorvete: só leite líquido ou em pó + 📸 Toba Drive: radar tirado some no Auto + 🌱 Toba Garden
+
+A pedido do Rafa: o 🥛 Meu leite dos sorvetes agora tem só duas opções. A "🍦 Em pó cremoso" saiu.
+
+1. **Duas opções:** 🥛 Leite líquido ou 🥄 Leite em pó, no chip do topo, na receita e no 🌀 Guia.
+2. **Quem tava no cremoso:** cai sozinho no 🥄 Leite em pó (receitas, contas, lista de compras e troféus seguem no pó). Nada é apagado.
+3. **Guia:** o texto do 🥛 Leite líquido ou em pó não fala mais do cremoso.
+
+**Dados:** nenhum campo novo. `db.iceMilk = "cremoso"` gravado antes é lido como `"po"`.
+
+**Como testar:** Kitchen → 🍦 Sorvetes: só aparecem 🥛 Leite líquido e 🥄 Leite em pó. Se estava no cremoso, o 🥄 já vem marcado.
+
+### 📸 Radar tirado que não sumia do mapa (Auto) + radar novo valendo na hora
+
+**Arquivos alterados:** `TobaRacing/TobaDrive/js/drive-radar.js`, `TobaRacing/TobaDrive/js/drive-tools.js`, `TobaRacing/TobaDrive/js/drive.js`, `TobaRacing/TobaDrive/js/drive-core.js`, `TobaRacing/TobaDrive/js/auto-map.js`, `docs/drive.md`.
+
+**Pedido do Rafa:** "adicionei um radar e tirei outro no caminho do trabalho mas acho que ele mostrou ainda". O ✏ do limite funcionou, o problema era só radar.
+
+**O que tava pegando (Sherlock do Cloba):**
+
+1. **🚫 de radar sem sentido não pegava no carro.** No 📸 Radares no mapa (🛠️ Oficina), o 🚫 de um radar que não tem sentido gravava "sentido norte" (head 0). O celular só usa o Pardal e lá o radar some. Mas o Auto junta Pardal + OpenStreetMap, e a cópia do OSM vem com sentido (ex.: pro sul): o 🚫 "do norte" não pegava ela e o radar continuava no mapa do carro.
+2. **Auto aberto não via a marcação nova.** O carro carrega os radares da região uma vez só. 📸/🚫 feito no celular com o Auto ligado só valia quando o Auto era reaberto.
+3. **Celular não mostrava o que o carro vê.** O mapa de radares do celular não tinha os radares que só o OSM conhece, então não dava pra tirar esses.
+
+**O que mudou:**
+
+1. **🚫 sem sentido vale pra qualquer rumo:** marcação nova grava `any: true`. Os 🚫 antigos com sentido norte feitos antes deste patch também passam a valer pra qualquer rumo (é o caso do radar que o Rafa tirou).
+2. **Auto pega a marcação na hora:** confere a cada 20 s (e quando o celular grava) se os 📸/🚫 mudaram e refaz os radares da região, sem gastar internet (Overpass e Pardal vêm do cache).
+3. **Mapa do celular = mapa do carro:** 📸 Radares no mapa e 📍 Marcados no carro agora também mostram os radares do OSM que o carro já guardou. Apareceu radar fantasma lá: toca nele e 🚫.
+
+**Sem APK:** é tudo na página do site (o Auto abre o `TobaDrive-Auto.html`). Publicar e reabrir o Auto.
+
+**Dados:** campo novo opcional `any: true` no 🚫 (`radarFixes`, `kind: "del"`). Sem o campo = como era.
+
+**Como testar:** 🛠️ Oficina → 📸 Radares → o 🚫 do radar tirado continua lá. No carro, passar no trecho do trabalho: o radar tirado não aparece e o novo aparece. Se ainda tiver um radar fantasma no carro, abrir o 📸 Radares no celular naquele ponto (ele aparece agora) e dar 🚫.
+
+### 🌱 Toba Garden: tuas plantas com a rega certa e a previsão do tempo
+
+**Arquivos novos/alterados:** `TobaRoutine/TobaRoutine-Garden.html` (NOVO), `TobaRoutine/js/garden.js` (NOVO), `TobaRoutine/js/garden-metrics.js` (NOVO), `TobaRoutine/css/garden.css` (NOVO), `TobaRoutine/TobaRoutine-Index.html`, `TobaRoutine/js/routine-core.js`, `TobaRoutine/js/routine-alerts.js`, `TobaRoutine/js/routine-metrics.js`, `TobaRoutine/TobaRoutine-Rotina.html`, `TobaRoutine/TobaRoutine-Task.html`, `TobaRoutine/TobaRoutine-Agenda.html`, `TobaRoutine/TobaRoutine-Calendar.html`, `index.html`, `sw.js`, `docs/routine.md`, `CLAUDE.md`.
+
+**Pedido do Rafa:** "toba garden: vc adiciona suas plantas, como ta o vaso e tals, e ele gera quando vc deve regar, como cuidar, e usa ate a meteorologia pra prever".
+
+1. **Card novo no hub do Toba Routine:** 🌱 Toba Garden, com quantas tão pedindo água hoje.
+2. **+ Planta só de chips:** 18 plantas prontas (jiboia, espada-de-são-jorge, zamioculca, costela-de-adão, samambaia, suculenta, cacto, lírio-da-paz, orquídea, manjericão, hortelã, alecrim, babosa, antúrio, maranta, pimenta, ficus, peperômia) ou "Outra" (bebe muito, normal ou pouco). Vaso pequeno/médio/grande, plástico/barro/autoirrigável, com ou sem furo, dentro/varanda/ao ar livre, sombra/meia-luz/sol e quando regou por último. Apelido é opcional.
+3. **Caixinha d'água:** cada vaso tem uma barrinha de água. Regou, enche. Todo dia esvazia conforme o calor do dia, o sol, o tamanho e o material do vaso. Esvaziou = 💧 Regar hoje.
+4. **Previsão do tempo (Open-Meteo, grátis):** os próximos 7 dias no topo. Calor seca mais rápido. Chuva só rega a planta ao ar livre, e se vem chuva forte o Garden manda 🌧️ segurar a rega. Sem internet usa a média do mês de SP. ⚙️ › 📍 Onde ficam as plantas troca SP pela tua localização.
+5. **💧 e 🤚 no card:** 💧 = reguei. 🤚 = conferi a terra (úmida ou seca). Quando a conta erra, o Garden aprende o ritmo daquele vaso.
+6. **Detalhe da planta:** água no vaso, quando regar, dicas de rega/luz, dica extra e a piada do Cloba, avisos (vaso sem furo, calorão, chuva vindo) e as últimas regas (dá pra apagar uma errada).
+7. **🌱 Nível da planta (colecionável):** regar na hora certa dá mais ponto, afogar quase não conta. 🌱 Muda → 🌿 Brotinho → 🪴 Firmeza → 🌳 Raiz Forte → 🌸 Lenda do Jardim. Não mexe no XP do Perfil.
+8. **🔔 Aviso de rega opcional, vem DESLIGADO:** ⚙️ › 🔔 Aviso de rega. Um aviso só, nos dias de regar, no horário escolhido. Sem cobrança.
+9. **❔ Como o Garden pensa:** explica a conta, uma ideia por linha.
+
+**Dados:** campo novo opcional `garden` no `TOBA_ROUTINE_DB` (plantas, regas/conferidas, lugar e aviso). Banco e backup antigos sem ele abrem com o jardim vazio. Cache novo `toba_garden_weather` (só a previsão, só deste aparelho, não vai pra nuvem). Nada mais muda.
+
+**Como testar:** Toba Routine → 🌱 Toba Garden → + Planta (ex.: jiboia "Cloboaçu", vaso pequeno, última rega 1 semana+) → aparece em 💧 Regar hoje → 💧 → vai pro 🌿 Teu jardim com a próxima rega. Tocar no card abre o detalhe. 🤚 → Úmida/Seca. ❔ no topo. ⚙️ › 🔔 liga o aviso.
+
+**Rafa pediu os três juntos na v2.45** (Sorvete + radar + Garden, commit único).
+
+**Commit sugerido:** `v2.45 - Toba Sorvete: so leite liquido ou em po + Toba Drive: radar tirado some no Auto, Auto pega radar novo na hora e mapa de radares do celular mostra o OSM do carro + Toba Garden: plantas com rega pela previsao do tempo`

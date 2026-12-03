@@ -792,7 +792,8 @@ function routineApplyNativeDone(db, list, now = Date.now()) {
     const key = `${item.taskId}|${item.date}`;
     const task = db.tasks.find((t) => t && String(t.id) === String(item.taskId));
     if (!task) {
-      const isEvent = Array.isArray(db.events) && db.events.some((e) => e && String(e.id) === String(item.taskId));
+      // Evento do Calendar ou aviso do 🌱 Garden (v2.45, "garden-water"): o "✅ Feito" só vira ciente
+      const isEvent = String(item.taskId).startsWith("garden-") || (Array.isArray(db.events) && db.events.some((e) => e && String(e.id) === String(item.taskId)));
       if (isEvent || routineAddDays(item.date, ROUTINE_NATIVE_DONE_KEEP_DAYS) < today) result.ack.push(key);
       return;
     }

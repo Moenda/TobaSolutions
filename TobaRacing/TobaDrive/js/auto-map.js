@@ -1860,7 +1860,31 @@ const AM_OVERPASS = [
   "https://overpass.private.coffee/api/interpreter?data=",
   "https://overpass.kumi.systems/api/interpreter?data=",
 ];
-const amRadar = { tiles: new Set(), list: new Map(), warned: new Set(), busy: false, near: null };
+const amRadar = { tiles: new Set(), list: new Map(), warned: new Set(), busy: false, near: null, fixSig: null, fixAt: 0 };
+const AM_RADAR_FIX_CHECK_MS = 20000; // v2.45: de quanto em quanto confere se o celular mexeu nos 📸/🚫
+
+// v2.45: "assinatura" das ✏ marcações de radar do celular (TOBA_DRIVE_DB.radarFixes)
+function amRadarFixSig() {
+  if (typeof tobaRadarFixes !== "function") return "";
+  return tobaRadarFixes().map((f) => `${f.id}:${f.kind}:${f.at || 0}`).join("|");
+}
+
+// v2.45: o Rafa mexeu num 📸/🚫 com o Auto aberto: a caixa de radares já carregada ficava com
+// a lista velha até fechar o Auto (radar tirado continuava no mapa, o novo não aparecia).
+// Agora a caixa é refeita (Overpass e Pardal vêm do cache: não gasta internet).
+function amRadarFixesCheck(force) {
+  const now = Date.now();
+  if (!force && now - amRadar.fixAt < AM_RADAR_FIX_CHECK_MS) return;
+  amRadar.fixAt = now;
+  const sig = amRadarFixSig();
+  if (amRadar.fixSig === null) {
+    amRadar.fixSig = sig;
+    return;
+  }
+  if (sig === amRadar.fixSig) return;
+  amRadar.fixSig = sig;
+  amRadar.tiles.clear(); // a próxima volta do amRadarCheck recarrega a caixa do carro
+}
 
 // v2.03: distância da voz pela velocidade (m/s)
 function amRadarSayAt(speed) {
@@ -2022,6 +2046,7 @@ function amRadarLoad(lat, lon) {
     .then(([rows, pardal]) => {
       if (!rows && !pardal) throw new Error("sem radar");
       amRadar.tiles.add(key);
+      if (amRadar.fixSig === null) amRadar.fixSig = amRadarFixSig();
       const base = (rows || []).map(([la, lo, lim, heads, dirs]) => ({
         lat: la,
         lng: lo,
@@ -2102,6 +2127,7 @@ function amRadarOnRoute(r, lat, lon) {
 
 // radar na frente do carro: plaquinha (até 500 m) + voz UMA vez (distância pela velocidade)
 function amRadarCheck(lat, lon, head, speed) {
+  amRadarFixesCheck(false);
   amRadarLoad(lat, lon);
   let best = null;
   const routed = Boolean(am.route) && !am.overview;
@@ -2598,6 +2624,10 @@ window.tobaAuto = {
   });
   // v2.22: mudou o carango/cor no 🎨 do celular com o carro ligado: troca na hora
   window.addEventListener("storage", (ev) => {
+    if (ev.key === "TOBA_DRIVE_DB") {
+      amRadarFixesCheck(true); // v2.45: 📸/🚫 novo no celular vale na hora
+      return;
+    }
     if (ev.key !== "toba_drive_prefs") return;
     amApplySpeedo();
     if (am.styleOk) amApplyCar();

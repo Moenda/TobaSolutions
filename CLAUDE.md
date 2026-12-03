@@ -71,7 +71,7 @@ Ao terminar um patch, informe a lista de arquivos alterados e o que testar — n
   - **Toba Bank** — Gastos, Investimentos, Raxador (divisão de contas).
   - **Toba Health** (🫀 desde v2.17, era 🥗) — Pesagem (balança + bioimpedância) e 🩻 Raio-X (relógio: sono, passos, calorias, corpo por dentro).
   - **Toba Fit** (🏋️, desde v2.17) — os Treinos que eram do Health (força, elástico, Saitama, treino em casa, caminhada, alongamento, ⌚ treinos do relógio, Hall). **Não tem banco próprio**: lê e grava o `TOBA_HEALTH_DB` pelo `health-core.js` de sempre, e os JS/CSS dos treinos continuam em `TobaHealth/js|css/` (só as páginas mudaram de pasta). O 📱 Toba Screen mudou pro **Toba Routine** (mesmo esquema: dados no `TOBA_HEALTH_DB`, JS em `TobaHealth/js/screen*.js`).
-  - **Toba Routine** — Rotina (tarefas com XP e cobranças, desde v1.41), Task (tarefas não rotineiras com sugestão de dia, desde v1.42), Agenda (24 h, desde v1.46) e Calendar (eventos com dia marcado, desde v1.49).
+  - **Toba Routine** — Rotina (tarefas com XP e cobranças, desde v1.41), Task (tarefas não rotineiras com sugestão de dia, desde v1.42), Agenda (24 h, desde v1.46), Calendar (eventos com dia marcado, desde v1.49) e 🌱 Garden (plantas e rega com a previsão do tempo, desde v2.45).
   - **Toba Kitchen** — Livro de Receitas (receitas no código, busca pelo que tem em casa, modo cozinha) e Programação da Semana, desde v1.43, e Lista de compras com catálogo do mercado pra tocar (página própria desde v1.53).
   - **Toba Racing** — Combustível (abastecimentos e histórico de km/l de tanque cheio a tanque cheio), desde v1.51. Dá só conquistas no Perfil (categoria 🏁 Pista, desde v1.56).
   - **Toba Turism** (na tela **"Toba Tourism"** desde v1.56; pasta, arquivos e banco continuam `TobaTurism`/`TOBA_TURISM_DB`) — Toba Places (listas de lugares pra visitar com link do Google Maps, tipo, anotação, "por que entrou", nota/custo-benefício/"iria de novo" de quem já foi e 🗺️ Mapa com os pinos desde v1.56), desde v1.55; Toba Travel aparece no hub como "SOON" (desabilitado). Não dá XP.
@@ -160,6 +160,11 @@ TobaRoutine/
   TobaRoutine-Calendar.html  Calendar (desde v1.49): eventos com dia marcado (mês + próximos + já foi, ?date=)
                            -> js/routine-metrics.js + js/routine-core.js + js/routine-alerts.js + js/routine-plan.js
                            + js/routine-events.js + js/calendar.js; css/routine-base.css + css/calendar.css
+  TobaRoutine-Garden.html  🌱 Toba Garden (desde v2.45): plantas, rega pela caixinha d'água + previsão do Open-Meteo, 🤚 Conferi, nível da planta
+                           -> js/routine-metrics.js + js/garden-metrics.js + js/routine-core.js + js/routine-alerts.js + js/routine-plan.js
+                           + js/garden.js; css/routine-base.css + css/garden.css. Dados no garden do TOBA_ROUTINE_DB (ver docs/routine.md)
+  js/garden-metrics.js     Regras puras do Garden (catálogo, caixinha, nível, aviso de rega). Vai logo depois do routine-metrics.js em
+                           TODA página que carrega o routine-alerts.js (portal incluso) e no hub
   js/routine-metrics.js    Regras puras (quando a tarefa cai, streak por tarefa, XP, dia livre, sugestão de dia da task).
                            Também no portal, Perfil e Treinos
   js/routine-alerts.js     Frases das cobranças + agenda de avisos (APK) / conferência com a página aberta. Também no portal
@@ -277,6 +282,7 @@ firebase/firestore.rules   v2.21: cópia oficial das regras do Firestore publica
 | `toba_perfil_album` | `assets/perfil.js` | 🏅 Álbum de conquistas do Perfil (desde v2.26): `{ open: [ids de categoria abertas], filter: "all"\|"near"\|"got"\|"locked" }`. Ausente/ilegível = tudo fechado, filtro Todas. Só deste aparelho (fora de `TOBA_CLOUD_KEYS`). Conveniência de tela, não é dado |
 | `TOBA_ROUTINE_DB` | `TobaRoutine/js/routine-core.js` | Banco do Toba Routine (desde v1.41), ver 3.10 |
 | `TOBA_ROUTINE_DB_AUTO_BACKUP` | `TobaRoutine/js/routine-core.js` | Cópia do valor **anterior** da rotina, atualizada a cada `saveRoutineDb()` e no load |
+| `toba_garden_weather` | `TobaRoutine/js/garden.js` | 🌱 Toba Garden (desde v2.45): cache da previsão do Open-Meteo `{ at, lat, lng, days: { "AAAA-MM-DD": [et0, chuvaMm, máx, código, chance] } }`, 45 dias, rebuscado a cada 3 h. Só deste aparelho (fora de `TOBA_CLOUD_KEYS`). Conveniência, não é dado: apagar só busca de novo |
 | `TOBA_KITCHEN_DB` | `TobaKitchen/js/kitchen-core.js` | Banco do Toba Kitchen (desde v1.43), ver 3.11 |
 | `TOBA_KITCHEN_DB_AUTO_BACKUP` | `TobaKitchen/js/kitchen-core.js` | Cópia do valor **anterior** do Kitchen, atualizada a cada `saveKitchenDb()` |
 | `toba_kitchen_live` | `TobaKitchen/js/receitas.js` | Modo cozinha em andamento (desde v1.43): `{ v: 1, recipeId, servings, planId, step, done: [índices], startedAt, timer: { step, endsAt (ms) \| null, left (ms), alerted } \| null }`. Temporário: apagado ao terminar (vira entrada em `cooked`) ou largar. Ilegível = ignorado |

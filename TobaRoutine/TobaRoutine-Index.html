@@ -61,6 +61,15 @@
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
+      <!-- v2.45: 🌱 Toba Garden (dados no garden do TOBA_ROUTINE_DB) -->
+      <a class="toba-hub-card" href="TobaRoutine-Garden.html">
+        <span class="toba-hub-icon">🌱</span>
+        <span class="toba-hub-text">
+          <span class="toba-hub-title">Toba Garden</span>
+          <span class="toba-hub-desc" id="hubGardenDesc">Tuas plantas, a rega certa e a previsão do tempo.</span>
+        </span>
+        <span class="toba-hub-chevron">›</span>
+      </a>
       <!-- v2.17: 📱 Toba Screen veio do Health (tempo de tela é hábito). Dados seguem no TOBA_HEALTH_DB -->
       <a class="toba-hub-card" href="TobaRoutine-Screen.html">
         <span class="toba-hub-icon">📱</span>
@@ -97,6 +106,7 @@
   <script src="../assets/toba-common.js"></script>
   <script src="../assets/toba-cloud.js"></script>
   <script src="js/routine-metrics.js"></script>
+  <script src="js/garden-metrics.js"></script>
   <script src="js/routine-core.js"></script>
   <script src="js/routine-plan.js"></script>
   <script>
@@ -118,6 +128,11 @@
       document.getElementById("hubCalendarDesc").textContent = nextEvent
         ? `🔜 ${nextEvent.emoji} ${nextEvent.name} ${routineEventCountdown(nextEvent, today)} (${nextEvent.date.slice(8, 10)}/${nextEvent.date.slice(5, 7)})`
         : "Cirurgia, churrasco, viagem: o que tem dia marcado.";
+      // Garden (v2.45): quem tá com sede hoje
+      const garden = gardenSummary(routineDb, today);
+      document.getElementById("hubGardenDesc").textContent = garden.total
+        ? [garden.water.length ? `💧 ${garden.water.length} pra regar hoje` : garden.rain.length ? "🌧️ A chuva rega hoje" : "😎 Tudo regado", `🪴 ${garden.total} planta${garden.total > 1 ? "s" : ""}`].join(" · ")
+        : "Tuas plantas, a rega certa e a previsão do tempo.";
       const monday = routineAddDays(today, -((new Date().getDay() + 6) % 7));
       document.getElementById("hubWeekFree").innerHTML = TOBA_WEEK_DAYS.map(([, label], i) => {
         const day = routineAddDays(monday, i);

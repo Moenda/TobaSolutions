@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Toba" />
+  <link rel="stylesheet" href="../assets/toba-common.css" />
+  <link rel="stylesheet" href="css/routine-base.css" />
+  <link rel="stylesheet" href="css/garden.css" />
+  <title>Toba Routine ⚡ Garden</title>
+</head>
+
+<body>
+  <main class="container">
+    <header class="toba-header">
+      <a class="toba-back" href="TobaRoutine-Index.html" data-label="Voltar para o hub do Routine" aria-label="Voltar para o hub do Routine">‹</a>
+      <a class="toba-titles" href="TobaRoutine-Index.html">
+        <span class="toba-app">⚡ Toba Routine</span>
+        <span class="toba-page">🌱 Garden</span>
+      </a>
+      <div class="toba-header-actions">
+        <button type="button" class="toba-add-btn" data-click="newGardenPlant">+ Planta</button>
+        <button type="button" class="toba-icon-btn toba-gear" data-click="openSettings" aria-label="Configurações">⚙️</button>
+      </div>
+    </header>
+
+    <section class="card gd-hero" id="gdHero"></section>
+    <div id="gdToday"></div>
+    <div id="gdList"></div>
+    <div id="gdGone"></div>
+  </main>
+
+  <!-- Itens só desta página dentro da ⚙️ -->
+  <div id="tobaSettingsExtra" hidden>
+    <div class="toba-settings-section">
+      <div class="toba-settings-label">🌱 Garden</div>
+      <button type="button" class="toba-menu-btn" data-click="openGardenPlace">
+        <span class="toba-menu-icon">📍</span>
+        <span class="toba-menu-text">
+          <span class="toba-menu-title">Onde ficam as plantas</span>
+          <span class="toba-menu-desc">Lugar da previsão do tempo (padrão: São Paulo)</span>
+        </span>
+        <span class="toba-hub-chevron">›</span>
+      </button>
+      <button type="button" class="toba-menu-btn" data-click="openGardenRemind">
+        <span class="toba-menu-icon">🔔</span>
+        <span class="toba-menu-text">
+          <span class="toba-menu-title">Aviso de rega</span>
+          <span class="toba-menu-desc">Um aviso só nos dias de regar (vem desligado)</span>
+        </span>
+        <span class="toba-hub-chevron">›</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Planta nova / editar -->
+  <div class="toba-modal" id="gardenSheet" role="dialog" aria-modal="true" aria-labelledby="gardenSheetTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="gardenSheetTitle">🌱 Planta nova</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <form data-submit="saveGardenPlant">
+        <input type="hidden" id="gardenPlantId" />
+        <div class="form-group">
+          <label>🌿 Qual planta?</label>
+          <div class="gd-kinds" id="gardenKinds"></div>
+          <span class="rt-help" id="gardenKindHelp"></span>
+        </div>
+        <div class="form-group" id="gardenThirstGroup" hidden>
+          <label>💧 Quanto ela bebe?</label>
+          <div class="rt-segment gd-seg3" id="gardenThirst"></div>
+        </div>
+        <div class="form-group">
+          <label for="gardenPlantName">🏷️ Apelido (opcional)</label>
+          <input type="text" id="gardenPlantName" class="form-control" maxlength="40" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label>🪴 Vaso</label>
+          <div class="rt-segment gd-seg3 gd-tall" id="gardenPot"></div>
+        </div>
+        <div class="form-group">
+          <label>🧱 Material (cerâmica = plástico)</label>
+          <div class="rt-segment gd-seg3" id="gardenMaterial"></div>
+        </div>
+        <div class="form-group">
+          <label>🕳️ Furo embaixo</label>
+          <div class="rt-segment gd-seg2" id="gardenHole"></div>
+        </div>
+        <div class="form-group">
+          <label>📍 Onde fica</label>
+          <div class="rt-segment gd-seg3" id="gardenSpot"></div>
+        </div>
+        <div class="form-group">
+          <label>☀️ Luz</label>
+          <div class="rt-segment gd-seg3" id="gardenLight"></div>
+        </div>
+        <div class="form-group" id="gardenLastGroup">
+          <label>💧 Última rega</label>
+          <div class="rt-segment gd-seg5" id="gardenLast"></div>
+        </div>
+        <div class="form-group">
+          <label for="gardenPlantNote">📝 Anotação (opcional)</label>
+          <textarea id="gardenPlantNote" class="form-control" rows="2" maxlength="300" placeholder="Ex: veio da feira, presente da tropa"></textarea>
+        </div>
+        <div class="toba-sheet-footer">
+          <button type="submit" class="btn btn-primary btn-block">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Detalhe da planta -->
+  <div class="toba-modal" id="gardenDetail" role="dialog" aria-modal="true" aria-labelledby="gardenDetailTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="gardenDetailTitle">🌱</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="gardenDetailBody"></div>
+      <div class="gd-detail-tools">
+        <button type="button" class="chip-btn" data-click="editGardenPlant">✏️ Editar</button>
+        <button type="button" class="chip-btn" data-click="archiveGardenPlant">🪦 Tirar do jardim</button>
+      </div>
+      <div class="toba-sheet-footer">
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-grow-1" id="gardenDetailCheck" data-click="openGardenCheck">🤚 Conferi</button>
+          <button type="button" class="btn btn-primary btn-grow-2" id="gardenDetailWater" data-click="waterGardenPlant">💧 Reguei</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🤚 Conferi a terra -->
+  <div class="toba-modal" id="gardenCheck" role="dialog" aria-modal="true" aria-labelledby="gardenCheckTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="gardenCheckTitle">🤚 Conferi</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="gd-check-ask">Enfia o dedo uns 2 cm na terra. Como tá?</p>
+      <div class="gd-check-row">
+        <button type="button" class="gd-check-btn" data-click="gardenCheckAnswer" data-kind="wet"><b>💦</b>Úmida</button>
+        <button type="button" class="gd-check-btn" data-click="gardenCheckAnswer" data-kind="dry"><b>🏜️</b>Seca</button>
+      </div>
+      <span class="rt-help">Quando a conta erra, o Garden aprende o ritmo desse vaso 🧠</span>
+    </div>
+  </div>
+
+  <!-- ❔ Como funciona -->
+  <div class="toba-modal" id="gardenHelp" role="dialog" aria-modal="true" aria-labelledby="gardenHelpTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="gardenHelpTitle">❔ Como o Garden pensa</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="gd-help">
+        <div class="gd-help-block">
+          <p><b>💧 Caixinha d'água:</b> cada vaso tem uma barrinha de água.</p>
+          <p><b>Regou:</b> a barrinha enche.</p>
+          <p><b>Todo dia:</b> ela esvazia um pouco.</p>
+          <p><b>Esvaziou:</b> é dia de regar.</p>
+        </div>
+        <div class="gd-help-block">
+          <p><b>☀️ O que seca mais rápido:</b> calor, sol direto, vaso pequeno e vaso de barro.</p>
+          <p><b>🐢 O que segura a água:</b> sombra, vaso grande e vaso autoirrigável.</p>
+          <p><b>🏠 Dentro de casa:</b> o tempo lá fora pesa bem menos.</p>
+          <p><b>🪟 Varanda:</b> é a coberta. Pega o calor, mas não a chuva.</p>
+        </div>
+        <div class="gd-help-block">
+          <p><b>🌦️ Previsão:</b> vem do Open-Meteo, de graça.</p>
+          <p><b>🌧️ Chuva:</b> só enche o vaso que fica ao ar livre.</p>
+          <p><b>Vem chuva forte:</b> o Garden manda segurar a rega.</p>
+          <p><b>Sem internet:</b> uso a média do mês.</p>
+        </div>
+        <div class="gd-help-block">
+          <p><b>🤚 Conferi:</b> enfia o dedo na terra e conta se tá úmida ou seca.</p>
+          <p><b>Errei a conta:</b> o Garden aprende o ritmo daquele vaso.</p>
+        </div>
+        <div class="gd-help-block">
+          <p><b>🌱 Nível da planta:</b> regar na hora certa dá mais pontos.</p>
+          <p><b>Afogar:</b> quase não conta.</p>
+          <p><b>Escada:</b> 🌱 Muda, 🌿 Brotinho, 🪴 Firmeza, 🌳 Raiz Forte, 🌸 Lenda do Jardim.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📍 Lugar da previsão -->
+  <div class="toba-modal" id="gardenPlace" role="dialog" aria-modal="true" aria-labelledby="gardenPlaceTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="gardenPlaceTitle">📍 Onde ficam as plantas</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="gd-check-ask" id="gardenPlaceNow"></p>
+      <div class="gd-place-btns">
+        <button type="button" class="btn btn-primary btn-block" data-click="useGardenGps">📍 Usar onde eu tô agora</button>
+        <button type="button" class="btn btn-secondary btn-block" data-click="useGardenSp">🏙️ São Paulo (padrão)</button>
+        <button type="button" class="btn btn-secondary btn-block" data-click="refreshGardenWeather">🔄 Atualizar a previsão</button>
+      </div>
+      <span class="rt-help">Usa o GPS só uma vez e guarda arredondado (uns 1 km): pra previsão basta.</span>
+    </div>
+  </div>
+
+  <!-- 🔔 Aviso de rega -->
+  <div class="toba-modal" id="gardenRemind" role="dialog" aria-modal="true" aria-labelledby="gardenRemindTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="gardenRemindTitle">🔔 Aviso de rega</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <label class="check-row"><span>🔔 Avisar nos dias de regar</span><input type="checkbox" id="gardenRemindOn" /></label>
+      <div class="form-group">
+        <label>⏰ Horário</label>
+        <div class="rt-segment" id="gardenRemindTime"></div>
+        <span class="rt-help" id="gardenRemindHelp"></span>
+      </div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn btn-primary btn-block" data-click="saveGardenRemind">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/toba-common.js"></script>
+  <script src="../assets/toba-cloud.js"></script>
+  <script src="js/routine-metrics.js"></script>
+  <script src="js/garden-metrics.js"></script>
+  <script src="js/routine-core.js"></script>
+  <script src="js/routine-alerts.js"></script>
+  <script src="js/routine-plan.js"></script>
+  <script src="js/garden.js"></script>
+  <script src="../assets/pwa-register.js"></script>
+</body>
+
+</html>

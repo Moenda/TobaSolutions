@@ -43,6 +43,16 @@
  *               remind: bool (avisa na véspera + no dia), note, createdAt } ]
  *   (desde v1.49, módulo Calendar): eventos com dia marcado, tipo cirurgia
  *   ou churrasco. Não dão XP. Ausente = [].
+ *   garden (desde v2.45, módulo 🌱 Toba Garden; regras em garden-metrics.js):
+ *   { plants: [ { id: "g-<ts>-<rand4>", name, emoji, kind (key de GARDEN_KINDS),
+ *                 thirst?: "high"|"mid"|"low" (só kind "outro"), pot: "S"|"M"|"L",
+ *                 material: "plastic"|"clay"|"self", hole: bool, spot: "in"|"porch"|"out",
+ *                 light: "shade"|"half"|"sun", learn: 0.5-2 (o 🤚 Conferi ajusta),
+ *                 note, createdAt, archivedAt? } ],
+ *     log: [ { id: "w-<ts>-<rand4>", plantId, date, at: ms, kind: "water"|"wet"|"dry", first?: true } ],
+ *     place: { lat, lng, name } | null (null = São Paulo),
+ *     remind: { on: bool (padrão false), time: "HH:MM" } }
+ *   Ausente = jardim vazio. Não dá XP do Perfil (o nível é da planta).
  * - O XP sai do log (routine-metrics.js); nada de XP gravado aqui.
  * - Carregue DEPOIS de routine-metrics.js (usa ROUTINE_DIFFICULTIES).
  * ===================================================================== */
@@ -53,7 +63,7 @@ const ROUTINE_BACKUP_KEY = "TOBA_ROUTINE_DB_AUTO_BACKUP";
 let isRoutineDbLoaded = false;
 
 function createEmptyRoutineDb() {
-  return { version: 1, seeded: false, tasks: [], log: [], dayPlan: { configured: false, breathing: 90, blocks: routineDefaultBlocks() }, oneoffs: [], skipped: [], events: [] };
+  return { version: 1, seeded: false, tasks: [], log: [], dayPlan: { configured: false, breathing: 90, blocks: routineDefaultBlocks() }, oneoffs: [], skipped: [], events: [], garden: createEmptyRoutineGarden() };
 }
 
 // "Migração": todo campo novo ganha default AQUI (load e import passam por ela).
@@ -85,6 +95,7 @@ function normalizeRoutineDb(db) {
   normalizeRoutineDayPlan(db);
   normalizeRoutineOneoffs(db);
   normalizeRoutineEvents(db);
+  normalizeRoutineGarden(db);
   db.log = Array.isArray(db.log) ? db.log.filter((e) => e && typeof e === "object" && e.taskId && routineIsIso(e.date)) : [];
   // desde v1.47: ocorrências atrasadas descartadas (uma por taskId|data)
   const skippedSeen = new Set();
@@ -169,6 +180,57 @@ function normalizeRoutineEvents(db) {
     e.note = String(e.note || "").slice(0, 300);
     if (!routineIsIso(e.createdAt)) e.createdAt = toIsoDate();
   });
+}
+
+// 🌱 Toba Garden (desde v2.45). Ausente = jardim vazio, aviso desligado.
+function createEmptyRoutineGarden() {
+  return { plants: [], log: [], place: null, remind: { on: false, time: "08:00" } };
+}
+
+const ROUTINE_GARDEN_PICKS = {
+  pot: ["S", "M", "L"],
+  material: ["plastic", "clay", "self"],
+  spot: ["in", "porch", "out"],
+  light: ["shade", "half", "sun"],
+  thirst: ["high", "mid", "low"],
+  log: ["water", "wet", "dry"],
+};
+
+function normalizeRoutineGarden(db) {
+  const g = db.garden && typeof db.garden === "object" && !Array.isArray(db.garden) ? db.garden : createEmptyRoutineGarden();
+  const pick = (list, value, fallback) => (list.includes(value) ? value : fallback);
+  g.plants = Array.isArray(g.plants) ? g.plants.filter((p) => p && typeof p === "object" && p.id) : [];
+  g.plants.forEach((p) => {
+    p.id = String(p.id);
+    p.kind = String(p.kind || "outro");
+    p.name = String(p.name || "").slice(0, 40);
+    p.emoji = String(p.emoji || "🪴");
+    if (p.thirst !== undefined) p.thirst = pick(ROUTINE_GARDEN_PICKS.thirst, p.thirst, "mid");
+    p.pot = pick(ROUTINE_GARDEN_PICKS.pot, p.pot, "M");
+    p.material = pick(ROUTINE_GARDEN_PICKS.material, p.material, "plastic");
+    p.hole = p.hole !== false;
+    p.spot = pick(ROUTINE_GARDEN_PICKS.spot, p.spot, "in");
+    p.light = pick(ROUTINE_GARDEN_PICKS.light, p.light, "half");
+    p.learn = Math.min(2, Math.max(0.5, Number(p.learn) || 1));
+    p.note = String(p.note || "").slice(0, 300);
+    if (!routineIsIso(p.createdAt)) p.createdAt = toIsoDate();
+    if (p.archivedAt !== undefined && !routineIsIso(p.archivedAt)) delete p.archivedAt;
+  });
+  g.log = Array.isArray(g.log) ? g.log.filter((e) => e && typeof e === "object" && e.plantId && routineIsIso(e.date)) : [];
+  g.log.forEach((e, i) => {
+    e.plantId = String(e.plantId);
+    e.id = String(e.id || `w-${e.date}-${i}`);
+    e.kind = pick(ROUTINE_GARDEN_PICKS.log, e.kind, "water");
+    e.at = Number(e.at) || new Date(`${e.date}T12:00:00`).getTime();
+    if (e.first !== undefined) e.first = e.first === true;
+  });
+  const place = g.place && typeof g.place === "object" ? g.place : null;
+  g.place = place && Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lng))
+    ? { lat: Number(place.lat), lng: Number(place.lng), name: String(place.name || "Aqui").slice(0, 40) }
+    : null;
+  const remind = g.remind && typeof g.remind === "object" ? g.remind : {};
+  g.remind = { on: remind.on === true, time: routineTimeToMin(remind.time) === null ? "08:00" : remind.time };
+  db.garden = g;
 }
 
 function loadRoutineDb() {

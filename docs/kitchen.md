@@ -25,7 +25,7 @@ Arquivos: [TobaKitchen/js/kitchen-core.js](../TobaKitchen/js/kitchen-core.js) (d
   icePints: [ { id: "s-<ts>-<rand4>", iceId /* id de KITCHEN_ICE_RECIPES ou de ices */, size: "std"|"xl", frozenAt: ms|0, eatenAt: ms|0, date: "AAAA-MM-DD"|"" } ], // v2.18, opcional: 🧊 freezer (eatenAt 0) e 🍦 comidos
   iceLabels: { "<id de KITCHEN_ICE_INGS>": { kcal?, p?, c?, f? } }, // v2.18, opcional: rótulo do usuário (campo ausente = rótulo médio)
   iceSize: "std"|"xl", // v2.18, opcional: pote da CREAMi (470 ml | Deluxe 710 ml = receita × 1,5)
-  iceMilk: "liquido"|"po"|"cremoso" // v2.33, opcional: leite dos sorvetes (pó = pó + água no ponto de leite; cremoso = mais pó, menos água)
+  iceMilk: "liquido"|"po" // v2.33, opcional: leite dos sorvetes (pó = pó + água no ponto de leite). v2.45: "cremoso" saiu; gravado antigo é lido como "po"
 }
 ```
 

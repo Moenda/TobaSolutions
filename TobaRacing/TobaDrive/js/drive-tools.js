@@ -179,7 +179,10 @@ function drawRadarMap(center) {
       }
       const b = map.getBounds();
       const stored = typeof tobaRadarPardalStored === "function" ? tobaRadarPardalStored() : null;
-      radarMap.radars = tobaRadarMerge([], [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()], stored ? stored.r : null, tobaRadarFixes());
+      const bx = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()];
+      // v2.45: + o OSM que o carro guardou (o Auto junta OSM + Pardal: aqui mostra o mesmo)
+      const carOsm = typeof tobaRadarCarOsm === "function" ? tobaRadarCarOsm(bx) : [];
+      radarMap.radars = tobaRadarMerge(carOsm, bx, stored ? stored.r : null, tobaRadarFixes());
       if (hint) hint.textContent = radarMap.radars.length ? `${radarMap.radars.length} ${radarMap.radars.length === 1 ? "radar" : "radares"} aqui` : "Nenhum radar nesse pedaço";
       radarMap.radars.forEach((x, i) => {
         L.marker(driveFmLL([x.lat, x.lng]), { icon: radarMapIcon(x, i) })
@@ -306,14 +309,17 @@ async function radarMapAdd(el) {
 async function radarMapDel() {
   const t = radarMap.radars[radarMap.sel];
   if (!t) return;
-  // radar sem sentido (ou com vários): o 🚫 pega ele com qualquer rumo; usa o primeiro que tiver
-  const head = Array.isArray(t.dirs) && t.dirs.length ? Math.round(t.dirs[0]) : 0;
+  // radar com sentido: o 🚫 pega esse sentido (o primeiro que tiver).
+  // v2.45: radar sem sentido = any (qualquer rumo); antes ia head 0 e no carro a cópia do OSM
+  // com sentido (ex.: pro sul) continuava lá.
+  const any = !(Array.isArray(t.dirs) && t.dirs.length);
+  const head = any ? 0 : Math.round(t.dirs[0]);
   const street = await fixMapStreetOf([t.lat, t.lng]);
   const list = Array.isArray(driveDb.radarFixes) ? driveDb.radarFixes : [];
-  const same = (x) => driveDist([x.lat, x.lng], [t.lat, t.lng]) < 40 && driveAngleDiff(x.head, head) <= 60;
+  const same = (x) => driveDist([x.lat, x.lng], [t.lat, t.lng]) < 40 && (any || driveAngleDiff(x.head, head) <= 60);
   driveDb.radarFixes = [
     ...list.filter((x) => !same(x)),
-    { id: driveNewId("rf"), kind: "del", lat: t.lat, lng: t.lng, head, street, at: Date.now() },
+    { id: driveNewId("rf"), kind: "del", lat: t.lat, lng: t.lng, head, ...(any ? { any: true } : {}), street, at: Date.now() },
   ].slice(-DRIVE_LIMIT_FIX_MAX);
   radarMapSaved("🚫 Anotado: esse radar não existe");
 }
