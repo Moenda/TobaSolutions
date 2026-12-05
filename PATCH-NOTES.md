@@ -4028,3 +4028,36 @@ A pedido do Rafa: o 🥛 Meu leite dos sorvetes agora tem só duas opções. A "
 **Como testar:** marca 📍 › 📸 no Auto perto de dois radares → no celular, Toba Drive → 🛠 → 📍 Marcados no carro → abre → no 1 deixa ✅ Existe, no 2 toca 🚫 Não existe → no mapinha o 2 fica cinza → ➕ Faltou um radar aqui → toca no mapa → 💾 Salvar 2 mudanças → 🛠 › 📸 Radares no mapa: o 2 sumiu e o 🆕 apareceu em 🟠. Arrasta um 📸 nesse mapa: ele fica onde tu largou.
 
 **Commit sugerido:** `v2.46 - Toba Sorvete: sem o "no lugar do leite" + widget Tarefas de hoje mostra as atrasadas em vermelho (marca ali, metade do XP) + Toba Garden: + Planta em 2 passos, cemiterio verde, apagar planta e zerar jardim + Toba Drive: tela do Radar radar por radar (existe, nao existe, sentido, radar novo e arrastar o radar pro lugar certo)`
+
+---
+
+## v2.47 — 🌱 Toba Garden: 📚 Enciclopédia das plantas + 🩻 Raio-X 5000
+
+**Arquivos novos/alterados:** `TobaRoutine/js/garden-book.js` (NOVO), `TobaRoutine/js/garden-book-ui.js` (NOVO), `TobaRoutine/js/garden.js`, `TobaRoutine/css/garden.css`, `TobaRoutine/TobaRoutine-Garden.html`, `sw.js` (toba-v95 + cache das fotos), `assets/toba-common.js` (Patch v2.47), `docs/routine.md`, `CLAUDE.md`.
+
+**Pedido do Rafa:** "deveria no menu das planta ter um Biblioteca, enciclopédia sei la. Foto real pra saber se é a planta mesmo. Pontos amarelos? arruma desse jeito. Sua peperômia tá vermelha? isso. Seu manjericão tá com flor? corte pra crescer mais. ULTRA CLOBA GARDENER HELPFUL MODE ON RAIO X 5000" (+ liberdade criativa e interface FODA e arejada).
+
+1. **📚 Enciclopédia:** botão novo no topo do Garden. 18 plantas, cada uma com foto real, nome científico, quanto bebe e se é segura pra pets.
+2. **Busca:** acha pelo nome, apelido ou nome científico (ex: "pothos", "monstera", "aloe").
+3. **🌿 No teu jardim:** as espécies que você tem aparecem primeiro, com quantas tem.
+4. **Ficha da planta:** foto grande, como reconhecer, cuidados (rega, luz, poda, adubo, vaso e terra), dica do Cloba e a piada.
+5. **🙀 Gatos e cachorros:** cada ficha diz se a planta é tóxica, se precisa de cuidado ou se é segura.
+6. **🗓️ Agora, na estação:** dica da época certa pra cada planta (estações de SP). Na home da enciclopédia, a dica geral da estação.
+7. **🩻 Problemas comuns:** cada ficha tem os clássicos da espécie com 🧐 Por quê e 🛠️ Resolve. Ex: peperômia avermelhada, manjericão com flor (com foto), jiboia com folha amarela.
+8. **🩻 Raio-X 5000:** escolhe quem tá estranha (uma planta tua ou outra espécie) e o que tá vendo (até 3 sintomas: folha amarela, manchas, ponta seca, deu flor, avermelhada...). ⭐ marca os sintomas clássicos daquela espécie.
+9. **🧾 Laudo do Dr. Cloba:** até 4 suspeitos em ordem, com 🎯 Suspeito nº1, por quê e o que fazer.
+10. **🔎 Pista no vaso:** o laudo cruza o sintoma com o que o Garden sabe da planta: barrinha de água, rega atrasada, vaso sem furo, barro, sombra pra planta de sol, calorão na previsão, estação.
+11. **Do laudo:** 🤚 Conferir a terra e 📚 Ficha direto.
+12. **Detalhe da planta:** foto da espécie junto da rega e da luz, mais "📚 Ficha completa" e "🩻 Tá estranha?".
+13. **Foto no + Planta:** o grid de escolher a planta agora mostra a foto de cada uma. No passo 2: "📸 Confere na foto se é ela mesmo".
+14. **🌱 Plantar uma dessas:** da ficha, abre o + Planta já com a espécie escolhida.
+15. **📶 Fotos offline:** foto vista uma vez fica guardada no celular. Na enciclopédia, ⬇️ Guardar baixa todas de uma vez (uns 2 MB). Sem internet e sem foto guardada aparece o emoji no lugar.
+16. **❔ Como funciona:** bloco novo explicando a enciclopédia e o Raio-X.
+
+**Fotos:** todas do Wikimedia Commons, com licença livre. Autor e licença aparecem embaixo da foto de cada ficha, com link pro arquivo.
+
+**Dados:** Nenhuma mudança no banco. A enciclopédia só lê o jardim. As fotos ficam num cache à parte do service worker (`toba-plants-v1`), fora do `localStorage`.
+
+**Como testar:** Toba Routine → 🌱 Garden → 📚 Enciclopédia → busca "monstera" → abre a Costela-de-adão (foto, cuidados, pets, problemas) → ‹ volta → 🩻 Raio-X 5000 → escolhe uma planta tua → marca 🟡 Folha amarela → confere o laudo e a 🔎 Pista no vaso. Abre uma planta do jardim → 📚 Ficha completa. + Planta: o grid tem as fotos. Na home da enciclopédia, ⬇️ Guardar e depois modo avião: as fotos continuam lá. Conferir na ⚙️: "Patch v2.47".
+
+**Commit sugerido:** `v2.47 - Toba Garden: Enciclopedia das plantas (foto real, cuidados, pets, problemas comuns) + Raio-X 5000 (sintoma + pistas do vaso = laudo) + fotos offline`

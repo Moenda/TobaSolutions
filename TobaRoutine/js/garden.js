@@ -3,7 +3,8 @@
  * Tela das plantas: regar hoje, o jardim, a previsão, cadastro em 2 passos
  * (grid da planta estilo compras, depois as infos), 🤚 Conferi (o Garden
  * aprende o ritmo de cada vaso), o nível da planta, 🪦 cemitério verde e
- * 🗑️ apagar (desde v2.46).
+ * 🗑️ apagar (desde v2.46). 📚 Enciclopédia e 🩻 Raio-X 5000 (desde v2.47)
+ * moram em garden-book.js (conteúdo) e garden-book-ui.js (tela).
  * - Grava pelo saveRoutineDb() do routine-core (campo garden, formato lá).
  * - Regras puras em garden-metrics.js. Aqui também mora quem busca a
  *   previsão no Open-Meteo e grava o cache toba_garden_weather.
@@ -202,7 +203,11 @@ function renderGardenHero(summary, weather, today) {
       const w = gardenDayWeather(weather, date);
       const label = i === 0 ? "Hoje" : TOBA_WEEK_DAYS[(new Date(`${date}T12:00:00`).getDay() + 6) % 7][1];
       return `<span class="gd-fday${w.rain >= 4 ? " is-rain" : ""}"><small>${label}</small><b>${w.real ? gardenWeatherEmoji(w.code) : "·"}</b><small>${w.real && Number.isFinite(w.tmax) ? `${w.tmax}°` : "--"}</small><small class="gd-mm">${w.real && w.rain >= 1 ? `${Math.round(w.rain)}mm` : ""}</small></span>`;
-    }).join("")}</div>`;
+    }).join("")}</div>
+    <div class="gd-hero-tools">
+      <button type="button" class="gd-tool" data-click="openGardenBook"><b>📚</b><span>Enciclopédia</span></button>
+      <button type="button" class="gd-tool is-xray" data-click="openGardenXray"><b>🩻</b><span>Raio-X 5000</span></button>
+    </div>`;
 }
 
 function renderGarden() {
@@ -330,11 +335,20 @@ function renderGardenDetail() {
       <div class="toba-stat"><span class="toba-stat-label">No jardim</span><span class="toba-stat-value">${days} d</span></div>
     </div>
     ${warn.length ? `<div class="gd-warn">${warn.map((w) => `<p>${w}</p>`).join("")}</div>` : ""}
+    <div class="gd-care gd-care-mini">
+      ${gardenKindPhotoHtml(plant.kind, "gd-care-photo")}
+      <span class="gd-care-text">
+        <p><b>💧 Rega:</b> ${escapeHtml(kind.water)}</p>
+        <p><b>☀️ Luz:</b> ${escapeHtml(kind.light)}</p>
+      </span>
+    </div>
     <div class="gd-care">
-      <p><b>💧 Rega:</b> ${escapeHtml(kind.water)}</p>
-      <p><b>☀️ Luz:</b> ${escapeHtml(kind.light)}</p>
       <p><b>💡 Dica:</b> ${escapeHtml(kind.tip)}</p>
       <p><b>🤡 Cloba:</b> ${escapeHtml(kind.joke)}</p>
+    </div>
+    <div class="gd-book-links">
+      <button type="button" class="chip-btn" data-click="openGardenBook" data-kind="${escapeHtml(plant.kind)}">📚 Ficha completa</button>
+      <button type="button" class="chip-btn" data-click="openGardenXray" data-id="${escapeHtml(plant.id)}">🩻 Tá estranha?</button>
     </div>
     <div class="gd-setup">${[
       kind.name,
@@ -542,7 +556,7 @@ function renderGardenPick() {
       const k = GARDEN_KINDS[key];
       const search = gardenNorm(`${k.name} ${GARDEN_ALIASES[key] || ""}`);
       return `<button type="button" class="gd-kind${key === gardenPlantKind && gardenEditingId ? " is-on" : ""}" data-click="pickGardenKind" data-kind="${key}" data-search="${escapeHtml(search)}">
-        <b>${k.emoji}</b><span>${escapeHtml(k.name)}</span><small>💧 ~${Math.max(1, Math.round(k.base))} d${counts[key] ? ` · ${counts[key]} no jardim` : ""}</small>
+        ${gardenKindPhotoHtml(key, "gd-kind-thumb")}<span>${escapeHtml(k.name)}</span><small>💧 ~${Math.max(1, Math.round(k.base))} d${counts[key] ? ` · ${counts[key]} no jardim` : ""}</small>
       </button>`;
     }).join("")}</div>
   </div>`).join("");
@@ -630,11 +644,12 @@ function updateGardenSheet() {
   document.getElementById("gardenThirstGroup").hidden = !isOther;
   const typed = document.getElementById("gardenPlantName").value.trim();
   document.getElementById("gardenPicked").innerHTML = `
-    <span class="gd-picked-emoji">${kind.emoji}</span>
+    ${isOther ? `<span class="gd-picked-emoji">${kind.emoji}</span>` : gardenKindPhotoHtml(gardenPlantKind, "gd-picked-photo")}
     <span class="gd-picked-text">
       <strong>${escapeHtml(isOther ? typed || "Outra planta" : kind.name)}</strong>
       <span>${escapeHtml(isOther ? "Escolhe quanto ela bebe. O 🤚 Conferi ajusta o resto." : `💧 ${kind.water}`)}</span>
       ${isOther ? "" : `<span>☀️ ${escapeHtml(kind.light)}</span>`}
+      ${isOther || !gardenBookOf(gardenPlantKind) ? "" : `<span class="gd-picked-check">📸 Confere na foto se é ela mesmo</span>`}
     </span>
     <button type="button" class="chip-btn" data-click="gardenBackToPick">↺ Trocar</button>`;
 }

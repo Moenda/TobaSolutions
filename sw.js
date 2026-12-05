@@ -5,11 +5,15 @@
  * - Tiles do mapa (TomTom e CARTO, v1.66): cache primeiro num cache à parte
  *   (TILE_CACHE, sobrevive à troca de VERSION, até TILE_MAX tiles). Economiza a
  *   cota grátis do TomTom e o mapa já visto abre offline. Trânsito NÃO entra.
+ * - Fotos das plantas do 📚 Garden (Wikimedia Commons, v2.47): cache primeiro
+ *   num cache à parte (PLANT_CACHE, sobrevive à troca de VERSION). A foto vista
+ *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v94";
+const VERSION = "toba-v95";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
+const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
 const NETWORK_TIMEOUT_MS = 4000;
 
 const PRECACHE = [
@@ -136,6 +140,8 @@ const PRECACHE = [
   "./TobaRoutine/css/garden.css",
   "./TobaRoutine/js/garden-metrics.js",
   "./TobaRoutine/js/garden.js",
+  "./TobaRoutine/js/garden-book.js",
+  "./TobaRoutine/js/garden-book-ui.js",
   "./TobaKitchen/TobaKitchen-Index.html",
   "./TobaKitchen/TobaKitchen-Receitas.html",
   "./TobaKitchen/TobaKitchen-Semana.html",
@@ -198,7 +204,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== TILE_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== TILE_CACHE && k !== PLANT_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -280,6 +286,18 @@ function tileFirst(request) {
   );
 }
 
+// Foto de planta do Commons: só a resposta CORS "ok" entra (a opaca pesa demais na cota)
+function plantFirst(request) {
+  return caches.open(PLANT_CACHE).then((cache) =>
+    cache.match(request, { ignoreVary: true }).then((hit) =>
+      hit || fetch(request).then((response) => {
+        if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
+        return response;
+      }),
+    ),
+  );
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -290,6 +308,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request));
   } else if (isMapTile(url)) {
     event.respondWith(tileFirst(request));
+  } else if (url.hostname === "upload.wikimedia.org" && url.pathname.startsWith("/wikipedia/commons/thumb/")) {
+    event.respondWith(plantFirst(request));
   }
 });
 

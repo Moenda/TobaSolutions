@@ -160,9 +160,11 @@ TobaRoutine/
   TobaRoutine-Calendar.html  Calendar (desde v1.49): eventos com dia marcado (mês + próximos + já foi, ?date=)
                            -> js/routine-metrics.js + js/routine-core.js + js/routine-alerts.js + js/routine-plan.js
                            + js/routine-events.js + js/calendar.js; css/routine-base.css + css/calendar.css
-  TobaRoutine-Garden.html  🌱 Toba Garden (desde v2.45): plantas, rega pela caixinha d'água + previsão do Open-Meteo, 🤚 Conferi, nível da planta, + Planta em 2 passos, 🪦 cemitério, 🗑️ apagar (v2.46)
+  TobaRoutine-Garden.html  🌱 Toba Garden (desde v2.45): plantas, rega pela caixinha d'água + previsão do Open-Meteo, 🤚 Conferi, nível da planta, + Planta em 2 passos, 🪦 cemitério, 🗑️ apagar (v2.46), 📚 Enciclopédia + 🩻 Raio-X 5000 (v2.47)
                            -> js/routine-metrics.js + js/garden-metrics.js + js/routine-core.js + js/routine-alerts.js + js/routine-plan.js
-                           + js/garden.js; css/routine-base.css + css/garden.css. Dados no garden do TOBA_ROUTINE_DB (ver docs/routine.md)
+                           + js/garden-book.js + js/garden-book-ui.js + js/garden.js; css/routine-base.css + css/garden.css. Dados no garden do TOBA_ROUTINE_DB (ver docs/routine.md)
+  js/garden-book.js        📚 Fichas das plantas (foto do Wikimedia Commons, cuidados, pets, problemas) + sintomas e laudo do 🩻 Raio-X. Só conteúdo
+  js/garden-book-ui.js     Tela da 📚 Enciclopédia / 🩻 Raio-X (subpágina #gdBook do Garden) + 📶 fotos pro offline. Só lê o banco
   js/garden-metrics.js     Regras puras do Garden (catálogo, caixinha, nível, aviso de rega). Vai logo depois do routine-metrics.js em
                            TODA página que carrega o routine-alerts.js (portal incluso) e no hub
   js/routine-metrics.js    Regras puras (quando a tarefa cai, streak por tarefa, XP, dia livre, sugestão de dia da task).
@@ -451,6 +453,7 @@ Dono: [TobaRacing/TobaDrive/js/drive-core.js](TobaRacing/TobaDrive/js/drive-core
 ## 4. Service worker / PWA
 
 - [sw.js](sw.js): páginas/JS/CSS **network-first** (timeout 4 s, cai no cache); jsdelivr **cache-first**. Sem cópia no cache, só **navegação** (`request.mode === "navigate"`) cai no `index.html`; JS/CSS faltando devolvem erro (desde v1.37 — antes o HTML ia no lugar do script e a tela quebrava offline sem aviso). O network-first usa `fetch(..., { cache: "no-cache" })` de propósito: o GitHub Pages manda `max-age=600`, e sem isso o celular misturava HTML novo com JS antigo logo depois de publicar. Não tire.
+- **Fotos das plantas do 📚 Garden** (desde v2.47): `upload.wikimedia.org/wikipedia/commons/thumb/...` vai **cache-first** num cache à parte (`PLANT_CACHE = "toba-plants-v1"`, sobrevive à troca de `VERSION`, igual ao `TILE_CACHE`). Só entra resposta `ok` (as `<img>` usam `crossorigin="anonymous"`; resposta opaca pesaria demais na cota). Mudou o nome? Mude junto o `GARDEN_PHOTO_CACHE` do garden-book.js.
 - **Arquivo novo ou renomeado?** Acrescente em `PRECACHE` **e** aumente `VERSION` (hoje `"toba-v30"` → `"toba-v31"`…). Sem isso, o app offline fica sem o arquivo.
 - Atualizar a versão do Chart.js exige trocar a URL nos HTML **e** no `PRECACHE`.
 - Toda página nova deve incluir `<script src="../assets/pwa-register.js"></script>` (ou `assets/...` na raiz), as metas de `color-scheme: dark` e o link do manifest, como as existentes.
