@@ -48,7 +48,8 @@
  *                 thirst?: "high"|"mid"|"low" (só kind "outro"), pot: "S"|"M"|"L",
  *                 material: "plastic"|"clay"|"self", hole: bool, spot: "in"|"porch"|"out",
  *                 light: "shade"|"half"|"sun", learn: 0.5-2 (o 🤚 Conferi ajusta),
- *                 note, createdAt, archivedAt? } ],
+ *                 note, createdAt, archivedAt?, goneWhy?: "died"|"gave"|"other" (desde v2.46,
+ *                 junto do archivedAt = 🪦 cemitério verde) } ],
  *     log: [ { id: "w-<ts>-<rand4>", plantId, date, at: ms, kind: "water"|"wet"|"dry", first?: true } ],
  *     place: { lat, lng, name } | null (null = São Paulo),
  *     remind: { on: bool (padrão false), time: "HH:MM" } }
@@ -215,6 +216,8 @@ function normalizeRoutineGarden(db) {
     p.note = String(p.note || "").slice(0, 300);
     if (!routineIsIso(p.createdAt)) p.createdAt = toIsoDate();
     if (p.archivedAt !== undefined && !routineIsIso(p.archivedAt)) delete p.archivedAt;
+    if (!p.archivedAt) delete p.goneWhy;
+    else if (p.goneWhy !== undefined) p.goneWhy = pick(["died", "gave", "other"], p.goneWhy, "other");
   });
   g.log = Array.isArray(g.log) ? g.log.filter((e) => e && typeof e === "object" && e.plantId && routineIsIso(e.date)) : [];
   g.log.forEach((e, i) => {

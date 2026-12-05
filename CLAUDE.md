@@ -100,7 +100,7 @@ assets/toba-common.js      Base de TODOS os apps: datas, dinheiro, decimais, esc
                            e a régua de arrastar tobaWheelPicker
 assets/toba-common.css     Base visual de TODOS os apps: cores, botões, cards, quadradinhos, folhas, cabeçalho
 assets/portal.js / .css    Só do portal
-assets/portal-widgets.js   Só do portal (v2.17): ⭐ Meus widgets = home de widgets coloridos por app (WG_APPS hue, WG_OPENS destinos do "Ao tocar, abre", WG_KINDS widgets, WG_BODY desenho), ＋ escolhe o app → galeria P/M/G, ⚙️ por widget, ⠿ arrasta, folha #widgetModal. Lê os bancos; só grava o marcado da lista de compras (wgShopToggle, mesmo formato da Compras) e marca task pelo toggleRoutineFromCard. **v2.19:** hl_raiox (anel triplo passos/ativas/sono + calcWatchDayScore no meio), hl_nota, hl_coracao, hl_passos7, hl_noite, kt_sorvete (kitchenIceFreezerOf), x_cloba (WG_CLOBA_LINES)
+assets/portal-widgets.js   Só do portal (v2.17): ⭐ Meus widgets = home de widgets coloridos por app (WG_APPS hue, WG_OPENS destinos do "Ao tocar, abre", WG_KINDS widgets, WG_BODY desenho), ＋ escolhe o app → galeria P/M/G, ⚙️ por widget, ⠿ arrasta, folha #widgetModal. Lê os bancos; só grava o marcado da lista de compras (wgShopToggle, mesmo formato da Compras) e marca task pelo toggleRoutineFromCard. **v2.19:** hl_raiox (anel triplo passos/ativas/sono + calcWatchDayScore no meio), hl_nota, hl_coracao, hl_passos7, hl_noite, kt_sorvete (kitchenIceFreezerOf), x_cloba (WG_CLOBA_LINES) **v2.46:** rt_tasks mostra as atrasadas em vermelho (calcRoutineOverdueList, opção `late`) e marca com data-date pelo toggleRoutineFromCard
 assets/portal-views.js     Só do portal (v2.13): visões Linha / Quadradinho / ⭐ Meu painel / Completo da página inicial. v2.14: ⭐ Meu painel = molde com quadradinhos ＋ (PORTAL_LAYOUTS, PORTAL_EXTRAS, folha #pinsModal, segurar = modo de montar). Números de cada app em PORTAL_APP_STATS (data-id do card), só leitura
 assets/portal-sync.js      Só do portal (v2.22): ⌚ relógio + 📱 tempo de tela puxados sozinhos ao abrir/voltar pra home (no máx. a cada 15 min) e puxar pra baixo = sincronizar (relógio + tela + ☁️). Quem puxa é o iframe escondido TobaHealth/TobaHealth-Sync.html; repassa os onTobaHealthData/onTobaScreenData do APK pra ele. O portal NUNCA grava no TOBA_HEALTH_DB
 assets/toba-player.js/.css Perfil do jogador (desde v1.40): cálculo de XP/nível/streak/conquistas e as comemorações
@@ -160,7 +160,7 @@ TobaRoutine/
   TobaRoutine-Calendar.html  Calendar (desde v1.49): eventos com dia marcado (mês + próximos + já foi, ?date=)
                            -> js/routine-metrics.js + js/routine-core.js + js/routine-alerts.js + js/routine-plan.js
                            + js/routine-events.js + js/calendar.js; css/routine-base.css + css/calendar.css
-  TobaRoutine-Garden.html  🌱 Toba Garden (desde v2.45): plantas, rega pela caixinha d'água + previsão do Open-Meteo, 🤚 Conferi, nível da planta
+  TobaRoutine-Garden.html  🌱 Toba Garden (desde v2.45): plantas, rega pela caixinha d'água + previsão do Open-Meteo, 🤚 Conferi, nível da planta, + Planta em 2 passos, 🪦 cemitério, 🗑️ apagar (v2.46)
                            -> js/routine-metrics.js + js/garden-metrics.js + js/routine-core.js + js/routine-alerts.js + js/routine-plan.js
                            + js/garden.js; css/routine-base.css + css/garden.css. Dados no garden do TOBA_ROUTINE_DB (ver docs/routine.md)
   js/garden-metrics.js     Regras puras do Garden (catálogo, caixinha, nível, aviso de rega). Vai logo depois do routine-metrics.js em

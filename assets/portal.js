@@ -598,17 +598,24 @@ function toggleRoutineFromCard(el, event) {
     return;
   }
   const today = toIsoDate();
+  // v2.46: o widget ✅ Tarefas de hoje manda data-date nas atrasadas (vermelhas):
+  // só marca se ainda for atrasada de verdade (mesma regra da Rotina), vale metade do XP
+  const lateDate = routineIsIso(el.dataset.date) && el.dataset.date < today ? el.dataset.date : "";
+  const day = lateDate || today;
   const task = data.tasks.find((t) => t && String(t.id) === String(el.dataset.id) && !t.archivedAt);
-  if (!task || !isRoutineTaskDue(task, today)) {
+  const log = Array.isArray(data.log) ? data.log : [];
+  const lateOk = task && lateDate && isRoutineTaskDue(task, day)
+    && routineOccurrenceStatus(task, day, routineDoneKeys(log), routineSkippedKeys(data), today) === "overdue";
+  if (!task || !isRoutineTaskDue(task, day) || (lateDate && !lateOk)) {
     renderRoutineCard();
+    if (typeof renderPortalViews === "function") renderPortalViews();
     return;
   }
-  const log = Array.isArray(data.log) ? data.log : [];
-  const isToday = (e) => e && String(e.taskId) === String(task.id) && e.date === today;
+  const isToday = (e) => e && String(e.taskId) === String(task.id) && e.date === day;
   const wasDone = log.some(isToday);
   data.log = wasDone
     ? log.filter((e) => !isToday(e))
-    : [...log, { id: `l-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, taskId: String(task.id), date: today, doneAt: Date.now(), difficulty: ROUTINE_DIFFICULTIES[task.difficulty] ? task.difficulty : "easy" }];
+    : [...log, { id: `l-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, taskId: String(task.id), date: day, doneAt: Date.now(), difficulty: ROUTINE_DIFFICULTIES[task.difficulty] ? task.difficulty : "easy" }];
   try {
     localStorage.setItem("TOBA_ROUTINE_DB_AUTO_BACKUP", raw);
     localStorage.setItem("TOBA_ROUTINE_DB", JSON.stringify(data));
@@ -623,6 +630,9 @@ function toggleRoutineFromCard(el, event) {
   if (wasDone) {
     tobaToast("↩ Desmarcada (o XP saiu junto)");
     tobaPlayerCheck();
+  } else if (lateDate) {
+    tobaToast(`⏰ Atrasada feita! +${Math.round(routineDifficulty(task.difficulty).xp / 2)} XP (metade) 🐢`);
+    tobaPlayerCheck({ reason: `${task.emoji || "✅"} ${routineDoneLine(task.difficulty, true)}` });
   } else {
     tobaPlayerCheck({ reason: `${task.emoji || "✅"} ${routineDoneLine(task.difficulty, false)}` });
   }

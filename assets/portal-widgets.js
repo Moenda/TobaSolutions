@@ -92,8 +92,8 @@ const WG_KINDS = {
   bank_cofre: { app: "bank", title: "Cofre", desc: "O que tá guardado no cofre do mês", sizes: ["P"], def: "P", open: "gastos" },
   bank_aprovar: { app: "bank", title: "Pra aprovar", desc: "Compras do cartão esperando (app Android)", sizes: ["P", "M"], def: "P", open: "aprovar" },
   bank_add: { app: "bank", title: "Gasto rápido", desc: "Um toque e já abre o lançar gasto", sizes: ["P"], def: "P", open: "addgasto" },
-  rt_tasks: { app: "routine", title: "Tarefas de hoje", desc: "Lista enxuta: toca no círculo e marca ali mesmo", sizes: ["M", "G"], def: "M", open: "rotina",
-    opts: [{ k: "hide", l: "Esconder as feitas", d: false }] },
+  rt_tasks: { app: "routine", title: "Tarefas de hoje", desc: "Lista enxuta: toca no círculo e marca ali mesmo (as atrasadas aparecem em vermelho e valem metade do XP)", sizes: ["M", "G"], def: "M", open: "rotina",
+    opts: [{ k: "hide", l: "Esconder as feitas", d: false }, { k: "late", l: "Mostrar as atrasadas (em vermelho)", d: true }] },
   rt_hoje: { app: "routine", title: "Hoje", desc: "Anel das tarefas feitas hoje", sizes: ["P"], def: "P", open: "rotina" },
   rt_seq: { app: "routine", title: "Sequência", desc: "A maior sequência que tá rolando", sizes: ["P"], def: "P", open: "rotina" },
   rt_resumo: { app: "routine", title: "Rotina da semana", desc: "Feitas na semana, atrasadas e XP do mês", sizes: ["M"], def: "M", open: "routinemenu" },
@@ -433,17 +433,40 @@ const WG_BODY = {
   rt_tasks(w, ctx, o) {
     if (!ctx.routineDb) return wgEmpty("Cria tuas tarefas no Routine ⚡");
     const all = calcRoutineTodayList(ctx.routineDb, ctx.today);
-    if (!all.length) return wgEmpty("🏖️ Nada agendado hoje");
+    // v2.46: atrasadas (últimos 7 dias, mesma regra da Rotina) no topo, em vermelho
+    const late = o.late ? calcRoutineOverdueList(ctx.routineDb, ctx.today) : [];
+    if (!all.length && !late.length) return wgEmpty("🏖️ Nada agendado hoje");
     const done = all.filter((t) => t.done).length;
-    const list = o.hide ? all.filter((t) => !t.done) : [...all.filter((t) => !t.done), ...all.filter((t) => t.done)];
+    const open = all.filter((t) => !t.done);
+    const list = o.hide ? open : [...open, ...all.filter((t) => t.done)];
     const max = w.size === "G" ? 7 : 3;
-    const shown = list.slice(0, max);
+    // As abertas de hoje guardam até metade das linhas; o resto vai pras atrasadas
+    const lateShown = late.slice(0, max - Math.min(open.length, Math.ceil(max / 2)));
+    const shown = list.slice(0, max - lateShown.length);
+    const lateRows = lateShown.map((t) => {
+      const when = t.ago === 1 ? "ontem" : `há ${t.ago} dias`;
+      return `<button type="button" class="wg-check is-late" data-click="toggleRoutineFromCard" data-id="${wgEsc(t.id)}" data-date="${wgEsc(t.date)}" aria-pressed="false" aria-label="Marcar atrasada de ${when} como feita (metade do XP): ${wgEsc(t.name)}"><span class="wg-check-box" aria-hidden="true"></span><span class="wg-check-name">${wgEsc(t.emoji)} ${wgEsc(t.name)}</span><span class="wg-check-late">⏰ ${when}</span></button>`;
+    }).join("");
     const rows = shown.map((t) => `<button type="button" class="wg-check${t.done ? " is-done" : ""}" data-click="toggleRoutineFromCard" data-id="${wgEsc(t.id)}" aria-pressed="${t.done}" aria-label="${t.done ? "Desmarcar" : "Marcar como feita"}: ${wgEsc(t.name)}"><span class="wg-check-box" aria-hidden="true">${t.done ? "✓" : ""}</span><span class="wg-check-name">${wgEsc(t.emoji)} ${wgEsc(t.name)}</span>${t.time ? `<span class="wg-check-time">${wgEsc(t.time)}</span>` : ""}</button>`).join("");
     const rest = list.length - shown.length;
-    w.badge = `${done}/${all.length}${done === all.length ? " 🔥" : ""}`;
+    const lateRest = late.length - lateShown.length;
+    // Badge: feitas de hoje + ⏰ das atrasadas (fica vermelho enquanto tiver atrasada)
+    const todayBadge = all.length ? `${done}/${all.length}${done === all.length ? " 🔥" : ""}` : "";
+    w.badge = late.length ? [todayBadge, `⏰ ${late.length}`].filter(Boolean).join(" · ") : todayBadge;
+    if (late.length) w.badgeHot = true;
+    const count = lateShown.length + shown.length;
     // v2.22: grandão com até 3 linhas (ex.: escondeu as feitas) encolhe pro médio, sem buraco
-    if (w.size === "G" && shown.length <= 3) w.fit = "M";
-    return `<span class="wg-list">${rows || '<span class="wg-sub">Tudo feito, monstro 🔥</span>'}</span>${rest > 0 && w.size === "G" ? `<span class="wg-sub wg-foot">+${rest} na Rotina</span>` : ""}`;
+    if (w.size === "G" && count <= 3) w.fit = "M";
+    const empty = all.length && done === all.length && !late.length ? "Tudo feito, monstro 🔥" : "Hoje tá zerado 🔥";
+    const foot = [
+      lateRest > 0 ? `<span class="wg-sub is-hot">+${lateRest} atrasada${lateRest === 1 ? "" : "s"}</span>` : "",
+      rest > 0 ? `+${rest} na Rotina` : "",
+    ].filter(Boolean).join(" · ");
+    // Médio só ganha o rodapé quando sobrou atrasada escondida (o badge já conta)
+    const showFoot = foot && (w.size === "G" || lateRest > 0);
+    // Hoje zerado mas o passado cobra: o Cloba dá o toque no grandão
+    const nudge = w.size === "G" && all.length && done === all.length && late.length ? `<span class="wg-sub is-hot wg-foot">Hoje tá pago 🔥 agora limpa o passado, que vale metade 🐢</span>` : "";
+    return `<span class="wg-list">${lateRows}${rows || (lateRows ? "" : `<span class="wg-sub">${empty}</span>`)}</span>${showFoot ? `<span class="wg-sub wg-foot">${foot}</span>` : ""}${nudge}`;
   },
   rt_hoje(w, ctx) {
     const r = ctx.routine;
@@ -819,8 +842,9 @@ function wgRender(w, ctx, mode = "home") {
     body = wgEmpty("Deu ruim nesse aqui 💩");
   }
   const openLabel = wgOpenLabel(w, ctx);
-  const badge = w.badge ? `<span class="wg-badge">${wgEsc(w.badge)}</span>` : "";
+  const badge = w.badge ? `<span class="wg-badge${w.badgeHot ? " is-hot" : ""}">${wgEsc(w.badge)}</span>` : "";
   delete w.badge;
+  delete w.badgeHot;
   const size = w.fit || w.size;
   delete w.fit;
   const icon = w.kind === "x_num" || w.kind === "x_atalho" ? (ctx.byId[w.opts.app] || {}).icon || app.icon : app.icon;

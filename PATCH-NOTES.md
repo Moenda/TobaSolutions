@@ -3946,3 +3946,85 @@ A pedido do Rafa: o 🥛 Meu leite dos sorvetes agora tem só duas opções. A "
 **Rafa pediu os três juntos na v2.45** (Sorvete + radar + Garden, commit único).
 
 **Commit sugerido:** `v2.45 - Toba Sorvete: so leite liquido ou em po + Toba Drive: radar tirado some no Auto, Auto pega radar novo na hora e mapa de radares do celular mostra o OSM do carro + Toba Garden: plantas com rega pela previsao do tempo`
+
+## v2.46 — 🍦 Toba Sorvete: água é só água + ⏰ atrasadas no widget de tarefas + 🌱 Garden: + Planta em 2 passos, 🪦 cemitério e 🗑️ apagar + 📸 Radar radar por radar (e arrastável)
+
+### 🍦 Sorvete: sem o "no lugar do leite" na receita
+
+**Arquivo alterado:** `TobaKitchen/js/sorvetes.js`.
+
+**Pedido do Rafa:** "no toba ice cream tipo nao precisa ter aquele 'no lugar do leite'. a pessoa ja escolheu o leite em po em cima vei, é agua e pronto".
+
+1. **Ingredientes limpos:** com o 🥄 Leite em pó escolhido, a água e o leite em pó aparecem na lista como qualquer ingrediente, sem a etiqueta 🥛 "no lugar do leite".
+2. **Nada mais muda:** quantidades, contas, passo a passo e lista de compras seguem iguais.
+
+**Dados:** nenhum campo novo.
+
+**Como testar:** Kitchen → 🍦 Sorvetes → 🥄 Leite em pó → abre uma receita proteica: aparece só "💧 Água" e "Leite em pó", sem etiqueta.
+
+### ⏰ Widget ✅ Tarefas de hoje: atrasadas em vermelho
+
+**Arquivos alterados:** `assets/portal-widgets.js`, `assets/portal.js`, `assets/portal.css`, `TobaRoutine/js/routine-metrics.js`, `docs/routine.md`, `CLAUDE.md`.
+
+**Pedido do Rafa:** "sera que no widget do task pode aparecer em vermelho as atrasadas tbm?" (+ "implementa suas coisa tbm").
+
+1. **Atrasadas no topo, em vermelho:** o widget ✅ Tarefas de hoje da home mostra as atrasadas dos últimos 7 dias (mesma regra da Rotina: deixada pra lá e expirada ficam de fora), com círculo tracejado vermelho e a etiqueta "⏰ ontem" / "⏰ há 3 dias".
+2. **Marca ali mesmo:** tocar no círculo da atrasada marca ela no dia dela, valendo metade do XP (igual à Rotina), com aviso "⏰ Atrasada feita! +X XP (metade) 🐢". Se ela deixou de ser atrasada nesse meio tempo, não grava nada e só redesenha.
+3. **Hoje não some:** as abertas de hoje guardam até metade das linhas; o resto vai pras atrasadas. Sobrou atrasada escondida = rodapé vermelho "+N atrasadas".
+4. **Badge vermelho:** o cantinho mostra "1/3 · ⏰ 4" e fica vermelho enquanto tiver atrasada.
+5. **Toque do Cloba no grandão:** hoje zerado mas com atrasada = "Hoje tá pago 🔥 agora limpa o passado, que vale metade 🐢".
+6. **Dá pra desligar:** ⚙️ do widget → "Mostrar as atrasadas (em vermelho)" (ligado por padrão).
+
+**Dados:** nenhum campo novo. Marcar atrasada grava no `log` do `TOBA_ROUTINE_DB` igual à Rotina (`date` = dia da atrasada, `doneAt` = agora). Regra pura nova `calcRoutineOverdueList` (routine-metrics.js).
+
+**Como testar:** deixa uma tarefa diária sem marcar ontem → home ⭐ Meus widgets → ✅ Tarefas de hoje mostra ela em vermelho com "⏰ ontem" → toca no círculo → some da lista, aviso de metade do XP, e na Rotina ela sai das ⏰ Atrasadas.
+
+### 🌱 Toba Garden: + Planta em 2 passos, 🪦 cemitério verde e 🗑️ apagar
+
+**Arquivos alterados:** `TobaRoutine/TobaRoutine-Garden.html`, `TobaRoutine/js/garden.js`, `TobaRoutine/css/garden.css`, `TobaRoutine/js/routine-core.js`, `docs/routine.md`, `CLAUDE.md`.
+
+**Pedido do Rafa:** "nao achei aonde apagar as planta, ate tem como jogar pro cemiterio mas nao tem como ver o cemiterio" + "no adicionar planta poderia ser primeiro escolhe a planta, tipo aquele menu das compras, ai dps abre as info" (+ "implementa suas coisa tbm").
+
+1. **+ Planta em 2 passos:** primeiro um grid com busca, separado em 🌿 Folhagens, 🌵 Duronas, 🌸 Com flor e 🍅 Horta e temperos. Tocou na planta, já abrem as infos.
+2. **Grid esperto:** cada planta mostra de quanto em quanto tempo bebe (💧 ~7 d) e quantas já tem no jardim.
+3. **Busca por apelido também:** acha sem acento e por outro nome (monstera, pothos, zz, aloe vera, menta, maranta...).
+4. **✍️ Não achou?:** digita o nome e ela entra como Outra com esse apelido. Se o nome bate com uma do catálogo, usa a do catálogo.
+5. **Passo 2:** a planta escolhida fica no topo com como regar e a luz, e um ↺ Trocar pra voltar pro grid.
+6. **🪄 Copia da última:** planta nova já vem com vaso, material, furo, lugar e luz da última cadastrada.
+7. **🪦 Tirar do jardim pergunta como ela saiu:** 🥀 Morreu, 🎁 Doei ou 🤷 Outro. Vai pro cemitério com o histórico guardado.
+8. **🪦 Cemitério verde:** botão embaixo do jardim e na ⚙️. Mostra nível que ela chegou, dias no jardim, regas e um epitáfio do Cloba.
+9. **Voltar pro jardim:** 🌱 tira do cemitério.
+10. **🗑️ Apagar de vez:** no detalhe da planta, no cemitério e no "🧪 Era só teste" do 🪦. Some com as regas dela, com confirmação.
+11. **🧹 Zerar o jardim:** ⚙️ do Garden, apaga todas as plantas e regas (o 📍 lugar e o 🔔 aviso ficam), com confirmação. Pra recomeçar depois dos testes.
+12. **❔ Como funciona:** bloco novo explicando cemitério, apagar e zerar.
+
+**Dados:** campo novo opcional `garden.plants[].goneWhy` (`"died"|"gave"|"other"`, só junto do `archivedAt`). Planta antiga no cemitério sem ele aparece como 🤷. Tirar do jardim agora SEMPRE vai pro cemitério (antes, sem registro, apagava de vez); apagar é o 🗑️.
+
+**Como testar:** Garden → + Planta → busca "monstera" → toca na Costela-de-adão → Plantar → abre ela → 🪦 Tirar do jardim → 🥀 Morreu → 🪦 Cemitério verde embaixo → 🌱 Voltar pro jardim. Depois abre uma planta → 🗑️ Apagar. ⚙️ → 🧹 Zerar o jardim.
+
+### 📸 Radar repaginado: radar por radar
+
+**Arquivos alterados:** `TobaRacing/TobaDrive/js/drive.js`, `TobaRacing/TobaDrive/js/drive-fixmap.js`, `TobaRacing/TobaDrive/js/drive-tools.js`, `TobaRacing/TobaDrive/css/drive.css`, `docs/drive.md`.
+
+**Pedido do Rafa:** "o da velocidade beleza, aparece o trecho eu clico e boa. Mas o radar eu queria que pudesse dar uma mexida nele, pq tipo, esse existe, o lá de baixo, mas o de cima não" (+ "implementa suas coisa tbm" e "poem os bonus tbm": arrastar o 📸 no mapa).
+
+1. **Rascunho antes de gravar:** na folha do 📍 marcado no carro (🛠 › 📍 Marcados no carro › 📸 Radar), os botões não gravam mais na hora nem fecham a folha. Dá pra mexer em todos os radares e gravar tudo de uma vez.
+2. **Cada radar com o cartão dele:** ✅ Existe ou 🚫 Não existe. O número do cartão bate com o 📸 do mapinha.
+3. **Pra que lado pega:** cada radar tem "Pega quem vai: ➜ Teu sentido / ↩ Outro / ⇄ Os dois". Mostra também como tá hoje (ex.: "⇄ hoje: os dois sentidos" ou "🔀 hoje: rua de lado").
+4. **Mapinha vivo:** o 🚫 fica cinza na hora, sentido trocado já mostra a seta nova e o que tu mexeu ganha borda tracejada amarela. Tocar no 📸 do mapa seleciona o cartão dele.
+5. **➕ Faltou um radar aqui:** toca no mapa onde ele fica (ou 📍 Bem onde eu marquei). O 🆕 dá pra arrastar e escolher o sentido; ✕ tira.
+6. **Marcou 📸 e não tem radar nenhum perto:** a folha já abre com um 🆕 no 📍, no teu sentido. É só conferir e salvar.
+7. **💾 Salvar N mudanças:** grava tudo, tira da lista e avisa o que fez (🚫 1 · ↔ 1 · 🆕 1). Sem mudança o botão vira "✅ Tava tudo certo, tirar da lista".
+8. **Mapinha maior:** 290 px quando tem radar.
+9. **Limite não perde nada:** mexeu nos radares e tocou num número de 🚦 limite? Os radares gravam antes do mapinha do trecho abrir.
+10. **🚫 de radar sem sentido:** agora vale pra qualquer rumo (`any`), igual ao 📸 Radares no mapa da v2.45. Antes, por aqui, ia com o teu rumo e a cópia do OSM com sentido podia ficar no carro.
+11. **↔ Arrasta o 📸 pro lugar certo (bônus):** no mapinha do 📍 marcado, arrastar um radar que já existe deixa ele no lugar novo, com uma linha amarela tracejada até onde ele tava. O cartão mostra "↔ Movido 40 m no mapa" com ↩ Volta. Entra no mesmo 💾.
+12. **↔ Arrastar também no 🛠 › 📸 Radares no mapa:** lá grava na hora, com o aviso "↔ Radar movido N m". Mantém o sentido e o limite dele, e vira 🟠 (marcado por ti).
+13. **Mapa de radares que às vezes abria "não carregou":** o redesenho da base de radares chegava antes do mapa ter centro e dava erro. Agora centra antes.
+14. **📍/📸 do mapinha vazando por cima do título da folha ao rolar:** os mapinhas do Toba Drive agora ficam na camada deles.
+
+**Dados:** nenhum campo novo. Grava no mesmo `TOBA_DRIVE_DB.radarFixes` (vale no 🚘 Android Auto sem APK novo). Trocar o sentido ou o lugar = 🚫 do radar como ele é + 📸 novo (no lugar novo) 1 ms depois (o `tobaRadarMerge` aplica do mais velho pro mais novo). Minha marcação antiga do mesmo radar sai.
+
+**Como testar:** marca 📍 › 📸 no Auto perto de dois radares → no celular, Toba Drive → 🛠 → 📍 Marcados no carro → abre → no 1 deixa ✅ Existe, no 2 toca 🚫 Não existe → no mapinha o 2 fica cinza → ➕ Faltou um radar aqui → toca no mapa → 💾 Salvar 2 mudanças → 🛠 › 📸 Radares no mapa: o 2 sumiu e o 🆕 apareceu em 🟠. Arrasta um 📸 nesse mapa: ele fica onde tu largou.
+
+**Commit sugerido:** `v2.46 - Toba Sorvete: sem o "no lugar do leite" + widget Tarefas de hoje mostra as atrasadas em vermelho (marca ali, metade do XP) + Toba Garden: + Planta em 2 passos, cemiterio verde, apagar planta e zerar jardim + Toba Drive: tela do Radar radar por radar (existe, nao existe, sentido, radar novo e arrastar o radar pro lugar certo)`

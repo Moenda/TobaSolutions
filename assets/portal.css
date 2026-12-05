@@ -1409,6 +1409,16 @@
 .wg-check.is-done .wg-check-name { opacity: 0.55; text-decoration: line-through; }
 .wg-check-time { margin-left: auto; font-size: 0.68rem; color: var(--sub); }
 
+/* v2.46: atrasada no widget ✅ Tarefas de hoje (vale metade do XP) */
+.wg-check.is-late .wg-check-box { border-color: #ffb3ab; border-style: dashed; }
+.wg-check.is-late .wg-check-name { color: #ffc4b8; }
+.wg-check-late { margin-left: auto; padding-left: 6px; font-size: 0.66rem; font-weight: 800; color: #ffb3ab; white-space: nowrap; }
+.wg.is-escuro .wg-check.is-late .wg-check-box { border-color: var(--red); }
+.wg.is-escuro .wg-check.is-late .wg-check-name { color: var(--coral); }
+.wg.is-escuro .wg-check-late { color: var(--red); }
+.wg-badge.is-hot { background: rgba(255, 90, 70, 0.32); color: #ffe1dc; }
+.wg.is-escuro .wg-badge.is-hot { background: rgba(255, 90, 70, 0.18); color: var(--red); }
+
 .wg-line {
   font-size: 0.86rem;
   font-weight: 600;

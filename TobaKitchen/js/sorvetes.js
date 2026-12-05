@@ -323,7 +323,7 @@ function renderIce() {
     const m = kitchenIceMacros(kitchenDb, [item], size.factor);
     return `
       <div class="kt-ing">
-        <span class="kt-ing-name">${ing.emoji} ${escapeHtml(ing.name)}${item.fromMilk ? ' <span class="kt-ice-milk-tag">🥛 no lugar do leite</span>' : ""}${item.optional ? ' <span class="text-muted">(opcional)</span>' : ""}${ing.note ? `<span class="kt-tea-role">${escapeHtml(ing.note)}</span>` : ""}</span>
+        <span class="kt-ing-name">${ing.emoji} ${escapeHtml(ing.name)}${item.optional ? ' <span class="text-muted">(opcional)</span>' : ""}${ing.note ? `<span class="kt-tea-role">${escapeHtml(ing.note)}</span>` : ""}</span>
         <span class="kt-ing-qty">${kitchenIceQtyText(qty, ing.unit)}${m.kcal >= 1 ? `<span class="kt-ice-ing-m">${iceKcal(m.kcal)} kcal · ${iceG(m.p)} g P</span>` : ""}</span>
       </div>`;
   }).join("");

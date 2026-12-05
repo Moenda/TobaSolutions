@@ -230,6 +230,28 @@ function calcRoutineTodayList(data, today = toIsoDate()) {
     .map((t) => ({ id: String(t.id), name: String(t.name || "Tarefa"), emoji: String(t.emoji || "✅"), time: t.time || "", difficulty: t.difficulty, done: doneKeys.has(`${t.id}|${today}`) }));
 }
 
+// Atrasadas que ainda dá pra fazer (mesma regra da tela da Rotina: últimos
+// 7 dias, a mais recente primeiro; deixada pra lá e expirada ficam de fora).
+// Widget ✅ Tarefas de hoje da home (desde v2.46). ago = dias de atraso.
+function calcRoutineOverdueList(data, today = toIsoDate()) {
+  const db = data && typeof data === "object" ? data : {};
+  const tasks = (Array.isArray(db.tasks) ? db.tasks : [])
+    .filter((t) => t && t.id && !t.archivedAt)
+    .sort((a, b) => String(a.time || "99:99").localeCompare(String(b.time || "99:99")) || String(a.name || "").localeCompare(String(b.name || "")));
+  const doneKeys = routineDoneKeys(db.log);
+  const skippedKeys = routineSkippedKeys(db);
+  const list = [];
+  for (let i = 1; i <= ROUTINE_OVERDUE_DAYS; i++) {
+    const day = routineAddDays(today, -i);
+    tasks.forEach((t) => {
+      if (isRoutineTaskDue(t, day) && routineOccurrenceStatus(t, day, doneKeys, skippedKeys, today) === "overdue") {
+        list.push({ id: String(t.id), name: String(t.name || "Tarefa"), emoji: String(t.emoji || "✅"), difficulty: t.difficulty, date: day, ago: i });
+      }
+    });
+  }
+  return list;
+}
+
 /* Números do card do Routine no portal (desde v1.43): mesma regra das telas
  * (calcRoutineToday, calcRoutineDayLoad, routineOneoffStatus, calcRoutinePlayer). */
 function calcRoutineSummary(data, now = new Date()) {

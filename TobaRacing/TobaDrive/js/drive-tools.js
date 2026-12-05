@@ -168,7 +168,8 @@ function drawRadarMap(center) {
       if (!map) return;
       if (fresh) map.on("moveend", () => drawRadarMap(false));
       map.invalidateSize();
-      if (center) map.setView(driveFmLL(radarMapStart()), 16);
+      // v2.46: o redesenho do Pardal pode chegar antes do 1º centro (mapa sem centro = erro e "não carregou")
+      if (center || !map._loaded) map.setView(driveFmLL(radarMapStart()), 16);
       radarMap.layer.clearLayers();
       const z = map.getZoom();
       const hint = document.getElementById("radarMapHint");
@@ -185,7 +186,13 @@ function drawRadarMap(center) {
       radarMap.radars = tobaRadarMerge(carOsm, bx, stored ? stored.r : null, tobaRadarFixes());
       if (hint) hint.textContent = radarMap.radars.length ? `${radarMap.radars.length} ${radarMap.radars.length === 1 ? "radar" : "radares"} aqui` : "Nenhum radar nesse pedaço";
       radarMap.radars.forEach((x, i) => {
-        L.marker(driveFmLL([x.lat, x.lng]), { icon: radarMapIcon(x, i) })
+        // v2.46: 📸 arrastável = o radar tá em outro lugar (grava na hora, radarMapMove)
+        const mk = L.marker(driveFmLL([x.lat, x.lng]), { icon: radarMapIcon(x, i), draggable: true, autoPan: true });
+        mk.on("dragend", () => {
+          const q = mk.getLatLng();
+          radarMapMove(i, [q.lat, q.lng]);
+        });
+        mk
           .on("click", (ev) => {
             L.DomEvent.stopPropagation(ev);
             radarMap.sel = i;
@@ -270,7 +277,7 @@ function renderRadarMapPanel() {
       </div>`;
     return;
   }
-  el.innerHTML = `<p class="dv-hint">Toca num 📸 pra dizer que ele não existe. Toca num lugar vazio do mapa pra marcar um radar novo. 🟠 = marcado por ti · 🚫 = tu tirou (toca pra desfazer). Vale aqui e no 🚘 Android Auto. Radares: Pardal · © colaboradores do OpenStreetMap (ODbL).</p>`;
+  el.innerHTML = `<p class="dv-hint">Toca num 📸 pra dizer que ele não existe. Tá no lugar errado? Arrasta ele. Toca num lugar vazio do mapa pra marcar um radar novo. 🟠 = marcado por ti · 🚫 = tu tirou (toca pra desfazer). Vale aqui e no 🚘 Android Auto. Radares: Pardal · © colaboradores do OpenStreetMap (ODbL).</p>`;
 }
 
 function radarMapHead(el) {
@@ -322,6 +329,33 @@ async function radarMapDel() {
     { id: driveNewId("rf"), kind: "del", lat: t.lat, lng: t.lng, head, ...(any ? { any: true } : {}), street, at: Date.now() },
   ].slice(-DRIVE_LIMIT_FIX_MAX);
   radarMapSaved("🚫 Anotado: esse radar não existe");
+}
+
+// v2.46 (bônus): arrastou um 📸 = ele fica em outro lugar. Minha marcação velha sai; o lugar velho
+// vira 🚫 + 📸 meu no lugar novo, com o mesmo sentido e limite (1 ms depois).
+async function radarMapMove(i, p) {
+  const t = radarMap.radars[i];
+  if (!t) return;
+  const to = [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6];
+  const moved = driveDist([t.lat, t.lng], to);
+  if (moved < 5) {
+    drawRadarMap(false);
+    return;
+  }
+  let list = Array.isArray(driveDb.radarFixes) ? driveDb.radarFixes.slice() : [];
+  const now = Date.now();
+  const street = await fixMapStreetOf(to);
+  const dirs = Array.isArray(t.dirs) && t.dirs.length ? t.dirs : null;
+  const both = !dirs || dirs.length > 1;
+  const head = dirs ? Math.round(dirs[0]) : 0;
+  if (t.mine) list = list.filter((x) => x.id !== t.mine);
+  // o lugar velho ganha 🚫 (pega também o Pardal/OSM que tava embaixo da minha marcação)
+  const any = !dirs;
+  const same = (x) => x.kind === "del" && driveDist([x.lat, x.lng], [t.lat, t.lng]) < 40 && (any || x.any || driveAngleDiff(x.head, head) <= 60);
+  list = [...list.filter((x) => !same(x)), { id: driveNewId("rf"), kind: "del", lat: t.lat, lng: t.lng, head, ...(any ? { any: true } : {}), street, at: now }];
+  list.push({ id: driveNewId("rf"), kind: "add", lat: to[0], lng: to[1], head, ...(both ? { both: true } : {}), ...(t.lim ? { limit: t.lim } : {}), street, at: now + 1 });
+  driveDb.radarFixes = list.slice(-DRIVE_LIMIT_FIX_MAX);
+  radarMapSaved(`↔ Radar movido ${Math.round(moved)} m`);
 }
 
 function radarMapUndo(el) {

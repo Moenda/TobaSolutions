@@ -529,7 +529,7 @@ function fmClose() {
     nav.reportAt = s.reportAt;
     renderReportSheet();
     openTobaModal("reportSheet");
-    setTimeout(drawReportMap, 150);
+    setTimeout(() => drawReportMap(true), 150);
   }
 }
 
@@ -629,46 +629,96 @@ function fmNewFix() {
   openFixMap({ origin: "new", back: "fixes" });
 }
 
-/* ---------- 📍 marcado no carro: mapinha com o lugar, o sentido e os radares ---------- */
-function drawReportMap() {
+/* ---------- 📍 marcado no carro: mapinha com o lugar, o sentido e os radares ----------
+ * v2.46: o mapinha mostra o RASCUNHO da folha (nav.repPlan, drive.js): 🚫 apagado fica cinza,
+ * sentido trocado já aparece com a seta nova, 📸 arrastável (mudou de lugar), 🆕 radar novo arrastável; toque no 📸 =
+ * seleciona o cartão dele; no modo ➕ o toque no vazio põe o 🆕. fit = enquadra (só ao abrir). */
+function reportMapArrows(dir, head, dirs, color) {
+  const arrow = (d) => `<span class="dv-fm-arrow is-mini" style="transform:rotate(${Math.round(d)}deg);color:${color}">➤</span>`;
+  if (dir === "both") return `<span class="dv-fm-both-ic" style="color:${color}">⇄</span>`;
+  if (dir === "mine") return arrow(head);
+  if (dir === "other") return arrow(head + 180);
+  return (dirs || []).map(arrow).join(""); // cross: o sentido que ele tem
+}
+
+function drawReportMap(fit) {
   const r = reportFind(nav.reportAt);
   const box = document.getElementById("reportMapBox");
   if (!r || !box) return;
   loadDriveLeaflet()
     .then(() => {
-      const map = driveFmEnsureMap(repMap, "reportMapBox", null);
+      const map = driveFmEnsureMap(repMap, "reportMapBox", (ev) => {
+        if (typeof reportMapTap === "function") reportMapTap([ev.latlng.lat, ev.latlng.lng]);
+      });
       if (!map) return;
       repMap.layer.clearLayers();
+      const plan = nav.repPlan;
+      box.classList.toggle("is-placing", !!plan?.placing);
       const pts = [[r.lat, r.lng]];
       if (Array.isArray(r.ahead) && r.ahead.length >= 2) {
-        L.polyline(r.ahead.map(driveFmLL), { color: "#6e7681", weight: 5, opacity: 0.7, dashArray: "6 6" }).addTo(repMap.layer);
+        L.polyline(r.ahead.map(driveFmLL), { color: "#6e7681", weight: 5, opacity: 0.7, dashArray: "6 6", interactive: false }).addTo(repMap.layer);
         r.ahead.forEach((q) => pts.push(q));
       }
       const near = nav.reportRadars || [];
       near.forEach((x, i) => {
-        const mineDir = tobaRadarDirOk(x.dirs, r.head);
-        const color = mineDir ? "#f85149" : "#8b949e";
-        const dirs = Array.isArray(x.dirs) && x.dirs.length ? x.dirs : null;
-        const arrows = dirs
-          ? dirs.map((d) => `<span class="dv-fm-arrow is-mini" style="transform:rotate(${Math.round(d)}deg);color:${color}">➤</span>`).join("")
-          : `<span class="dv-fm-both-ic" style="color:${color}">⇄</span>`;
-        L.marker(driveFmLL([x.lat, x.lng]), {
+        const p = typeof reportPlanOf === "function" ? reportPlanOf(i) : { del: false, dir: x.dir };
+        const changed = p.del || p.move || p.dir !== x.dir;
+        const mineNow = !p.del && (p.dir === "mine" || p.dir === "both");
+        const color = p.del ? "#6e7681" : mineNow ? "#f85149" : "#8b949e";
+        const cls = `dv-fm-radar${p.del ? " is-del" : ""}${changed ? " is-changed" : ""}${plan?.sel === i ? " is-sel" : ""}`;
+        const at = p.move || [x.lat, x.lng];
+        // v2.46: arrastou = mudou de lugar (o 🚫 não arrasta); a linha tracejada liga onde ele tava
+        if (p.move) L.polyline([driveFmLL([x.lat, x.lng]), driveFmLL(at)], { color: "#e3b341", weight: 2, dashArray: "4 5", interactive: false }).addTo(repMap.layer);
+        const mk = L.marker(driveFmLL(at), {
+          draggable: !p.del,
+          autoPan: true,
+          zIndexOffset: plan?.sel === i ? 500 : 0,
           icon: L.divIcon({
             className: "dv-fm-radar-ic",
-            html: `<span class="dv-fm-radar" style="border-color:${color}">📸<i>${i + 1}</i></span>${arrows}`,
+            html: `<span class="${cls}" style="border-color:${color}">${p.del ? "🚫" : "📸"}<i>${i + 1}</i></span>${p.del ? "" : reportMapArrows(p.dir, r.head, x.dirs, color)}`,
             iconSize: [34, 34],
             iconAnchor: [17, 17],
           }),
         })
-          .bindPopup(`<div class="dv-fm-pop"><b>📸 ${i + 1}${x.lim ? ` · ${x.lim} km/h` : ""}</b><br>${dirs ? (mineDir ? "Pega o teu sentido" : "Pega o outro sentido") : "Pega os dois sentidos"}${x.mine ? " · marcado por ti" : ""}<br><button type="button" class="chip-btn dv-chip" data-click="reportRadarDel" data-i="${i}">🚫 Esse não existe</button></div>`)
+          .on("click", (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            if (typeof reportRadarSel === "function") reportRadarSel({ dataset: { i: String(i) } }, ev, true);
+          })
           .addTo(repMap.layer);
-        pts.push([x.lat, x.lng]);
+        mk.on("dragend", () => {
+          const q = mk.getLatLng();
+          if (typeof reportRadarMoved === "function") reportRadarMoved(i, [q.lat, q.lng]);
+        });
+        pts.push(at);
       });
       driveFmHandle([r.lat, r.lng], "pin", false).addTo(repMap.layer);
       driveFmArrow([r.lat, r.lng], r.head, "#e3b341").addTo(repMap.layer);
+      // 🆕 radares novos do rascunho (arrastáveis)
+      (plan?.adds || []).forEach((a) => {
+        const color = a.dir === "other" ? "#8b949e" : "#f85149";
+        const m = L.marker(driveFmLL([a.lat, a.lng]), {
+          draggable: true,
+          autoPan: true,
+          zIndexOffset: 800,
+          icon: L.divIcon({
+            className: "dv-fm-radar-ic",
+            html: `<span class="dv-fm-radar is-new" style="border-color:#3fb950">📸<i>🆕</i></span>${reportMapArrows(a.dir, r.head, [], color)}`,
+            iconSize: [34, 34],
+            iconAnchor: [17, 17],
+          }),
+        });
+        m.on("dragend", () => {
+          const q = m.getLatLng();
+          if (typeof reportNewMoved === "function") reportNewMoved(a.id, [q.lat, q.lng]);
+        });
+        m.addTo(repMap.layer);
+        pts.push([a.lat, a.lng]);
+      });
       map.invalidateSize();
-      if (pts.length >= 2) map.fitBounds(L.latLngBounds(pts.map(driveFmLL)), { padding: [40, 40], maxZoom: 18 });
-      else map.setView(driveFmLL(pts[0]), 17);
+      if (fit !== false) {
+        if (pts.length >= 2) map.fitBounds(L.latLngBounds(pts.map(driveFmLL)), { padding: [40, 40], maxZoom: 18 });
+        else map.setView(driveFmLL(pts[0]), 17);
+      }
     })
     .catch(() => {
       box.innerHTML = '<p class="dv-hint dv-fm-off">O mapa não carregou (sem internet?).</p>';

@@ -1,7 +1,9 @@
 /* =====================================================================
  * Toba Routine · 🌱 Toba Garden (desde v2.45)
- * Tela das plantas: regar hoje, o jardim, a previsão, cadastro por chips,
- * 🤚 Conferi (o Garden aprende o ritmo de cada vaso) e o nível da planta.
+ * Tela das plantas: regar hoje, o jardim, a previsão, cadastro em 2 passos
+ * (grid da planta estilo compras, depois as infos), 🤚 Conferi (o Garden
+ * aprende o ritmo de cada vaso), o nível da planta, 🪦 cemitério verde e
+ * 🗑️ apagar (desde v2.46).
  * - Grava pelo saveRoutineDb() do routine-core (campo garden, formato lá).
  * - Regras puras em garden-metrics.js. Aqui também mora quem busca a
  *   previsão no Open-Meteo e grava o cache toba_garden_weather.
@@ -16,9 +18,36 @@ const GARDEN_LAST_WATER = [
   { key: "?", label: "Não lembro" },
 ];
 const GARDEN_NAME_IDEAS = ["Cloboaçu", "Dona Folhinha", "Plantossauro", "Verdinha", "Sir Raiz", "Clorofila Jr."];
+// Grid do + Planta (passo 1), estilo a lista de compras. Kind fora daqui cai em "Outras".
+const GARDEN_GROUPS = [
+  { title: "🌿 Folhagens", kinds: ["jiboia", "costela", "samambaia", "calathea", "ficus", "peperomia"] },
+  { title: "🌵 Duronas (bebem pouco)", kinds: ["espada", "zamioculca", "suculenta", "cacto", "babosa"] },
+  { title: "🌸 Com flor", kinds: ["liriodapaz", "orquidea", "anturio"] },
+  { title: "🍅 Horta e temperos", kinds: ["manjericao", "hortela", "alecrim", "pimenta"] },
+];
+// Outros nomes que a busca entende
+const GARDEN_ALIASES = {
+  espada: "sansevieria sao jorge",
+  zamioculca: "zz",
+  liriodapaz: "lirio spathiphyllum",
+  babosa: "aloe vera",
+  hortela: "menta",
+  manjericao: "basilico",
+  calathea: "maranta",
+  ficus: "figueira lira",
+  costela: "monstera",
+  jiboia: "pothos",
+};
+// Como ela saiu do jardim (plants[].goneWhy; keys gravadas, nunca renomear)
+const GARDEN_GONE = {
+  died: { label: "🥀 Morreu", epitaphs: ["Bebeu a última gota com dignidade.", "Agora rega o céu das plantas.", "Nem o 🤚 Conferi salvou.", "Foi de base, mas foi amada.", "Virou adubo de lenda."] },
+  gave: { label: "🎁 Doada", epitaphs: ["Foi brilhar em outro vaso.", "Mudou de dono, não de vibe.", "Partiu pra nova aventura (com vaso e tudo)."] },
+  other: { label: "🤷 Saiu", epitaphs: ["Saiu pra comprar adubo e nunca voltou.", "Ninguém sabe, ninguém viu.", "Mistério do jardim."] },
+};
 
 let gardenPlantKind = "jiboia";
 let gardenDetailId = "";
+let gardenEditingId = "";
 let gardenCheckId = "";
 let gardenWeatherBusy = false;
 
@@ -194,8 +223,9 @@ function renderGarden() {
     : `<div class="card">${tobaEmpty("🪴", "Nenhuma planta ainda", "Toca em + Planta: espécie, vaso e lugar em poucos toques.")}</div>`;
   const gone = gardenDb().plants.filter((p) => p.archivedAt).length;
   document.getElementById("gdGone").innerHTML = gone
-    ? `<p class="gd-gone">🪦 ${gone} planta${gone > 1 ? "s" : ""} no cemitério verde (o histórico fica guardado).</p>`
+    ? `<button type="button" class="gd-gone" data-click="openGardenGrave">🪦 Cemitério verde · ${gone} planta${gone > 1 ? "s" : ""} <span class="toba-hub-chevron">›</span></button>`
     : "";
+  if (document.getElementById("gardenGrave").classList.contains("active")) renderGardenGrave();
 }
 
 /* ---------------- Ações rápidas ---------------- */
@@ -338,23 +368,145 @@ function editGardenPlant() {
   openGardenSheet(gardenFind(gardenDetailId));
 }
 
-async function archiveGardenPlant() {
+// 🪦 Tirar do jardim: pergunta como ela saiu (morreu, doou...) e manda pro cemitério
+function archiveGardenPlant() {
   const plant = gardenFind(gardenDetailId);
   if (!plant) return;
+  document.getElementById("gardenByeTitle").textContent = `🪦 Tirar ${gardenPlantName(plant)}`;
+  openTobaModal("gardenBye");
+}
+
+function byeGardenPlant(el) {
+  const plant = gardenFind(gardenDetailId);
+  if (!plant) return closeTobaModal("gardenBye");
+  if (!isRoutineDbLoaded) return saveRoutineDb();
+  plant.archivedAt = toIsoDate();
+  plant.goneWhy = GARDEN_GONE[el.dataset.why] ? el.dataset.why : "other";
+  if (!saveRoutineDb()) {
+    delete plant.archivedAt;
+    delete plant.goneWhy;
+    return;
+  }
+  closeTobaModal("gardenBye");
+  closeTobaModal("gardenDetail");
+  tobaToast(plant.goneWhy === "died" ? `🥀 Descanse em paz, ${gardenPlantName(plant)}` : `🪦 ${gardenPlantName(plant)} foi pro cemitério verde`);
+  renderGarden();
+}
+
+// 🗑️ Apagar de vez: planta + todo o histórico dela (do detalhe, do 🪦 ou do cemitério)
+async function deleteGardenPlant(el) {
+  const plant = gardenFind((el && el.dataset.id) || gardenDetailId);
+  if (!plant) return;
+  if (!isRoutineDbLoaded) return saveRoutineDb();
   const g = gardenDb();
-  const hasLog = g.log.some((e) => e.plantId === plant.id && !e.first);
+  const n = g.log.filter((e) => e.plantId === plant.id && !e.first).length;
   const ok = await showPageMessage(
-    hasLog ? `${gardenPlantName(plant)} vai pro 🪦 cemitério verde: some da lista, o histórico fica.` : `Apaga ${gardenPlantName(plant)} de vez?`,
-    { title: hasLog ? "Aposentar a planta?" : "Apagar a planta?", icon: "🪦", confirm: true, confirmLabel: hasLog ? "Aposentar" : "Apagar" },
+    `${gardenPlantName(plant)} some de vez${n ? `, junto com ${n} registro${n > 1 ? "s" : ""} de rega` : ""}. Não tem volta.`,
+    { title: "Apagar a planta?", icon: "🗑️", confirm: true, confirmLabel: "Apagar" },
   );
   if (!ok) return;
-  if (hasLog) plant.archivedAt = toIsoDate();
-  else {
-    g.plants = g.plants.filter((p) => p !== plant);
-    g.log = g.log.filter((e) => e.plantId !== plant.id);
+  const oldPlants = g.plants;
+  const oldLog = g.log;
+  g.plants = g.plants.filter((p) => p !== plant);
+  g.log = g.log.filter((e) => e.plantId !== plant.id);
+  if (!saveRoutineDb()) {
+    g.plants = oldPlants;
+    g.log = oldLog;
+    return;
   }
-  saveRoutineDb();
+  closeTobaModal("gardenBye");
   closeTobaModal("gardenDetail");
+  tobaToast(`🗑️ ${gardenPlantName(plant)} apagada`);
+  renderGarden();
+}
+
+/* ---------------- 🪦 Cemitério verde ---------------- */
+
+function gardenDaysBetween(from, to) {
+  if (!gardenIsIso(from) || !gardenIsIso(to)) return 0;
+  return Math.max(0, Math.round((new Date(`${to}T12:00:00`) - new Date(`${from}T12:00:00`)) / 86400000));
+}
+
+// Sempre a mesma frase pra mesma planta
+function gardenEpitaph(plant) {
+  const list = (GARDEN_GONE[plant.goneWhy] || GARDEN_GONE.other).epitaphs;
+  const hash = String(plant.id).split("").reduce((sum, c) => sum + c.charCodeAt(0), 0);
+  return list[hash % list.length];
+}
+
+function openGardenGrave() {
+  renderGardenGrave();
+  openTobaModal("gardenGrave");
+}
+
+function renderGardenGrave() {
+  const g = gardenDb();
+  const gone = g.plants.filter((p) => p.archivedAt).sort((a, b) => String(b.archivedAt).localeCompare(String(a.archivedAt)));
+  document.getElementById("gardenGraveTitle").textContent = gone.length ? `🪦 Cemitério verde · ${gone.length}` : "🪦 Cemitério verde";
+  document.getElementById("gardenGraveBody").innerHTML = gone.length
+    ? `${gone.map((p) => {
+      const kind = gardenKind(p);
+      const care = gardenPlantCare(p, routineDb);
+      const waters = g.log.filter((e) => e.plantId === p.id && e.kind === "water" && !e.first).length;
+      const days = gardenDaysBetween(p.createdAt, p.archivedAt);
+      const why = GARDEN_GONE[p.goneWhy] || GARDEN_GONE.other;
+      return `<div class="gd-grave">
+        <span class="gd-grave-stone">🪦<small>${escapeHtml(p.emoji || kind.emoji)}</small></span>
+        <span class="gd-grave-body">
+          <strong>${escapeHtml(gardenPlantName(p))}</strong>
+          <span class="gd-plant-meta">${p.name ? `${escapeHtml(kind.name)} · ` : ""}${why.label} em ${isoToBrDate(p.archivedAt).slice(0, 5)}</span>
+          <span class="gd-plant-meta">${care.level.emoji} ${escapeHtml(care.level.name)} · ${days} d no jardim · ${waters} rega${waters === 1 ? "" : "s"}</span>
+          <em class="gd-epitaph">“${escapeHtml(gardenEpitaph(p))}”</em>
+          <span class="gd-grave-actions">
+            <button type="button" class="chip-btn" data-click="reviveGardenPlant" data-id="${escapeHtml(p.id)}">🌱 Voltar pro jardim</button>
+            <button type="button" class="chip-btn" data-click="deleteGardenPlant" data-id="${escapeHtml(p.id)}">🗑️ Apagar</button>
+          </span>
+        </span>
+      </div>`;
+    }).join("")}<p class="rt-help">O histórico de quem tá aqui fica guardado. 🗑️ Apagar some com tudo.</p>`
+    : `<div class="card">${tobaEmpty("🪦", "Cemitério vazio", "Nenhuma planta saiu do jardim. Segue assim 🌿")}</div>`;
+}
+
+function reviveGardenPlant(el) {
+  const plant = gardenFind(el.dataset.id);
+  if (!plant) return;
+  if (!isRoutineDbLoaded) return saveRoutineDb();
+  const old = { archivedAt: plant.archivedAt, goneWhy: plant.goneWhy };
+  delete plant.archivedAt;
+  delete plant.goneWhy;
+  if (!saveRoutineDb()) {
+    Object.assign(plant, old);
+    return;
+  }
+  tobaToast(`🌱 ${gardenPlantName(plant)} voltou pro jardim! Confere a terra 🤚`);
+  renderGarden();
+}
+
+// ⚙️ › 🧹 Zerar o jardim (fim dos testes): apaga plantas e regas, guarda lugar e aviso
+async function resetGardenTest() {
+  if (!isRoutineDbLoaded) return saveRoutineDb();
+  const g = gardenDb();
+  if (!g.plants.length) {
+    tobaToast("🧹 O jardim já tá zerado");
+    return;
+  }
+  const n = g.plants.length;
+  const ok = await showPageMessage(
+    `Apaga ${n} planta${n > 1 ? "s" : ""} (cemitério junto) e todas as regas. O 📍 lugar e o 🔔 aviso ficam. Não tem volta.`,
+    { title: "Zerar o jardim?", icon: "🧹", confirm: true, confirmLabel: "Zerar tudo" },
+  );
+  if (!ok) return;
+  const oldPlants = g.plants;
+  const oldLog = g.log;
+  g.plants = [];
+  g.log = [];
+  if (!saveRoutineDb()) {
+    g.plants = oldPlants;
+    g.log = oldLog;
+    return;
+  }
+  ["gardenDetail", "gardenGrave"].forEach((id) => closeTobaModal(id));
+  tobaToast("🧹 Jardim zerado. Bora plantar de verdade 🌱");
   renderGarden();
 }
 
@@ -364,38 +516,127 @@ function gardenChips(name, options, value) {
   return options.map(([key, label]) => `<label><input type="radio" name="${name}" value="${key}"${key === value ? " checked" : ""} /><span>${label}</span></label>`).join("");
 }
 
+function gardenNorm(text) {
+  return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+function gardenSheetStep(step) {
+  const pick = step === "pick";
+  document.getElementById("gardenStepPick").hidden = !pick;
+  document.getElementById("gardenStepInfo").hidden = pick;
+  document.getElementById("gardenSheetTitle").textContent = pick ? "🌱 Qual planta?" : gardenEditingId ? "✏️ Editar planta" : "🌱 Planta nova";
+  const sheet = document.querySelector("#gardenSheet .toba-sheet");
+  if (sheet) sheet.scrollTop = 0;
+}
+
+// Passo 1: grid por grupo, estilo a lista de compras
+function renderGardenPick() {
+  const counts = {};
+  gardenDb().plants.filter((p) => !p.archivedAt).forEach((p) => { counts[p.kind] = (counts[p.kind] || 0) + 1; });
+  const listed = new Set(GARDEN_GROUPS.flatMap((grp) => grp.kinds));
+  const extra = Object.keys(GARDEN_KINDS).filter((k) => k !== "outro" && !listed.has(k));
+  const groups = extra.length ? [...GARDEN_GROUPS, { title: "🪴 Outras", kinds: extra }] : GARDEN_GROUPS;
+  document.getElementById("gardenPickGroups").innerHTML = groups.map((grp) => `<div class="gd-pick-group">
+    <div class="gd-group-title">${grp.title}</div>
+    <div class="gd-kinds">${grp.kinds.filter((k) => GARDEN_KINDS[k]).map((key) => {
+      const k = GARDEN_KINDS[key];
+      const search = gardenNorm(`${k.name} ${GARDEN_ALIASES[key] || ""}`);
+      return `<button type="button" class="gd-kind${key === gardenPlantKind && gardenEditingId ? " is-on" : ""}" data-click="pickGardenKind" data-kind="${key}" data-search="${escapeHtml(search)}">
+        <b>${k.emoji}</b><span>${escapeHtml(k.name)}</span><small>💧 ~${Math.max(1, Math.round(k.base))} d${counts[key] ? ` · ${counts[key]} no jardim` : ""}</small>
+      </button>`;
+    }).join("")}</div>
+  </div>`).join("");
+  document.getElementById("gardenPickSearch").value = "";
+  document.getElementById("gardenOtherName").value = "";
+  document.getElementById("gardenPickNone").hidden = true;
+}
+
+function filterGardenPick() {
+  const q = gardenNorm(document.getElementById("gardenPickSearch").value);
+  let any = false;
+  document.querySelectorAll("#gardenPickGroups .gd-pick-group").forEach((grp) => {
+    let shown = 0;
+    grp.querySelectorAll(".gd-kind").forEach((b) => {
+      const hit = !q || b.dataset.search.includes(q);
+      b.hidden = !hit;
+      if (hit) shown++;
+    });
+    grp.hidden = !shown;
+    if (shown) any = true;
+  });
+  document.getElementById("gardenPickNone").hidden = any;
+  if (!any) document.getElementById("gardenOtherName").value = document.getElementById("gardenPickSearch").value.trim().slice(0, 40);
+}
+
 function openGardenSheet(plant = null) {
-  gardenPlantKind = plant ? plant.kind : "jiboia";
-  document.getElementById("gardenSheetTitle").textContent = plant ? "✏️ Editar planta" : "🌱 Planta nova";
+  gardenEditingId = plant ? plant.id : "";
+  gardenPlantKind = plant ? plant.kind : "";
+  const g = gardenDb();
+  // Planta nova puxa vaso e lugar da última cadastrada (quase sempre é igual)
+  const last = plant ? null : g.plants.filter((p) => !p.archivedAt).slice(-1)[0] || null;
+  const base = plant || last;
   document.getElementById("gardenPlantId").value = plant ? plant.id : "";
   document.getElementById("gardenPlantName").value = plant ? plant.name : "";
-  document.getElementById("gardenPlantName").placeholder = `Apelido (ex: ${GARDEN_NAME_IDEAS[Math.floor(Math.random() * GARDEN_NAME_IDEAS.length)]})`;
+  document.getElementById("gardenPlantName").placeholder = `Ex: ${GARDEN_NAME_IDEAS[Math.floor(Math.random() * GARDEN_NAME_IDEAS.length)]}`;
   document.getElementById("gardenPlantNote").value = plant ? plant.note : "";
-  document.getElementById("gardenKinds").innerHTML = Object.entries(GARDEN_KINDS).map(([key, k]) => `<button type="button" class="gd-kind${key === gardenPlantKind ? " is-on" : ""}" data-click="pickGardenKind" data-kind="${key}"><b>${k.emoji}</b><span>${escapeHtml(key === "outro" ? "Outra" : k.name)}</span></button>`).join("");
   document.getElementById("gardenThirst").innerHTML = gardenChips("gdThirst", Object.entries(GARDEN_THIRST).map(([k, v]) => [k, v.label]), plant && plant.thirst ? plant.thirst : "mid");
-  document.getElementById("gardenPot").innerHTML = gardenChips("gdPot", Object.entries(GARDEN_POTS).map(([k, v]) => [k, `${v.label}<small>${v.hint}</small>`]), plant ? plant.pot : "M");
-  document.getElementById("gardenMaterial").innerHTML = gardenChips("gdMaterial", Object.entries(GARDEN_MATERIALS).map(([k, v]) => [k, v.label]), plant ? plant.material : "plastic");
-  document.getElementById("gardenHole").innerHTML = gardenChips("gdHole", [["yes", "🕳️ Tem furo"], ["no", "🚫 Sem furo"]], plant && plant.hole === false ? "no" : "yes");
-  document.getElementById("gardenSpot").innerHTML = gardenChips("gdSpot", Object.entries(GARDEN_SPOTS).map(([k, v]) => [k, v.label]), plant ? plant.spot : "in");
-  document.getElementById("gardenLight").innerHTML = gardenChips("gdLight", Object.entries(GARDEN_LIGHTS).map(([k, v]) => [k, v.label]), plant ? plant.light : "half");
+  document.getElementById("gardenPot").innerHTML = gardenChips("gdPot", Object.entries(GARDEN_POTS).map(([k, v]) => [k, `${v.label}<small>${v.hint}</small>`]), base ? base.pot : "M");
+  document.getElementById("gardenMaterial").innerHTML = gardenChips("gdMaterial", Object.entries(GARDEN_MATERIALS).map(([k, v]) => [k, v.label]), base ? base.material : "plastic");
+  document.getElementById("gardenHole").innerHTML = gardenChips("gdHole", [["yes", "🕳️ Tem furo"], ["no", "🚫 Sem furo"]], base && base.hole === false ? "no" : "yes");
+  document.getElementById("gardenSpot").innerHTML = gardenChips("gdSpot", Object.entries(GARDEN_SPOTS).map(([k, v]) => [k, v.label]), base ? base.spot : "in");
+  document.getElementById("gardenLight").innerHTML = gardenChips("gdLight", Object.entries(GARDEN_LIGHTS).map(([k, v]) => [k, v.label]), base ? base.light : "half");
   document.getElementById("gardenLastGroup").hidden = Boolean(plant);
   document.getElementById("gardenLast").innerHTML = gardenChips("gdLast", GARDEN_LAST_WATER.map((o) => [o.key, o.label]), "0");
-  updateGardenSheet();
+  const copyHelp = document.getElementById("gardenCopyHelp");
+  copyHelp.hidden = !last;
+  copyHelp.textContent = last ? `🪄 Vaso, lugar e luz vieram da ${gardenPlantName(last)}. Muda só o que for diferente.` : "";
+  document.getElementById("gardenSaveBtn").textContent = plant ? "Salvar" : "🌱 Plantar no jardim";
+  renderGardenPick();
+  if (plant) updateGardenSheet();
+  gardenSheetStep(plant ? "info" : "pick");
   openTobaModal("gardenSheet");
 }
 
+// Tocou numa planta do grid: já vai pras infos
 function pickGardenKind(el) {
-  gardenPlantKind = el.dataset.kind;
-  document.querySelectorAll("#gardenKinds .gd-kind").forEach((b) => b.classList.toggle("is-on", b === el));
+  gardenPlantKind = GARDEN_KINDS[el.dataset.kind] ? el.dataset.kind : "outro";
+  document.querySelectorAll("#gardenPickGroups .gd-kind").forEach((b) => b.classList.toggle("is-on", b === el));
   updateGardenSheet();
+  gardenSheetStep("info");
+}
+
+// "Não achou?": se o nome bate com alguma do catálogo usa ela, senão vira ✍️ Outra com esse apelido
+function pickGardenOther() {
+  const typed = document.getElementById("gardenOtherName").value.trim().slice(0, 40);
+  if (!typed) {
+    tobaToast("✍️ Digita o nome da planta");
+    return;
+  }
+  const q = gardenNorm(typed);
+  const match = Object.keys(GARDEN_KINDS).find((key) => key !== "outro" && (gardenNorm(GARDEN_KINDS[key].name) === q || gardenNorm(GARDEN_ALIASES[key] || "").split(" ").includes(q)));
+  gardenPlantKind = match || "outro";
+  if (!match || !document.getElementById("gardenPlantName").value) document.getElementById("gardenPlantName").value = match ? "" : typed;
+  updateGardenSheet();
+  gardenSheetStep("info");
+}
+
+function gardenBackToPick() {
+  gardenSheetStep("pick");
 }
 
 function updateGardenSheet() {
   const kind = GARDEN_KINDS[gardenPlantKind] || GARDEN_KINDS.outro;
-  document.getElementById("gardenThirstGroup").hidden = gardenPlantKind !== "outro";
-  document.getElementById("gardenKindHelp").textContent = gardenPlantKind === "outro"
-    ? "Escolhe quanto ela bebe. O 🤚 Conferi ajusta o resto."
-    : `${kind.emoji} ${kind.water}`;
+  const isOther = !GARDEN_KINDS[gardenPlantKind] || gardenPlantKind === "outro";
+  document.getElementById("gardenThirstGroup").hidden = !isOther;
+  const typed = document.getElementById("gardenPlantName").value.trim();
+  document.getElementById("gardenPicked").innerHTML = `
+    <span class="gd-picked-emoji">${kind.emoji}</span>
+    <span class="gd-picked-text">
+      <strong>${escapeHtml(isOther ? typed || "Outra planta" : kind.name)}</strong>
+      <span>${escapeHtml(isOther ? "Escolhe quanto ela bebe. O 🤚 Conferi ajusta o resto." : `💧 ${kind.water}`)}</span>
+      ${isOther ? "" : `<span>☀️ ${escapeHtml(kind.light)}</span>`}
+    </span>
+    <button type="button" class="chip-btn" data-click="gardenBackToPick">↺ Trocar</button>`;
 }
 
 function gardenRadio(name, fallback) {
@@ -436,6 +677,7 @@ function saveGardenPlant() {
   }
   if (!saveRoutineDb()) return;
   closeTobaModal("gardenSheet");
+  if (!existing) tobaToast(`🌱 ${data.name || GARDEN_KINDS[kind].name} chegou no jardim!`);
   renderGarden();
 }
 
@@ -518,6 +760,9 @@ tobaActions({
   newGardenPlant: () => openGardenSheet(null),
   saveGardenPlant,
   pickGardenKind,
+  pickGardenOther,
+  filterGardenPick,
+  gardenBackToPick,
   updateGardenSheet,
   openGardenDetail,
   waterGardenPlant,
@@ -526,6 +771,11 @@ tobaActions({
   deleteGardenLog,
   editGardenPlant,
   archiveGardenPlant,
+  byeGardenPlant,
+  deleteGardenPlant,
+  openGardenGrave,
+  reviveGardenPlant,
+  resetGardenTest,
   openGardenHelp,
   openGardenPlace,
   useGardenGps,

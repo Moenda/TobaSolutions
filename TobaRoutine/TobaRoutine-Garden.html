@@ -59,30 +59,55 @@
         </span>
         <span class="toba-hub-chevron">›</span>
       </button>
+      <button type="button" class="toba-menu-btn" data-click="openGardenGrave">
+        <span class="toba-menu-icon">🪦</span>
+        <span class="toba-menu-text">
+          <span class="toba-menu-title">Cemitério verde</span>
+          <span class="toba-menu-desc">Plantas que saíram do jardim: trazer de volta ou apagar</span>
+        </span>
+        <span class="toba-hub-chevron">›</span>
+      </button>
+      <button type="button" class="toba-menu-btn" data-click="resetGardenTest">
+        <span class="toba-menu-icon">🧹</span>
+        <span class="toba-menu-text">
+          <span class="toba-menu-title">Zerar o jardim</span>
+          <span class="toba-menu-desc">Apaga todas as plantas e regas (pra recomeçar depois dos testes)</span>
+        </span>
+        <span class="toba-hub-chevron">›</span>
+      </button>
     </div>
   </div>
 
-  <!-- Planta nova / editar -->
+  <!-- Planta nova / editar: 1º escolhe a planta (grid estilo compras), 2º as infos -->
   <div class="toba-modal" id="gardenSheet" role="dialog" aria-modal="true" aria-labelledby="gardenSheetTitle">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
-        <h3 id="gardenSheetTitle">🌱 Planta nova</h3>
+        <h3 id="gardenSheetTitle">🌱 Qual planta?</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
-      <form data-submit="saveGardenPlant">
+      <!-- Passo 1: escolher -->
+      <div id="gardenStepPick">
+        <input type="search" class="form-control gd-search" id="gardenPickSearch" placeholder="🔎 Buscar planta" data-input="filterGardenPick" autocomplete="off" />
+        <div id="gardenPickGroups"></div>
+        <p class="gd-pick-none" id="gardenPickNone" hidden>Nada com esse nome. Digita aqui embaixo que ela entra como ✍️ Outra 👇</p>
+        <div class="gd-group-title">✍️ Não achou?</div>
+        <form class="gd-other-form" data-submit="pickGardenOther" autocomplete="off">
+          <input type="text" class="form-control" id="gardenOtherName" maxlength="40" placeholder="Digita o nome da planta" enterkeyhint="done" />
+          <button type="submit" class="btn btn-primary" aria-label="Usar esse nome">➕</button>
+        </form>
+      </div>
+      <!-- Passo 2: as infos -->
+      <form id="gardenStepInfo" data-submit="saveGardenPlant" hidden>
         <input type="hidden" id="gardenPlantId" />
-        <div class="form-group">
-          <label>🌿 Qual planta?</label>
-          <div class="gd-kinds" id="gardenKinds"></div>
-          <span class="rt-help" id="gardenKindHelp"></span>
-        </div>
+        <div class="gd-picked" id="gardenPicked"></div>
+        <p class="rt-help gd-copy-help" id="gardenCopyHelp" hidden></p>
         <div class="form-group" id="gardenThirstGroup" hidden>
           <label>💧 Quanto ela bebe?</label>
           <div class="rt-segment gd-seg3" id="gardenThirst"></div>
         </div>
         <div class="form-group">
           <label for="gardenPlantName">🏷️ Apelido (opcional)</label>
-          <input type="text" id="gardenPlantName" class="form-control" maxlength="40" autocomplete="off" />
+          <input type="text" id="gardenPlantName" class="form-control" maxlength="40" autocomplete="off" data-input="updateGardenSheet" />
         </div>
         <div class="form-group">
           <label>🪴 Vaso</label>
@@ -113,7 +138,7 @@
           <textarea id="gardenPlantNote" class="form-control" rows="2" maxlength="300" placeholder="Ex: veio da feira, presente da tropa"></textarea>
         </div>
         <div class="toba-sheet-footer">
-          <button type="submit" class="btn btn-primary btn-block">Salvar</button>
+          <button type="submit" class="btn btn-primary btn-block" id="gardenSaveBtn">🌱 Plantar no jardim</button>
         </div>
       </form>
     </div>
@@ -130,6 +155,7 @@
       <div class="gd-detail-tools">
         <button type="button" class="chip-btn" data-click="editGardenPlant">✏️ Editar</button>
         <button type="button" class="chip-btn" data-click="archiveGardenPlant">🪦 Tirar do jardim</button>
+        <button type="button" class="chip-btn" data-click="deleteGardenPlant">🗑️ Apagar</button>
       </div>
       <div class="toba-sheet-footer">
         <div class="btn-row">
@@ -137,6 +163,34 @@
           <button type="button" class="btn btn-primary btn-grow-2" id="gardenDetailWater" data-click="waterGardenPlant">💧 Reguei</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 🪦 Tirar do jardim: como ela saiu -->
+  <div class="toba-modal" id="gardenBye" role="dialog" aria-modal="true" aria-labelledby="gardenByeTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="gardenByeTitle">🪦 Tirar do jardim</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="gd-check-ask">Como ela saiu do jardim? Ela vai pro 🪦 cemitério verde com o histórico guardado.</p>
+      <div class="gd-check-row is-3">
+        <button type="button" class="gd-check-btn" data-click="byeGardenPlant" data-why="died"><b>🥀</b>Morreu</button>
+        <button type="button" class="gd-check-btn" data-click="byeGardenPlant" data-why="gave"><b>🎁</b>Doei</button>
+        <button type="button" class="gd-check-btn" data-click="byeGardenPlant" data-why="other"><b>🤷</b>Outro</button>
+      </div>
+      <button type="button" class="btn btn-secondary btn-block gd-bye-test" data-click="deleteGardenPlant">🧪 Era só teste: apagar de vez</button>
+    </div>
+  </div>
+
+  <!-- 🪦 Cemitério verde -->
+  <div class="toba-modal" id="gardenGrave" role="dialog" aria-modal="true" aria-labelledby="gardenGraveTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="gardenGraveTitle">🪦 Cemitério verde</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="gardenGraveBody"></div>
     </div>
   </div>
 
@@ -190,6 +244,12 @@
           <p><b>🌱 Nível da planta:</b> regar na hora certa dá mais pontos.</p>
           <p><b>Afogar:</b> quase não conta.</p>
           <p><b>Escada:</b> 🌱 Muda, 🌿 Brotinho, 🪴 Firmeza, 🌳 Raiz Forte, 🌸 Lenda do Jardim.</p>
+        </div>
+        <div class="gd-help-block">
+          <p><b>🪦 Tirar do jardim:</b> ela vai pro cemitério verde com o histórico guardado.</p>
+          <p><b>Cemitério:</b> dá pra trazer de volta ou apagar.</p>
+          <p><b>🗑️ Apagar:</b> some de vez, junto com as regas dela.</p>
+          <p><b>🧹 Zerar o jardim:</b> fica na ⚙️, apaga tudo pra recomeçar.</p>
         </div>
       </div>
     </div>
