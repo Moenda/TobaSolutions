@@ -21,9 +21,11 @@ const GARDEN_LAST_WATER = [
 const GARDEN_NAME_IDEAS = ["Cloboaçu", "Dona Folhinha", "Plantossauro", "Verdinha", "Sir Raiz", "Clorofila Jr."];
 // Grid do + Planta (passo 1), estilo a lista de compras. Kind fora daqui cai em "Outras".
 const GARDEN_GROUPS = [
-  { title: "🌿 Folhagens", kinds: ["jiboia", "filodendro", "costela", "samambaia", "calathea", "ficus", "peperomia", "rafia", "aglaonema", "clorofito", "singonio", "pacova", "dracena"] },
-  { title: "🌵 Duronas (bebem pouco)", kinds: ["espada", "zamioculca", "suculenta", "cacto", "babosa"] },
-  { title: "🌸 Com flor", kinds: ["liriodapaz", "orquidea", "anturio", "bromelia", "begonia", "hoya", "lavanda"] },
+  { title: "🌿 Folhagens", kinds: ["comigo", "aglaonema", "calathea", "peperomia", "singonio", "croton", "pilea", "asplenio", "chifre", "avenca", "lambari"] },
+  { title: "🌴 Grandonas (vaso no chão)", kinds: ["dracena", "rafia", "areca", "costela", "elastica", "ficus", "pacova"] },
+  { title: "🪝 Pendentes", kinds: ["jiboia", "filodendro", "samambaia", "clorofito", "ripsalis", "dinheiro", "colar"] },
+  { title: "🌵 Duronas (bebem pouco)", kinds: ["espada", "zamioculca", "suculenta", "cacto", "babosa", "jade"] },
+  { title: "🌸 Com flor", kinds: ["liriodapaz", "orquidea", "anturio", "bromelia", "begonia", "hoya", "violeta", "kalanchoe", "lavanda"] },
   { title: "🍅 Horta e temperos", kinds: ["manjericao", "hortela", "alecrim", "pimenta", "salsinha", "cebolinha", "tomate", "morango"] },
 ];
 // Outros nomes que a busca entende
@@ -53,6 +55,21 @@ const GARDEN_ALIASES = {
   cebolinha: "cebolinha verde",
   tomate: "tomatinho cereja",
   morango: "morangueiro",
+  comigo: "dieffenbachia diefembaquia",
+  areca: "palmeira areca bambu",
+  violeta: "violeta africana saintpaulia",
+  kalanchoe: "kalanchoe calanchoe",
+  jade: "jade crassula",
+  croton: "codiaeum",
+  asplenio: "ninho passarinho",
+  chifre: "platicerio",
+  avenca: "adianto",
+  ripsalis: "ripsalis rhipsalis",
+  elastica: "ficus elastica borracha",
+  dinheiro: "dinheirinho callisia",
+  pilea: "pilea panqueca",
+  colar: "colar perolas senecio",
+  lambari: "tradescantia zebrina trapoeraba",
 };
 // Como ela saiu do jardim (plants[].goneWhy; keys gravadas, nunca renomear)
 const GARDEN_GONE = {
@@ -684,9 +701,10 @@ function renderGardenPick() {
     <div class="gd-group-title">${grp.title}</div>
     <div class="gd-kinds">${grp.kinds.filter((k) => GARDEN_KINDS[k]).map((key) => {
       const k = GARDEN_KINDS[key];
-      const search = gardenNorm(`${k.name} ${GARDEN_ALIASES[key] || ""}`);
+      const book = gardenBookOf(key);
+      const search = gardenNorm(`${k.name} ${GARDEN_ALIASES[key] || ""} ${book ? `${book.sci} ${book.aka}` : ""}`);
       return `<button type="button" class="gd-kind${key === gardenPlantKind && gardenEditingId ? " is-on" : ""}" data-click="pickGardenKind" data-kind="${key}" data-search="${escapeHtml(search)}">
-        ${gardenKindPhotoHtml(key, "gd-kind-thumb")}<span>${escapeHtml(k.name)}</span><small>💧 ~${Math.max(1, Math.round(k.base))} d${counts[key] ? ` · ${counts[key]} no jardim` : ""}</small>
+        ${gardenKindPhotoHtml(key, "gd-kind-thumb")}<span>${escapeHtml(k.name)}</span>${book ? `<em class="gd-kind-sci">${escapeHtml(book.sci)}</em>` : ""}<small>💧 ~${Math.max(1, Math.round(k.base))} d${counts[key] ? ` · ${counts[key]} no jardim` : ""}</small>
       </button>`;
     }).join("")}</div>
   </div>`).join("");
@@ -760,7 +778,12 @@ function pickGardenOther() {
     return;
   }
   const q = gardenNorm(typed);
-  const match = Object.keys(GARDEN_KINDS).find((key) => key !== "outro" && (gardenNorm(GARDEN_KINDS[key].name) === q || gardenNorm(GARDEN_ALIASES[key] || "").split(" ").includes(q)));
+  // Bate pelo nome popular, apelido, nome científico ou "também chamada de" (o Gemini costuma dar o científico)
+  const bookNames = (key) => {
+    const b = gardenBookOf(key);
+    return b ? [b.sci, ...String(b.aka).split(",")].map((x) => gardenNorm(x).trim()).filter(Boolean) : [];
+  };
+  const match = Object.keys(GARDEN_KINDS).find((key) => key !== "outro" && (gardenNorm(GARDEN_KINDS[key].name) === q || gardenNorm(GARDEN_ALIASES[key] || "").split(" ").includes(q) || bookNames(key).some((n) => n === q || (q.length >= 5 && n.startsWith(q)))));
   gardenPlantKind = match || "outro";
   if (!match || !document.getElementById("gardenPlantName").value) document.getElementById("gardenPlantName").value = match ? "" : typed;
   updateGardenSheet();

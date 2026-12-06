@@ -36,10 +36,10 @@
     "semantic_hash": "f20ccad015668ec062972d20d4f93c43"
   },
   "TobaAndroid/app/auto/br/com/toba/auto/AutoStore.java": {
-    "mtime": 1795645072.5442798,
-    "seen": 1795975536.7738822,
-    "ast_hash": "39d56f4d616f91b3e4303989f6545c2f",
-    "semantic_hash": "39d56f4d616f91b3e4303989f6545c2f"
+    "mtime": 1796023333.4364426,
+    "seen": 1796564339.9590557,
+    "ast_hash": "955438bfdf765115bae351af56495b41",
+    "semantic_hash": "955438bfdf765115bae351af56495b41"
   },
   "TobaAndroid/app/auto/br/com/toba/auto/CarMap.java": {
     "mtime": 1794434697.509246,
@@ -66,10 +66,10 @@
     "semantic_hash": "6610bec1bbc1a7189d3aa068d47aec61"
   },
   "TobaAndroid/app/auto/br/com/toba/auto/HomeScreen.java": {
-    "mtime": 1795645071.4106526,
-    "seen": 1795975536.7738907,
-    "ast_hash": "260acf0736112239b3031c630dbbd59d",
-    "semantic_hash": "260acf0736112239b3031c630dbbd59d"
+    "mtime": 1796008323.2985404,
+    "seen": 1796564339.9590697,
+    "ast_hash": "47904d1bc6723cdbb83c033ad5c2c325",
+    "semantic_hash": "47904d1bc6723cdbb83c033ad5c2c325"
   },
   "TobaAndroid/app/auto/br/com/toba/auto/Maneuvers.java": {
     "mtime": 1793880850.3171527,
@@ -84,10 +84,10 @@
     "semantic_hash": "34bfad6b8ff1e9b943b1fdc00af84920"
   },
   "TobaAndroid/app/auto/br/com/toba/auto/NavEngine.java": {
-    "mtime": 1795658386.6169498,
-    "seen": 1795975536.7738972,
-    "ast_hash": "03bcfd1f63b35d8eebe2fcd7c8bb8da6",
-    "semantic_hash": "03bcfd1f63b35d8eebe2fcd7c8bb8da6"
+    "mtime": 1796023334.342499,
+    "seen": 1796564339.9590812,
+    "ast_hash": "32f2c5d6bb8b5c8fe5a2e1e565ed5c09",
+    "semantic_hash": "32f2c5d6bb8b5c8fe5a2e1e565ed5c09"
   },
   "TobaAndroid/app/auto/br/com/toba/auto/NavService.java": {
     "mtime": 1793880851.537958,
@@ -114,10 +114,10 @@
     "semantic_hash": "532006bd7c669efdfa3b9555dcf41acd"
   },
   "TobaAndroid/app/auto/br/com/toba/auto/Route.java": {
-    "mtime": 1795599293.1990294,
-    "seen": 1795975536.7739072,
-    "ast_hash": "d251e332a68e754355a5ea524d2eda53",
-    "semantic_hash": "d251e332a68e754355a5ea524d2eda53"
+    "mtime": 1796023334.709162,
+    "seen": 1796564339.9590976,
+    "ast_hash": "d4b31346bc556e0d4bba6a3a3076d564",
+    "semantic_hash": "d4b31346bc556e0d4bba6a3a3076d564"
   },
   "TobaAndroid/app/auto/br/com/toba/auto/SearchScreen.java": {
     "mtime": 1793848184.7853,
@@ -156,10 +156,10 @@
     "semantic_hash": "2ef9096a29fa77d19de36150a6fac053"
   },
   "TobaAndroid/app/build.gradle": {
-    "mtime": 1795928146.5746264,
-    "seen": 1795975536.773921,
-    "ast_hash": "d25598a070af6c901592cb596947281a",
-    "semantic_hash": "d25598a070af6c901592cb596947281a"
+    "mtime": 1796023335.175784,
+    "seen": 1796564339.9591534,
+    "ast_hash": "ec4fba9efe554737f252518c2fbda629",
+    "semantic_hash": "ec4fba9efe554737f252518c2fbda629"
   },
   "TobaAndroid/build.gradle": {
     "mtime": 1793829099.4835954,
@@ -198,10 +198,10 @@
     "semantic_hash": "f1d2cc413d9cabfa326465243e934971"
   },
   "TobaBank/js/investimento.js": {
-    "mtime": 1793800767.6387837,
-    "seen": 1795562822.4826632,
-    "ast_hash": "b9e1dda1744e43915fe54397b5244b2e",
-    "semantic_hash": "b9e1dda1744e43915fe54397b5244b2e"
+    "mtime": 1796155580.1271327,
+    "seen": 1796564339.959177,
+    "ast_hash": "a3d0c939ea8f2b95019156d47f398be7",
+    "semantic_hash": "a3d0c939ea8f2b95019156d47f398be7"
   },
   "TobaBank/js/raxador.js": {
     "mtime": 1792188127.3431876,
@@ -264,10 +264,10 @@
     "semantic_hash": "970a214256d6059280020047926c346e"
   },
   "TobaHealth/js/relogio-dia.js": {
-    "mtime": 1795911412.079642,
-    "seen": 1795975536.7739577,
-    "ast_hash": "8023c1241dcc6e5cccd2402c65155819",
-    "semantic_hash": "8023c1241dcc6e5cccd2402c65155819"
+    "mtime": 1796092272.4740052,
+    "seen": 1796564339.9592168,
+    "ast_hash": "60739796ae1d883d405aaa1239055bce",
+    "semantic_hash": "60739796ae1d883d405aaa1239055bce"
   },
   "TobaHealth/js/relogio-horas.js": {
     "mtime": 1794966201.430014,
@@ -402,10 +402,10 @@
     "semantic_hash": "01fba7a702c1d354eb7be66dc3943878"
   },
   "TobaKitchen/js/kitchen-recipes.js": {
-    "mtime": 1795974796.502121,
-    "seen": 1795975536.7739968,
-    "ast_hash": "5dbff7b6ac79efff7c332f4282af4d8b",
-    "semantic_hash": "5dbff7b6ac79efff7c332f4282af4d8b"
+    "mtime": 1796318225.1054583,
+    "seen": 1796564339.9592822,
+    "ast_hash": "6f1be95f3f3aa9cb6f6b2865b5a77157",
+    "semantic_hash": "6f1be95f3f3aa9cb6f6b2865b5a77157"
   },
   "TobaKitchen/js/receitas.js": {
     "mtime": 1795790503.0627735,
@@ -420,22 +420,22 @@
     "semantic_hash": "0fc8ac34e037cd615eac43ece351bc1a"
   },
   "TobaRacing/TobaDrive/js/auto-map.js": {
-    "mtime": 1795912961.2742605,
-    "seen": 1795975536.7740035,
-    "ast_hash": "d604ba4495445ce72b5529986114dab7",
-    "semantic_hash": "d604ba4495445ce72b5529986114dab7"
+    "mtime": 1796320988.5115697,
+    "seen": 1796564339.959293,
+    "ast_hash": "313766de78022719b0f7c9c0e9c9cdb7",
+    "semantic_hash": "313766de78022719b0f7c9c0e9c9cdb7"
   },
   "TobaRacing/TobaDrive/js/drive-core.js": {
-    "mtime": 1795909561.489674,
-    "seen": 1795975536.774005,
-    "ast_hash": "b18a5df1f820b9a10c5ee472e6f052d2",
-    "semantic_hash": "b18a5df1f820b9a10c5ee472e6f052d2"
+    "mtime": 1796320989.256581,
+    "seen": 1796564339.959295,
+    "ast_hash": "7a71270bae3d77b30527a25cdd35c929",
+    "semantic_hash": "7a71270bae3d77b30527a25cdd35c929"
   },
   "TobaRacing/TobaDrive/js/drive-game.js": {
-    "mtime": 1795658385.7581818,
-    "seen": 1795975536.7740066,
-    "ast_hash": "2596812e906d5b1750d6f0de13d8e522",
-    "semantic_hash": "2596812e906d5b1750d6f0de13d8e522"
+    "mtime": 1796078417.6580973,
+    "seen": 1796564339.9593008,
+    "ast_hash": "f8b73d540393160d4fa260b802a18fa9",
+    "semantic_hash": "f8b73d540393160d4fa260b802a18fa9"
   },
   "TobaRacing/TobaDrive/js/drive-map.js": {
     "mtime": 1794434696.7040644,
@@ -444,10 +444,10 @@
     "semantic_hash": "db8db8b53f5bb5f7070dd65f2de0b28c"
   },
   "TobaRacing/TobaDrive/js/drive-metrics.js": {
-    "mtime": 1795909561.8775177,
-    "seen": 1795975536.7740102,
-    "ast_hash": "eb57bb7b69bc23ac48360cd693cf8443",
-    "semantic_hash": "eb57bb7b69bc23ac48360cd693cf8443"
+    "mtime": 1796023338.9266474,
+    "seen": 1796564339.9593062,
+    "ast_hash": "622fb77b53494c49a3f35a51ce31086f",
+    "semantic_hash": "622fb77b53494c49a3f35a51ce31086f"
   },
   "TobaRacing/TobaDrive/js/drive-models.js": {
     "mtime": 1793880860.650494,
@@ -462,16 +462,16 @@
     "semantic_hash": "30ef2b260dcea173b32d9430037cf21a"
   },
   "TobaRacing/TobaDrive/js/drive.js": {
-    "mtime": 1795658981.8786418,
-    "seen": 1795975536.7740166,
-    "ast_hash": "d85a0d06d2336553c66458619646a46a",
-    "semantic_hash": "d85a0d06d2336553c66458619646a46a"
+    "mtime": 1796432747.8111517,
+    "seen": 1796564339.9593194,
+    "ast_hash": "6ceacce50d310812a395ebbf9484f16e",
+    "semantic_hash": "6ceacce50d310812a395ebbf9484f16e"
   },
   "TobaRacing/js/combustivel.js": {
-    "mtime": 1793557698.8201501,
-    "seen": 1795562822.4827464,
-    "ast_hash": "99eb6016dda8d3defa81a76862611067",
-    "semantic_hash": "99eb6016dda8d3defa81a76862611067"
+    "mtime": 1796087951.8031294,
+    "seen": 1796564339.9593215,
+    "ast_hash": "7d5f8ad856d213e0c603bce0998aa28f",
+    "semantic_hash": "7d5f8ad856d213e0c603bce0998aa28f"
   },
   "TobaRacing/js/racing-core.js": {
     "mtime": 1795909562.6259625,
@@ -480,16 +480,16 @@
     "semantic_hash": "f67aec1794137e601a6f46aa01a2b0b5"
   },
   "TobaRacing/js/racing-drive.js": {
-    "mtime": 1794432433.7303715,
-    "seen": 1795562822.482751,
-    "ast_hash": "5ef09a561d1445767d92db5fdec46b70",
-    "semantic_hash": "5ef09a561d1445767d92db5fdec46b70"
+    "mtime": 1796089131.8606727,
+    "seen": 1796564339.959327,
+    "ast_hash": "0a6fe0ffd4e474b0d273f4c306620ab1",
+    "semantic_hash": "0a6fe0ffd4e474b0d273f4c306620ab1"
   },
   "TobaRacing/js/racing-metrics.js": {
-    "mtime": 1793557698.475078,
-    "seen": 1795562822.4827526,
-    "ast_hash": "fcb4c3da0de197e42a5e263ef96e0907",
-    "semantic_hash": "fcb4c3da0de197e42a5e263ef96e0907"
+    "mtime": 1796087952.1165116,
+    "seen": 1796564339.9593325,
+    "ast_hash": "360e7864eaac2459cf954120d579540a",
+    "semantic_hash": "360e7864eaac2459cf954120d579540a"
   },
   "TobaRoutine/js/agenda.js": {
     "mtime": 1795909562.9910378,
@@ -504,16 +504,16 @@
     "semantic_hash": "92caf54649d9f0f9106528c7970989e1"
   },
   "TobaRoutine/js/routine-alerts.js": {
-    "mtime": 1793880466.9849145,
-    "seen": 1795562822.482757,
-    "ast_hash": "a7b52127854a2461ad340037b559dca2",
-    "semantic_hash": "a7b52127854a2461ad340037b559dca2"
+    "mtime": 1796320857.147322,
+    "seen": 1796564339.9593523,
+    "ast_hash": "d8b97516c6773253f22164738f4b0d2e",
+    "semantic_hash": "d8b97516c6773253f22164738f4b0d2e"
   },
   "TobaRoutine/js/routine-core.js": {
-    "mtime": 1795909563.3300226,
-    "seen": 1795975536.7740295,
-    "ast_hash": "cd25f7edaa9e9caa13280a2b87f5ef56",
-    "semantic_hash": "cd25f7edaa9e9caa13280a2b87f5ef56"
+    "mtime": 1796562635.187434,
+    "seen": 1796564339.9593549,
+    "ast_hash": "9889ee7e38016b7a012604e7437d0964",
+    "semantic_hash": "9889ee7e38016b7a012604e7437d0964"
   },
   "TobaRoutine/js/routine-events.js": {
     "mtime": 1793626081.7894833,
@@ -522,10 +522,10 @@
     "semantic_hash": "282a9b1fce1d5f71c242e4a9f9e5a530"
   },
   "TobaRoutine/js/routine-metrics.js": {
-    "mtime": 1795911414.999491,
-    "seen": 1795975536.7740326,
-    "ast_hash": "c7db47fbae770dd2bc330432ef7a50f4",
-    "semantic_hash": "c7db47fbae770dd2bc330432ef7a50f4"
+    "mtime": 1796432252.5441256,
+    "seen": 1796564339.95936,
+    "ast_hash": "d4d60ec95268ffc4ff5f59aa7cc8a972",
+    "semantic_hash": "d4d60ec95268ffc4ff5f59aa7cc8a972"
   },
   "TobaRoutine/js/routine-plan.js": {
     "mtime": 1792530164.1558666,
@@ -600,16 +600,16 @@
     "semantic_hash": "579ec07c34815a876ec7fcd12d6800ac"
   },
   "assets/perfil.js": {
-    "mtime": 1795929921.335092,
-    "seen": 1795975536.7740574,
-    "ast_hash": "ee9f8215b800fffde42de390ca27f4c5",
-    "semantic_hash": "ee9f8215b800fffde42de390ca27f4c5"
+    "mtime": 1796006587.5455637,
+    "seen": 1796564339.9594007,
+    "ast_hash": "618f6d708e403f688e2babbdade50040",
+    "semantic_hash": "618f6d708e403f688e2babbdade50040"
   },
   "assets/portal.js": {
-    "mtime": 1795909564.705896,
-    "seen": 1795975536.7740633,
-    "ast_hash": "6b66e6b923d307b2b98311c417e6119e",
-    "semantic_hash": "6b66e6b923d307b2b98311c417e6119e"
+    "mtime": 1796432251.788832,
+    "seen": 1796564339.959411,
+    "ast_hash": "8f77fe9e854057e44fcb75a5b801577c",
+    "semantic_hash": "8f77fe9e854057e44fcb75a5b801577c"
   },
   "assets/pwa-register.js": {
     "mtime": 1792105608.1862907,
@@ -624,10 +624,10 @@
     "semantic_hash": "02d9405a7e9342bf7c18061c33bb4009"
   },
   "assets/toba-common.js": {
-    "mtime": 1795974260.232236,
-    "seen": 1795975536.7740736,
-    "ast_hash": "e93fa773f36db3283a320cc606d6e0d7",
-    "semantic_hash": "e93fa773f36db3283a320cc606d6e0d7"
+    "mtime": 1796562637.833781,
+    "seen": 1796564339.959424,
+    "ast_hash": "f23bb6008c309edd2bb2f53fb390afee",
+    "semantic_hash": "f23bb6008c309edd2bb2f53fb390afee"
   },
   "assets/toba-maps.js": {
     "mtime": 1793880855.9943485,
@@ -636,10 +636,10 @@
     "semantic_hash": "277dcb0a5cd9714b06dc42b1a300aec7"
   },
   "assets/toba-player.js": {
-    "mtime": 1795959649.4055624,
-    "seen": 1795975536.774077,
-    "ast_hash": "b8bb34a1229ee16e7c0a055ad065cf6c",
-    "semantic_hash": "b8bb34a1229ee16e7c0a055ad065cf6c"
+    "mtime": 1796088109.7714138,
+    "seen": 1796564339.959429,
+    "ast_hash": "f0819085a154606eb0c16eb393c90d5a",
+    "semantic_hash": "f0819085a154606eb0c16eb393c90d5a"
   },
   "assets/toba-social.js": {
     "mtime": 1793880856.3669224,
@@ -648,22 +648,22 @@
     "semantic_hash": "5c05bec53c93d7df850d7ee19215f6b4"
   },
   "sw.js": {
-    "mtime": 1795974798.3143504,
-    "seen": 1795975536.7740817,
-    "ast_hash": "75a454f83d1d7324e5847d8edd2b7bb7",
-    "semantic_hash": "75a454f83d1d7324e5847d8edd2b7bb7"
+    "mtime": 1796510763.3200462,
+    "seen": 1796564339.9594362,
+    "ast_hash": "50ce0f827dc5fcff5b53fbeb6c193721",
+    "semantic_hash": "50ce0f827dc5fcff5b53fbeb6c193721"
   },
   "CLAUDE.md": {
-    "mtime": 1795957003.3602207,
-    "seen": 1795975536.7740831,
-    "ast_hash": "75d483d415f63b917d10907f8752ed2d",
-    "semantic_hash": "75d483d415f63b917d10907f8752ed2d"
+    "mtime": 1796510764.6367335,
+    "seen": 1796564339.9594386,
+    "ast_hash": "3fb35d6f4585fb97de756281b0022b3d",
+    "semantic_hash": "3fb35d6f4585fb97de756281b0022b3d"
   },
   "PATCH-NOTES.md": {
-    "mtime": 1795974888.9184852,
-    "seen": 1795975536.7740848,
-    "ast_hash": "a58d0e85abca9ecd98b4bb32623e9883",
-    "semantic_hash": "a58d0e85abca9ecd98b4bb32623e9883"
+    "mtime": 1796562638.4467602,
+    "seen": 1796564339.959441,
+    "ast_hash": "d649aa4166fc1b02680207795cb57b34",
+    "semantic_hash": "d649aa4166fc1b02680207795cb57b34"
   },
   "Toba-Amigos.html": {
     "mtime": 1795914169.1167245,
@@ -702,10 +702,10 @@
     "semantic_hash": "68091eab7a39be0b1008256b53f0b7b1"
   },
   "TobaBank/TobaBank-Investimento.html": {
-    "mtime": 1793800766.9267855,
-    "seen": 1795562822.4828086,
-    "ast_hash": "fa2538de095bdef1d903402b5be86d89",
-    "semantic_hash": "fa2538de095bdef1d903402b5be86d89"
+    "mtime": 1796155395.909955,
+    "seen": 1796564339.9594598,
+    "ast_hash": "a222b5b73fa3e783f9b53f5d82df36e4",
+    "semantic_hash": "a222b5b73fa3e783f9b53f5d82df36e4"
   },
   "TobaBank/TobaBank-Raxador.html": {
     "mtime": 1793572048.776711,
@@ -768,58 +768,58 @@
     "semantic_hash": "8189e494fb952a5d5a8e7251633b6a41"
   },
   "TobaRacing/TobaDrive/TobaDrive-Auto.html": {
-    "mtime": 1795912961.9394498,
-    "seen": 1795975536.7741075,
-    "ast_hash": "9e194548c51f9f36590ffaca1fdf48f6",
-    "semantic_hash": "9e194548c51f9f36590ffaca1fdf48f6"
+    "mtime": 1796008324.8948684,
+    "seen": 1796564339.959498,
+    "ast_hash": "0b57d369b5338f24c07b2be7589f62e5",
+    "semantic_hash": "0b57d369b5338f24c07b2be7589f62e5"
   },
   "TobaRacing/TobaDrive/TobaDrive.html": {
-    "mtime": 1795914170.866711,
-    "seen": 1795975536.7741086,
-    "ast_hash": "6dfe5b750d9f4645c6033f26f36b540e",
-    "semantic_hash": "6dfe5b750d9f4645c6033f26f36b540e"
+    "mtime": 1796078418.392117,
+    "seen": 1796564339.9595003,
+    "ast_hash": "0f26d4ec1cfe743abb1eb8cd2bd5c0dd",
+    "semantic_hash": "0f26d4ec1cfe743abb1eb8cd2bd5c0dd"
   },
   "TobaRacing/TobaRacing-Combustivel.html": {
-    "mtime": 1795914171.2333941,
-    "seen": 1795975536.7741103,
-    "ast_hash": "2d5ce401e52b4e4a6234769bc1d5b0c8",
-    "semantic_hash": "2d5ce401e52b4e4a6234769bc1d5b0c8"
+    "mtime": 1796087951.4661043,
+    "seen": 1796564339.9595027,
+    "ast_hash": "4970dc7e1606d729908bf66378a9c3de",
+    "semantic_hash": "4970dc7e1606d729908bf66378a9c3de"
   },
   "TobaRacing/TobaRacing-Index.html": {
-    "mtime": 1794188470.7767074,
-    "seen": 1795562822.4828305,
-    "ast_hash": "2703a6e84d4c1ab29e14ed21c1e22869",
-    "semantic_hash": "2703a6e84d4c1ab29e14ed21c1e22869"
+    "mtime": 1796089131.1003752,
+    "seen": 1796564339.9595048,
+    "ast_hash": "2b71d1b2bd789b250a1a80a73ab880bb",
+    "semantic_hash": "2b71d1b2bd789b250a1a80a73ab880bb"
   },
   "TobaRoutine/TobaRoutine-Agenda.html": {
-    "mtime": 1795914171.5834148,
-    "seen": 1795975536.774112,
-    "ast_hash": "31c8c5e36d9aafca5013726aad3d05e2",
-    "semantic_hash": "31c8c5e36d9aafca5013726aad3d05e2"
+    "mtime": 1796320858.93218,
+    "seen": 1796564339.9595096,
+    "ast_hash": "2d7f8802f7d221d65856dd8117552fe8",
+    "semantic_hash": "2d7f8802f7d221d65856dd8117552fe8"
   },
   "TobaRoutine/TobaRoutine-Calendar.html": {
-    "mtime": 1793572052.6769948,
-    "seen": 1795562822.4828339,
-    "ast_hash": "61c9eac836afb29e860a4eaf89b6600e",
-    "semantic_hash": "61c9eac836afb29e860a4eaf89b6600e"
+    "mtime": 1796320859.2615113,
+    "seen": 1796564339.9595118,
+    "ast_hash": "8e788d83e2f46d99591ded63afad4605",
+    "semantic_hash": "8e788d83e2f46d99591ded63afad4605"
   },
   "TobaRoutine/TobaRoutine-Index.html": {
-    "mtime": 1795660707.549666,
-    "seen": 1795975536.7741132,
-    "ast_hash": "10380f7648a9539dd79508f767f6a2a9",
-    "semantic_hash": "10380f7648a9539dd79508f767f6a2a9"
+    "mtime": 1796320857.928062,
+    "seen": 1796564339.9595165,
+    "ast_hash": "a6fcf1b5439d21c2d47e15c9394faeb9",
+    "semantic_hash": "a6fcf1b5439d21c2d47e15c9394faeb9"
   },
   "TobaRoutine/TobaRoutine-Rotina.html": {
-    "mtime": 1795914171.9166384,
-    "seen": 1795975536.7741148,
-    "ast_hash": "8efc0d9ad0728d99ff9587f1867d867c",
-    "semantic_hash": "8efc0d9ad0728d99ff9587f1867d867c"
+    "mtime": 1796320858.29707,
+    "seen": 1796564339.9595187,
+    "ast_hash": "2eb4454a1d3274cb3e7cd2fbb192b5b8",
+    "semantic_hash": "2eb4454a1d3274cb3e7cd2fbb192b5b8"
   },
   "TobaRoutine/TobaRoutine-Task.html": {
-    "mtime": 1795914172.2699778,
-    "seen": 1795975536.7741177,
-    "ast_hash": "7b8ef97e19a19cd89c6310072f6b5201",
-    "semantic_hash": "7b8ef97e19a19cd89c6310072f6b5201"
+    "mtime": 1796320858.594751,
+    "seen": 1796564339.9595242,
+    "ast_hash": "b1a67ef68687ff6a8cf364834e604c4b",
+    "semantic_hash": "b1a67ef68687ff6a8cf364834e604c4b"
   },
   "TobaTurism/TobaTurism-Index.html": {
     "mtime": 1793572054.113903,
@@ -852,10 +852,10 @@
     "semantic_hash": "2920d258f87d4d204dcf424185f613c1"
   },
   "index.html": {
-    "mtime": 1795914176.3168054,
-    "seen": 1795975536.774138,
-    "ast_hash": "877f848328d95f41a3fea900623dfed5",
-    "semantic_hash": "877f848328d95f41a3fea900623dfed5"
+    "mtime": 1796320859.5948198,
+    "seen": 1796564339.9595687,
+    "ast_hash": "c1a974c6783aa6846909119c29edc8bf",
+    "semantic_hash": "c1a974c6783aa6846909119c29edc8bf"
   },
   "TobaAndroid/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": {
     "mtime": 1792446476.3604245,
@@ -936,10 +936,10 @@
     "semantic_hash": "b439152b5253c6260e66d26ff2fe1d9f"
   },
   "TobaAndroid/app/auto/br/com/toba/auto/LimitMatch.java": {
-    "mtime": 1795599292.4374979,
-    "seen": 1795975536.7738922,
-    "ast_hash": "39de08b45750b42cdd096f38fa5737f9",
-    "semantic_hash": "39de08b45750b42cdd096f38fa5737f9"
+    "mtime": 1796023333.8091388,
+    "seen": 1796564339.959073,
+    "ast_hash": "7a054c6c0095fe900ce19cd6bf87c349",
+    "semantic_hash": "7a054c6c0095fe900ce19cd6bf87c349"
   },
   "TobaAndroid/app/auto/br/com/toba/auto/ReportScreen.java": {
     "mtime": 1795645071.7950585,
@@ -972,16 +972,16 @@
     "semantic_hash": "5161a4ba6a57ccfd67383708eba5e8db"
   },
   "TobaKitchen/js/sorvetes.js": {
-    "mtime": 1795974796.0556948,
-    "seen": 1795975536.7740018,
-    "ast_hash": "d264a686996ab60a229f1c421d4f2abd",
-    "semantic_hash": "d264a686996ab60a229f1c421d4f2abd"
+    "mtime": 1796432121.7046237,
+    "seen": 1796564339.9592903,
+    "ast_hash": "777c8294397ae15a571cd78262ecb078",
+    "semantic_hash": "777c8294397ae15a571cd78262ecb078"
   },
   "TobaRacing/TobaDrive/js/drive-radar.js": {
-    "mtime": 1795909562.2770174,
-    "seen": 1795975536.7740133,
-    "ast_hash": "84b2bd9848837f47e2c794bbc582b0cb",
-    "semantic_hash": "84b2bd9848837f47e2c794bbc582b0cb"
+    "mtime": 1796320988.8848684,
+    "seen": 1796564339.9593117,
+    "ast_hash": "062d36fc6a0b8860adb7c85d33c6e972",
+    "semantic_hash": "062d36fc6a0b8860adb7c85d33c6e972"
   },
   "TobaRoutine/js/screen-routine.js": {
     "mtime": 1795660708.8360772,
@@ -990,10 +990,10 @@
     "semantic_hash": "41eae482da07d75c973c03dbd60486f1"
   },
   "assets/perfil-rpg.js": {
-    "mtime": 1795974259.3803952,
-    "seen": 1795975536.7740557,
-    "ast_hash": "d1535ebaaebd5e66ff18bcfa59d6b7f8",
-    "semantic_hash": "d1535ebaaebd5e66ff18bcfa59d6b7f8"
+    "mtime": 1796092071.8278067,
+    "seen": 1796564339.9593985,
+    "ast_hash": "0951d7d806a2ce3985e838b8da2437fd",
+    "semantic_hash": "0951d7d806a2ce3985e838b8da2437fd"
   },
   "assets/portal-sync.js": {
     "mtime": 1795927610.4025185,
@@ -1008,10 +1008,10 @@
     "semantic_hash": "ee43374851bef7f3a29af6109975bd9c"
   },
   "assets/portal-widgets.js": {
-    "mtime": 1795912588.93434,
-    "seen": 1795975536.774062,
-    "ast_hash": "03e4077933f77adb409ed64457d7bf10",
-    "semantic_hash": "03e4077933f77adb409ed64457d7bf10"
+    "mtime": 1796432251.1090903,
+    "seen": 1796564339.9594085,
+    "ast_hash": "cc9e3795f70c573228091aec4d18d46b",
+    "semantic_hash": "cc9e3795f70c573228091aec4d18d46b"
   },
   "assets/rpg-art.js": {
     "mtime": 1795928766.4029555,
@@ -1020,16 +1020,16 @@
     "semantic_hash": "c3fcf94cce61e02bb29c3d31757c60a1"
   },
   "assets/rpg-batalha.js": {
-    "mtime": 1795961765.8443305,
-    "seen": 1795975536.774068,
-    "ast_hash": "711310ec8786e9225c027d7e4c515aea",
-    "semantic_hash": "711310ec8786e9225c027d7e4c515aea"
+    "mtime": 1796088109.1767147,
+    "seen": 1796564339.9594188,
+    "ast_hash": "13c6dca3eb2755ee9e0ead5458bd0ad3",
+    "semantic_hash": "13c6dca3eb2755ee9e0ead5458bd0ad3"
   },
   "assets/toba-rpg.js": {
-    "mtime": 1795959647.6749325,
-    "seen": 1795975536.7740781,
-    "ast_hash": "0affa4c8bffdd1010bc7ce8f98826045",
-    "semantic_hash": "0affa4c8bffdd1010bc7ce8f98826045"
+    "mtime": 1796092071.376095,
+    "seen": 1796564339.9594314,
+    "ast_hash": "44842f0b8e371450a96be056a7f4b033",
+    "semantic_hash": "44842f0b8e371450a96be056a7f4b033"
   },
   "TobaFit/TobaFit-Index.html": {
     "mtime": 1795660709.1783042,
@@ -1056,10 +1056,10 @@
     "semantic_hash": "16325aac7156cf570ac87cd6ac614e0c"
   },
   "docs/android.md": {
-    "mtime": 1795928209.088611,
-    "seen": 1795975536.7741222,
-    "ast_hash": "ad1b2cdf76949f9ab4d34530dffc8cb5",
-    "semantic_hash": "ad1b2cdf76949f9ab4d34530dffc8cb5"
+    "mtime": 1796155376.5355413,
+    "seen": 1796564339.9595404,
+    "ast_hash": "87f9ee8a50fdc2e08e0265f422e4a825",
+    "semantic_hash": "87f9ee8a50fdc2e08e0265f422e4a825"
   },
   "docs/cloud.md": {
     "mtime": 1795911421.1694894,
@@ -1068,16 +1068,16 @@
     "semantic_hash": "cf7e062462acd11e2d89435cd7c10ad7"
   },
   "docs/drive.md": {
-    "mtime": 1795911420.395734,
-    "seen": 1795975536.774125,
-    "ast_hash": "2f8c651445398dff0a32327736ebb839",
-    "semantic_hash": "2f8c651445398dff0a32327736ebb839"
+    "mtime": 1796432749.3255954,
+    "seen": 1796564339.9595456,
+    "ast_hash": "d99d2579b9f440cfb051aa23825a25a0",
+    "semantic_hash": "d99d2579b9f440cfb051aa23825a25a0"
   },
   "docs/health.md": {
-    "mtime": 1795928208.7458866,
-    "seen": 1795975536.7741263,
-    "ast_hash": "44418b12fd50f8f292217121179e51d6",
-    "semantic_hash": "44418b12fd50f8f292217121179e51d6"
+    "mtime": 1796092245.640272,
+    "seen": 1796564339.9595482,
+    "ast_hash": "97abb400a045bd25b157c4eb034fbdca",
+    "semantic_hash": "97abb400a045bd25b157c4eb034fbdca"
   },
   "docs/ideias-futuro.md": {
     "mtime": 1795911421.5611687,
@@ -1086,28 +1086,28 @@
     "semantic_hash": "ea63a7f1dac5445b030c798e1c6d18cf"
   },
   "docs/kitchen.md": {
-    "mtime": 1795974798.669028,
-    "seen": 1795975536.7741292,
-    "ast_hash": "30bdccee7c0e0a6851eb9483cb4577a8",
-    "semantic_hash": "30bdccee7c0e0a6851eb9483cb4577a8"
+    "mtime": 1796318223.9746091,
+    "seen": 1796564339.9595532,
+    "ast_hash": "04c82c9abba12ecc77ac0f4a18fa9198",
+    "semantic_hash": "04c82c9abba12ecc77ac0f4a18fa9198"
   },
   "docs/player.md": {
-    "mtime": 1795974261.331277,
-    "seen": 1795975536.7741306,
-    "ast_hash": "88add789b3bf74d44cf4719d9d40c811",
-    "semantic_hash": "88add789b3bf74d44cf4719d9d40c811"
+    "mtime": 1796092073.7326055,
+    "seen": 1796564339.9595556,
+    "ast_hash": "30d73470a5a49c6e1d192b9b61725fec",
+    "semantic_hash": "30d73470a5a49c6e1d192b9b61725fec"
   },
   "docs/racing.md": {
-    "mtime": 1795911419.658992,
-    "seen": 1795975536.774132,
-    "ast_hash": "e2e0d69be12f836b9ec9a57e27d24ecf",
-    "semantic_hash": "e2e0d69be12f836b9ec9a57e27d24ecf"
+    "mtime": 1796089133.201579,
+    "seen": 1796564339.9595582,
+    "ast_hash": "6c40fe36194b6095a22a383e8a9d5785",
+    "semantic_hash": "6c40fe36194b6095a22a383e8a9d5785"
   },
   "docs/routine.md": {
-    "mtime": 1795911418.6284766,
-    "seen": 1795975536.7741334,
-    "ast_hash": "ad8045c866f1f497efa2fff69a89139a",
-    "semantic_hash": "ad8045c866f1f497efa2fff69a89139a"
+    "mtime": 1796562637.5059211,
+    "seen": 1796564339.9595606,
+    "ast_hash": "4a929becceca3b1d010fcef7dd3cfaa3",
+    "semantic_hash": "4a929becceca3b1d010fcef7dd3cfaa3"
   },
   "docs/turism.md": {
     "mtime": 1795911420.0420346,
@@ -1120,5 +1120,65 @@
     "seen": 1795975536.7741363,
     "ast_hash": "e4303ef9661a77df86c61962df2d4a26",
     "semantic_hash": "e4303ef9661a77df86c61962df2d4a26"
+  },
+  "TobaRacing/TobaDrive/js/drive-fixmap.js": {
+    "mtime": 1796432748.2679598,
+    "seen": 1796564339.959298,
+    "ast_hash": "95e40f1bb9eac7b7e6205f90892fd9d2",
+    "semantic_hash": "95e40f1bb9eac7b7e6205f90892fd9d2"
+  },
+  "TobaRacing/TobaDrive/js/drive-tools.js": {
+    "mtime": 1796432748.5889444,
+    "seen": 1796564339.9593165,
+    "ast_hash": "3e06a015caab28c5584f962b0aee07c5",
+    "semantic_hash": "3e06a015caab28c5584f962b0aee07c5"
+  },
+  "TobaRacing/js/racing-hub.js": {
+    "mtime": 1796089131.5221012,
+    "seen": 1796564339.9593298,
+    "ast_hash": "0293400e2f7a3a0b69d332ee61cbdc34",
+    "semantic_hash": "0293400e2f7a3a0b69d332ee61cbdc34"
+  },
+  "TobaRacing/js/racing-stats.js": {
+    "mtime": 1796087950.4063187,
+    "seen": 1796564339.9593346,
+    "ast_hash": "4ed1b5a4ef9364f4e58ae6fd7ff6342a",
+    "semantic_hash": "4ed1b5a4ef9364f4e58ae6fd7ff6342a"
+  },
+  "TobaRoutine/js/garden-book-ui.js": {
+    "mtime": 1796562636.1661923,
+    "seen": 1796564339.9593432,
+    "ast_hash": "58090005b8d509d05645771e1e183d2f",
+    "semantic_hash": "58090005b8d509d05645771e1e183d2f"
+  },
+  "TobaRoutine/js/garden-book.js": {
+    "mtime": 1796562635.8566372,
+    "seen": 1796564339.9593456,
+    "ast_hash": "2354fca6fcf5f7cf121b4f1cdff4b28c",
+    "semantic_hash": "2354fca6fcf5f7cf121b4f1cdff4b28c"
+  },
+  "TobaRoutine/js/garden-metrics.js": {
+    "mtime": 1796562635.5228376,
+    "seen": 1796564339.959348,
+    "ast_hash": "c953176c4ad8292d705067071194d3ce",
+    "semantic_hash": "c953176c4ad8292d705067071194d3ce"
+  },
+  "TobaRoutine/js/garden.js": {
+    "mtime": 1796562636.500789,
+    "seen": 1796564339.95935,
+    "ast_hash": "9c971b3106a7a137ead77174280c4ae1",
+    "semantic_hash": "9c971b3106a7a137ead77174280c4ae1"
+  },
+  "TobaRacing/TobaRacing-Telemetria.html": {
+    "mtime": 1796089130.7670598,
+    "seen": 1796564339.9595072,
+    "ast_hash": "af80ac3f42f611b26bae8e011b5997bb",
+    "semantic_hash": "af80ac3f42f611b26bae8e011b5997bb"
+  },
+  "TobaRoutine/TobaRoutine-Garden.html": {
+    "mtime": 1796562637.15974,
+    "seen": 1796564339.9595141,
+    "ast_hash": "4ab5d910e4a33e1f0bd0de280238047f",
+    "semantic_hash": "4ab5d910e4a33e1f0bd0de280238047f"
   }
 }

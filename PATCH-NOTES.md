@@ -4162,3 +4162,23 @@ A pedido do Rafa: o 🥛 Meu leite dos sorvetes agora tem só duas opções. A "
 **Como testar:** Garden → 🧪 Adubei → Todas → 🪣 Chorume (o 💧 vem marcado) → Adubei: toast de adubadas e regadas, e o 🏆 Chorume power ganha 🥉. Edita uma planta sem furo → 🪨 Sem furo, com drenagem: o detalhe mostra o aviso da drenagem. + Planta → Horta e temperos: tomate-cereja, morango, salsinha e cebolinha com foto. 🧭 Guia → Sala → 🌥️ Sombra: aparecem as plantas novas. Na ⚙️: "Patch v2.51".
 
 **Commit sugerido:** `v2.51 - Toba Garden: Trofeus no lugar do Modo Floresta + tracking de adubo (chorume, foliar, NPK) + vaso sem furo com drenagem + 12 plantas novas`
+
+## v2.52 — 🌱 Toba Garden: nome popular em cima + pau-d'água, asplênio e mais 13 plantas de dentro de casa
+
+**Arquivos alterados:** `TobaRoutine/js/garden-metrics.js`, `TobaRoutine/js/garden-book.js`, `TobaRoutine/js/garden.js`, `TobaRoutine/css/garden.css`, `assets/toba-common.js` (Patch v2.52), `docs/routine.md`.
+
+**Pedido do Rafa:** "faltou pau-d'água (minha sala tem 2 que não morrem por nada), dá uma pesquisada de mais planta de dentro. Tô tendo que usar o Gemini pra achar o nome. Lá tá aglaonema e embaixo aglaonema: o nome em cima tem que ser o comum e embaixo o científico. Também não tem o asplênio."
+
+1. **Nome popular em cima, científico embaixo:** em toda planta da Enciclopédia, da ficha e do + Planta.
+2. **Renomeadas pro nome do dia a dia:** Dracena virou 🌴 Pau-d'água, Aglaonema virou Café-de-salão, Ficus lyrata virou Figueira-lira, Maranta / Calathea virou Maranta e Hoya virou Flor-de-cera. Tuas plantas já cadastradas continuam iguais, só o nome mudou.
+3. **"Também chamada de" sem repetir:** nunca mais mostra o mesmo nome duas vezes.
+4. **Busca pelo nome do Gemini:** o + Planta acha pelo nome popular, pelo apelido ou pelo científico. Digita "Dieffenbachia" no "Não achou?" e já cai no comigo-ninguém-pode.
+5. **15 plantas novas com foto real:** comigo-ninguém-pode, palmeira-areca, violeta, flor-da-fortuna (kalanchoe), árvore-da-fortuna (jade), cróton, asplênio, chifre-de-veado, avenca, cacto-macarrão (ripsális), falsa-seringueira, dinheiro-em-penca, planta-chinesa-do-dinheiro (pilea), colar-de-pérolas e lambari. O catálogo foi de 33 pra 48.
+6. **Pau-d'água no 🧭 Guia:** agora conta como planta que ama sombra.
+7. **+ Planta reorganizado:** 🌿 Folhagens, 🌴 Grandonas (vaso no chão), 🪝 Pendentes, 🌵 Duronas, 🌸 Com flor e 🍅 Horta.
+
+**Dados:** nada muda no banco. As keys gravadas continuam as mesmas (ex: o pau-d'água segue `dracena`).
+
+**Como testar:** + Planta → 🌴 Grandonas: Pau-d'água em cima, *Dracaena fragrans* embaixo. "Não achou?" → digita "Dieffenbachia": cai no Comigo-ninguém-pode. 📚 Enciclopédia → busca "asplênio" ou "ninho": aparece com foto. 🧭 Guia → Sala → 🌥️ Sombra: pau-d'água entre as recomendadas. Na ⚙️: "Patch v2.52".
+
+**Commit sugerido:** `v2.52 - Toba Garden: nome popular em cima e cientifico embaixo + pau-d'agua, asplenio e mais 13 plantas de dentro de casa`

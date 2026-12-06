@@ -98,7 +98,7 @@ const GARDEN_BOOK = {
   },
   costela: {
     sci: "Monstera deliciosa",
-    aka: "Monstera, costela-de-adão",
+    aka: "monstera",
     photo: ["d/d4/New_Monstera_Deliciosa_Leaf.jpg/500px-New_Monstera_Deliciosa_Leaf.jpg", "New Monstera Deliciosa Leaf.jpg", "Kittykittymaomao", "CC BY-SA 4.0"],
     look: [
       "Folhas enormes, recortadas e com furos.",
@@ -200,7 +200,7 @@ const GARDEN_BOOK = {
   },
   liriodapaz: {
     sci: "Spathiphyllum",
-    aka: "Espatifilo, lírio-da-paz",
+    aka: "espatifilo",
     photo: ["4/49/Peace_lily_-_1_-_cropped.jpg/500px-Peace_lily_-_1_-_cropped.jpg", "Peace_lily_-_1_-_cropped.jpg", "W.carter", "CC BY-SA 4.0"],
     look: [
       "Folhas verde-escuras, brilhantes e compridas.",
@@ -357,7 +357,7 @@ const GARDEN_BOOK = {
   },
   anturio: {
     sci: "Anthurium andraeanum",
-    aka: "Antúrio",
+    aka: "",
     photo: ["8/8b/AnthuriumAndraenum.jpg/500px-AnthuriumAndraenum.jpg", "AnthuriumAndraenum.jpg", "Fanghong", "CC BY 2.5"],
     look: [
       "\"Flor\" vermelha brilhante em forma de coração, com uma espiga no meio.",
@@ -382,7 +382,7 @@ const GARDEN_BOOK = {
   },
   calathea: {
     sci: "Goeppertia (Calathea) e Maranta",
-    aka: "Calateia, planta-rezadeira",
+    aka: "calateia, planta-rezadeira",
     photo: ["5/5c/Calathea_lancifolia_kz1.jpg/500px-Calathea_lancifolia_kz1.jpg", "Calathea_lancifolia_kz1.jpg", "Krzysztof Ziarnek", "CC BY-SA 4.0"],
     look: [
       "Folhas com desenhos pintados, como se fossem feitos à mão.",
@@ -433,7 +433,7 @@ const GARDEN_BOOK = {
   },
   ficus: {
     sci: "Ficus lyrata",
-    aka: "Figueira-lira",
+    aka: "fícus-lira",
     photo: ["2/21/Ficus_lyrata_13zz.jpg/500px-Ficus_lyrata_13zz.jpg", "Ficus lyrata 13zz.jpg", "David J. Stang", "CC BY-SA 4.0"],
     look: [
       "Folhas enormes e duras em forma de violino (lira).",
@@ -509,7 +509,7 @@ const GARDEN_BOOK = {
   },
   aglaonema: {
     sci: "Aglaonema",
-    aka: "café-de-salão",
+    aka: "aglaonema",
     photo: ["b/b9/Aglaonema_commutatum_%27Silver_Queen%27_01.jpg/500px-Aglaonema_commutatum_%27Silver_Queen%27_01.jpg", "Aglaonema commutatum 'Silver Queen' 01.jpg", "Digigalos", "CC BY-SA 3.0"],
     look: [
       "Folhas largas e compridas, com manchas prateadas, rosas ou vermelhas.",
@@ -534,7 +534,7 @@ const GARDEN_BOOK = {
   },
   bromelia: {
     sci: "Guzmania, Aechmea e parentes",
-    aka: "bromélia",
+    aka: "",
     photo: ["7/7c/Guzmania_lingulata_-_5723.jpg/500px-Guzmania_lingulata_-_5723.jpg", "Guzmania lingulata - 5723.jpg", "Amada44", "CC BY-SA 3.0"],
     look: [
       "Roseta de folhas em forma de copo, que segura água no meio.",
@@ -609,7 +609,7 @@ const GARDEN_BOOK = {
   },
   singonio: {
     sci: "Syngonium podophyllum",
-    aka: "singônio, planta-flecha",
+    aka: "planta-flecha",
     photo: ["8/84/Syngonium_podophyllum_%28_Arrowhead_plant%29_001.jpg/500px-Syngonium_podophyllum_%28_Arrowhead_plant%29_001.jpg", "Syngonium podophyllum ( Arrowhead plant) 001.jpg", "Jeremyida002", "CC BY-SA 4.0"],
     look: [
       "Folha em formato de flecha, verde com o miolo branco, creme ou rosado.",
@@ -659,7 +659,7 @@ const GARDEN_BOOK = {
   },
   dracena: {
     sci: "Dracaena fragrans",
-    aka: "pau-d'água",
+    aka: "dracena",
     photo: ["7/78/Corn_Plant_%28Dracaena_fragrans_%27Massangeana%27%29.jpg/500px-Corn_Plant_%28Dracaena_fragrans_%27Massangeana%27%29.jpg", "Corn Plant (Dracaena fragrans 'Massangeana').jpg", "Mokkie", "CC BY-SA 3.0"],
     look: [
       "Tronco grosso e pelado com um tufo de folhas compridas no alto.",
@@ -684,7 +684,7 @@ const GARDEN_BOOK = {
   },
   pacova: {
     sci: "Philodendron martianum",
-    aka: "pacová",
+    aka: "",
     photo: ["9/93/Philodendron-Martianum_sp.jpg/500px-Philodendron-Martianum_sp.jpg", "Philodendron-Martianum sp.jpg", "Aureonatal", "CC BY-SA 4.0"],
     look: [
       "Folhas compridas, grossas e brilhantes, saindo em roseta.",
@@ -709,7 +709,7 @@ const GARDEN_BOOK = {
   },
   hoya: {
     sci: "Hoya carnosa",
-    aka: "flor-de-cera",
+    aka: "hoya",
     photo: ["5/57/Hoya_carnosa_1.jpg/500px-Hoya_carnosa_1.jpg", "Hoya carnosa 1.jpg", "Acroterion", "CC BY-SA 4.0"],
     look: [
       "Folha grossa e brilhante, tipo cera.",
@@ -809,7 +809,7 @@ const GARDEN_BOOK = {
   },
   tomate: {
     sci: "Solanum lycopersicum var. cerasiforme",
-    aka: "tomatinho, tomate-cereja",
+    aka: "tomatinho",
     photo: ["2/23/Tomato_plant_2026_G2.jpg/500px-Tomato_plant_2026_G2.jpg", "Tomato plant 2026 G2.jpg", "George Chernilevsky", "CC BY 4.0"],
     look: [
       "Folha recortada e peluda, com cheiro forte quando esfrega.",
@@ -855,6 +855,381 @@ const GARDEN_BOOK = {
       { sym: "mold", title: "Fruta com mofo cinza", cause: "Fungo da umidade: fruta encostando na terra molhada.", fix: "Palha embaixo da fruta e rega só na terra." },
       { sym: "noflower", title: "Só folha, nada de flor", cause: "Pouco sol ou adubo com muito nitrogênio.", fix: "Mais sol e adubo de flor." },
       { sym: "spots", title: "Mancha roxa na folha", cause: "Mancha de fungo da folha molhada.", fix: "Tira as folhas manchadas e não molha as folhas." },
+    ],
+  },  // desde v2.52
+  comigo: {
+    sci: "Dieffenbachia",
+    aka: "diefembáquia",
+    photo: ["3/31/Rostlina_v_kv%C4%9Btin%C3%A1%C4%8Di.jpg/500px-Rostlina_v_kv%C4%9Btin%C3%A1%C4%8Di.jpg", "Rostlina v květináči.jpg", "Dezidor", "CC BY 3.0"],
+    look: [
+      "Folhas grandes e largas, verdes com manchas ou miolo branco-creme.",
+      "Caule grosso e reto, tipo uma canetinha de bambu.",
+    ],
+    care: {
+      water: "Quando a parte de cima secar.",
+      light: "Meia-luz ou sombra clara. Sol direto queima.",
+      prune: "Caule alto e pelado pode ser cortado: brota de novo. Usa luva!",
+      feed: "Adubo de folhagem uma vez por mês na primavera e no verão.",
+      pot: "Vaso com furo e terra fofa.",
+    },
+    bonus: "Clássica de entrada de casa no Brasil. Parece aglaonema, mas é maior e tem caule.",
+    pets: ["bad", "Tóxica pra gato, cachorro e criança: a seiva queima a boca. Longe deles."],
+    summer: "Rega quando secar e limpa o pó das folhas.",
+    winter: "Rega menos e protege do vento frio.",
+    problems: [
+      { sym: "yellow", title: "Folhas de baixo amarelando", cause: "Normal uma ou outra. Muitas = água demais.", fix: "Tira as velhas e espaça a rega." },
+      { sym: "leggy", title: "Caule comprido e pelado", cause: "Pouca luz ou idade.", fix: "Mais claridade. Corta o topo pra brotar embaixo (luva!)." },
+      { sym: "curl", title: "Folha caída e enrolada", cause: "Frio ou sede.", fix: "Confere a terra e tira de corrente de ar gelado." },
+    ],
+  },
+  areca: {
+    sci: "Dypsis lutescens",
+    aka: "areca-bambu",
+    photo: ["4/4b/Dypsis_lutescens1.jpg/500px-Dypsis_lutescens1.jpg", "Dypsis lutescens1.jpg", "KENPEI", "CC BY-SA 3.0"],
+    look: [
+      "Vários caules finos amarelados saindo juntos da terra.",
+      "Folhas compridas em arco, divididas em muitos folíolos finos.",
+    ],
+    care: {
+      water: "Terra levemente úmida. Deixa secar só a parte de cima.",
+      light: "Bastante claridade. Sol da manhã ajuda.",
+      prune: "Só tira folha seca rente ao caule.",
+      feed: "Adubo de folhagem uma vez por mês na primavera e no verão.",
+      pot: "Vaso grande com furo. Cresce em touceira.",
+    },
+    bonus: "Uma das palmeiras mais vendidas pra apartamento. Gosta de ar úmido.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Borrifa as folhas nos dias secos e rega mais.",
+    winter: "Rega menos.",
+    problems: [
+      { sym: "tips", title: "Ponta marrom", cause: "Ar seco, cloro da água ou sede.", fix: "Água descansada, borrifo e rega regular." },
+      { sym: "yellow", title: "Folha amarelando", cause: "Sol forte da tarde ou falta de adubo.", fix: "Tira do sol forte e aduba na primavera." },
+      { sym: "bugs", title: "Teia fininha nas folhas", cause: "Ácaro, que adora ar seco.", fix: "Lava as folhas no chuveiro e borrifa mais vezes." },
+    ],
+  },
+  violeta: {
+    sci: "Saintpaulia (Streptocarpus)",
+    aka: "violeta-africana",
+    photo: ["5/51/Saintpaulia_ionantha_01.JPG/500px-Saintpaulia_ionantha_01.JPG", "Saintpaulia ionantha 01.JPG", "Sanja565658", "CC BY-SA 3.0"],
+    look: [
+      "Roseta baixinha de folhas redondas e peludinhas.",
+      "Florzinhas roxas, rosas ou brancas no meio da roseta.",
+    ],
+    care: {
+      water: "Na terra ou pelo pratinho (tira a sobra depois de 30 min). Nunca nas folhas.",
+      light: "Claridade sem sol direto, tipo perto de janela com cortina.",
+      prune: "Tira flor murcha e folha velha de baixo.",
+      feed: "Adubo de flor bem fraquinho a cada 2 ou 3 semanas.",
+      pot: "Vaso pequeno: ela flore mais apertadinha.",
+    },
+    bonus: "Usa água em temperatura ambiente: água gelada mancha a folha.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Longe do sol forte e do calor da janela.",
+    winter: "Rega menos e longe do vidro frio.",
+    problems: [
+      { sym: "spots", title: "Mancha clara na folha", cause: "Água gelada ou molhou a folha no sol.", fix: "Água em temperatura ambiente, só na terra." },
+      { sym: "noflower", title: "Não dá flor", cause: "Pouca luz ou vaso grande.", fix: "Mais claridade (sem sol direto) e vaso menor." },
+      { sym: "mushy", title: "Miolo podre", cause: "Água no centro da roseta ou demais.", fix: "Rega pelo pratinho e deixa secar um pouco." },
+    ],
+  },
+  kalanchoe: {
+    sci: "Kalanchoe blossfeldiana",
+    aka: "kalanchoe, calanchoê",
+    photo: ["f/fa/Kalanchoe_blossfeldiana_%28Florist_Kalanchoe%29.jpg/500px-Kalanchoe_blossfeldiana_%28Florist_Kalanchoe%29.jpg", "Kalanchoe blossfeldiana (Florist Kalanchoe).jpg", "Sabalo22", "CC0"],
+    look: [
+      "Folhas grossas e brilhantes com borda recortada.",
+      "Buquê de florzinhas miúdas vermelhas, laranjas, amarelas ou rosas.",
+    ],
+    care: {
+      water: "Só com a terra seca. É suculenta.",
+      light: "Sol da manhã ou muita claridade.",
+      prune: "Corta as hastes das flores secas rente às folhas.",
+      feed: "Adubo de flor fraquinho a cada mês e meio na primavera.",
+      pot: "Vaso com furo e terra de suculenta.",
+    },
+    bonus: "Florada dura semanas. Pra florir de novo precisa de noites longas, como no outono.",
+    pets: ["bad", "Tóxica pra gato e cachorro."],
+    summer: "Sol da manhã e rega só com a terra seca.",
+    winter: "Quase sem água. É quando ela prepara os botões.",
+    problems: [
+      { sym: "noflower", title: "Não flore de novo", cause: "Luz demais à noite (lâmpada) ou pouca luz de dia.", fix: "No outono, deixa ela no escuro de noite (umas 14 h) por umas 6 semanas." },
+      { sym: "mushy", title: "Caule mole", cause: "Água demais.", fix: "Deixa secar e corta a parte podre." },
+      { sym: "leggy", title: "Esticada", cause: "Pouco sol.", fix: "Mais luz e poda pra ela fechar." },
+    ],
+  },
+  jade: {
+    sci: "Crassula ovata",
+    aka: "jade, planta-jade",
+    photo: ["6/6b/Crassula_ovata_2012.jpg/500px-Crassula_ovata_2012.jpg", "Crassula ovata 2012.jpg", "JLPC", "CC BY-SA 3.0"],
+    look: [
+      "Arbustinho de tronco grosso, tipo um bonsai.",
+      "Folhas gordas e ovais, verde-brilhante, às vezes com borda vermelha.",
+    ],
+    care: {
+      water: "Só com a terra seca até o fundo.",
+      light: "Sol direto ou muita luz.",
+      prune: "Poda dá formato de arvorezinha. O galho cortado vira muda.",
+      feed: "Adubo de suculenta a cada 2 meses na primavera e no verão.",
+      pot: "Vaso pesado com furo (ela tomba) e terra de suculenta.",
+    },
+    bonus: "Vive décadas. Borda vermelha na folha é sol bom, não doença.",
+    pets: ["bad", "Tóxica pra gato e cachorro."],
+    summer: "Sol à vontade e rega quando secar tudo.",
+    winter: "Quase sem água.",
+    problems: [
+      { sym: "wrinkled", title: "Folha murcha e enrugada", cause: "Sede.", fix: "Rega bem até escorrer e deixa secar de novo." },
+      { sym: "drop", title: "Folha caindo mole", cause: "Água demais.", fix: "Para de regar até secar tudo." },
+      { sym: "leggy", title: "Galho comprido e fino", cause: "Pouco sol.", fix: "Lugar com sol direto e poda." },
+    ],
+  },
+  croton: {
+    sci: "Codiaeum variegatum",
+    aka: "",
+    photo: ["f/fa/Codiaeum_variegatum_1DS-II_4-5299.jpg/500px-Codiaeum_variegatum_1DS-II_4-5299.jpg", "Codiaeum variegatum 1DS-II 4-5299.jpg", "SAplants", "CC BY-SA 4.0"],
+    look: [
+      "Folhas grossas e coloridas: verde, amarelo, laranja, vermelho.",
+      "Nervuras bem marcadas, às vezes de outra cor.",
+    ],
+    care: {
+      water: "Terra levemente úmida.",
+      light: "Muita luz. Um pouco de sol deixa ele mais colorido.",
+      prune: "Poda na primavera pra ficar cheio. Seiva branca irrita: luva.",
+      feed: "Adubo de folhagem uma vez por mês na primavera e no verão.",
+      pot: "Vaso com furo.",
+    },
+    bonus: "Quanto mais luz, mais cor. No escuro ele fica verde e sem graça.",
+    pets: ["bad", "Tóxica pra gato e cachorro."],
+    summer: "Rega mais e borrifa as folhas.",
+    winter: "Longe de vento frio: ele larga folha.",
+    problems: [
+      { sym: "drop", title: "Largou um monte de folha", cause: "Mudou de lugar, frio ou corrente de ar.", fix: "Lugar fixo e protegido. Ele se recupera." },
+      { sym: "red", title: "Perdeu a cor", cause: "Pouca luz.", fix: "Mais claridade, com um pouco de sol." },
+      { sym: "bugs", title: "Teia fininha", cause: "Ácaro do ar seco.", fix: "Lava as folhas e borrifa mais vezes." },
+    ],
+  },
+  asplenio: {
+    sci: "Asplenium nidus",
+    aka: "ninho-de-passarinho",
+    photo: ["d/da/Starr-090623-1444-Asplenium_nidus-habit_and_sori-Nahiku-Maui_%2824335949904%29.jpg/500px-Starr-090623-1444-Asplenium_nidus-habit_and_sori-Nahiku-Maui_%2824335949904%29.jpg", "Starr-090623-1444-Asplenium nidus-habit and sori-Nahiku-Maui (24335949904).jpg", "Forest and Kim Starr", "CC BY 3.0 US"],
+    look: [
+      "Roseta de folhas inteiras, largas e onduladas, verde-claro brilhante.",
+      "Miolo marrom e peludinho, tipo um ninho.",
+    ],
+    care: {
+      water: "Terra úmida, rega em volta. Nada de água parada no miolo.",
+      light: "Meia-sombra.",
+      prune: "Só tira folha velha seca.",
+      feed: "Adubo de folhagem fraquinho uma vez por mês no verão.",
+      pot: "Vaso pequeno e terra leve (com casca).",
+    },
+    bonus: "Samambaia que não solta folhinha: perfeita pro banheiro claro.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Borrifa e rega mais.",
+    winter: "Rega menos.",
+    problems: [
+      { sym: "mushy", title: "Miolo podre", cause: "Água parada no centro.", fix: "Rega na terra, em volta, nunca no miolo." },
+      { sym: "tips", title: "Ponta marrom", cause: "Ar seco.", fix: "Borrifa e põe perto de outras plantas." },
+      { sym: "spots", title: "Pontinhos marrons em fila embaixo da folha", cause: "São os esporos (sementes) dela.", fix: "Normal! Não é praga." },
+    ],
+  },
+  chifre: {
+    sci: "Platycerium bifurcatum",
+    aka: "platicério",
+    photo: ["5/5a/Platycerium_bifurcatum_kz01.jpg/500px-Platycerium_bifurcatum_kz01.jpg", "Platycerium bifurcatum kz01.jpg", "Krzysztof Ziarnek, Kenraiz", "CC BY-SA 4.0"],
+    look: [
+      "Folhas compridas e divididas na ponta, tipo chifre de veado.",
+      "Folha redonda e chata na base, que gruda no suporte e fica marrom.",
+    ],
+    care: {
+      water: "Molha a raiz/placa quando estiver seca e borrifa as folhas.",
+      light: "Claridade sem sol direto.",
+      prune: "Nada: a folha marrom da base é proteção, não tira.",
+      feed: "Adubo foliar fraquinho uma vez por mês no verão.",
+      pot: "Placa de madeira, cachepô de fibra ou vaso com casca. Fica linda na parede.",
+    },
+    bonus: "Na natureza ela vive em tronco de árvore, sem terra.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Borrifa todo dia nos dias secos.",
+    winter: "Rega menos.",
+    problems: [
+      { sym: "mushy", title: "Base preta e mole", cause: "Água demais na base.", fix: "Deixa secar entre as regas." },
+      { sym: "wilt", title: "Chifres murchos", cause: "Sede ou ar seco.", fix: "Mergulha a base na água por uns minutos e borrifa." },
+      { sym: "spots", title: "Pó marrom embaixo da ponta", cause: "Esporos.", fix: "Normal, não é doença." },
+    ],
+  },
+  avenca: {
+    sci: "Adiantum raddianum",
+    aka: "adianto",
+    photo: ["1/1a/Adiantum_raddianum_kz1.JPG/500px-Adiantum_raddianum_kz1.JPG", "Adiantum raddianum kz1.JPG", "Krzysztof Ziarnek, Kenraiz", "CC BY-SA 4.0"],
+    look: [
+      "Folhinhas miúdas e delicadas, em leque.",
+      "Cabinho preto e fino, tipo fio de cabelo.",
+    ],
+    care: {
+      water: "Sempre úmida. Se secar uma vez, ela murcha toda.",
+      light: "Sombra clara.",
+      prune: "Folha seca sai rente à terra: brota nova.",
+      feed: "Adubo fraquinho uma vez por mês no verão.",
+      pot: "Vaso com furo e terra fofa, sempre úmida.",
+    },
+    bonus: "Ar úmido é tudo. Banheiro com claridade é o lugar perfeito.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Rega quase todo dia e borrifa.",
+    winter: "Segue úmida, só um pouco menos.",
+    problems: [
+      { sym: "wilt", title: "Murchou toda", cause: "Secou a terra.", fix: "Rega bem e corta o que secou: ela rebrota da raiz." },
+      { sym: "tips", title: "Folhinhas secando", cause: "Ar seco ou vento.", fix: "Lugar abafado e úmido, longe do ar-condicionado." },
+      { sym: "yellow", title: "Amarelando", cause: "Sol direto.", fix: "Sombra clara." },
+    ],
+  },
+  ripsalis: {
+    sci: "Rhipsalis baccifera",
+    aka: "ripsális",
+    photo: ["3/3d/Rhipsalis_baccifera_%28Cactaceae%29.jpg/500px-Rhipsalis_baccifera_%28Cactaceae%29.jpg", "Rhipsalis baccifera (Cactaceae).jpg", "Juan Carlos Fonseca Mata", "CC BY-SA 4.0"],
+    look: [
+      "Cacto sem espinho, de galhinhos finos e compridos pendurados.",
+      "Parece um tufo de macarrão verde.",
+    ],
+    care: {
+      water: "Quando a parte de cima secar. Bebe mais que cacto comum.",
+      light: "Meia-luz, sem sol forte.",
+      prune: "Pedaço cortado vira muda.",
+      feed: "Adubo fraquinho a cada mês e meio na primavera.",
+      pot: "Vaso pendurado e terra leve.",
+    },
+    bonus: "É cacto da Mata Atlântica: vive pendurado em árvore, na sombra.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Borrifa nos dias quentes.",
+    winter: "Rega menos.",
+    problems: [
+      { sym: "yellow", title: "Amarelando", cause: "Sol forte ou água demais.", fix: "Meia-luz e deixa secar a parte de cima." },
+      { sym: "wrinkled", title: "Galhos murchos", cause: "Sede.", fix: "Rega bem." },
+      { sym: "drop", title: "Galhinho quebrando", cause: "Normal: é assim que ela se espalha.", fix: "Planta o pedaço que caiu." },
+    ],
+  },
+  elastica: {
+    sci: "Ficus elastica",
+    aka: "fícus-elástica, árvore-da-borracha",
+    photo: ["1/16/Rosales_-_Ficus_elastica_1.jpg/500px-Rosales_-_Ficus_elastica_1.jpg", "Rosales - Ficus elastica 1.jpg", "DenesFeri", "CC BY-SA 4.0"],
+    look: [
+      "Folhas grandes, grossas e brilhantes, verde-escuras ou bordô.",
+      "Folha nova sai enrolada numa capinha vermelha.",
+    ],
+    care: {
+      water: "Quando os 3 cm de cima secarem.",
+      light: "Muita luz, perto da janela.",
+      prune: "Corta o topo pra ela engrossar. Seiva branca irrita: luva.",
+      feed: "Adubo de folhagem uma vez por mês na primavera e no verão.",
+      pot: "Vaso pesado com furo.",
+    },
+    bonus: "Bem mais tranquila que a figueira-lira. Passa pano úmido nas folhas.",
+    pets: ["bad", "Seiva irritante pra gato e cachorro."],
+    summer: "Rega quando secar e limpa as folhas.",
+    winter: "Rega menos. Não muda de lugar.",
+    problems: [
+      { sym: "drop", title: "Folhas caindo", cause: "Mudou de lugar, frio ou água demais.", fix: "Lugar fixo, claro, e rega só quando secar." },
+      { sym: "leggy", title: "Comprida e com pouca folha", cause: "Pouca luz.", fix: "Perto da janela e poda o topo." },
+      { sym: "yellow", title: "Folha amarela", cause: "Água demais.", fix: "Espaça a rega." },
+    ],
+  },
+  dinheiro: {
+    sci: "Callisia repens",
+    aka: "dinheirinho",
+    photo: ["3/31/Creeping_inchplant_%28Lat._Callisia_repens%29.jpg/500px-Creeping_inchplant_%28Lat._Callisia_repens%29.jpg", "Creeping inchplant (Lat. Callisia repens).jpg", "Humoyun Mehridinov", "CC BY-SA 4.0"],
+    look: [
+      "Folhinhas pequenas e redondas, grudadas em ramas finas.",
+      "Forma um tapete ou cascata. O avesso pode ser arroxeado.",
+    ],
+    care: {
+      water: "Úmida, sem encharcar.",
+      light: "Meia-luz. Com mais luz fica arroxeada.",
+      prune: "Poda as pontas pra encher. As pontas viram muda.",
+      feed: "Adubo fraquinho uma vez por mês no verão.",
+      pot: "Vaso pendurado ou prateleira alta.",
+    },
+    bonus: "Cresce rapidinho e enche o vaso. Muda fácil pros amigos.",
+    pets: ["meh", "Pode irritar a pele de gato e cachorro."],
+    summer: "Rega mais.",
+    winter: "Rega menos.",
+    problems: [
+      { sym: "leggy", title: "Ramas peladas", cause: "Pouca luz.", fix: "Mais claridade e poda." },
+      { sym: "mushy", title: "Ramas podres na base", cause: "Água demais.", fix: "Deixa secar um pouco entre as regas." },
+      { sym: "wilt", title: "Murcha", cause: "Sede.", fix: "Rega: ela levanta rápido." },
+    ],
+  },
+  pilea: {
+    sci: "Pilea peperomioides",
+    aka: "pilea, planta-panqueca",
+    photo: ["d/d0/Pilea_peperomioides_-_%D0%91%D0%BE%D1%82%D0%B0%D0%BD%D0%B8%D1%87%D0%BA%D0%B0_%D0%B3%D1%80%D0%B0%D0%B4%D0%B8%D0%BD%D0%B0_%D0%A1%D0%BA%D0%BE%D0%BF%D1%98%D0%B5_%282%29.jpg/500px-Pilea_peperomioides_-_%D0%91%D0%BE%D1%82%D0%B0%D0%BD%D0%B8%D1%87%D0%BA%D0%B0_%D0%B3%D1%80%D0%B0%D0%B4%D0%B8%D0%BD%D0%B0_%D0%A1%D0%BA%D0%BE%D0%BF%D1%98%D0%B5_%282%29.jpg", "Pilea peperomioides - Ботаничка градина Скопје (2).jpg", "Dandarmkd", "CC BY-SA 4.0"],
+    look: [
+      "Folhas redondas e chatas, tipo moeda, presas pelo centro num cabinho.",
+      "Caule central de onde saem as folhas.",
+    ],
+    care: {
+      water: "Quando a parte de cima secar.",
+      light: "Claridade, sem sol direto.",
+      prune: "Os filhotes que brotam da terra viram plantas novas.",
+      feed: "Adubo fraquinho uma vez por mês na primavera e no verão.",
+      pot: "Vaso com furo.",
+    },
+    bonus: "Gira o vaso toda semana: ela entorta pro lado da luz.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Rega quando secar.",
+    winter: "Rega menos.",
+    problems: [
+      { sym: "curl", title: "Folha em formato de cúpula", cause: "Luz demais ou de menos.", fix: "Claridade sem sol direto." },
+      { sym: "yellow", title: "Folhas de baixo amarelando", cause: "Água demais ou idade.", fix: "Espaça a rega." },
+      { sym: "leggy", title: "Caule comprido e torto", cause: "Pouca luz de um lado só.", fix: "Mais luz e gira o vaso." },
+    ],
+  },
+  colar: {
+    sci: "Curio rowleyanus (Senecio rowleyanus)",
+    aka: "colar-de-pérola",
+    photo: ["3/3e/Curio_rowleyanus_syn._Senecio_rowleyanus_2019-04-14_02.jpg/500px-Curio_rowleyanus_syn._Senecio_rowleyanus_2019-04-14_02.jpg", "Curio rowleyanus syn. Senecio rowleyanus 2019-04-14 02.jpg", "Agnieszka Kwiecień, Nova", "CC BY-SA 4.0"],
+    look: [
+      "Ramas finas pendentes cheias de bolinhas verdes, tipo ervilhas.",
+      "Florzinhas brancas com cheiro de canela.",
+    ],
+    care: {
+      water: "Só com a terra seca. Pérola murcha = sede.",
+      light: "Muita claridade, um pouco de sol da manhã.",
+      prune: "Pedaço de rama na terra seca vira muda.",
+      feed: "Adubo de suculenta a cada mês e meio no verão.",
+      pot: "Vaso pequeno pendurado e terra de suculenta.",
+    },
+    bonus: "Rega demais é o que mais mata. Na dúvida, espera.",
+    pets: ["bad", "Tóxica pra gato e cachorro. Pendura bem alto."],
+    summer: "Rega quando secar.",
+    winter: "Quase sem água.",
+    problems: [
+      { sym: "wrinkled", title: "Pérolas murchas", cause: "Sede.", fix: "Rega bem e deixa secar de novo." },
+      { sym: "mushy", title: "Pérolas moles e escuras", cause: "Água demais.", fix: "Para de regar e salva as ramas boas como muda." },
+      { sym: "leggy", title: "Ramas peladas em cima", cause: "Pouca luz.", fix: "Mais claridade." },
+    ],
+  },
+  lambari: {
+    sci: "Tradescantia zebrina",
+    aka: "trapoeraba-roxa, zebrina",
+    photo: ["2/2e/20260317_Tradescantia_zebrina_01.jpg/500px-20260317_Tradescantia_zebrina_01.jpg", "20260317 Tradescantia zebrina 01.jpg", "Flocci Nivis", "CC BY 4.0"],
+    look: [
+      "Folhas com listras prateadas e verdes por cima, roxas por baixo.",
+      "Ramas que pendem ou se espalham.",
+    ],
+    care: {
+      water: "Úmida, sem encharcar.",
+      light: "Bastante claridade: no escuro perde o roxo.",
+      prune: "Poda as pontas pra encher. Galhinho na água vira muda.",
+      feed: "Adubo fraquinho uma vez por mês no verão.",
+      pot: "Vaso pendurado ou prateleira.",
+    },
+    bonus: "Cresce rápido. Uma das mudas mais fáceis que existe.",
+    pets: ["meh", "Pode irritar a pele de gato e cachorro."],
+    summer: "Rega mais.",
+    winter: "Rega menos.",
+    problems: [
+      { sym: "leggy", title: "Rama comprida e pelada", cause: "Pouca luz ou idade.", fix: "Poda e replanta as pontas no mesmo vaso." },
+      { sym: "red", title: "Perdeu o roxo", cause: "Pouca luz.", fix: "Mais claridade." },
+      { sym: "tips", title: "Ponta seca", cause: "Ar seco ou sede.", fix: "Rega regular." },
     ],
   },
 };
@@ -1164,7 +1539,7 @@ const GARDEN_FIT = {
   filodendro: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
   singonio: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
   begonia: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 2, normal: 1, dry: 0 }, care: 2 },
-  dracena: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 1, normal: 2, dry: 2 }, care: 1 },
+  dracena: { light: { dark: 2, bright: 2, sun: 0 }, humid: { humid: 1, normal: 2, dry: 2 }, care: 1 },
   pacova: { light: { dark: 1, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
   hoya: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
   lavanda: { light: { dark: 0, bright: 0, sun: 2 }, humid: { humid: 0, normal: 2, dry: 2 }, care: 2 },
@@ -1172,6 +1547,22 @@ const GARDEN_FIT = {
   cebolinha: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 1 },
   tomate: { light: { dark: 0, bright: 0, sun: 2 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 3 },
   morango: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 3 },
+  // desde v2.52
+  comigo: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  areca: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 2 },
+  violeta: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 2 },
+  kalanchoe: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 0, normal: 2, dry: 2 }, care: 1 },
+  jade: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 0, normal: 2, dry: 2 }, care: 1 },
+  croton: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 2 },
+  asplenio: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 1, dry: 0 }, care: 2 },
+  chifre: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 2, normal: 1, dry: 0 }, care: 2 },
+  avenca: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 1, dry: 0 }, care: 3 },
+  ripsalis: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  elastica: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 1 },
+  dinheiro: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  pilea: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 1 },
+  colar: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 0, normal: 2, dry: 2 }, care: 2 },
+  lambari: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
 };
 
 // As perguntas do guia (keys não são gravadas, só tela)

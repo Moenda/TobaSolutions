@@ -284,6 +284,16 @@
   line-height: 1.1;
 }
 
+.gd-kind .gd-kind-sci {
+  font-size: 0.56rem;
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.15;
+  color: var(--muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .gd-kind small {
   margin-top: auto;
   font-size: 0.58rem;
