@@ -1231,6 +1231,56 @@ const GARDEN_BOOK = {
       { sym: "red", title: "Perdeu o roxo", cause: "Pouca luz.", fix: "Mais claridade." },
       { sym: "tips", title: "Ponta seca", cause: "Ar seco ou sede.", fix: "Rega regular." },
     ],
+  },  // desde v2.53
+  batom: {
+    sci: "Aeschynanthus (ex.: A. radicans, A. pulcher)",
+    aka: "flor-batom, eschinanto",
+    photo: ["8/8a/Lipstick_plant_%28Aeschynanthus_pulcher%29_flowers_and_leaves.jpg/500px-Lipstick_plant_%28Aeschynanthus_pulcher%29_flowers_and_leaves.jpg", "Lipstick plant (Aeschynanthus pulcher) flowers and leaves.jpg", "Pseudopanax at English Wikipedia", "Public domain"],
+    look: [
+      "Ramas pendentes com folhas pequenas, grossas e brilhantes, em pares.",
+      "Flor vermelha saindo de um tubinho escuro, igual batom saindo do estojo.",
+    ],
+    care: {
+      water: "Quando a parte de cima secar. Gosta de ar úmido, não de terra encharcada.",
+      light: "Bastante claridade, sem sol direto.",
+      prune: "Depois da florada, corta as ramas compridas: ela enche e floresce mais.",
+      feed: "Adubo de flor (NPK 4-14-8) uma vez por mês na primavera e no verão.",
+      pot: "Vaso pendurado com furo e terra leve (com casca).",
+    },
+    bonus: "Prima da columéia e da violeta. Muda fácil: pedaço de rama na terra úmida.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Borrifa as folhas nos dias secos. É quando ela floresce.",
+    winter: "Rega menos e longe de vento frio (abaixo de 15° ela larga folha).",
+    problems: [
+      { sym: "noflower", title: "Não dá flor", cause: "Pouca luz ou falta de adubo de flor.", fix: "Mais claridade (sem sol direto) e NPK 4-14-8 na primavera." },
+      { sym: "drop", title: "Folha caindo", cause: "Frio, vento ou água demais.", fix: "Lugar protegido e deixa secar a parte de cima." },
+      { sym: "leggy", title: "Ramas peladas", cause: "Idade ou pouca luz.", fix: "Poda depois da florada e mais claridade." },
+    ],
+  },
+  columeia: {
+    sci: "Nematanthus (ex.: N. gregarius, N. wettsteinii)",
+    aka: "peixinho, planta-peixinho",
+    photo: ["1/1d/Nematanthus_gregarius_-_Kew_Gardens.JPG/500px-Nematanthus_gregarius_-_Kew_Gardens.JPG", "Nematanthus gregarius - Kew Gardens.JPG", "Dinkum", "CC0"],
+    look: [
+      "Folhinhas pequenas, grossas e brilhantes, verde-escuras.",
+      "Flor laranja estufada, tipo um peixinho de boca aberta.",
+    ],
+    care: {
+      water: "Quando a parte de cima secar. Sem encharcar.",
+      light: "Bastante claridade, só sol fraco da manhã.",
+      prune: "Poda as pontas depois da florada pra ela fechar.",
+      feed: "Adubo de flor uma vez por mês na primavera e no verão.",
+      pot: "Vaso pequeno pendurado, terra leve com furo.",
+    },
+    bonus: "Brasileira da Mata Atlântica! Flore melhor com o vaso apertadinho.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Borrifa nos dias secos e aproveita a florada.",
+    winter: "Rega menos. Ela descansa.",
+    problems: [
+      { sym: "noflower", title: "Não flore", cause: "Pouca luz ou vaso grande.", fix: "Mais claridade e vaso apertado." },
+      { sym: "drop", title: "Folhinhas caindo", cause: "Água demais, frio ou sede forte.", fix: "Confere a terra e protege do vento frio." },
+      { sym: "mushy", title: "Caule mole na base", cause: "Terra encharcada.", fix: "Deixa secar e salva as pontas como muda." },
+    ],
   },
 };
 
@@ -1563,6 +1613,9 @@ const GARDEN_FIT = {
   pilea: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 1 },
   colar: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 0, normal: 2, dry: 2 }, care: 2 },
   lambari: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  // desde v2.53
+  batom: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 2 },
+  columeia: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
 };
 
 // As perguntas do guia (keys não são gravadas, só tela)

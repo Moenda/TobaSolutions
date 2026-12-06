@@ -25,7 +25,7 @@ const GARDEN_GROUPS = [
   { title: "🌴 Grandonas (vaso no chão)", kinds: ["dracena", "rafia", "areca", "costela", "elastica", "ficus", "pacova"] },
   { title: "🪝 Pendentes", kinds: ["jiboia", "filodendro", "samambaia", "clorofito", "ripsalis", "dinheiro", "colar"] },
   { title: "🌵 Duronas (bebem pouco)", kinds: ["espada", "zamioculca", "suculenta", "cacto", "babosa", "jade"] },
-  { title: "🌸 Com flor", kinds: ["liriodapaz", "orquidea", "anturio", "bromelia", "begonia", "hoya", "violeta", "kalanchoe", "lavanda"] },
+  { title: "🌸 Com flor", kinds: ["liriodapaz", "orquidea", "anturio", "bromelia", "begonia", "hoya", "violeta", "kalanchoe", "batom", "columeia", "lavanda"] },
   { title: "🍅 Horta e temperos", kinds: ["manjericao", "hortela", "alecrim", "pimenta", "salsinha", "cebolinha", "tomate", "morango"] },
 ];
 // Outros nomes que a busca entende
@@ -70,6 +70,8 @@ const GARDEN_ALIASES = {
   pilea: "pilea panqueca",
   colar: "colar perolas senecio",
   lambari: "tradescantia zebrina trapoeraba",
+  batom: "batom aeschynanthus eschinanto",
+  columeia: "colmeia peixinho nematanthus",
 };
 // Como ela saiu do jardim (plants[].goneWhy; keys gravadas, nunca renomear)
 const GARDEN_GONE = {
@@ -678,7 +680,8 @@ function gardenChips(name, options, value) {
 }
 
 function gardenNorm(text) {
-  return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  // sem acento e com hífen virando espaço: "planta batom" acha a "Planta-batom"
+  return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/-/g, " ").toLowerCase().trim();
 }
 
 function gardenSheetStep(step) {
@@ -783,7 +786,11 @@ function pickGardenOther() {
     const b = gardenBookOf(key);
     return b ? [b.sci, ...String(b.aka).split(",")].map((x) => gardenNorm(x).trim()).filter(Boolean) : [];
   };
-  const match = Object.keys(GARDEN_KINDS).find((key) => key !== "outro" && (gardenNorm(GARDEN_KINDS[key].name) === q || gardenNorm(GARDEN_ALIASES[key] || "").split(" ").includes(q) || bookNames(key).some((n) => n === q || (q.length >= 5 && n.startsWith(q)))));
+  const keys = Object.keys(GARDEN_KINDS).filter((key) => key !== "outro");
+  const genus = (key) => (gardenBookOf(key) ? gardenNorm(gardenBookOf(key).sci).split(/[ (]/)[0] : "");
+  // 1º nome/apelido/científico batendo; 2º só o gênero ("Aeschynanthus radicans" → planta-batom)
+  const match = keys.find((key) => gardenNorm(GARDEN_KINDS[key].name) === q || gardenNorm(GARDEN_ALIASES[key] || "").split(" ").includes(q) || bookNames(key).some((n) => n === q || (q.length >= 5 && n.startsWith(q))))
+    || keys.find((key) => genus(key).length >= 5 && q.split(" ")[0] === genus(key));
   gardenPlantKind = match || "outro";
   if (!match || !document.getElementById("gardenPlantName").value) document.getElementById("gardenPlantName").value = match ? "" : typed;
   updateGardenSheet();

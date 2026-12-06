@@ -4182,3 +4182,21 @@ A pedido do Rafa: o 🥛 Meu leite dos sorvetes agora tem só duas opções. A "
 **Como testar:** + Planta → 🌴 Grandonas: Pau-d'água em cima, *Dracaena fragrans* embaixo. "Não achou?" → digita "Dieffenbachia": cai no Comigo-ninguém-pode. 📚 Enciclopédia → busca "asplênio" ou "ninho": aparece com foto. 🧭 Guia → Sala → 🌥️ Sombra: pau-d'água entre as recomendadas. Na ⚙️: "Patch v2.52".
 
 **Commit sugerido:** `v2.52 - Toba Garden: nome popular em cima e cientifico embaixo + pau-d'agua, asplenio e mais 13 plantas de dentro de casa`
+
+## v2.53 — 🌱 Toba Garden: 💄 planta-batom + 🐠 columéia + busca mais esperta
+
+**Arquivos alterados:** `TobaRoutine/js/garden-metrics.js`, `TobaRoutine/js/garden-book.js`, `TobaRoutine/js/garden.js`, `assets/toba-common.js` (Patch v2.53), `docs/routine.md`.
+
+**Pedido do Rafa:** "eu tenho uma planta batom aqui, columéia, e não achei no Toba"
+
+1. **💄 Planta-batom** (*Aeschynanthus*): ficha completa com foto real, cuidados, pets e problemas comuns.
+2. **🐠 Columéia** (*Nematanthus*, o peixinho): mesma coisa, ficha completa com foto real.
+3. **Onde achar:** as duas estão no + Planta (🌸 Com flor), na Enciclopédia, no 🧭 Guia e no 🩻 Raio-X. O catálogo foi pra 50 plantas.
+4. **Busca com ou sem hífen:** "planta batom" acha a Planta-batom, "colmeia" acha a Columéia.
+5. **"Não achou?" pelo nome do Gemini:** agora acha até pelo gênero. "Aeschynanthus radicans" cai na planta-batom e "Nematanthus" na columéia.
+
+**Dados:** nada muda no banco.
+
+**Como testar:** + Planta → busca "batom": aparece a Planta-batom com foto. "Não achou?" → digita "Nematanthus": cai na Columéia. Na ⚙️: "Patch v2.53".
+
+**Commit sugerido:** `v2.53 - Toba Garden: planta-batom e columeia + busca acha sem hifen e pelo genero do cientifico`

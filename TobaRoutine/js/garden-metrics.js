@@ -75,6 +75,9 @@ const GARDEN_KINDS = {
   pilea: { name: "Planta-chinesa-do-dinheiro", emoji: "🟢", base: 7, dryTo: 30, water: "Quando a parte de cima secar.", light: "Claridade, sem sol direto.", tip: "Gira o vaso toda semana: ela entorta pra luz.", joke: "Folha de moedinha. Mais uma promessa de riqueza." },
   colar: { name: "Colar-de-pérolas", emoji: "📿", base: 14, dryTo: 5, water: "Só com a terra seca. Pérola murcha = sede.", light: "Muita claridade, um pouco de sol da manhã.", tip: "Raiz rasa: vaso pequeno e terra de suculenta.", joke: "Bijuteria natural. Gato acha que é brinquedo (não deixa)." },
   lambari: { name: "Lambari", emoji: "🐟", base: 5, dryTo: 35, water: "Úmida, sem encharcar.", light: "Bastante claridade: no escuro perde o roxo.", tip: "Galhinho na água vira muda em dias.", joke: "Brilha que nem escama de peixe. Nome justo." },
+  // desde v2.53
+  batom: { name: "Planta-batom", emoji: "💄", base: 6, dryTo: 30, water: "Quando a parte de cima secar. Gosta de ar úmido.", light: "Bastante claridade, sem sol direto.", tip: "Pouca luz = nada de flor. Depois da florada, poda as ramas.", joke: "Flor saindo do tubinho igual batom. Glamour de vaso." },
+  columeia: { name: "Columéia", emoji: "🐠", base: 6, dryTo: 30, water: "Quando a parte de cima secar. Sem encharcar.", light: "Bastante claridade, só sol fraco da manhã.", tip: "Folha grossa guarda água: segura uns dias sem rega.", joke: "Florzinha laranja com cara de peixinho. Nemo de vaso." },
   outro: { name: "Outra planta", emoji: "🪴", base: 7, dryTo: 30, water: "Confere a terra com o dedo antes de regar.", light: "Depende da planta.", tip: "Usa o 🤚 Conferi: o Garden aprende o ritmo dela.", joke: "Mistério botânico." },
 };
 
