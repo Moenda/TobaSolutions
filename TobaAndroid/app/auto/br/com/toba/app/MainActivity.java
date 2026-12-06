@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -26,7 +27,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.File;
 import java.util.Locale;
+
+import androidx.core.content.FileProvider;
 
 import br.com.toba.auto.DriveSync;
 import br.com.toba.auto.NavService;
@@ -58,12 +62,14 @@ public class MainActivity extends Activity {
     private static final int REQ_LOCATION = 12;
     private static final int REQ_HEALTH = 13;
     private static final int REQ_ROUTE = 14; // v2.10: "sim" pro mapa de um treino (Health Connect)
+    private static final int REQ_CAMERA = 15; // v2.56 (APK 4.1): 📷 foto da planta (<input capture>)
     private String routeAskId = "";
     private long routeAskStart = 0;
     static final String RELOGIO_PAGE = "TobaHealth/TobaHealth-Relogio.html";
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private Uri cameraUri; // v2.56: onde a câmera grava a foto (FileProvider, cache/camera)
     // v1.76 (APK 1.5): pedido de GPS do site esperando o "Permitir" do Android
     private String geoOrigin;
     private GeolocationPermissions.Callback geoCallback;
@@ -142,9 +148,14 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
+                // v2.56 (APK 4.1): accept="image/*" = só imagem; com capture = abre a câmera direto
+                boolean image = false;
+                String[] accept = params != null ? params.getAcceptTypes() : null;
+                if (accept != null) for (String t : accept) if (t != null && t.startsWith("image")) image = true;
+                if (image && params.isCaptureEnabled() && openCamera()) return true;
                 Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
                 pick.addCategory(Intent.CATEGORY_OPENABLE);
-                pick.setType("*/*"); // .json às vezes aparece como "arquivo genérico"
+                pick.setType(image ? "image/*" : "*/*"); // .json às vezes aparece como "arquivo genérico"
                 // v1.89 (APK 2.3): <input multiple> (📥 histórico do Samsung Health = vários CSVs)
                 if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
                     pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
@@ -253,11 +264,40 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
+    // v2.56 (APK 4.1): 📷 câmera do Android gravando num arquivo nosso (cache/camera, só a última foto).
+    // Sem permissão CAMERA no manifest de propósito: o ACTION_IMAGE_CAPTURE não precisa dela,
+    // e declarar obrigaria pedir "Permitir câmera". Falhou? false = cai na galeria.
+    private boolean openCamera() {
+        try {
+            File dir = new File(getCacheDir(), "camera");
+            if (!dir.exists() && !dir.mkdirs()) return false;
+            File[] old = dir.listFiles();
+            if (old != null) for (File f : old) f.delete();
+            File photo = new File(dir, "foto-" + System.currentTimeMillis() + ".jpg");
+            cameraUri = FileProvider.getUriForFile(this, getPackageName() + ".fotos", photo);
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            cam.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(cam, REQ_CAMERA);
+            return true;
+        } catch (Exception e) {
+            cameraUri = null;
+            return false;
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_ROUTE) {
             routeResult(resultCode, data);
+            return;
+        }
+        if (requestCode == REQ_CAMERA && fileCallback != null) {
+            // v2.56: a câmera grava no cameraUri e quase nunca devolve "data"
+            fileCallback.onReceiveValue(resultCode == RESULT_OK && cameraUri != null ? new Uri[] {cameraUri} : null);
+            fileCallback = null;
+            cameraUri = null;
             return;
         }
         if (requestCode == REQ_FILE && fileCallback != null) {

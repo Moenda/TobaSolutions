@@ -1867,30 +1867,40 @@
 
 .gd-photo-add {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+  flex-direction: column;
+  gap: 8px;
   margin-bottom: 10px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   border: 1px dashed rgba(63, 185, 80, 0.55);
   background: rgba(63, 185, 80, 0.06);
-  font-size: 1.1rem;
-  cursor: pointer;
 }
 
-.gd-photo-add b {
-  font-size: 0.9rem;
+.gd-photo-add-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.gd-photo-add span {
-  flex-basis: 100%;
+.gd-photo-add-text b {
+  font-size: 0.92rem;
+}
+
+.gd-photo-add-text span {
   color: var(--muted);
   font-size: 0.78rem;
 }
 
-.gd-photo-add:active {
-  transform: scale(0.98);
+.gd-photo-add-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gd-photo-add-btns .chip-btn,
+.gd-photo-tools .chip-btn {
+  justify-content: center;
+  cursor: pointer;
 }
 
 .gd-feed-face {

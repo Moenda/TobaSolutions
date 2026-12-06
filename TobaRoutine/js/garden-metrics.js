@@ -78,6 +78,8 @@ const GARDEN_KINDS = {
   // desde v2.53
   batom: { name: "Planta-batom", emoji: "💄", base: 6, dryTo: 30, water: "Quando a parte de cima secar. Gosta de ar úmido.", light: "Bastante claridade, sem sol direto.", tip: "Pouca luz = nada de flor. Depois da florada, poda as ramas.", joke: "Flor saindo do tubinho igual batom. Glamour de vaso." },
   columeia: { name: "Columéia", emoji: "🐠", base: 6, dryTo: 30, water: "Quando a parte de cima secar. Sem encharcar.", light: "Bastante claridade, só sol fraco da manhã.", tip: "Folha grossa guarda água: segura uns dias sem rega.", joke: "Florzinha laranja com cara de peixinho. Nemo de vaso." },
+  bambu: { name: "Bambu-da-sorte", emoji: "🎋", base: 4, dryTo: 55, water: "Na terra: sempre úmida. Na água: raiz coberta e água trocada toda semana.", light: "Meia-luz, longe do sol forte. Aguenta pouca luz.", tip: "Água filtrada ou descansada: o cloro amarela as folhas.", joke: "Não é bambu e sorte não é garantida. Mas é bonito." },
+  benjamina: { name: "Ficus-benjamina", emoji: "🌳", base: 7, dryTo: 30, water: "Quando os 2 cm de cima secarem.", light: "Muita claridade. A variegada quer mais luz ainda.", tip: "Mudou de lugar, derrubou folha. Escolhe o canto e deixa quieta.", joke: "Fica de mal e larga as folhas só porque tu mexeu nela." },
   outro: { name: "Outra planta", emoji: "🪴", base: 7, dryTo: 30, water: "Confere a terra com o dedo antes de regar.", light: "Depende da planta.", tip: "Usa o 🤚 Conferi: o Garden aprende o ritmo dela.", joke: "Mistério botânico." },
 };
 
@@ -278,7 +280,7 @@ const GARDEN_FEED_TYPES = {
 // De quantos em quantos dias cada espécie come na primavera/verão (inverno = o dobro). Sem linha = 30.
 const GARDEN_FEED_EVERY = {
   espada: 60, zamioculca: 60, cacto: 60, babosa: 60, suculenta: 45, lavanda: 45, hoya: 30, dracena: 45,
-  jade: 60, colar: 45, kalanchoe: 45, ripsalis: 45, violeta: 20,
+  jade: 60, colar: 45, kalanchoe: 45, ripsalis: 45, violeta: 20, bambu: 60,
   orquidea: 15, manjericao: 20, hortela: 20, salsinha: 20, cebolinha: 20, pimenta: 15, tomate: 15, morango: 15,
 };
 

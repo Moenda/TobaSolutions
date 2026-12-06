@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v2.56 (APK 4.1): pasta que o FileProvider libera pra câmera gravar a 📷 foto da planta -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+</paths>

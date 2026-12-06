@@ -4223,3 +4223,15 @@ Pedido do Rafa usando de verdade: "no teu jardim poderia mostrar por cômodo" + 
 - Ajuda ❔, CLAUDE.md (tabela de chaves) e docs/routine.md atualizados. sw segue toba-v95 (sem arquivo novo).
 
 Arquivos: TobaRoutine/js/garden.js, TobaRoutine/js/routine-core.js, TobaRoutine/css/garden.css, TobaRoutine/TobaRoutine-Garden.html, assets/toba-cloud.js, assets/toba-common.js (Patch v2.55), CLAUDE.md, docs/routine.md.
+
+## v2.56 — 🌱 Toba Garden: 📷 câmera de verdade na foto da planta (APK 4.1) + 🎋 bambu-da-sorte e ficus-benjamina
+
+Rafa: "quando eu aperto tirar foto já abre direto isso (gerenciador de arquivos), não abre a opção de tirar foto pelo Toba" + "eu tenho um bambu da sorte e uma ficus benjamina variegada, cadê elas na library".
+
+- **📷 Câmera e 🖼️ Galeria:** o detalhe da planta tem dois botões. 📷 Câmera abre a câmera direto (`capture="environment"`), 🖼️ Galeria escolhe uma foto pronta. Com foto, os dois viram ícones em cima dela (junto do 🗑️).
+- **APK 4.1 (versionCode 32):** o app do celular ignorava o tipo do arquivo e sempre abria o gerenciador com `*/*`. Agora `onShowFileChooser` respeita o `accept`: imagem abre só imagem e, com `capture`, abre a câmera (`ACTION_IMAGE_CAPTURE` + `FileProvider` `br.com.toba.app.fotos`, arquivo em `cache/camera/`). Sem permissão de câmera nova. Backup .json e CSVs seguem iguais. Arquivo novo: `TobaAndroid/app/src/main/res/xml/toba_fotos.xml`.
+- **🎋 Bambu-da-sorte** (*Dracaena sanderiana*, 🌿 Folhagens) e **🌳 Ficus-benjamina** (*Ficus benjamina*, a variegada no "look"; 🌴 Grandonas): ficha completa, foto real do Wikimedia Commons, Guia, Raio-X e adubo. A busca e o "Não achou?" acham pelos nomes científicos. Catálogo com 52 plantas.
+- **Ficha: chip de luz corrigido:** "sem sol direto" aparecia como ☀️ Sol (costela, antúrio, begônia, violeta, comigo, pilea, batom...). Agora é ⛅ Meia-luz (`gardenLightChip`).
+- docs/android.md, docs/routine.md e a ajuda ❔ atualizados. sw segue toba-v95.
+
+Arquivos: TobaRoutine/js/garden-book-ui.js, TobaAndroid/app/auto/br/com/toba/app/MainActivity.java, TobaAndroid/app/src/main/AndroidManifest.xml, TobaAndroid/app/src/main/res/xml/toba_fotos.xml (novo), TobaAndroid/app/build.gradle (4.1 / 32), TobaRoutine/js/garden-metrics.js, garden-book.js, garden.js, TobaRoutine/css/garden.css, TobaRoutine/TobaRoutine-Garden.html, assets/toba-common.js (Patch v2.56), docs/android.md, docs/routine.md.

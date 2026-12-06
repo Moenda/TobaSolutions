@@ -1282,6 +1282,56 @@ const GARDEN_BOOK = {
       { sym: "mushy", title: "Caule mole na base", cause: "Terra encharcada.", fix: "Deixa secar e salva as pontas como muda." },
     ],
   },
+  bambu: {
+    sci: "Dracaena sanderiana",
+    aka: "bambu-da-felicidade, lucky bamboo",
+    photo: ["d/d0/A_trio_of_plantae_%22Dracaena_Sanderiana%22.jpg/500px-A_trio_of_plantae_%22Dracaena_Sanderiana%22.jpg", "A trio of plantae \"Dracaena Sanderiana\".jpg", "Just some student on the web", "CC BY-SA 4.0"],
+    look: [
+      "Hastes verdes e lisas com gominhos, retas ou enroladas em espiral.",
+      "Tufinho de folhas compridas e finas no alto de cada haste.",
+    ],
+    care: {
+      water: "Na água: raiz sempre coberta e água trocada toda semana. Na terra: úmida, sem encharcar.",
+      light: "Claridade sem sol direto. Sol forte queima e amarela.",
+      prune: "Corta os brotos laterais compridos. A haste cortada não cresce mais pra cima.",
+      feed: "Na água: uma gotinha de adubo líquido a cada 2 meses. Mais que isso amarela.",
+      pot: "Vaso de vidro com pedrinhas ou vaso com terra e furo.",
+    },
+    bonus: "É primo do pau-d'água, não é bambu. O Garden conta a rega como vaso de terra: se mora na água, usa o 🤚 pra ver o nível.",
+    pets: ["bad", "Tóxico pra gato e cachorro: vômito e baba."],
+    summer: "Na água, troca 2 vezes por semana no calorão: esquenta e dá limo.",
+    winter: "Longe da janela fria. Ele odeia friagem.",
+    problems: [
+      { sym: "yellow", title: "Haste ou folha amarelando", cause: "Cloro da água, sol direto ou adubo demais.", fix: "Água filtrada, tira do sol e corta o adubo." },
+      { sym: "mushy", title: "Haste mole e com cheiro", cause: "Água parada apodrecendo a base.", fix: "Lava a raiz, corta a parte podre e troca a água." },
+      { sym: "tips", title: "Ponta marrom", cause: "Cloro ou flúor da água, ou ar seco.", fix: "Água descansada de um dia pro outro." },
+    ],
+  },
+  benjamina: {
+    sci: "Ficus benjamina",
+    aka: "figueira-benjamina, ficus variegado, beijamina",
+    photo: ["0/05/Ficus_benjamina_variegata_in_pot_D130210.jpg/500px-Ficus_benjamina_variegata_in_pot_D130210.jpg", "Ficus benjamina variegata in pot D130210.jpg", "Tangopaso", "Domínio público"],
+    look: [
+      "Arvorezinha de galhos finos e caídos, cheia de folhinhas pontudas.",
+      "A variegada tem folha verde com borda branca ou creme.",
+    ],
+    care: {
+      water: "Quando os 2 cm de cima secarem. Nunca deixa água no pratinho.",
+      light: "Muita claridade, perto da janela. A variegada precisa de mais luz que a verde.",
+      prune: "Aceita poda pra dar forma. Sai um leite branco: luva e pano.",
+      feed: "Adubo de folhagem uma vez por mês na primavera e no verão.",
+      pot: "Vaso com furo. Troca de vaso só a cada 2 ou 3 anos.",
+    },
+    bonus: "Muda de lugar, larga folha. Depois se acostuma e volta a encher.",
+    pets: ["bad", "Tóxico pra gato e cachorro: o leite irrita boca e pele."],
+    summer: "Rega mais e borrifa as folhas nos dias secos.",
+    winter: "Longe de vento frio e do ar-condicionado. Rega menos.",
+    problems: [
+      { sym: "drop", title: "Derrubando folha", cause: "Mudou de lugar, friagem, vento ou pouca luz.", fix: "Deixa num canto claro e fixo. Ela se acostuma em semanas." },
+      { sym: "yellow", title: "Folha amarela caindo", cause: "Água demais ou pratinho cheio.", fix: "Espaça a rega e esvazia o pratinho." },
+      { sym: "leggy", title: "Galho comprido, ralo e perdendo o branco", cause: "Pouca luz: a variegada estica e volta pro verde.", fix: "Leva pra mais perto da janela e poda as pontas compridas." },
+    ],
+  },
 };
 
 // O que dá pra ver na planta. Os suspeitos (causes) valem pra qualquer planta;
@@ -1616,6 +1666,8 @@ const GARDEN_FIT = {
   // desde v2.53
   batom: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 2 },
   columeia: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  bambu: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  benjamina: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 2 },
 };
 
 // As perguntas do guia (keys não são gravadas, só tela)

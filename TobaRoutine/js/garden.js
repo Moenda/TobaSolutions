@@ -113,8 +113,8 @@ async function removeGardenPhoto() {
 const GARDEN_NAME_IDEAS = ["Cloboaçu", "Dona Folhinha", "Plantossauro", "Verdinha", "Sir Raiz", "Clorofila Jr."];
 // Grid do + Planta (passo 1), estilo a lista de compras. Kind fora daqui cai em "Outras".
 const GARDEN_GROUPS = [
-  { title: "🌿 Folhagens", kinds: ["comigo", "aglaonema", "calathea", "peperomia", "singonio", "croton", "pilea", "asplenio", "chifre", "avenca", "lambari"] },
-  { title: "🌴 Grandonas (vaso no chão)", kinds: ["dracena", "rafia", "areca", "costela", "elastica", "ficus", "pacova"] },
+  { title: "🌿 Folhagens", kinds: ["comigo", "aglaonema", "calathea", "peperomia", "singonio", "croton", "pilea", "asplenio", "chifre", "avenca", "lambari", "bambu"] },
+  { title: "🌴 Grandonas (vaso no chão)", kinds: ["dracena", "rafia", "areca", "costela", "elastica", "ficus", "benjamina", "pacova"] },
   { title: "🪝 Pendentes", kinds: ["jiboia", "filodendro", "samambaia", "clorofito", "ripsalis", "dinheiro", "colar"] },
   { title: "🌵 Duronas (bebem pouco)", kinds: ["espada", "zamioculca", "suculenta", "cacto", "babosa", "jade"] },
   { title: "🌸 Com flor", kinds: ["liriodapaz", "orquidea", "anturio", "bromelia", "begonia", "hoya", "violeta", "kalanchoe", "batom", "columeia", "lavanda"] },
@@ -164,6 +164,8 @@ const GARDEN_ALIASES = {
   lambari: "tradescantia zebrina trapoeraba",
   batom: "batom aeschynanthus eschinanto",
   columeia: "colmeia peixinho nematanthus",
+  bambu: "bambu da sorte felicidade lucky bamboo dracaena sanderiana",
+  benjamina: "ficus benjamim beijamina variegado variegata figueira benjamina",
 };
 // Como ela saiu do jardim (plants[].goneWhy; keys gravadas, nunca renomear)
 const GARDEN_GONE = {
@@ -473,11 +475,13 @@ function renderGardenDetail() {
   const logLabel = (e) => (e.kind === "feed" ? `${(GARDEN_FEED_TYPES[e.type] || GARDEN_FEED_TYPES.outro).emoji} Adubo: ${escapeHtml((GARDEN_FEED_TYPES[e.type] || GARDEN_FEED_TYPES.outro).label)}` : logIcon[e.kind] || "💧");
   document.getElementById("gardenDetailTitle").textContent = `${plant.emoji || kind.emoji} ${gardenPlantName(plant)}`;
   const photo = gardenPhoto(plant);
-  const photoInput = '<input type="file" accept="image/*" data-change="pickGardenPhoto" hidden />';
+  // v2.56: 📷 Câmera (capture abre a câmera direto; no APK precisa do 4.1+) e 🖼️ Galeria
+  const camInput = '<input type="file" accept="image/*" capture="environment" data-change="pickGardenPhoto" hidden />';
+  const galInput = '<input type="file" accept="image/*" data-change="pickGardenPhoto" hidden />';
   document.getElementById("gardenDetailBody").innerHTML = `
     ${photo
-      ? `<div class="gd-photo"><img src="${photo}" alt="Foto da ${escapeHtml(gardenPlantName(plant))}" /><span class="gd-photo-tools"><label class="chip-btn">📸 Trocar${photoInput}</label><button type="button" class="chip-btn" data-click="removeGardenPhoto">🗑️</button></span></div>`
-      : `<label class="gd-photo-add">📸 <b>Tirar foto</b><span>Ela aparece no lugar do emoji no jardim.</span>${photoInput}</label>`}
+      ? `<div class="gd-photo"><img src="${photo}" alt="Foto da ${escapeHtml(gardenPlantName(plant))}" /><span class="gd-photo-tools"><label class="chip-btn">📷${camInput}</label><label class="chip-btn">🖼️${galInput}</label><button type="button" class="chip-btn" data-click="removeGardenPhoto">🗑️</button></span></div>`
+      : `<div class="gd-photo-add"><span class="gd-photo-add-text"><b>📸 Foto da planta</b><span>Ela aparece no lugar do emoji no jardim.</span></span><span class="gd-photo-add-btns"><label class="chip-btn">📷 Câmera${camInput}</label><label class="chip-btn">🖼️ Galeria${galInput}</label></span></div>`}
     <div class="gd-level">
       <span class="gd-level-badge">${care.level.emoji}</span>
       <span class="gd-level-text">

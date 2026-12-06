@@ -144,6 +144,14 @@ function gardenSeasonHtml(kind = "") {
   </div>`;
 }
 
+// Chip de luz da ficha. v2.56: "sem sol direto" não é Sol (antes costela, violeta, batom... apareciam ☀️ Sol)
+function gardenLightChip(text) {
+  const t = String(text || "");
+  if (/sol direto/i.test(t) && !/sem sol direto/i.test(t)) return ["☀️", "Sol"];
+  if (/sombra/i.test(t)) return ["🌥️", "Sombra"];
+  return ["⛅", "Meia-luz"];
+}
+
 function gardenBookHomeHtml() {
   const mine = gardenMyKinds();
   const all = gardenBookKinds();
@@ -232,7 +240,7 @@ function gardenKindHtml(kind) {
     ${photo ? `<a class="gd-photo-credit" href="${escapeHtml(gardenPhotoPage(photo))}" target="_blank" rel="noopener">📷 ${escapeHtml(photo[2])} · ${escapeHtml(photo[3])} · Wikimedia Commons ↗</a>` : ""}
     <div class="gd-kind-quick">
       <span><b>💧</b>~${Math.max(1, Math.round(k.base))} dias</span>
-      <span><b>${/sol direto/i.test(k.light) ? "☀️" : /sombra/i.test(k.light) ? "🌥️" : "⛅"}</b>${/sol direto/i.test(k.light) ? "Sol" : /sombra/i.test(k.light) ? "Sombra" : "Meia-luz"}</span>
+      <span><b>${gardenLightChip(k.light)[0]}</b>${gardenLightChip(k.light)[1]}</span>
       ${pets ? `<span class="${pets.cls}"><b>${pets.emoji}</b>${pets.label.replace(" pra pets", "")}</span>` : ""}
     </div>
     ${myPlants.length ? `<div class="gd-block gd-block-mine">

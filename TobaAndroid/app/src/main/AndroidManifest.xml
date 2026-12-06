@@ -108,6 +108,17 @@
             android:name=".AlarmReceiver"
             android:exported="false" />
 
+        <!-- v2.56 (APK 4.1): a câmera grava a 📷 foto da planta aqui (cache/camera) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fotos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/toba_fotos" />
+        </provider>
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">
