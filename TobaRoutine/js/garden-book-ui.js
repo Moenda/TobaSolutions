@@ -13,7 +13,7 @@
  *   📶 baixa todas de uma vez pro offline. Sem foto (offline e nunca vista)
  *   aparece o emoji no lugar.
  * ===================================================================== */
-let gardenBookStack = []; // [{ view: "home"|"kind"|"xray"|"guide"|"trophy", kind?, plantId? }]
+let gardenBookStack = []; // [{ view: "home"|"kind"|"xray"|"guide", kind?, plantId? }]
 let gardenGuideState = { room: "", light: "", humid: "", care: 2, petSafe: false, all: false };
 let gardenXrayState = { plantId: "", kind: "", syms: [], pickKind: false };
 const GARDEN_XRAY_MAX_SYMS = 3;
@@ -105,13 +105,12 @@ function openGardenXray(el) {
 function renderGardenBook() {
   const top = gardenBookStack[gardenBookStack.length - 1];
   if (!top) return;
-  const page = top.view === "xray" ? "🩻 Raio-X 5000" : top.view === "guide" ? "🧭 Guia de planta" : top.view === "trophy" ? "🏆 Troféus" : top.view === "kind" ? "📚 Ficha" : "📚 Enciclopédia";
+  const page = top.view === "xray" ? "🩻 Raio-X 5000" : top.view === "guide" ? "🧭 Guia de planta" : top.view === "kind" ? "📚 Ficha" : "📚 Enciclopédia";
   tobaSetHeader({ page, back: "gardenBookBack" });
   const body = document.getElementById("gdBook");
   if (top.view === "kind") body.innerHTML = gardenKindHtml(top.kind);
   else if (top.view === "xray") body.innerHTML = gardenXrayHtml();
   else if (top.view === "guide") body.innerHTML = gardenGuideHtml();
-  else if (top.view === "trophy") body.innerHTML = gardenTrophyHtml();
   else {
     body.innerHTML = gardenBookHomeHtml();
     gardenPhotoStatus();
@@ -158,15 +157,9 @@ function gardenBookHomeHtml() {
         <span>Cuidados e o Raio-X dos problemas.</span>
       </span>
     </section>
-    <input type="search" class="form-control gd-search" id="gardenBookSearch" placeholder="🔎 Buscar (nome, apelido, científico)" data-input="filterGardenBook" autocomplete="off" />
     <button type="button" class="gd-xray-cta" data-click="openGardenXray">
       <span class="gd-xray-cta-icon">🩻</span>
       <span class="gd-xray-cta-text"><strong>Raio-X 5000</strong><span>Tua planta tá estranha?</span><span>Me conta o que tá vendo.</span></span>
-      <span class="toba-hub-chevron">›</span>
-    </button>
-    <button type="button" class="gd-xray-cta is-trophy" data-click="openGardenTrophies">
-      <span class="gd-xray-cta-icon">🏆</span>
-      <span class="gd-xray-cta-text"><strong>Troféus do Garden</strong><span>Plantas, regas, adubo e coleção.</span><span>Bronze, prata, ouro e diamante.</span></span>
       <span class="toba-hub-chevron">›</span>
     </button>
     <button type="button" class="gd-xray-cta is-guide" data-click="openGardenGuide">
@@ -174,6 +167,7 @@ function gardenBookHomeHtml() {
       <span class="gd-xray-cta-text"><strong>Guia de planta</strong><span>Me conta como é o cantinho.</span><span>Eu digo quem vai feliz lá.</span></span>
       <span class="toba-hub-chevron">›</span>
     </button>
+    <input type="search" class="form-control gd-search" id="gardenBookSearch" placeholder="🔎 Buscar (nome, apelido, científico)" data-input="filterGardenBook" autocomplete="off" />
     ${gardenSeasonHtml()}
     ${myKinds.length ? `<div class="gd-book-group"><div class="section-title">🌿 No teu jardim</div><div class="gd-tiles">${myKinds.map((k) => gardenBookTile(k, mine[k])).join("")}</div></div>` : ""}
     <div class="gd-book-group"><div class="section-title">📚 Todas as plantas</div><div class="gd-tiles">${all.map((k) => gardenBookTile(k, mine[k])).join("")}</div></div>
@@ -560,63 +554,6 @@ function toggleGuideAll() {
   gardenGuideRerender(false);
 }
 
-/* ---------------- 🏆 Troféus do Garden (desde v2.51) ---------------- */
-
-function openGardenTrophies() {
-  closeTobaModal("gardenDetail");
-  const fromBook = !document.getElementById("gdBook").hidden;
-  gardenBookOpen({ view: "trophy" }, !fromBook);
-}
-
-function gardenTrophyCardHtml(t) {
-  const tier = t.tier >= 0 ? GARDEN_TROPHY_TIERS[t.tier] : null;
-  const from = t.tier >= 0 ? t.goals[t.tier] : 0;
-  const pct = t.next === null ? 100 : Math.round(((t.value - from) / (t.next - from)) * 100);
-  const show = (n) => (t.levels ? `${GARDEN_LEVELS[n].emoji} ${GARDEN_LEVELS[n].name}` : n);
-  const nextTier = GARDEN_TROPHY_TIERS[t.tier + 1];
-  return `<div class="gd-trophy${tier ? ` is-t${t.tier}` : " is-locked"}">
-    <span class="gd-trophy-icon">${t.emoji}<small>${tier ? tier.emoji : "🔒"}</small></span>
-    <span class="gd-trophy-text">
-      <strong>${escapeHtml(t.name)}</strong>
-      <span>${escapeHtml(t.desc)}</span>
-      <span class="gd-trophy-medals">${GARDEN_TROPHY_TIERS.map((x, i) => `<b class="${i <= t.tier ? "is-on" : ""}" title="${x.name}: ${escapeHtml(String(show(t.goals[i])))}">${x.emoji}</b>`).join("")}</span>
-      <span class="gd-gauge is-xp"><span style="width:${Math.max(4, Math.min(100, pct))}%"></span></span>
-      <small>${t.next === null ? "Diamante! Zerou esse 👑" : `${escapeHtml(String(show(t.value)))} de ${escapeHtml(String(show(t.next)))} pra ${nextTier.emoji} ${nextTier.name}`}</small>
-    </span>
-  </div>`;
-}
-
-function gardenTrophyHtml() {
-  const { list, medals, max } = gardenTrophies(routineDb);
-  const owned = {};
-  gardenDb().plants.forEach((p) => {
-    owned[p.kind] = true;
-  });
-  const all = gardenBookKinds().filter((k) => GARDEN_BOOK[k]);
-  const have = all.filter((k) => owned[k]).length;
-  const best = [...list].filter((t) => t.next !== null).sort((a, b) => {
-    const pa = (a.value - (a.tier >= 0 ? a.goals[a.tier] : 0)) / (a.next - (a.tier >= 0 ? a.goals[a.tier] : 0));
-    const pb = (b.value - (b.tier >= 0 ? b.goals[b.tier] : 0)) / (b.next - (b.tier >= 0 ? b.goals[b.tier] : 0));
-    return pb - pa;
-  })[0];
-  return `
-    <section class="gd-book-hero is-trophy">
-      <span class="gd-book-hero-icon">🏆</span>
-      <span class="gd-book-hero-text">
-        <strong>${medals} de ${max} medalhas</strong>
-        <span>Cuidar dá troféu. Regar, conferir e adubar contam.</span>
-        ${best ? `<span>🔥 Mais perto: ${best.emoji} ${escapeHtml(best.name)}</span>` : "<span>Zerou tudo. Lenda botânica 👑</span>"}
-      </span>
-    </section>
-    <div class="gd-trophy-list">${list.map(gardenTrophyCardHtml).join("")}</div>
-
-    <div class="gd-block gd-collection">
-      <div class="gd-block-title">📖 Coleção: ${have} de ${all.length} espécies</div>
-      <div class="gd-collection-grid">${all.map((k) => `<button type="button" class="gd-collect${owned[k] ? " is-have" : ""}" data-click="openGardenBook" data-kind="${k}" aria-label="${escapeHtml(GARDEN_KINDS[k].name)}">${gardenKindPhotoHtml(k, "gd-collect-photo")}</button>`).join("")}</div>
-      <p class="gd-credit">${have >= all.length ? "Zerou a coleção! Lenda botânica 🏆" : "As apagadas ainda faltam (vale planta que já passou pelo jardim). Toca pra ver a ficha."}</p>
-    </div>`;
-}
-
 /* ---------------- 📶 Fotos pro offline ---------------- */
 
 async function gardenPhotoStatus() {
@@ -688,7 +625,6 @@ tobaActions({
   toggleXraySym,
   saveGardenPhotos,
   openGardenGuide,
-  openGardenTrophies,
   pickGuideRoom,
   pickGuideLight,
   pickGuideHumid,

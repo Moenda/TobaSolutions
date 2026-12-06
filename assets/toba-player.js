@@ -131,6 +131,7 @@ const PLAYER_ACHIEVEMENT_CATS = [
   { id: "streak", name: "🔥 Streak" },
   { id: "pesagem", name: "⚖️ Pesagem" },
   { id: "rotina", name: "✅ Rotina" },
+  { id: "jardim", name: "🌱 Garden" }, // v2.54: plantas do Toba Garden (calcGardenPlayer, só troféu)
   { id: "cozinha", name: "🍳 Cozinha" },
   { id: "pista", name: "🏁 Pista" },
   { id: "roles", name: "🌎 Rolês" },
@@ -420,6 +421,23 @@ function buildPlayerAchievements() {
     { id: "tk-10", cat: "rotina", tier: "prata", icon: "🧰", name: "Faz-tudo", desc: "10 tasks terminadas. O marido de aluguel tá com medo da concorrência.", hint: "Termine 10 tasks.", metric: (s) => s.routineOneoffs, goal: 10 },
     { id: "tk-grande", cat: "rotina", tier: "prata", icon: "🧱", name: "Pedreiro de fim de semana", desc: "Terminou uma task de 4 horas ou mais. Merece uma cerveja.", hint: "Termine uma task de 4 h ou mais.", metric: (s) => s.routineBigOneoff, goal: 1 },
     { id: "tk-50", cat: "rotina", tier: "ouro", icon: "🏗️", name: "Empreiteiro", desc: "50 tasks terminadas. Já pode abrir CNPJ.", hint: "Termine 50 tasks.", metric: (s) => s.routineOneoffs, goal: 50, title: "🏗️ Empreiteiro" },
+    // 🌱 Toba Garden (desde v2.54; números de calcGardenPlayer, lidos do TOBA_ROUTINE_DB.garden)
+    { id: "gd-1", cat: "jardim", tier: "bronze", icon: "🌱", name: "Mão na terra", desc: "Primeira planta no Toba Garden. Agora ela depende de você.", hint: "Cadastre uma planta no 🌱 Garden.", metric: (s) => s.gardenPlanted, goal: 1 },
+    { id: "gd-5", cat: "jardim", tier: "bronze", icon: "🪴", name: "Cantinho verde", desc: "5 plantas vivas ao mesmo tempo. Já tem cheiro de mato.", hint: "Tenha 5 plantas vivas no Garden.", metric: (s) => s.gardenAlive, goal: 5 },
+    { id: "gd-15", cat: "jardim", tier: "prata", icon: "🌿", name: "Selva urbana", desc: "15 plantas vivas. O síndico já desconfia.", hint: "Tenha 15 plantas vivas no Garden.", metric: (s) => s.gardenAlive, goal: 15 },
+    { id: "gd-30", cat: "jardim", tier: "ouro", icon: "🌳", name: "Floresta Amazônica", desc: "30 plantas vivas. Teu apê tem clima próprio.", hint: "Tenha 30 plantas vivas no Garden.", metric: (s) => s.gardenAlive, goal: 30, title: "🌳 Guardião da Floresta" },
+    { id: "gd-agua10", cat: "jardim", tier: "bronze", icon: "💧", name: "Regador", desc: "10 regas marcadas. Constância de quem ama.", hint: "Marque 10 regas no Garden.", metric: (s) => s.gardenWaters, goal: 10 },
+    { id: "gd-agua100", cat: "jardim", tier: "prata", icon: "🚿", name: "Chuva de verão", desc: "100 regas. As plantas já te chamam de São Pedro.", hint: "Marque 100 regas no Garden.", metric: (s) => s.gardenWaters, goal: 100 },
+    { id: "gd-agua500", cat: "jardim", tier: "ouro", icon: "🌧️", name: "Senhor das águas", desc: "500 regas. A Sabesp mandou flores.", hint: "Marque 500 regas no Garden.", metric: (s) => s.gardenWaters, goal: 500 },
+    { id: "gd-dedo", cat: "jardim", tier: "bronze", icon: "🤚", name: "Dedo verde", desc: "Conferiu a terra 10 vezes antes de regar. Sabedoria de vó.", hint: "Use o 🤚 Conferi 10 vezes.", metric: (s) => s.gardenChecks, goal: 10 },
+    { id: "gd-adubo", cat: "jardim", tier: "bronze", icon: "🧪", name: "Primeiro rango", desc: "Primeira adubação. Planta alimentada é planta feliz.", hint: "Marque um 🧪 Adubei no Garden.", metric: (s) => s.gardenFeeds, goal: 1 },
+    { id: "gd-adubo50", cat: "jardim", tier: "prata", icon: "🍽️", name: "Chef do adubo", desc: "50 adubações. Restaurante estrelado de planta.", hint: "Marque 50 adubações no Garden.", metric: (s) => s.gardenFeeds, goal: 50 },
+    { id: "gd-chorume", cat: "jardim", tier: "prata", icon: "🪣", name: "Chorume power", desc: "10 adubos com chorume da composteira. Lixo virando vida.", hint: "Adube 10 vezes com 🪣 chorume.", metric: (s) => s.gardenChorume, goal: 10 },
+    { id: "gd-especies", cat: "jardim", tier: "prata", icon: "📖", name: "Colecionador", desc: "10 espécies diferentes já passaram pelo teu jardim.", hint: "Tenha 10 espécies diferentes do catálogo.", metric: (s) => s.gardenSpecies, goal: 10 },
+    { id: "gd-especies25", cat: "jardim", tier: "ouro", icon: "🔬", name: "Botânico", desc: "25 espécies diferentes. Já pode dar aula no Ibirapuera.", hint: "Tenha 25 espécies diferentes do catálogo.", metric: (s) => s.gardenSpecies, goal: 25, title: "🔬 Botânico" },
+    { id: "gd-cantos", cat: "jardim", tier: "bronze", icon: "🏠", name: "Casa verde", desc: "Planta em 4 cantos diferentes da casa (cômodos, varanda, ar livre).", hint: "Tenha plantas em 4 cantos diferentes.", metric: (s) => s.gardenSpots, goal: 4 },
+    { id: "gd-90", cat: "jardim", tier: "prata", icon: "🎂", name: "Pegou!", desc: "Uma planta viva há 90 dias. Sobreviveu ao período de teste.", hint: "Mantenha uma planta viva por 90 dias.", metric: (s) => s.gardenOldest, goal: 90 },
+    { id: "gd-365", cat: "jardim", tier: "lenda", icon: "🌸", name: "Planta veterana", desc: "Uma planta viva há 1 ano. Mais tempo que muito namoro.", hint: "Mantenha uma planta viva por 365 dias.", metric: (s) => s.gardenOldest, goal: 365, title: "🌸 Mão Verde" },
     // Toba Kitchen (desde v1.44; números de calcKitchenPlayer em kitchen-recipes.js)
     { id: "kt-1", cat: "cozinha", tier: "bronze", icon: "🍳", name: "Adeus, miojo", desc: "Primeira receita do livro feita. O miojo sentiu a traição.", hint: "Faça uma receita do Toba Kitchen.", metric: (s) => s.kitchenCooked, goal: 1 },
     { id: "kt-10", cat: "cozinha", tier: "prata", icon: "👨‍🍳", name: "Cozinheiro de respeito", desc: "10 receitas feitas. A vizinhança já sente o cheiro.", hint: "Faça 10 receitas.", metric: (s) => s.kitchenCooked, goal: 10 },
@@ -1078,6 +1096,65 @@ function calcSocialPlayer(today) {
   });
 }
 
+// 🌱 Toba Garden (v2.54): números do TOBA_ROUTINE_DB.garden em ordem de data, só conquistas.
+// Fica DENTRO do toba-player.js (como a amizade): não precisa do garden-metrics.js nas páginas.
+// Planta apagada de vez some da conta; a do 🪦 cemitério conta até o dia em que saiu.
+function calcGardenPlayer(routineData, today) {
+  const g = routineData && routineData.garden && typeof routineData.garden === "object" ? routineData.garden : {};
+  const plants = (Array.isArray(g.plants) ? g.plants : []).filter((p) => p && p.id && playerIsIso(p.createdAt) && p.createdAt <= today);
+  const ids = new Set(plants.map((p) => String(p.id)));
+  const steps = [];
+  const add = (date, fn) => {
+    if (playerIsIso(date) && date <= today) steps.push({ date, fn });
+  };
+  const alive = new Set();
+  const species = new Set();
+  const spots = new Set();
+  const born = {};
+  const stats = { gardenPlanted: 0, gardenAlive: 0, gardenWaters: 0, gardenChecks: 0, gardenFeeds: 0, gardenChorume: 0, gardenSpecies: 0, gardenSpots: 0, gardenOldest: 0 };
+  plants.forEach((p) => {
+    const id = String(p.id);
+    const gone = playerIsIso(p.archivedAt) ? p.archivedAt : "";
+    add(p.createdAt, () => {
+      stats.gardenPlanted += 1;
+      alive.add(id);
+      born[id] = p.createdAt;
+      if (p.kind && p.kind !== "outro") species.add(p.kind);
+      const spot = p.spot === "in" ? (p.room ? `in-${p.room}` : "") : p.spot === "porch" || p.spot === "out" ? p.spot : "";
+      if (spot) spots.add(spot);
+    });
+    if (gone) add(gone, () => alive.delete(id));
+    [90, 365].forEach((n) => {
+      const date = playerAddDays(p.createdAt, n);
+      if (!gone || gone > date) add(date, () => { stats.gardenOldest = Math.max(stats.gardenOldest, n); });
+    });
+  });
+  (Array.isArray(g.log) ? g.log : []).forEach((e) => {
+    if (!e || !ids.has(String(e.plantId)) || e.first) return;
+    if (e.kind === "water" || e.kind === undefined) add(e.date, () => { stats.gardenWaters += 1; });
+    else if (e.kind === "wet" || e.kind === "dry") add(e.date, () => { stats.gardenChecks += 1; });
+  });
+  (Array.isArray(g.feeds) ? g.feeds : []).forEach((f) => {
+    if (!f || !ids.has(String(f.plantId))) return;
+    add(f.date, () => {
+      stats.gardenFeeds += 1;
+      if (f.type === "chorume") stats.gardenChorume += 1;
+    });
+  });
+  steps.sort((a, b) => a.date.localeCompare(b.date));
+  const timeline = [];
+  steps.forEach((step) => {
+    step.fn();
+    stats.gardenAlive = alive.size;
+    stats.gardenSpecies = species.size;
+    stats.gardenSpots = spots.size;
+    const last = timeline[timeline.length - 1];
+    if (last && last.date === step.date) last.stats = { ...stats };
+    else timeline.push({ date: step.date, stats: { ...stats } });
+  });
+  return timeline;
+}
+
 function computePlayer(options = {}) {
   const today = toIsoDate(options.today || new Date());
   const goal = playerDb.settings.weeklyGoal;
@@ -1092,6 +1169,7 @@ function computePlayer(options = {}) {
     weekend: 0, types: 0, weighIns: 0, streakBest: 0,
     routineTasks: 0, routineHard: 0, routineBestSeq: 0, routineSleepSeq: 0, routinePerfect: 0,
     routineOneoffs: 0, routineBigOneoff: 0,
+    gardenPlanted: 0, gardenAlive: 0, gardenWaters: 0, gardenChecks: 0, gardenFeeds: 0, gardenChorume: 0, gardenSpecies: 0, gardenSpots: 0, gardenOldest: 0, // v2.54 (🌱 Garden)
     kitchenCooked: 0, kitchenDistinct: 0, kitchenMeals: 0, kitchenFullDay: 0, kitchenImprovised: 0,
     kitchenRepeat: 0, kitchenLong: 0, kitchenSweet: 0, kitchenNight: 0, kitchenWeekPlan: 0,
     kitchenIce: 0, kitchenIceFlavors: 0, kitchenIceFruit: 0, kitchenIceMonster: 0, kitchenIceWeek: 0, // v2.18 (🍦)
@@ -1344,6 +1422,11 @@ function computePlayer(options = {}) {
   } else {
     console.warn("toba-player: routine-metrics.js não carregado; XP da rotina fora da conta.");
   }
+  /* ---------- 🌱 Garden (TOBA_ROUTINE_DB.garden, desde v2.54): só conquistas ---------- */
+  calcGardenPlayer(routineSource.data, today).forEach((step) => {
+    Object.assign(stats, step.stats);
+    checkAchievements(step.date);
+  });
 
   /* ---------- Cozinha (TOBA_KITCHEN_DB, desde v1.44): só conquistas ---------- */
   const kitchenSource = readPlayerSource("TOBA_KITCHEN_DB");

@@ -4200,3 +4200,15 @@ A pedido do Rafa: o 🥛 Meu leite dos sorvetes agora tem só duas opções. A "
 **Como testar:** + Planta → busca "batom": aparece a Planta-batom com foto. "Não achou?" → digita "Nematanthus": cai na Columéia. Na ⚙️: "Patch v2.53".
 
 **Commit sugerido:** `v2.53 - Toba Garden: planta-batom e columeia + busca acha sem hifen e pelo genero do cientifico`
+
+## v2.54 — 🌱 Toba Garden: menus que fazem sentido + 🏆 conquistas do Garden no 🎮 Perfil
+
+Pedido do Rafa: "quando eu falei troféu era achievement do perfil" + "botão dá pra ser enciclopédia só, aí aparecem Raio-X e Guia lá dentro, e o buscar embaixo desses botões".
+
+- **🏆 Troféus saem do Garden e viram conquistas do 🎮 Perfil:** categoria nova `jardim` (🌱 Garden), 16 conquistas `gd-*` (🥉 a 🌈 lenda), no álbum dentro do grupo ✅ Toba Routine. Contam plantas vivas, regas, 🤚 conferidas, adubos, 🪣 chorume, espécies, cantos da casa e planta viva há 90/365 dias. Títulos novos: 🌳 Guardião da Floresta, 🔬 Botânico, 🌸 Mão Verde.
+- **`calcGardenPlayer(routineData, today)`** mora dentro do toba-player.js (igual à amizade): lê `TOBA_ROUTINE_DB.garden` e monta a linha do tempo por data, então a data de cada conquista é a data real. Nada gravado, só conta. Planta do 🪦 cemitério conta até o dia em que saiu; apagada de vez some.
+- **Topo do Garden:** só 📚 Enciclopédia + 🧪 Adubei (sem planta, a Enciclopédia ocupa a linha toda).
+- **Enciclopédia:** 🩻 Raio-X 5000 e 🧭 Guia em cima, 🔎 busca embaixo deles. Card e tela de 🏆 Troféus (e a 📖 Coleção) saíram; `GARDEN_TROPHIES`/`gardenTrophies` removidos do garden-book.js.
+- Ajuda ❔ do Garden, docs/routine.md e docs/player.md atualizados. Sem dado novo gravado, sw segue toba-v95.
+
+Arquivos: assets/toba-player.js, assets/perfil.js, assets/toba-common.js (Patch v2.54), TobaRoutine/js/garden.js, garden-book.js, garden-book-ui.js, TobaRoutine/css/garden.css, TobaRoutine/TobaRoutine-Garden.html, docs/player.md, docs/routine.md.

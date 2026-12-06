@@ -240,9 +240,6 @@ function renderGardenHero(summary, weather, today) {
     }).join("")}</div>
     <div class="gd-hero-tools">
       <button type="button" class="gd-tool" data-click="openGardenBook"><b>📚</b><span>Enciclopédia</span></button>
-      <button type="button" class="gd-tool is-xray" data-click="openGardenXray"><b>🩻</b><span>Raio-X</span></button>
-      <button type="button" class="gd-tool is-guide" data-click="openGardenGuide"><b>🧭</b><span>Guia</span></button>
-      <button type="button" class="gd-tool is-trophy" data-click="openGardenTrophies"><b>🏆</b><span>Troféus</span></button>
       ${summary.total ? `<button type="button" class="gd-tool is-feed" data-click="openGardenFeed"><b>🧪</b><span>Adubei</span></button>` : ""}
     </div>`;
 }

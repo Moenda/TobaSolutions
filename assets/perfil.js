@@ -102,7 +102,7 @@ const PROFILE_ALBUM_KEY = "toba_perfil_album";
 const PROFILE_ALBUM_GROUPS = [
   { id: "fit", name: "🏋️ Toba Fit", cats: ["treinos", "saitama", "peso", "multidao", "distancia", "energia", "musculos", "recordes", "streak"] },
   { id: "health", name: "🫀 Toba Health", cats: ["raiox", "pesagem"] },
-  { id: "routine", name: "✅ Toba Routine", cats: ["rotina", "screen"] },
+  { id: "routine", name: "✅ Toba Routine", cats: ["rotina", "jardim", "screen"] },
   { id: "kitchen", name: "🍳 Toba Kitchen", cats: ["cozinha"] },
   { id: "racing", name: "🏁 Toba Racing", cats: ["pista"] },
   { id: "turism", name: "🌎 Toba Tourism", cats: ["roles"] },
