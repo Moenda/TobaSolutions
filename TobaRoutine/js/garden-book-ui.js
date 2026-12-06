@@ -280,6 +280,19 @@ function plantGardenKind(el) {
   const kind = GARDEN_KINDS[el.dataset.kind] ? el.dataset.kind : "outro";
   openGardenSheet(null);
   gardenPlantKind = kind;
+  // Veio do 🧭 Guia: já marca o lugar e a luz que você contou
+  const light = { dark: "shade", bright: "half", sun: "sun" }[el.dataset.light];
+  if (light) gardenSetRadio("gdLight", light);
+  if (el.dataset.room === "varanda") gardenSetRadio("gdSpot", "porch");
+  else if (GARDEN_ROOMS[el.dataset.room]) {
+    gardenSetRadio("gdSpot", "in");
+    gardenSetRadio("gdRoom", el.dataset.room);
+  }
+  if (light) {
+    const help = document.getElementById("gardenCopyHelp");
+    help.hidden = false;
+    help.textContent = "🧭 Lugar e luz vieram do Guia. Vaso e material, da última planta.";
+  }
   updateGardenSheet();
   gardenSheetStep("info");
 }
@@ -443,7 +456,7 @@ function gardenGuideHtml() {
           </div>
           <div class="gd-guide-actions">
             <button type="button" class="chip-btn" data-click="openGardenBook" data-kind="${r.kind}">📚 Ficha</button>
-            <button type="button" class="chip-btn" data-click="plantGardenKind" data-kind="${r.kind}">🌱 Plantar</button>
+            <button type="button" class="chip-btn" data-click="plantGardenKind" data-kind="${r.kind}" data-light="${g.light}" data-room="${g.room}">🌱 Plantar</button>
           </div>
         </div>`;
       }).join("") : `<p class="gd-xray-wait">Nenhuma planta do catálogo curte esse canto${g.petSafe ? " e é segura pra pets" : ""} 😬 Tenta mudar a luz ou o ar.</p>`}

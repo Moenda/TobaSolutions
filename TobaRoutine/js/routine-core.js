@@ -48,6 +48,8 @@
  *                 thirst?: "high"|"mid"|"low" (só kind "outro"), pot: "S"|"M"|"L",
  *                 material: "plastic"|"clay"|"self", hole: bool, spot: "in"|"porch"|"out",
  *                 light: "shade"|"half"|"sun", learn: 0.5-2 (o 🤚 Conferi ajusta),
+ *                 room?: "sala"|"quarto"|"banheiro"|"cozinha"|"escritorio" (desde v2.48, só com spot "in";
+ *                 ausente = não disse; banheiro úmido seca a terra mais devagar),
  *                 note, createdAt, archivedAt?, goneWhy?: "died"|"gave"|"other" (desde v2.46,
  *                 junto do archivedAt = 🪦 cemitério verde) } ],
  *     log: [ { id: "w-<ts>-<rand4>", plantId, date, at: ms, kind: "water"|"wet"|"dry", first?: true } ],
@@ -195,6 +197,7 @@ const ROUTINE_GARDEN_PICKS = {
   light: ["shade", "half", "sun"],
   thirst: ["high", "mid", "low"],
   log: ["water", "wet", "dry"],
+  room: ["sala", "quarto", "banheiro", "cozinha", "escritorio"], // desde v2.48 (GARDEN_ROOMS)
 };
 
 function normalizeRoutineGarden(db) {
@@ -212,6 +215,7 @@ function normalizeRoutineGarden(db) {
     p.hole = p.hole !== false;
     p.spot = pick(ROUTINE_GARDEN_PICKS.spot, p.spot, "in");
     p.light = pick(ROUTINE_GARDEN_PICKS.light, p.light, "half");
+    if (p.room !== undefined && !ROUTINE_GARDEN_PICKS.room.includes(p.room)) delete p.room;
     p.learn = Math.min(2, Math.max(0.5, Number(p.learn) || 1));
     p.note = String(p.note || "").slice(0, 300);
     if (!routineIsIso(p.createdAt)) p.createdAt = toIsoDate();

@@ -754,6 +754,7 @@ function gardenXrayClue(id, ctx) {
     if (fill !== null && fill >= 60) clues.push(`a barrinha tá em ${fill}%`);
     if (p && p.material === "self" && gardenProfile(p).dryTo <= 10) clues.push("autoirrigável pra planta que gosta de secar");
     if (cold && id !== "gnat") clues.push("no frio ela bebe menos");
+    if (p && gardenRoom(p) && gardenRoom(p).humid === "humid") clues.push(`${gardenRoom(p).label.toLowerCase()} é úmido`);
   }
   if (id === "thirst") {
     if (fill !== null && fill <= 20) clues.push(`a barrinha tá em ${fill}%`);
@@ -918,4 +919,27 @@ function gardenGuide(a) {
   });
   top.sort((x, y) => y.score - x.score || GARDEN_KINDS[x.kind].name.localeCompare(GARDEN_KINDS[y.kind].name));
   return { top, nope };
+}
+
+// 🙅 Lugar errado (desde v2.48): a planta cadastrada tá num canto que ela não curte?
+// Usa a mesma tabela do Guia. Retorna null (tá ok / sem tabela) ou { text, better }.
+const GARDEN_LIGHT_TO_FIT = { shade: "dark", half: "bright", sun: "sun" };
+
+function gardenPlantFitWarn(plant) {
+  const fit = plant && GARDEN_FIT[plant.kind];
+  if (!fit) return null;
+  const light = GARDEN_LIGHT_TO_FIT[plant.light] || "bright";
+  const room = gardenRoom(plant);
+  const humid = room ? room.humid : "normal";
+  const k = GARDEN_KINDS[plant.kind] || GARDEN_KINDS.outro;
+  let text = "";
+  if (fit.humid[humid] === 0) text = `${k.name} ${room ? `no ${room.label.toLowerCase()}` : "nesse lugar"}? Umidade demais apodrece ela.`;
+  else if (fit.light[light] === 0) {
+    text = light === "sun" ? `${k.name} no sol direto? Queima a folha.` : light === "dark" ? `${k.name} na sombra? Ela precisa de mais luz.` : `${k.name} quer sol direto de verdade.`;
+  }
+  if (!text) return null;
+  const lights = Object.keys(fit.light).filter((x) => fit.light[x] === 2);
+  const names = { dark: "🌥️ sombra", bright: "🌤️ claridade sem sol direto", sun: "☀️ sol direto" };
+  const better = `Ela fica feliz com ${lights.map((x) => names[x]).join(" ou ")}${fit.humid.humid === 0 ? ", longe de banheiro" : ""}.`;
+  return { text, better };
 }

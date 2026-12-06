@@ -77,6 +77,22 @@ const GARDEN_SPOTS = {
   out: { label: "🌳 Ao ar livre", weather: 1, rain: true, f: 1.1 },
 };
 
+// Cômodo da planta dentro de casa (plants[].room, desde v2.48; só vale com spot "in").
+// humid: o ar do cômodo (o 🧭 Guia e o aviso de lugar errado usam). f: quanto mexe na rega.
+// As keys são gravadas: nunca renomear
+const GARDEN_ROOMS = {
+  sala: { label: "Sala", emoji: "🛋️", humid: "normal", f: 1 },
+  quarto: { label: "Quarto", emoji: "🛏️", humid: "normal", f: 1 },
+  banheiro: { label: "Banheiro", emoji: "🛁", humid: "humid", f: 0.85 },
+  cozinha: { label: "Cozinha", emoji: "🍳", humid: "normal", f: 1 },
+  escritorio: { label: "Escritório", emoji: "💻", humid: "normal", f: 1 },
+};
+
+// Cômodo valendo (só dentro de casa) ou null
+function gardenRoom(plant) {
+  return plant && plant.spot === "in" && GARDEN_ROOMS[plant.room] ? GARDEN_ROOMS[plant.room] : null;
+}
+
 // Nível da planta (pontos de cuidado)
 const GARDEN_LEVELS = [
   { min: 0, emoji: "🌱", name: "Muda" },
@@ -165,6 +181,7 @@ function gardenDailyUse(plant, day) {
     * (GARDEN_MATERIALS[plant.material] || GARDEN_MATERIALS.plastic).f
     * (GARDEN_LIGHTS[plant.light] || GARDEN_LIGHTS.half).f
     * spot.f
+    * (gardenRoom(plant) ? gardenRoom(plant).f : 1)
     * (plant.hole === false ? 0.85 : 1)
     * (Number(plant.learn) || 1)
     * weatherF;

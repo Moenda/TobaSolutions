@@ -159,7 +159,7 @@ function gardenPlantCard(plant, status, care, today) {
     <span class="gd-plant-emoji">${escapeHtml(plant.emoji || kind.emoji)}<small title="${escapeHtml(care.level.name)}">${care.level.emoji}</small></span>
     <span class="gd-plant-body">
       <strong>${escapeHtml(gardenPlantName(plant))}</strong>
-      <span class="gd-plant-meta">${plant.name ? `${escapeHtml(kind.name)} · ` : ""}${escapeHtml(care.level.name)}</span>
+      <span class="gd-plant-meta">${gardenPlantFitWarn(plant) ? "🙅 " : ""}${gardenRoom(plant) ? `${gardenRoom(plant).emoji} ` : ""}${plant.name ? `${escapeHtml(kind.name)} · ` : ""}${escapeHtml(care.level.name)}</span>
       ${gardenGauge(status.fill)}
       <span class="gd-plant-next">${gardenNextText(status, today)}</span>
     </span>
@@ -317,7 +317,10 @@ function renderGardenDetail() {
   const pct = care.next ? Math.round(((care.points - care.level.min) / (care.next.min - care.level.min)) * 100) : 100;
   const days = Math.max(0, Math.round((new Date(`${today}T12:00:00`) - new Date(`${plant.createdAt}T12:00:00`)) / 86400000));
   const warn = [];
+  const fitWarn = gardenPlantFitWarn(plant);
+  if (fitWarn) warn.push(`🙅 <b>Lugar errado:</b> ${escapeHtml(fitWarn.text)} ${escapeHtml(fitWarn.better)}`);
   if (plant.hole === false) warn.push("🚫 <b>Vaso sem furo:</b> rega pouquinho, a água não tem por onde sair.");
+  if (gardenRoom(plant) && gardenRoom(plant).humid === "humid") warn.push("🛁 <b>Banheiro:</b> o ar úmido segura a terra molhada por mais tempo. Já contei na rega.");
   if (status.hot && plant.spot !== "in") warn.push("🔥 <b>Calorão chegando:</b> confere a terra no fim da tarde.");
   if (status.state === "rain") warn.push(`🌧️ <b>Chuva vindo:</b> ${status.rainMm} mm entre hoje e amanhã, deixa ela regar.`);
   if (plant.learn !== 1) warn.push(`🧠 <b>Ritmo aprendido:</b> ela bebe ${plant.learn > 1 ? "mais" : "menos"} que o normal da espécie (${Math.round(plant.learn * 100)}%).`);
@@ -360,6 +363,7 @@ function renderGardenDetail() {
       GARDEN_MATERIALS[plant.material].label,
       plant.hole === false ? "Sem furo" : "Com furo",
       GARDEN_SPOTS[plant.spot].label,
+      ...(gardenRoom(plant) ? [`${gardenRoom(plant).emoji} ${gardenRoom(plant).label}`] : []),
       GARDEN_LIGHTS[plant.light].label,
     ].map((t) => `<span>${escapeHtml(t)}</span>`).join("")}</div>
     ${plant.note ? `<p class="gd-note">📝 ${escapeHtml(plant.note)}</p>` : ""}
@@ -602,6 +606,7 @@ function openGardenSheet(plant = null) {
   document.getElementById("gardenMaterial").innerHTML = gardenChips("gdMaterial", Object.entries(GARDEN_MATERIALS).map(([k, v]) => [k, v.label]), base ? base.material : "plastic");
   document.getElementById("gardenHole").innerHTML = gardenChips("gdHole", [["yes", "🕳️ Tem furo"], ["no", "🚫 Sem furo"]], base && base.hole === false ? "no" : "yes");
   document.getElementById("gardenSpot").innerHTML = gardenChips("gdSpot", Object.entries(GARDEN_SPOTS).map(([k, v]) => [k, v.label]), base ? base.spot : "in");
+  document.getElementById("gardenRoom").innerHTML = gardenChips("gdRoom", [...Object.entries(GARDEN_ROOMS).map(([k, v]) => [k, `${v.emoji}<small>${v.label}</small>`]), ["", "🤷<small>Outro</small>"]], base && base.room ? base.room : "");
   document.getElementById("gardenLight").innerHTML = gardenChips("gdLight", Object.entries(GARDEN_LIGHTS).map(([k, v]) => [k, v.label]), base ? base.light : "half");
   document.getElementById("gardenLastGroup").hidden = Boolean(plant);
   document.getElementById("gardenLast").innerHTML = gardenChips("gdLast", GARDEN_LAST_WATER.map((o) => [o.key, o.label]), "0");
@@ -610,6 +615,7 @@ function openGardenSheet(plant = null) {
   copyHelp.textContent = last ? `🪄 Vaso, lugar e luz vieram da ${gardenPlantName(last)}. Muda só o que for diferente.` : "";
   document.getElementById("gardenSaveBtn").textContent = plant ? "Salvar" : "🌱 Plantar no jardim";
   renderGardenPick();
+  updateGardenFit();
   if (plant) updateGardenSheet();
   gardenSheetStep(plant ? "info" : "pick");
   openTobaModal("gardenSheet");
@@ -620,6 +626,7 @@ function pickGardenKind(el) {
   gardenPlantKind = GARDEN_KINDS[el.dataset.kind] ? el.dataset.kind : "outro";
   document.querySelectorAll("#gardenPickGroups .gd-kind").forEach((b) => b.classList.toggle("is-on", b === el));
   updateGardenSheet();
+  updateGardenFit();
   gardenSheetStep("info");
 }
 
@@ -642,6 +649,26 @@ function gardenBackToPick() {
   gardenSheetStep("pick");
 }
 
+// Cômodo só aparece dentro de casa + aviso ao vivo de lugar errado
+function updateGardenFit() {
+  const spot = gardenRadio("gdSpot", "in");
+  document.getElementById("gardenRoomGroup").hidden = spot !== "in";
+  const hint = document.getElementById("gardenFitHint");
+  if (!hint) return;
+  const kind = GARDEN_KINDS[gardenPlantKind] ? gardenPlantKind : "";
+  const warn = kind ? gardenPlantFitWarn({ kind, spot, room: gardenRadio("gdRoom", ""), light: gardenRadio("gdLight", "half") }) : null;
+  hint.hidden = !kind || !GARDEN_FIT[kind];
+  hint.className = `gd-fit-hint${warn ? " is-bad" : ""}`;
+  hint.innerHTML = warn
+    ? `<b>🙅 Naão, pai:</b> ${escapeHtml(warn.text)}<br>${escapeHtml(warn.better)}`
+    : "<b>✅ Combina:</b> ela vai feliz nesse lugar.";
+}
+
+function gardenSetRadio(name, value) {
+  const el = document.querySelector(`input[name="${name}"][value="${value}"]`);
+  if (el) el.checked = true;
+}
+
 function updateGardenSheet() {
   const kind = GARDEN_KINDS[gardenPlantKind] || GARDEN_KINDS.outro;
   const isOther = !GARDEN_KINDS[gardenPlantKind] || gardenPlantKind === "outro";
@@ -656,6 +683,7 @@ function updateGardenSheet() {
       ${isOther || !gardenBookOf(gardenPlantKind) ? "" : `<span class="gd-picked-check">📸 Confere na foto se é ela mesmo</span>`}
     </span>
     <button type="button" class="chip-btn" data-click="gardenBackToPick">↺ Trocar</button>`;
+  updateGardenFit();
 }
 
 function gardenRadio(name, fallback) {
@@ -663,7 +691,7 @@ function gardenRadio(name, fallback) {
   return el ? el.value : fallback;
 }
 
-function saveGardenPlant() {
+async function saveGardenPlant() {
   if (!isRoutineDbLoaded) return saveRoutineDb();
   const g = gardenDb();
   const id = document.getElementById("gardenPlantId").value;
@@ -677,16 +705,27 @@ function saveGardenPlant() {
     material: gardenRadio("gdMaterial", "plastic"),
     hole: gardenRadio("gdHole", "yes") !== "no",
     spot: gardenRadio("gdSpot", "in"),
+    room: gardenRadio("gdRoom", ""),
     light: gardenRadio("gdLight", "half"),
     note: document.getElementById("gardenPlantNote").value.trim().slice(0, 300),
   };
   if (kind === "outro") data.thirst = gardenRadio("gdThirst", "mid");
+  if (data.spot !== "in" || !GARDEN_ROOMS[data.room]) data.room = undefined;
+  // 🙅 Lugar errado: avisa antes (só se mudou alguma coisa que pesa)
+  const warn = gardenPlantFitWarn(data);
+  const changed = !existing || existing.kind !== data.kind || existing.light !== data.light || existing.spot !== data.spot || existing.room !== data.room;
+  if (warn && changed) {
+    const ok = await showPageMessage(`${warn.text} ${warn.better}`, { title: "Naão, pai 🙅", icon: GARDEN_KINDS[kind].emoji, confirm: true, confirmLabel: "Plantar mesmo assim" });
+    if (!ok) return;
+  }
   if (existing) {
     if (existing.kind !== kind) existing.learn = 1; // outra espécie: o ritmo aprendido não vale mais
     if (kind !== "outro") delete existing.thirst;
     Object.assign(existing, data);
+    if (!existing.room) delete existing.room;
   } else {
     const plant = { id: gardenNewId("g"), ...data, learn: 1, createdAt: toIsoDate() };
+    if (!plant.room) delete plant.room;
     g.plants.push(plant);
     const last = gardenRadio("gdLast", "0");
     if (last !== "?") {
@@ -783,6 +822,7 @@ tobaActions({
   filterGardenPick,
   gardenBackToPick,
   updateGardenSheet,
+  updateGardenFit,
   openGardenDetail,
   waterGardenPlant,
   openGardenCheck,

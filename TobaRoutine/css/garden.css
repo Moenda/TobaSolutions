@@ -1687,3 +1687,23 @@
   color: var(--text);
   font-size: 0.8rem;
 }
+
+/* 🙅 Lugar errado no cadastro (v2.48) */
+.gd-fit-hint {
+  margin: -4px 0 14px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(63, 185, 80, 0.12);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.gd-fit-hint.is-bad {
+  background: rgba(248, 81, 73, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(248, 81, 73, 0.4);
+}
+
+.gd-fit-hint[hidden],
+#gardenRoomGroup[hidden] {
+  display: none;
+}

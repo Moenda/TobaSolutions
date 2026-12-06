@@ -4087,3 +4087,28 @@ A pedido do Rafa: o 🥛 Meu leite dos sorvetes agora tem só duas opções. A "
 **Como testar:** Garden → 🧭 Guia → 🛋️ Sala → 🌥️ Sombra o dia todo → 🫠 Esqueço de regar: a palmeira-ráfia aparece em 1º. Depois 🛁 Banheiro → ☀️ Sol direto: hortelã e bromélia no topo, cacto no 🙅. + Planta → busca "ráfia". Na ⚙️: "Patch v2.48".
 
 **Commit sugerido:** `v2.48 - Toba Garden: Guia de planta (comodo + luz + ar = recomendacao) + palmeira-rafia, aglaonema e bromelia no catalogo`
+
+---
+
+## v2.49 — 🌱 Toba Garden: 🚪 cômodo da planta + 🙅 aviso de lugar errado
+
+**Arquivos alterados:** `TobaRoutine/js/garden-metrics.js`, `TobaRoutine/js/routine-core.js`, `TobaRoutine/js/garden.js`, `TobaRoutine/js/garden-book.js`, `TobaRoutine/js/garden-book-ui.js`, `TobaRoutine/css/garden.css`, `TobaRoutine/TobaRoutine-Garden.html`, `assets/toba-common.js` (Patch v2.49), `docs/routine.md`.
+
+**Pedido do Rafa:** "no cadastro da planta não faz sentido ter o cômodo lá também? Aí a análise e a rega é baseado lá. Suculenta no banheiro?? não pai"
+
+1. **🚪 Qual cômodo:** no cadastro, quando a planta fica 🏠 Dentro, aparece sala, quarto, banheiro, cozinha, escritório ou 🤷 Outro. Na varanda e ao ar livre não aparece.
+2. **Rega pelo cômodo:** no banheiro o ar úmido segura a terra molhada por mais tempo, então o Garden espaça a rega um pouco.
+3. **🙅 "Naão, pai" ao vivo:** escolheu suculenta + banheiro (ou samambaia no sol direto)? O cadastro avisa na hora e diz onde ela fica feliz.
+4. **Confirmação ao salvar:** lugar errado pergunta antes de plantar ("Plantar mesmo assim").
+5. **No jardim:** o card mostra o emoji do cômodo e um 🙅 quando o lugar não combina.
+6. **No detalhe:** "🙅 Lugar errado" com o motivo, e o aviso do banheiro úmido.
+7. **🩻 Raio-X:** folha amarela ou podre de planta no banheiro ganha a pista "banheiro é úmido".
+8. **🧭 Guia → 🌱 Plantar:** já abre o cadastro com o cômodo e a luz que você escolheu no Guia.
+9. **Planta nova copia o cômodo da última**, junto com o vaso e a luz.
+10. **❔ Como funciona:** explica cômodo e lugar errado.
+
+**Dados:** campo novo opcional `garden.plants[].room` (`"sala"|"quarto"|"banheiro"|"cozinha"|"escritorio"`), só com a planta dentro de casa. Planta antiga sem ele continua igual (rega igual a antes). Valor desconhecido é apagado ao carregar.
+
+**Como testar:** + Planta → Suculenta → 🏠 Dentro → 🛁 Banheiro: aparece o "🙅 Naão, pai" vermelho. Troca pra 🛋️ Sala + ☀️ Sol direto: vira ✅ Combina. Salva no banheiro mesmo: pede confirmação e o card ganha 🙅. 🧭 Guia → 🛁 Banheiro → ☀️ Sol direto → 🌱 Plantar na hortelã: o cadastro já vem com Dentro, Banheiro e Sol direto. Na ⚙️: "Patch v2.49".
+
+**Commit sugerido:** `v2.49 - Toba Garden: comodo da planta (banheiro umido espaca a rega) + aviso de lugar errado (suculenta no banheiro nao)`

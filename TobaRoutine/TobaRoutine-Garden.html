@@ -125,12 +125,17 @@
         </div>
         <div class="form-group">
           <label>📍 Onde fica</label>
-          <div class="rt-segment gd-seg3" id="gardenSpot"></div>
+          <div class="rt-segment gd-seg3" id="gardenSpot" data-change="updateGardenFit"></div>
+        </div>
+        <div class="form-group" id="gardenRoomGroup">
+          <label>🚪 Qual cômodo</label>
+          <div class="rt-segment gd-seg3 gd-tall" id="gardenRoom" data-change="updateGardenFit"></div>
         </div>
         <div class="form-group">
           <label>☀️ Luz</label>
-          <div class="rt-segment gd-seg3" id="gardenLight"></div>
+          <div class="rt-segment gd-seg3" id="gardenLight" data-change="updateGardenFit"></div>
         </div>
+        <p class="gd-fit-hint" id="gardenFitHint" hidden></p>
         <div class="form-group" id="gardenLastGroup">
           <label>💧 Última rega</label>
           <div class="rt-segment gd-seg5" id="gardenLast"></div>
@@ -252,6 +257,8 @@
           <p><b>Na ficha:</b> como reconhecer, cuidados, pets e problemas comuns.</p>
           <p><b>🩻 Raio-X 5000:</b> escolhe a planta e o que tá vendo.</p>
           <p><b>Laudo:</b> cruza o sintoma com o vaso dela (água, furo, luz, calor).</p>
+          <p><b>🚪 Cômodo:</b> dentro de casa, diz em qual. Banheiro úmido segura a terra molhada por mais tempo.</p>
+          <p><b>🙅 Lugar errado:</b> o Garden avisa quando a planta não curte o canto (ex: suculenta no banheiro).</p>
           <p><b>🧭 Guia de planta:</b> conta onde fica, a luz e o ar do cantinho.</p>
           <p><b>Recomendação:</b> as plantas que vão viver felizes lá, e as que é melhor não.</p>
           <p><b>📶 Offline:</b> as fotos que você já viu ficam guardadas.</p>
