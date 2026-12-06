@@ -46,17 +46,21 @@
  *   garden (desde v2.45, módulo 🌱 Toba Garden; regras em garden-metrics.js):
  *   { plants: [ { id: "g-<ts>-<rand4>", name, emoji, kind (key de GARDEN_KINDS),
  *                 thirst?: "high"|"mid"|"low" (só kind "outro"), pot: "S"|"M"|"L",
- *                 material: "plastic"|"clay"|"self", hole: bool, spot: "in"|"porch"|"out",
+ *                 material: "plastic"|"clay"|"self", hole: bool,
+ *                 drain?: true (desde v2.51, só com hole false: 🪨 argila + manta no fundo),
+ *                 spot: "in"|"porch"|"out",
  *                 light: "shade"|"half"|"sun", learn: 0.5-2 (o 🤚 Conferi ajusta),
  *                 room?: "sala"|"quarto"|"banheiro"|"cozinha"|"escritorio" (desde v2.48, só com spot "in";
  *                 ausente = não disse; banheiro úmido seca a terra mais devagar),
  *                 note, createdAt, archivedAt?, goneWhy?: "died"|"gave"|"other" (desde v2.46,
  *                 junto do archivedAt = 🪦 cemitério verde) } ],
  *     log: [ { id: "w-<ts>-<rand4>", plantId, date, at: ms, kind: "water"|"wet"|"dry", first?: true } ],
+ *     feeds: [ { id: "f-<ts>-<rand4>", plantId, date, at: ms, type: "chorume"|"foliar"|"npk"|"flor"|"humus"|"outro" } ]
+ *            (desde v2.51, 🧪 adubo; se foi na água da rega, o 💧 vai à parte no log),
  *     place: { lat, lng, name } | null (null = São Paulo),
  *     remind: { on: bool (padrão false), time: "HH:MM" },
  *     home?: { rooms: { <sala|quarto|banheiro|cozinha|escritorio|varanda>: { light: "dark"|"bright"|"sun" } },
- *              pets: bool } (desde v2.50, 🌳 Modo Floresta: a luz de cada cômodo do apê; ausente = nada respondido) }
+ *              pets: bool } (v2.50, 🌳 Modo Floresta, que saiu na v2.51: fica guardado, ninguém lê) }
  *   Ausente = jardim vazio. Não dá XP do Perfil (o nível é da planta).
  * - O XP sai do log (routine-metrics.js); nada de XP gravado aqui.
  * - Carregue DEPOIS de routine-metrics.js (usa ROUTINE_DIFFICULTIES).
@@ -200,6 +204,7 @@ const ROUTINE_GARDEN_PICKS = {
   thirst: ["high", "mid", "low"],
   log: ["water", "wet", "dry"],
   room: ["sala", "quarto", "banheiro", "cozinha", "escritorio"], // desde v2.48 (GARDEN_ROOMS)
+  feed: ["chorume", "foliar", "npk", "flor", "humus", "outro"], // desde v2.51 (GARDEN_FEED_TYPES)
 };
 
 function normalizeRoutineGarden(db) {
@@ -215,6 +220,7 @@ function normalizeRoutineGarden(db) {
     p.pot = pick(ROUTINE_GARDEN_PICKS.pot, p.pot, "M");
     p.material = pick(ROUTINE_GARDEN_PICKS.material, p.material, "plastic");
     p.hole = p.hole !== false;
+    if (p.hole || p.drain !== true) delete p.drain; // 🪨 drenagem só vale em vaso sem furo
     p.spot = pick(ROUTINE_GARDEN_PICKS.spot, p.spot, "in");
     p.light = pick(ROUTINE_GARDEN_PICKS.light, p.light, "half");
     if (p.room !== undefined && !ROUTINE_GARDEN_PICKS.room.includes(p.room)) delete p.room;
@@ -233,13 +239,22 @@ function normalizeRoutineGarden(db) {
     e.at = Number(e.at) || new Date(`${e.date}T12:00:00`).getTime();
     if (e.first !== undefined) e.first = e.first === true;
   });
+  // 🧪 Adubo (desde v2.51): separado do log pra não mexer na conta da rega
+  g.feeds = Array.isArray(g.feeds) ? g.feeds.filter((f) => f && typeof f === "object" && f.plantId && routineIsIso(f.date)) : [];
+  g.feeds.forEach((f, i) => {
+    f.plantId = String(f.plantId);
+    f.id = String(f.id || `f-${f.date}-${i}`);
+    f.type = pick(ROUTINE_GARDEN_PICKS.feed, f.type, "outro");
+    f.at = Number(f.at) || new Date(`${f.date}T12:00:00`).getTime();
+  });
   const place = g.place && typeof g.place === "object" ? g.place : null;
   g.place = place && Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lng))
     ? { lat: Number(place.lat), lng: Number(place.lng), name: String(place.name || "Aqui").slice(0, 40) }
     : null;
   const remind = g.remind && typeof g.remind === "object" ? g.remind : {};
   g.remind = { on: remind.on === true, time: routineTimeToMin(remind.time) === null ? "08:00" : remind.time };
-  // 🌳 Modo Floresta (desde v2.50): só cômodo e luz conhecidos
+  // home: do 🌳 Modo Floresta (v2.50, saiu na v2.51). Ninguém mais lê, mas o dado fica guardado
+  // como veio (luz de cada cômodo), só limpo: pode voltar a ser usado.
   if (g.home !== undefined) {
     const home = g.home && typeof g.home === "object" ? g.home : {};
     const rooms = {};

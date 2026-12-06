@@ -121,7 +121,7 @@
         </div>
         <div class="form-group">
           <label>🕳️ Furo embaixo</label>
-          <div class="rt-segment gd-seg2" id="gardenHole"></div>
+          <div class="rt-segment gd-seg3 gd-tall" id="gardenHole"></div>
         </div>
         <div class="form-group">
           <label>📍 Onde fica</label>
@@ -169,6 +169,28 @@
           <button type="button" class="btn btn-secondary btn-grow-1" id="gardenDetailCheck" data-click="openGardenCheck">🤚 Conferi</button>
           <button type="button" class="btn btn-primary btn-grow-2" id="gardenDetailWater" data-click="waterGardenPlant">💧 Reguei</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🧪 Adubei: uma ou várias plantas (desde v2.51) -->
+  <div class="toba-modal" id="gardenFeed" role="dialog" aria-modal="true" aria-labelledby="gardenFeedTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="gardenFeedTitle">🧪 Adubei</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="gd-feed-head">
+        <span class="gd-step-title">Em quem?</span>
+        <button type="button" class="chip-btn" id="gardenFeedAllBtn" data-click="gardenFeedAll">Todas</button>
+      </div>
+      <div class="gd-feed-plants" id="gardenFeedPlants"></div>
+      <div class="gd-step-title">Qual adubo?</div>
+      <div class="gd-guide-grid is-3 is-tall" id="gardenFeedTypes"></div>
+      <p class="gd-feed-tip" id="gardenFeedTip"></p>
+      <label class="check-row"><span>💧 Foi na água da rega<small>Também conta como rega de hoje</small></span><input type="checkbox" id="gardenFeedWater" /></label>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn btn-primary btn-block" id="gardenFeedSave" data-click="saveGardenFeed">🧪 Adubei</button>
       </div>
     </div>
   </div>
@@ -259,13 +281,25 @@
           <p><b>Laudo:</b> cruza o sintoma com o vaso dela (água, furo, luz, calor).</p>
           <p><b>🚪 Cômodo:</b> dentro de casa, diz em qual. Banheiro úmido segura a terra molhada por mais tempo.</p>
           <p><b>🙅 Lugar errado:</b> o Garden avisa quando a planta não curte o canto (ex: suculenta no banheiro).</p>
-          <p><b>🌳 Modo Floresta:</b> conta a luz de cada cômodo do apê.</p>
-          <p><b>Plano:</b> o que pendurar, o que pôr no chão e o que vai na janela, em cada cômodo.</p>
-          <p><b>🐱 Tem pet:</b> planta tóxica só aparece pra pendurar, lá no alto.</p>
-          <p><b>📖 Coleção:</b> quantas espécies do catálogo você já tem.</p>
           <p><b>🧭 Guia de planta:</b> conta onde fica, a luz e o ar do cantinho.</p>
           <p><b>Recomendação:</b> as plantas que vão viver felizes lá, e as que é melhor não.</p>
           <p><b>📶 Offline:</b> as fotos que você já viu ficam guardadas.</p>
+        </div>
+        <div class="gd-help-block">
+          <p><b>🧪 Adubei:</b> marca uma planta ou várias de uma vez (dia da composteira).</p>
+          <p><b>Tipos:</b> chorume, foliar, NPK 10-10-10, NPK 4-14-8 (flor), húmus ou outro.</p>
+          <p><b>💧 Foi na água:</b> chorume diluído também conta como rega.</p>
+          <p><b>🍽️ Com fome:</b> passou do tempo de adubar da espécie. No inverno ela come a metade.</p>
+          <p><b>Só aviso:</b> o adubo não mexe na barrinha da água.</p>
+        </div>
+        <div class="gd-help-block">
+          <p><b>🪨 Sem furo, com drenagem:</b> argila e manta no fundo seguram o excesso.</p>
+          <p><b>Na conta:</b> seca um pouco mais rápido que sem furo nenhum, mas ainda é pra regar sem exagero.</p>
+        </div>
+        <div class="gd-help-block">
+          <p><b>🏆 Troféus:</b> 10 troféus com 🥉 bronze, 🥈 prata, 🥇 ouro e 💎 diamante.</p>
+          <p><b>Contam:</b> plantas vivas, regas, regas na mosca, 🤚, adubos, chorume, espécies, nível, idade e cantos da casa.</p>
+          <p><b>📖 Coleção:</b> as espécies do catálogo que já passaram pelo teu jardim.</p>
         </div>
         <div class="gd-help-block">
           <p><b>🪦 Tirar do jardim:</b> ela vai pro cemitério verde com o histórico guardado.</p>

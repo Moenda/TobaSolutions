@@ -7,6 +7,8 @@
  *   espécie (dryTo) = dia de regar.
  * - Previsão: cache em localStorage["toba_garden_weather"] (conveniência deste
  *   aparelho, quem grava é o garden.js). Sem cache = média do mês em SP.
+ * - 🧪 Adubo (desde v2.51): garden.feeds separado do log da rega (não mexe na
+ *   caixinha); de quanto em quanto tempo cada espécie come em GARDEN_FEED_EVERY.
  * - Nada aqui grava no TOBA_ROUTINE_DB. Formato do garden em routine-core.js.
  * - Também carregado onde tem routine-alerts.js (portal, Rotina, Task,
  *   Agenda, Calendar): o aviso de rega opcional vai na mesma lista do Android.
@@ -44,6 +46,19 @@ const GARDEN_KINDS = {
   rafia: { name: "Palmeira-ráfia", emoji: "🌴", base: 8, dryTo: 30, water: "Rega quando os 2 cm de cima secarem.", light: "Meia-sombra. Aguenta pouca luz, sol forte queima.", tip: "Ponta marrom = ar seco ou água com cloro.", joke: "Palmeira de praia que virou concurseira: vive de boa no escritório." },
   aglaonema: { name: "Aglaonema", emoji: "🪷", base: 8, dryTo: 30, water: "Rega quando a parte de cima secar.", light: "Sombra clara ou meia-luz. Sem sol direto.", tip: "Quanto mais verde a folha, mais sombra ela aguenta.", joke: "Planta de recepção de dentista. Aguenta tudo, até a playlist." },
   bromelia: { name: "Bromélia", emoji: "🌺", base: 6, dryTo: 40, water: "Água no copinho do meio e terra levemente úmida.", light: "Bastante claridade, sem sol forte.", tip: "Troca a água do copinho toda semana (dengue não!).", joke: "O copinho d'água mais famoso do jardim." },
+  // desde v2.51
+  clorofito: { name: "Clorofito", emoji: "🌱", base: 6, dryTo: 30, water: "Rega quando a parte de cima secar.", light: "Meia-luz ou bastante claridade.", tip: "Ponta marrom = cloro ou flúor da água: usa água descansada.", joke: "Bota filhote pendurado igual aranha. Fábrica de muda grátis." },
+  filodendro: { name: "Filodendro", emoji: "💚", base: 7, dryTo: 30, water: "Rega quando os 2 cm de cima secarem.", light: "Meia-luz ou sombra clara.", tip: "Caule comprido e pelado = pouca luz. Poda que ele enche.", joke: "Primo da jiboia com folha de coração. Romântico." },
+  singonio: { name: "Singônio", emoji: "🍃", base: 6, dryTo: 35, water: "Terra levemente úmida, sem encharcar.", light: "Meia-luz. Sol forte queima.", tip: "Quanto mais branca a folha, mais luz ela pede.", joke: "Folha em flecha: aponta pra onde tá a luz." },
+  begonia: { name: "Begônia", emoji: "🌸", base: 5, dryTo: 35, water: "Rega na terra, nunca nas folhas.", light: "Bastante claridade, sem sol direto.", tip: "Folha molhada pega fungo (pó branco). Molha só a terra.", joke: "Bolinha branca na folha. Dálmata das plantas." },
+  dracena: { name: "Dracena", emoji: "🌴", base: 10, dryTo: 15, water: "Deixa secar bem entre as regas.", light: "Meia-luz. Aguenta sombra.", tip: "Ponta marrom = cloro da água ou adubo demais.", joke: "Pau-d'água: tronco com topete. Visual de anos 90." },
+  pacova: { name: "Pacová", emoji: "🌿", base: 7, dryTo: 30, water: "Rega quando a parte de cima secar.", light: "Meia-sombra ou claridade.", tip: "Folha brilhante e grossa: passa pano pra tirar o pó.", joke: "Folhona brasileira raiz. Patriota do jardim." },
+  hoya: { name: "Hoya / Flor-de-cera", emoji: "🌺", base: 10, dryTo: 15, water: "Deixa secar entre as regas: folha grossa guarda água.", light: "Bastante claridade. Um pouco de sol da manhã ajuda a florir.", tip: "Não corta o cabinho seco da flor: ela floresce ali de novo.", joke: "Flor que parece de plástico, cheirinho de perfume de vó." },
+  lavanda: { name: "Lavanda", emoji: "💜", base: 5, dryTo: 15, water: "Deixa secar entre as regas. Odeia encharcar.", light: "Sol direto, o máximo possível.", tip: "Terra drenada e vaso de barro: raiz úmida mata.", joke: "Cheiro de spa. Chora sem sol." },
+  salsinha: { name: "Salsinha", emoji: "🌿", base: 3, dryTo: 45, water: "Terra sempre úmida.", light: "Sol da manhã ou meia-luz.", tip: "Colhe os talos de fora: o miolo continua crescendo.", joke: "A parceira oficial da cebolinha." },
+  cebolinha: { name: "Cebolinha", emoji: "🧅", base: 3, dryTo: 45, water: "Terra úmida, sem encharcar.", light: "Sol direto ou bastante sol da manhã.", tip: "Corta a 3 cm da terra que ela brota de novo.", joke: "Cortou, brotou. Regeneração de boss." },
+  tomate: { name: "Tomate-cereja", emoji: "🍅", base: 2, dryTo: 45, water: "Úmida sempre, rega na terra (não molha a folha).", light: "Sol direto, 6 horas ou mais.", tip: "Precisa de tutor (estaca) e vaso grande.", joke: "Salada que cresce na varanda. Fome agradece." },
+  morango: { name: "Morango", emoji: "🍓", base: 3, dryTo: 40, water: "Úmida, sem encharcar. Não molha a fruta.", light: "Sol direto pelo menos de manhã.", tip: "Corta os estolões (raminhos compridos) se quer mais fruta.", joke: "Sobremesa de vaso. Os pássaros também acham." },
   outro: { name: "Outra planta", emoji: "🪴", base: 7, dryTo: 30, water: "Confere a terra com o dedo antes de regar.", light: "Depende da planta.", tip: "Usa o 🤚 Conferi: o Garden aprende o ritmo dela.", joke: "Mistério botânico." },
 };
 
@@ -111,6 +126,7 @@ function gardenOf(db) {
   return {
     plants: Array.isArray(g.plants) ? g.plants.filter((p) => p && p.id) : [],
     log: Array.isArray(g.log) ? g.log.filter((e) => e && e.plantId && gardenIsIso(e.date)) : [],
+    feeds: Array.isArray(g.feeds) ? g.feeds.filter((f) => f && f.plantId && gardenIsIso(f.date)) : [],
     place: g.place && Number.isFinite(Number(g.place.lat)) ? g.place : null,
     remind: g.remind && typeof g.remind === "object" ? g.remind : { on: false, time: "08:00" },
   };
@@ -182,7 +198,7 @@ function gardenDailyUse(plant, day) {
     * (GARDEN_LIGHTS[plant.light] || GARDEN_LIGHTS.half).f
     * spot.f
     * (gardenRoom(plant) ? gardenRoom(plant).f : 1)
-    * (plant.hole === false ? 0.85 : 1)
+    * (plant.hole === false ? (plant.drain ? 0.92 : 0.85) : 1) // 🪨 drenagem no fundo (desde v2.51) ajuda um pouco
     * (Number(plant.learn) || 1)
     * weatherF;
   return ((100 - profile.dryTo) / Math.max(1, profile.base)) * f;
@@ -226,6 +242,45 @@ function gardenSimulate(plant, start, today, weather) {
   }
   if (todayLevel === null) todayLevel = level;
   return { level: todayLevel, due: due || tobaAddDays(today, GARDEN_SIM_MAX_DAYS) };
+}
+
+/* ---------------- 🧪 Adubo (desde v2.51) ---------------- */
+
+// Tipos de adubo: a key é gravada (feeds[].type), nunca renomear. water = costuma ir na água da rega.
+const GARDEN_FEED_TYPES = {
+  chorume: { emoji: "🪣", label: "Chorume", hint: "Da composteira", water: true, tip: "Dilui 1 parte pra 10 de água (cor de chá fraco). Puro queima a raiz." },
+  foliar: { emoji: "🍃", label: "Foliar", hint: "Borrifa na folha", water: false, tip: "Borrifa frente e verso de manhã cedo ou no fim da tarde. No sol forte queima." },
+  npk: { emoji: "🧂", label: "NPK 10-10-10", hint: "Granulado", water: false, tip: "Uma colher de chá na borda do vaso, longe do caule. Rega logo depois." },
+  flor: { emoji: "🌸", label: "NPK 4-14-8", hint: "Pra flor e fruta", water: false, tip: "Mais fósforo: ajuda a florir e a dar fruto." },
+  humus: { emoji: "🪱", label: "Húmus / bokashi", hint: "Por cima da terra", water: false, tip: "Camada fina por cima da terra. Não queima." },
+  outro: { emoji: "🧪", label: "Outro", hint: "Qualquer outro", water: false, tip: "Segue a dose da embalagem. Na dúvida, metade." },
+};
+
+// De quantos em quantos dias cada espécie come na primavera/verão (inverno = o dobro). Sem linha = 30.
+const GARDEN_FEED_EVERY = {
+  espada: 60, zamioculca: 60, cacto: 60, babosa: 60, suculenta: 45, lavanda: 45, hoya: 30, dracena: 45,
+  orquidea: 15, manjericao: 20, hortela: 20, salsinha: 20, cebolinha: 20, pimenta: 15, tomate: 15, morango: 15,
+};
+
+function gardenFeedEvery(plant, today = toIsoDate()) {
+  const base = GARDEN_FEED_EVERY[plant.kind] || 30;
+  const month = Number(today.slice(5, 7));
+  return month >= 5 && month <= 8 ? base * 2 : base; // maio a agosto: inverno no Brasil, ela descansa
+}
+
+function gardenFeedsOf(db) {
+  return gardenOf(db).feeds;
+}
+
+// state: "never" (nunca adubou aqui) | "ok" | "soon" (até 3 dias) | "hungry" (passou do tempo)
+function gardenFeedStatus(plant, db, today = toIsoDate()) {
+  const list = gardenFeedsOf(db).filter((f) => String(f.plantId) === String(plant.id)).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const every = gardenFeedEvery(plant, today);
+  const last = list[0] || null;
+  if (!last) return { state: "never", last: null, every, days: null, left: null, count: 0 };
+  const days = Math.max(0, Math.round((new Date(`${today}T12:00:00`) - new Date(`${last.date}T12:00:00`)) / 86400000));
+  const left = every - days;
+  return { state: left < 0 ? "hungry" : left <= 3 ? "soon" : "ok", last, every, days, left, count: list.length };
 }
 
 // Situação da planta hoje

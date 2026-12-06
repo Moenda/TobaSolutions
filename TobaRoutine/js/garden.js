@@ -21,10 +21,10 @@ const GARDEN_LAST_WATER = [
 const GARDEN_NAME_IDEAS = ["Cloboaçu", "Dona Folhinha", "Plantossauro", "Verdinha", "Sir Raiz", "Clorofila Jr."];
 // Grid do + Planta (passo 1), estilo a lista de compras. Kind fora daqui cai em "Outras".
 const GARDEN_GROUPS = [
-  { title: "🌿 Folhagens", kinds: ["jiboia", "costela", "samambaia", "calathea", "ficus", "peperomia", "rafia", "aglaonema"] },
+  { title: "🌿 Folhagens", kinds: ["jiboia", "filodendro", "costela", "samambaia", "calathea", "ficus", "peperomia", "rafia", "aglaonema", "clorofito", "singonio", "pacova", "dracena"] },
   { title: "🌵 Duronas (bebem pouco)", kinds: ["espada", "zamioculca", "suculenta", "cacto", "babosa"] },
-  { title: "🌸 Com flor", kinds: ["liriodapaz", "orquidea", "anturio", "bromelia"] },
-  { title: "🍅 Horta e temperos", kinds: ["manjericao", "hortela", "alecrim", "pimenta"] },
+  { title: "🌸 Com flor", kinds: ["liriodapaz", "orquidea", "anturio", "bromelia", "begonia", "hoya", "lavanda"] },
+  { title: "🍅 Horta e temperos", kinds: ["manjericao", "hortela", "alecrim", "pimenta", "salsinha", "cebolinha", "tomate", "morango"] },
 ];
 // Outros nomes que a busca entende
 const GARDEN_ALIASES = {
@@ -41,6 +41,18 @@ const GARDEN_ALIASES = {
   rafia: "palmeira rafia rhapis",
   aglaonema: "cafe de salao",
   bromelia: "guzmania",
+  clorofito: "gravatinha aranha chlorophytum",
+  filodendro: "philodendron brasil coracao",
+  singonio: "syngonium flecha",
+  begonia: "maculata asa de anjo",
+  dracena: "pau dagua dracaena",
+  pacova: "philodendron martianum",
+  hoya: "flor de cera",
+  lavanda: "alfazema",
+  salsinha: "salsa",
+  cebolinha: "cebolinha verde",
+  tomate: "tomatinho cereja",
+  morango: "morangueiro",
 };
 // Como ela saiu do jardim (plants[].goneWhy; keys gravadas, nunca renomear)
 const GARDEN_GONE = {
@@ -159,7 +171,7 @@ function gardenPlantCard(plant, status, care, today) {
     <span class="gd-plant-emoji">${escapeHtml(plant.emoji || kind.emoji)}<small title="${escapeHtml(care.level.name)}">${care.level.emoji}</small></span>
     <span class="gd-plant-body">
       <strong>${escapeHtml(gardenPlantName(plant))}</strong>
-      <span class="gd-plant-meta">${gardenPlantFitWarn(plant) ? "🙅 " : ""}${gardenRoom(plant) ? `${gardenRoom(plant).emoji} ` : ""}${plant.name ? `${escapeHtml(kind.name)} · ` : ""}${escapeHtml(care.level.name)}</span>
+      <span class="gd-plant-meta">${gardenPlantFitWarn(plant) ? "🙅 " : ""}${gardenFeedStatus(plant, routineDb, today).state === "hungry" ? "🍽️ " : ""}${gardenRoom(plant) ? `${gardenRoom(plant).emoji} ` : ""}${plant.name ? `${escapeHtml(kind.name)} · ` : ""}${escapeHtml(care.level.name)}</span>
       ${gardenGauge(status.fill)}
       <span class="gd-plant-next">${gardenNextText(status, today)}</span>
     </span>
@@ -211,7 +223,8 @@ function renderGardenHero(summary, weather, today) {
       <button type="button" class="gd-tool" data-click="openGardenBook"><b>📚</b><span>Enciclopédia</span></button>
       <button type="button" class="gd-tool is-xray" data-click="openGardenXray"><b>🩻</b><span>Raio-X</span></button>
       <button type="button" class="gd-tool is-guide" data-click="openGardenGuide"><b>🧭</b><span>Guia</span></button>
-      <button type="button" class="gd-tool is-forest" data-click="openGardenForest"><b>🌳</b><span>Floresta</span></button>
+      <button type="button" class="gd-tool is-trophy" data-click="openGardenTrophies"><b>🏆</b><span>Troféus</span></button>
+      ${summary.total ? `<button type="button" class="gd-tool is-feed" data-click="openGardenFeed"><b>🧪</b><span>Adubei</span></button>` : ""}
     </div>`;
 }
 
@@ -320,13 +333,24 @@ function renderGardenDetail() {
   const warn = [];
   const fitWarn = gardenPlantFitWarn(plant);
   if (fitWarn) warn.push(`🙅 <b>Lugar errado:</b> ${escapeHtml(fitWarn.text)} ${escapeHtml(fitWarn.better)}`);
-  if (plant.hole === false) warn.push("🚫 <b>Vaso sem furo:</b> rega pouquinho, a água não tem por onde sair.");
+  if (plant.hole === false && plant.drain) warn.push("🪨 <b>Sem furo, com drenagem:</b> a argila segura o excesso no fundo, mas a água não sai. Rega sem exagero, nunca até escorrer.");
+  else if (plant.hole === false) warn.push("🚫 <b>Vaso sem furo:</b> rega pouquinho, a água não tem por onde sair.");
   if (gardenRoom(plant) && gardenRoom(plant).humid === "humid") warn.push("🛁 <b>Banheiro:</b> o ar úmido segura a terra molhada por mais tempo. Já contei na rega.");
   if (status.hot && plant.spot !== "in") warn.push("🔥 <b>Calorão chegando:</b> confere a terra no fim da tarde.");
   if (status.state === "rain") warn.push(`🌧️ <b>Chuva vindo:</b> ${status.rainMm} mm entre hoje e amanhã, deixa ela regar.`);
   if (plant.learn !== 1) warn.push(`🧠 <b>Ritmo aprendido:</b> ela bebe ${plant.learn > 1 ? "mais" : "menos"} que o normal da espécie (${Math.round(plant.learn * 100)}%).`);
-  const log = gardenDb().log.filter((e) => e.plantId === plant.id).sort((a, b) => b.at - a.at).slice(0, 8);
+  const feed = gardenFeedStatus(plant, routineDb, today);
+  const book = gardenBookOf(plant.kind);
+  const feedType = feed.last ? GARDEN_FEED_TYPES[feed.last.type] || GARDEN_FEED_TYPES.outro : null;
+  const feedLine = feed.state === "never"
+    ? `Ainda não adubou aqui. Ela come a cada ~${feed.every} dias.`
+    : feed.state === "hungry"
+      ? `🍽️ <b>Com fome:</b> último ${feedType.emoji} ${escapeHtml(feedType.label)} faz ${feed.days} dias (ela come a cada ~${feed.every}).`
+      : `Último: ${feedType.emoji} ${escapeHtml(feedType.label)} ${feed.days ? `há ${feed.days} dia${feed.days > 1 ? "s" : ""}` : "hoje"}. Próximo em ~${feed.left} dia${feed.left === 1 ? "" : "s"}.`;
+  const feeds = gardenDb().feeds.filter((f) => f.plantId === plant.id).map((f) => ({ ...f, kind: "feed" }));
+  const log = [...gardenDb().log.filter((e) => e.plantId === plant.id), ...feeds].sort((a, b) => b.at - a.at).slice(0, 8);
   const logIcon = { water: "💧 Regou", wet: "💦 Conferiu: úmida", dry: "🏜️ Conferiu: seca" };
+  const logLabel = (e) => (e.kind === "feed" ? `${(GARDEN_FEED_TYPES[e.type] || GARDEN_FEED_TYPES.outro).emoji} Adubo: ${escapeHtml((GARDEN_FEED_TYPES[e.type] || GARDEN_FEED_TYPES.outro).label)}` : logIcon[e.kind] || "💧");
   document.getElementById("gardenDetailTitle").textContent = `${plant.emoji || kind.emoji} ${gardenPlantName(plant)}`;
   document.getElementById("gardenDetailBody").innerHTML = `
     <div class="gd-level">
@@ -354,6 +378,11 @@ function renderGardenDetail() {
       <p><b>💡 Dica:</b> ${escapeHtml(kind.tip)}</p>
       <p><b>🤡 Cloba:</b> ${escapeHtml(kind.joke)}</p>
     </div>
+    <div class="gd-feed${feed.state === "hungry" ? " is-hungry" : ""}">
+      <p><b>🧪 Adubo:</b> ${feedLine}</p>
+      ${book && book.care.feed ? `<p class="gd-feed-tip">${escapeHtml(book.care.feed)}</p>` : ""}
+      <button type="button" class="chip-btn" data-click="openGardenFeed" data-id="${escapeHtml(plant.id)}">🧪 Adubei</button>
+    </div>
     <div class="gd-book-links">
       <button type="button" class="chip-btn" data-click="openGardenBook" data-kind="${escapeHtml(plant.kind)}">📚 Ficha completa</button>
       <button type="button" class="chip-btn" data-click="openGardenXray" data-id="${escapeHtml(plant.id)}">🩻 Tá estranha?</button>
@@ -362,14 +391,14 @@ function renderGardenDetail() {
       kind.name,
       `Vaso ${GARDEN_POTS[plant.pot].label.toLowerCase()}`,
       GARDEN_MATERIALS[plant.material].label,
-      plant.hole === false ? "Sem furo" : "Com furo",
+      plant.hole === false ? (plant.drain ? "Sem furo + drenagem" : "Sem furo") : "Com furo",
       GARDEN_SPOTS[plant.spot].label,
       ...(gardenRoom(plant) ? [`${gardenRoom(plant).emoji} ${gardenRoom(plant).label}`] : []),
       GARDEN_LIGHTS[plant.light].label,
     ].map((t) => `<span>${escapeHtml(t)}</span>`).join("")}</div>
     ${plant.note ? `<p class="gd-note">📝 ${escapeHtml(plant.note)}</p>` : ""}
     <div class="section-title">📜 Últimas</div>
-    ${log.length ? `<div class="gd-log">${log.map((e) => `<div class="gd-log-row"><span>${logIcon[e.kind] || "💧"}${e.first ? " (chute)" : ""}</span><span>${isoToBrDate(e.date).slice(0, 5)}</span><button type="button" class="gd-log-del" data-click="deleteGardenLog" data-id="${escapeHtml(e.id)}" aria-label="Apagar esse registro">🗑️</button></div>`).join("")}</div>` : `<p class="gd-note">Nada ainda. O 💧 e o 🤚 aparecem aqui.</p>`}`;
+    ${log.length ? `<div class="gd-log">${log.map((e) => `<div class="gd-log-row"><span>${logLabel(e)}${e.first ? " (chute)" : ""}</span><span>${isoToBrDate(e.date).slice(0, 5)}</span><button type="button" class="gd-log-del" data-click="deleteGardenLog" data-id="${escapeHtml(e.id)}" aria-label="Apagar esse registro">🗑️</button></div>`).join("")}</div>` : `<p class="gd-note">Nada ainda. O 💧, o 🤚 e o 🧪 aparecem aqui.</p>`}`;
   document.getElementById("gardenDetailWater").dataset.id = plant.id;
   document.getElementById("gardenDetailCheck").dataset.id = plant.id;
 }
@@ -377,10 +406,12 @@ function renderGardenDetail() {
 async function deleteGardenLog(el) {
   const g = gardenDb();
   const entry = g.log.find((e) => e.id === el.dataset.id);
-  if (!entry) return;
-  const ok = await showPageMessage("Apaga esse registro? A conta da rega e os pontos recalculam.", { title: "Apagar registro?", icon: "🗑️", confirm: true, confirmLabel: "Apagar" });
+  const feed = entry ? null : g.feeds.find((f) => f.id === el.dataset.id);
+  if (!entry && !feed) return;
+  const ok = await showPageMessage(feed ? "Apaga esse adubo?" : "Apaga esse registro? A conta da rega e os pontos recalculam.", { title: "Apagar registro?", icon: "🗑️", confirm: true, confirmLabel: "Apagar" });
   if (!ok) return;
-  g.log = g.log.filter((e) => e !== entry);
+  if (feed) g.feeds = g.feeds.filter((f) => f !== feed);
+  else g.log = g.log.filter((e) => e !== entry);
   saveRoutineDb();
   renderGarden();
   renderGardenDetail();
@@ -424,23 +455,110 @@ async function deleteGardenPlant(el) {
   const g = gardenDb();
   const n = g.log.filter((e) => e.plantId === plant.id && !e.first).length;
   const ok = await showPageMessage(
-    `${gardenPlantName(plant)} some de vez${n ? `, junto com ${n} registro${n > 1 ? "s" : ""} de rega` : ""}. Não tem volta.`,
+    `${gardenPlantName(plant)} some de vez${n ? `, junto com ${n} registro${n > 1 ? "s" : ""} de rega` : ""} (e os adubos dela). Não tem volta.`,
     { title: "Apagar a planta?", icon: "🗑️", confirm: true, confirmLabel: "Apagar" },
   );
   if (!ok) return;
   const oldPlants = g.plants;
   const oldLog = g.log;
+  const oldFeeds = g.feeds;
   g.plants = g.plants.filter((p) => p !== plant);
   g.log = g.log.filter((e) => e.plantId !== plant.id);
+  g.feeds = g.feeds.filter((f) => f.plantId !== plant.id);
   if (!saveRoutineDb()) {
     g.plants = oldPlants;
     g.log = oldLog;
+    g.feeds = oldFeeds;
     return;
   }
   closeTobaModal("gardenBye");
   closeTobaModal("gardenDetail");
   tobaToast(`🗑️ ${gardenPlantName(plant)} apagada`);
   renderGarden();
+}
+
+/* ---------------- 🧪 Adubei (desde v2.51): uma ou várias de uma vez ---------------- */
+
+let gardenFeedSel = new Set();
+let gardenFeedType = "chorume";
+
+function openGardenFeed(el) {
+  if (el && el.dataset && el.dataset.id) gardenFeedSel = new Set([el.dataset.id]);
+  else gardenFeedSel = new Set();
+  const last = [...gardenDb().feeds].sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+  gardenFeedType = last && GARDEN_FEED_TYPES[last.type] ? last.type : "chorume";
+  document.getElementById("gardenFeedWater").checked = GARDEN_FEED_TYPES[gardenFeedType].water;
+  renderGardenFeed();
+  openTobaModal("gardenFeed");
+}
+
+function renderGardenFeed() {
+  const plants = gardenActivePlants(routineDb);
+  const today = toIsoDate();
+  document.getElementById("gardenFeedPlants").innerHTML = plants.map((p) => {
+    const st = gardenFeedStatus(p, routineDb, today);
+    const tag = st.state === "never" ? "nunca" : st.state === "hungry" ? `🍽️ ${st.days} d` : st.days ? `${st.days} d` : "hoje";
+    return `<button type="button" class="gd-feed-plant${gardenFeedSel.has(p.id) ? " is-on" : ""}" data-click="toggleGardenFeedPlant" data-id="${escapeHtml(p.id)}">${escapeHtml(p.emoji || gardenKind(p).emoji)} ${escapeHtml(gardenPlantName(p))}<small>${tag}</small></button>`;
+  }).join("");
+  document.getElementById("gardenFeedAllBtn").textContent = gardenFeedSel.size === plants.length ? "Nenhuma" : "Todas";
+  document.getElementById("gardenFeedTypes").innerHTML = Object.entries(GARDEN_FEED_TYPES).map(([k, t]) => `<button type="button" class="gd-guide-opt${k === gardenFeedType ? " is-on" : ""}" data-click="pickGardenFeedType" data-type="${k}"><b>${t.emoji}</b><span>${escapeHtml(t.label)}</span><small>${escapeHtml(t.hint)}</small></button>`).join("");
+  document.getElementById("gardenFeedTip").innerHTML = `💡 ${escapeHtml(GARDEN_FEED_TYPES[gardenFeedType].tip)}`;
+  const n = gardenFeedSel.size;
+  const btn = document.getElementById("gardenFeedSave");
+  btn.disabled = !n;
+  btn.textContent = n ? `🧪 Adubei ${n} planta${n > 1 ? "s" : ""}` : "🧪 Escolhe as plantas";
+}
+
+function toggleGardenFeedPlant(el) {
+  const id = el.dataset.id;
+  if (gardenFeedSel.has(id)) gardenFeedSel.delete(id);
+  else gardenFeedSel.add(id);
+  renderGardenFeed();
+}
+
+function gardenFeedAll() {
+  const plants = gardenActivePlants(routineDb);
+  gardenFeedSel = gardenFeedSel.size === plants.length ? new Set() : new Set(plants.map((p) => p.id));
+  renderGardenFeed();
+}
+
+function pickGardenFeedType(el) {
+  if (!GARDEN_FEED_TYPES[el.dataset.type]) return;
+  gardenFeedType = el.dataset.type;
+  document.getElementById("gardenFeedWater").checked = GARDEN_FEED_TYPES[gardenFeedType].water;
+  renderGardenFeed();
+}
+
+function saveGardenFeed() {
+  if (!isRoutineDbLoaded) return saveRoutineDb();
+  const g = gardenDb();
+  const today = toIsoDate();
+  const withWater = document.getElementById("gardenFeedWater").checked;
+  const plants = gardenActivePlants(routineDb).filter((p) => gardenFeedSel.has(p.id));
+  if (!plants.length) return;
+  const oldFeeds = g.feeds.slice();
+  const oldLog = g.log.slice();
+  let watered = 0;
+  plants.forEach((p, i) => {
+    const at = Date.now() + i;
+    if (!g.feeds.some((f) => f.plantId === p.id && f.date === today && f.type === gardenFeedType)) {
+      g.feeds.push({ id: gardenNewId("f"), plantId: p.id, date: today, at, type: gardenFeedType });
+    }
+    if (withWater && !g.log.some((e) => e.plantId === p.id && e.date === today && e.kind === "water")) {
+      g.log.push({ id: gardenNewId("w"), plantId: p.id, date: today, at, kind: "water" });
+      watered += 1;
+    }
+  });
+  if (!saveRoutineDb({ silent: true })) {
+    g.feeds = oldFeeds;
+    g.log = oldLog;
+    return;
+  }
+  closeTobaModal("gardenFeed");
+  const t = GARDEN_FEED_TYPES[gardenFeedType];
+  tobaToast(`${t.emoji} ${plants.length} planta${plants.length > 1 ? "s" : ""} adubada${plants.length > 1 ? "s" : ""}${watered ? ` e ${watered} regada${watered > 1 ? "s" : ""} 💧` : ""}. Rango servido 🍽️`);
+  renderGarden();
+  if (gardenDetailId && document.getElementById("gardenDetail").classList.contains("active")) renderGardenDetail();
 }
 
 /* ---------------- 🪦 Cemitério verde ---------------- */
@@ -515,17 +633,20 @@ async function resetGardenTest() {
   }
   const n = g.plants.length;
   const ok = await showPageMessage(
-    `Apaga ${n} planta${n > 1 ? "s" : ""} (cemitério junto) e todas as regas. O 📍 lugar e o 🔔 aviso ficam. Não tem volta.`,
+    `Apaga ${n} planta${n > 1 ? "s" : ""} (cemitério junto), todas as regas e os adubos. O 📍 lugar e o 🔔 aviso ficam. Não tem volta.`,
     { title: "Zerar o jardim?", icon: "🧹", confirm: true, confirmLabel: "Zerar tudo" },
   );
   if (!ok) return;
   const oldPlants = g.plants;
   const oldLog = g.log;
+  const oldFeeds = g.feeds;
   g.plants = [];
   g.log = [];
+  g.feeds = [];
   if (!saveRoutineDb()) {
     g.plants = oldPlants;
     g.log = oldLog;
+    g.feeds = oldFeeds;
     return;
   }
   ["gardenDetail", "gardenGrave"].forEach((id) => closeTobaModal(id));
@@ -605,7 +726,7 @@ function openGardenSheet(plant = null) {
   document.getElementById("gardenThirst").innerHTML = gardenChips("gdThirst", Object.entries(GARDEN_THIRST).map(([k, v]) => [k, v.label]), plant && plant.thirst ? plant.thirst : "mid");
   document.getElementById("gardenPot").innerHTML = gardenChips("gdPot", Object.entries(GARDEN_POTS).map(([k, v]) => [k, `${v.label}<small>${v.hint}</small>`]), base ? base.pot : "M");
   document.getElementById("gardenMaterial").innerHTML = gardenChips("gdMaterial", Object.entries(GARDEN_MATERIALS).map(([k, v]) => [k, v.label]), base ? base.material : "plastic");
-  document.getElementById("gardenHole").innerHTML = gardenChips("gdHole", [["yes", "🕳️ Tem furo"], ["no", "🚫 Sem furo"]], base && base.hole === false ? "no" : "yes");
+  document.getElementById("gardenHole").innerHTML = gardenChips("gdHole", [["yes", "🕳️<small>Tem furo</small>"], ["drain", "🪨<small>Sem furo, com drenagem</small>"], ["no", "🚫<small>Sem furo</small>"]], base && base.hole === false ? (base.drain ? "drain" : "no") : "yes");
   document.getElementById("gardenSpot").innerHTML = gardenChips("gdSpot", Object.entries(GARDEN_SPOTS).map(([k, v]) => [k, v.label]), base ? base.spot : "in");
   document.getElementById("gardenRoom").innerHTML = gardenChips("gdRoom", [...Object.entries(GARDEN_ROOMS).map(([k, v]) => [k, `${v.emoji}<small>${v.label}</small>`]), ["", "🤷<small>Outro</small>"]], base && base.room ? base.room : "");
   document.getElementById("gardenLight").innerHTML = gardenChips("gdLight", Object.entries(GARDEN_LIGHTS).map(([k, v]) => [k, v.label]), base ? base.light : "half");
@@ -704,7 +825,8 @@ async function saveGardenPlant() {
     emoji: GARDEN_KINDS[kind].emoji,
     pot: gardenRadio("gdPot", "M"),
     material: gardenRadio("gdMaterial", "plastic"),
-    hole: gardenRadio("gdHole", "yes") !== "no",
+    hole: gardenRadio("gdHole", "yes") === "yes",
+    drain: gardenRadio("gdHole", "yes") === "drain" || undefined, // 🪨 argila + manta no fundo (desde v2.51)
     spot: gardenRadio("gdSpot", "in"),
     room: gardenRadio("gdRoom", ""),
     light: gardenRadio("gdLight", "half"),
@@ -724,9 +846,11 @@ async function saveGardenPlant() {
     if (kind !== "outro") delete existing.thirst;
     Object.assign(existing, data);
     if (!existing.room) delete existing.room;
+    if (!existing.drain) delete existing.drain;
   } else {
     const plant = { id: gardenNewId("g"), ...data, learn: 1, createdAt: toIsoDate() };
     if (!plant.room) delete plant.room;
+    if (!plant.drain) delete plant.drain;
     g.plants.push(plant);
     const last = gardenRadio("gdLast", "0");
     if (last !== "?") {
@@ -829,6 +953,11 @@ tobaActions({
   openGardenCheck,
   gardenCheckAnswer,
   deleteGardenLog,
+  openGardenFeed,
+  toggleGardenFeedPlant,
+  gardenFeedAll,
+  pickGardenFeedType,
+  saveGardenFeed,
   editGardenPlant,
   archiveGardenPlant,
   byeGardenPlant,

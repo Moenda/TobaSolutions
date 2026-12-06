@@ -4136,3 +4136,29 @@ A pedido do Rafa: o 🥛 Meu leite dos sorvetes agora tem só duas opções. A "
 **Como testar:** Garden → 🌳 Floresta. Na 🛋️ Sala toca 🌥️ Sombra: aparecem pendurar, chão (palmeira-ráfia) e janela. Liga 🐱 Tem pet: tóxica só no 🪝. Sai e volta: as luzes continuam marcadas. Toca 🌱 numa recomendação: o cadastro vem com Dentro, o cômodo e a luz. Na ⚙️: "Patch v2.50".
 
 **Commit sugerido:** `v2.50 - Toba Garden: Modo Floresta (luz de cada comodo, onde pendurar/chao/janela, modo pet, Floresta-ometro e colecao de especies)`
+
+## v2.51 — 🌱 Toba Garden: 🏆 Troféus (no lugar da Floresta) + 🧪 adubo + 🪨 drenagem + 12 plantas novas
+
+**Arquivos alterados:** `TobaRoutine/js/garden-metrics.js`, `TobaRoutine/js/garden-book.js`, `TobaRoutine/js/garden-book-ui.js`, `TobaRoutine/js/garden.js`, `TobaRoutine/js/routine-core.js`, `TobaRoutine/css/garden.css`, `TobaRoutine/TobaRoutine-Garden.html`, `assets/toba-common.js` (Patch v2.51), `docs/routine.md`.
+
+**Pedido do Rafa:** "tira o modo floresta, transforma em troféus do garden (número de plantas, cuidar e tals). O guia ficou muito bom: se tiver mais plantas pra colocar, coloca. Tinha que ter um tracking de adubo também (chorume da composteira, adubo de folha, 10-10-10). E meus vasos sem furo têm drenagem embaixo: argila e uma rede antes da terra."
+
+1. **🌳 Modo Floresta saiu:** no lugar entrou o 🏆 Troféus, no topo do Garden e na home da Enciclopédia. A luz dos cômodos que você marcou fica guardada no banco, sem uso.
+2. **🏆 10 troféus com 🥉 bronze, 🥈 prata, 🥇 ouro e 💎 diamante:** 🪴 Jardineiro, 💧 Regador oficial, 🎯 Na mosca, 🤚 Dedo verde, 🧪 Chef do adubo, 🪣 Chorume power, 📖 Colecionador, 🌸 Lenda viva, 🎂 Veterana e 🏠 Casa verde.
+3. **Barra pra próxima medalha:** cada troféu mostra quanto falta, e o topo mostra o total e o mais perto de subir.
+4. **📖 Coleção:** foi pra página dos troféus. Vale espécie que já passou pelo jardim.
+5. **🧪 Adubei:** botão no topo do Garden e no detalhe da planta. Marca uma planta ou várias de uma vez (botão Todas).
+6. **Tipos de adubo:** 🪣 chorume, 🍃 foliar, 🧂 NPK 10-10-10, 🌸 NPK 4-14-8, 🪱 húmus/bokashi e 🧪 outro, cada um com a dica de uso.
+7. **💧 Foi na água da rega:** vem marcado no chorume e também conta como rega de hoje.
+8. **No detalhe:** último adubo, há quantos dias e quando é o próximo, pelo tempo da espécie (no inverno ela come a metade).
+9. **🍽️ Com fome:** aparece no card quando passou do tempo de adubar. Só aviso, sem cobrança.
+10. **🩻 Raio-X:** a suspeita "Fome" ganha a pista do último adubo.
+11. **🪨 Sem furo, com drenagem:** opção nova no cadastro (argila + manta no fundo). A conta da rega considera, e o detalhe explica o cuidado.
+12. **12 plantas novas, com foto real:** clorofito, filodendro, singônio, begônia, dracena, pacová, hoya, lavanda, salsinha, cebolinha, tomate-cereja e morango. Já estão no + Planta, na Enciclopédia, no Guia e no Raio-X.
+13. **❔ Como funciona:** explica troféus, adubo e drenagem.
+
+**Dados:** campos novos opcionais `garden.feeds` (lista de adubos, separada das regas de propósito: não mexe na barrinha da água) e `garden.plants[].drain` (só em vaso sem furo). O `garden.home` da v2.50 continua guardado. Nada das plantas e das regas muda.
+
+**Como testar:** Garden → 🧪 Adubei → Todas → 🪣 Chorume (o 💧 vem marcado) → Adubei: toast de adubadas e regadas, e o 🏆 Chorume power ganha 🥉. Edita uma planta sem furo → 🪨 Sem furo, com drenagem: o detalhe mostra o aviso da drenagem. + Planta → Horta e temperos: tomate-cereja, morango, salsinha e cebolinha com foto. 🧭 Guia → Sala → 🌥️ Sombra: aparecem as plantas novas. Na ⚙️: "Patch v2.51".
+
+**Commit sugerido:** `v2.51 - Toba Garden: Trofeus no lugar do Modo Floresta + tracking de adubo (chorume, foliar, NPK) + vaso sem furo com drenagem + 12 plantas novas`

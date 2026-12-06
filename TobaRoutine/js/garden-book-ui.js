@@ -6,16 +6,14 @@
  *   planta (foto real, como reconhecer, cuidados, gatos e cães, problemas
  *   comuns), Raio-X (quem tá estranha + o que tá vendo = laudo) e, desde
  *   v2.48, 🧭 Guia de planta (cômodo + luz + ar + cuidado = recomendação) e,
- *   desde v2.50, 🌳 Modo Floresta (o apê cômodo por cômodo: onde pendurar,
- *   chão e janela, Floresta-ômetro e coleção de espécies).
- * - Só lê o routineDb, com UMA exceção: o Modo Floresta grava a luz de cada
- *   cômodo e o 🐱 em garden.home (saveRoutineDb). Conteúdo e regras em
+ *   desde v2.51, 🏆 Troféus do Garden (no lugar do 🌳 Modo Floresta da v2.50).
+ * - Só lê o routineDb: quem grava é o garden.js. Conteúdo e regras em
  *   garden-book.js.
  * - Fotos com crossorigin: o sw.js guarda no cache "toba-plants-v1" e o botão
  *   📶 baixa todas de uma vez pro offline. Sem foto (offline e nunca vista)
  *   aparece o emoji no lugar.
  * ===================================================================== */
-let gardenBookStack = []; // [{ view: "home"|"kind"|"xray"|"guide"|"forest", kind?, plantId? }]
+let gardenBookStack = []; // [{ view: "home"|"kind"|"xray"|"guide"|"trophy", kind?, plantId? }]
 let gardenGuideState = { room: "", light: "", humid: "", care: 2, petSafe: false, all: false };
 let gardenXrayState = { plantId: "", kind: "", syms: [], pickKind: false };
 const GARDEN_XRAY_MAX_SYMS = 3;
@@ -107,13 +105,13 @@ function openGardenXray(el) {
 function renderGardenBook() {
   const top = gardenBookStack[gardenBookStack.length - 1];
   if (!top) return;
-  const page = top.view === "xray" ? "🩻 Raio-X 5000" : top.view === "guide" ? "🧭 Guia de planta" : top.view === "forest" ? "🌳 Modo Floresta" : top.view === "kind" ? "📚 Ficha" : "📚 Enciclopédia";
+  const page = top.view === "xray" ? "🩻 Raio-X 5000" : top.view === "guide" ? "🧭 Guia de planta" : top.view === "trophy" ? "🏆 Troféus" : top.view === "kind" ? "📚 Ficha" : "📚 Enciclopédia";
   tobaSetHeader({ page, back: "gardenBookBack" });
   const body = document.getElementById("gdBook");
   if (top.view === "kind") body.innerHTML = gardenKindHtml(top.kind);
   else if (top.view === "xray") body.innerHTML = gardenXrayHtml();
   else if (top.view === "guide") body.innerHTML = gardenGuideHtml();
-  else if (top.view === "forest") body.innerHTML = gardenForestHtml();
+  else if (top.view === "trophy") body.innerHTML = gardenTrophyHtml();
   else {
     body.innerHTML = gardenBookHomeHtml();
     gardenPhotoStatus();
@@ -166,9 +164,9 @@ function gardenBookHomeHtml() {
       <span class="gd-xray-cta-text"><strong>Raio-X 5000</strong><span>Tua planta tá estranha?</span><span>Me conta o que tá vendo.</span></span>
       <span class="toba-hub-chevron">›</span>
     </button>
-    <button type="button" class="gd-xray-cta is-forest" data-click="openGardenForest">
-      <span class="gd-xray-cta-icon">🌳</span>
-      <span class="gd-xray-cta-text"><strong>Modo Floresta</strong><span>Teu apê cômodo por cômodo.</span><span>Onde pendurar, pôr no chão e na janela.</span></span>
+    <button type="button" class="gd-xray-cta is-trophy" data-click="openGardenTrophies">
+      <span class="gd-xray-cta-icon">🏆</span>
+      <span class="gd-xray-cta-text"><strong>Troféus do Garden</strong><span>Plantas, regas, adubo e coleção.</span><span>Bronze, prata, ouro e diamante.</span></span>
       <span class="toba-hub-chevron">›</span>
     </button>
     <button type="button" class="gd-xray-cta is-guide" data-click="openGardenGuide">
@@ -315,6 +313,7 @@ function gardenXrayCtx() {
     kind,
     plant,
     status: plant && !plant.archivedAt ? gardenPlantStatus(plant, routineDb) : null,
+    feed: plant && !plant.archivedAt ? gardenFeedStatus(plant, routineDb) : null,
     month: new Date().getMonth(),
   };
 }
@@ -561,121 +560,61 @@ function toggleGuideAll() {
   gardenGuideRerender(false);
 }
 
-/* ---------------- 🌳 Modo Floresta (desde v2.50) ---------------- */
+/* ---------------- 🏆 Troféus do Garden (desde v2.51) ---------------- */
 
-const GARDEN_FOREST_LIGHT_SHORT = { dark: "Sombra", bright: "Claro", sun: "Sol direto" };
-
-function gardenHome() {
-  const g = gardenDb();
-  const home = g.home && typeof g.home === "object" ? g.home : {};
-  return { rooms: home.rooms && typeof home.rooms === "object" ? home.rooms : {}, pets: home.pets === true };
-}
-
-function openGardenForest() {
+function openGardenTrophies() {
   closeTobaModal("gardenDetail");
   const fromBook = !document.getElementById("gdBook").hidden;
-  gardenBookOpen({ view: "forest" }, !fromBook);
+  gardenBookOpen({ view: "trophy" }, !fromBook);
 }
 
-function gardenForestRoomHtml(key, home, plants, owned) {
-  const info = gardenForestRoomInfo(key);
-  const light = home.rooms[key] ? home.rooms[key].light : "";
-  const here = gardenForestPlantsIn(plants, key);
-  const picks = light ? gardenForestPicks(key, light, home.pets, owned) : [];
-  return `<div class="gd-room${light ? "" : " is-new"}">
-    <div class="gd-room-head">
-      <span class="gd-room-emoji">${info.emoji}</span>
-      <span class="gd-room-title"><strong>${escapeHtml(info.label)}</strong><small>${here.length ? `🌿 ${here.length} planta${here.length > 1 ? "s" : ""}` : "Nenhuma planta ainda"}${info.humid === "humid" ? " · 💦 úmido" : ""}</small></span>
-    </div>
-    ${here.length ? `<div class="gd-room-have">${here.map((p) => `<button type="button" class="gd-room-chip" data-click="openGardenDetail" data-id="${escapeHtml(p.id)}">${escapeHtml(p.emoji || GARDEN_KINDS[p.kind].emoji)} ${escapeHtml(gardenPlantName(p))}${gardenPlantFitWarn(p) ? " 🙅" : ""}</button>`).join("")}</div>` : ""}
-    <div class="gd-room-ask">${light ? "" : "<b>Como é a luz aqui?</b>"}</div>
-    <div class="gd-room-light">${GARDEN_GUIDE_LIGHT.map((o) => `<button type="button" class="gd-room-light-btn${o.key === light ? " is-on" : ""}" data-click="setForestLight" data-room="${key}" data-light="${o.key}">${o.emoji} ${GARDEN_FOREST_LIGHT_SHORT[o.key]}</button>`).join("")}</div>
-    ${picks.map(({ slot, pick, alt }) => pick ? `<div class="gd-slot">
-      <span class="gd-slot-tag">${slot.emoji}<small>${escapeHtml(slot.label)}</small></span>
-      <button type="button" class="gd-slot-plant" data-click="openGardenBook" data-kind="${pick.kind}">
-        ${gardenKindPhotoHtml(pick.kind, "gd-slot-photo")}
-        <span class="gd-slot-text">
-          <strong>${escapeHtml(GARDEN_KINDS[pick.kind].name)}${owned[pick.kind] ? " <small>🌿 já tem</small>" : ""}</strong>
-          <span>${escapeHtml(pick.why[0])}</span>
-          ${pick.pets === "bad" ? `<span class="gd-guide-warn">🙀 Tóxica: ${slot.key === "hang" ? "lá no alto, longe do gato" : "longe dos pets"}</span>` : ""}
-          ${alt.length ? `<span class="gd-slot-alt">Ou: ${alt.map((k) => escapeHtml(GARDEN_KINDS[k].name)).join(", ")}</span>` : ""}
-        </span>
-      </button>
-      <button type="button" class="gd-act" data-click="plantGardenKind" data-kind="${pick.kind}" data-light="${light}" data-room="${key}" aria-label="Plantar ${escapeHtml(GARDEN_KINDS[pick.kind].name)} aqui">🌱</button>
-    </div>` : `<div class="gd-slot is-empty"><span class="gd-slot-tag">${slot.emoji}<small>${escapeHtml(slot.label)}</small></span><span class="gd-slot-none">Nada do catálogo curte isso aqui 😬</span></div>`).join("")}
+function gardenTrophyCardHtml(t) {
+  const tier = t.tier >= 0 ? GARDEN_TROPHY_TIERS[t.tier] : null;
+  const from = t.tier >= 0 ? t.goals[t.tier] : 0;
+  const pct = t.next === null ? 100 : Math.round(((t.value - from) / (t.next - from)) * 100);
+  const show = (n) => (t.levels ? `${GARDEN_LEVELS[n].emoji} ${GARDEN_LEVELS[n].name}` : n);
+  const nextTier = GARDEN_TROPHY_TIERS[t.tier + 1];
+  return `<div class="gd-trophy${tier ? ` is-t${t.tier}` : " is-locked"}">
+    <span class="gd-trophy-icon">${t.emoji}<small>${tier ? tier.emoji : "🔒"}</small></span>
+    <span class="gd-trophy-text">
+      <strong>${escapeHtml(t.name)}</strong>
+      <span>${escapeHtml(t.desc)}</span>
+      <span class="gd-trophy-medals">${GARDEN_TROPHY_TIERS.map((x, i) => `<b class="${i <= t.tier ? "is-on" : ""}" title="${x.name}: ${escapeHtml(String(show(t.goals[i])))}">${x.emoji}</b>`).join("")}</span>
+      <span class="gd-gauge is-xp"><span style="width:${Math.max(4, Math.min(100, pct))}%"></span></span>
+      <small>${t.next === null ? "Diamante! Zerou esse 👑" : `${escapeHtml(String(show(t.value)))} de ${escapeHtml(String(show(t.next)))} pra ${nextTier.emoji} ${nextTier.name}`}</small>
+    </span>
   </div>`;
 }
 
-function gardenForestHtml() {
-  const home = gardenHome();
-  const plants = gardenActivePlants(routineDb);
-  const owned = gardenMyKinds();
+function gardenTrophyHtml() {
+  const { list, medals, max } = gardenTrophies(routineDb);
+  const owned = {};
+  gardenDb().plants.forEach((p) => {
+    owned[p.kind] = true;
+  });
   const all = gardenBookKinds().filter((k) => GARDEN_BOOK[k]);
   const have = all.filter((k) => owned[k]).length;
-  const { level, next } = gardenForestLevel(plants.length);
-  const pct = next ? Math.round(((plants.length - level.min) / (next.min - level.min)) * 100) : 100;
-  const homeless = plants.filter((p) => p.spot === "in" && !GARDEN_ROOMS[p.room]).length;
+  const best = [...list].filter((t) => t.next !== null).sort((a, b) => {
+    const pa = (a.value - (a.tier >= 0 ? a.goals[a.tier] : 0)) / (a.next - (a.tier >= 0 ? a.goals[a.tier] : 0));
+    const pb = (b.value - (b.tier >= 0 ? b.goals[b.tier] : 0)) / (b.next - (b.tier >= 0 ? b.goals[b.tier] : 0));
+    return pb - pa;
+  })[0];
   return `
-    <section class="gd-book-hero is-forest">
-      <span class="gd-book-hero-icon">🌳</span>
+    <section class="gd-book-hero is-trophy">
+      <span class="gd-book-hero-icon">🏆</span>
       <span class="gd-book-hero-text">
-        <strong>Modo Floresta</strong>
-        <span>Bora transformar o apê numa selva.</span>
-        <span>Conta a luz de cada cômodo e eu monto o plano.</span>
+        <strong>${medals} de ${max} medalhas</strong>
+        <span>Cuidar dá troféu. Regar, conferir e adubar contam.</span>
+        ${best ? `<span>🔥 Mais perto: ${best.emoji} ${escapeHtml(best.name)}</span>` : "<span>Zerou tudo. Lenda botânica 👑</span>"}
       </span>
     </section>
-
-    <div class="gd-forest-meter">
-      <span class="gd-forest-level">${level.emoji}</span>
-      <span class="gd-forest-meter-text">
-        <small>🌳 Floresta-ômetro</small>
-        <strong>${escapeHtml(level.name)}</strong>
-        <span>${plants.length} planta${plants.length === 1 ? "" : "s"} viva${plants.length === 1 ? "" : "s"}${next ? `. Falta${next.min - plants.length > 1 ? "m" : ""} ${next.min - plants.length} pra ${next.emoji} ${escapeHtml(next.name)}` : ". Nível máximo 👑"}</span>
-        <span class="gd-gauge is-xp"><span style="width:${Math.max(4, pct)}%"></span></span>
-      </span>
-    </div>
+    <div class="gd-trophy-list">${list.map(gardenTrophyCardHtml).join("")}</div>
 
     <div class="gd-block gd-collection">
       <div class="gd-block-title">📖 Coleção: ${have} de ${all.length} espécies</div>
       <div class="gd-collection-grid">${all.map((k) => `<button type="button" class="gd-collect${owned[k] ? " is-have" : ""}" data-click="openGardenBook" data-kind="${k}" aria-label="${escapeHtml(GARDEN_KINDS[k].name)}">${gardenKindPhotoHtml(k, "gd-collect-photo")}</button>`).join("")}</div>
-      <p class="gd-credit">${have >= all.length ? "Zerou a coleção! Lenda botânica 🏆" : "As apagadas ainda faltam. Toca pra ver a ficha."}</p>
-    </div>
-
-    <label class="check-row gd-forest-pets"><span>🐱 Tem pet em casa<small>Tóxica só entra pendurada, lá no alto</small></span><input type="checkbox" data-change="toggleForestPets"${home.pets ? " checked" : ""} /></label>
-
-    <div class="section-title">🏠 Teu apê</div>
-    ${GARDEN_FOREST_ROOMS.map((key) => gardenForestRoomHtml(key, home, plants, owned)).join("")}
-    ${homeless ? `<p class="gd-credit">🚪 ${homeless} planta${homeless > 1 ? "s" : ""} dentro de casa sem cômodo. Edita ela${homeless > 1 ? "s" : ""} pra aparecer${homeless > 1 ? "em" : ""} aqui.</p>` : ""}
-    <p class="gd-credit">🪝 Pendurar: gancho no teto, suporte de parede ou prateleira alta.</p>
-    <p class="gd-credit">🌱 do lado de cada planta já abre o cadastro com o cômodo e a luz.</p>`;
-}
-
-function gardenSaveHome(change) {
-  if (!isRoutineDbLoaded) return saveRoutineDb();
-  const g = gardenDb();
-  const before = g.home;
-  const home = gardenHome();
-  g.home = { rooms: { ...home.rooms }, pets: home.pets };
-  change(g.home);
-  if (!saveRoutineDb({ silent: true })) {
-    g.home = before;
-    return false;
-  }
-  return true;
-}
-
-function setForestLight(el) {
-  const key = el.dataset.room;
-  const light = el.dataset.light;
-  if (!GARDEN_FOREST_ROOMS.includes(key) || !["dark", "bright", "sun"].includes(light)) return;
-  if (!gardenSaveHome((home) => { home.rooms[key] = { light }; })) return;
-  gardenGuideRerender(false);
-}
-
-function toggleForestPets(el) {
-  if (!gardenSaveHome((home) => { home.pets = el.checked; })) return;
-  tobaToast(el.checked ? "🐱 Modo pet: tóxica só pendurada no alto" : "🐱 Modo pet desligado");
-  gardenGuideRerender(false);
+      <p class="gd-credit">${have >= all.length ? "Zerou a coleção! Lenda botânica 🏆" : "As apagadas ainda faltam (vale planta que já passou pelo jardim). Toca pra ver a ficha."}</p>
+    </div>`;
 }
 
 /* ---------------- 📶 Fotos pro offline ---------------- */
@@ -749,9 +688,7 @@ tobaActions({
   toggleXraySym,
   saveGardenPhotos,
   openGardenGuide,
-  openGardenForest,
-  setForestLight,
-  toggleForestPets,
+  openGardenTrophies,
   pickGuideRoom,
   pickGuideLight,
   pickGuideHumid,

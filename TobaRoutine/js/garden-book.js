@@ -556,6 +556,306 @@ const GARDEN_BOOK = {
       { sym: "mushy", title: "Miolo podre", cause: "Água parada e suja no copinho, ou frio.", fix: "Esvazia, lava o copinho e põe água limpa. No inverno, menos água." },
       { sym: "tips", title: "Ponta marrom", cause: "Ar seco ou sal acumulado da água.", fix: "Água filtrada e borrifo nos dias secos." },
     ],
+  },  // desde v2.51
+  clorofito: {
+    sci: "Chlorophytum comosum",
+    aka: "gravatinha, planta-aranha",
+    photo: ["7/7f/Spider_plant_02.jpg/500px-Spider_plant_02.jpg", "Spider plant 02.jpg", "Umasoyee", "CC BY-SA 4.0"],
+    look: [
+      "Tufo de folhas finas e compridas, verdes ou com listra branca no meio.",
+      "Solta hastes compridas com mudinhas penduradas na ponta.",
+    ],
+    care: {
+      water: "Quando a parte de cima secar. A raiz gorda guarda água.",
+      light: "Meia-luz ou bastante claridade. Sol forte desbota.",
+      prune: "Folha seca sai pela base. As mudinhas penduradas viram planta nova num copo d'água.",
+      feed: "Adubo de folhagem fraquinho, uma vez por mês na primavera e no verão.",
+      pot: "Cresce rápido e enche o vaso de raiz: troca de vaso todo ano.",
+    },
+    bonus: "Uma das plantas mais fáceis que existe. Ótima pra vaso pendurado.",
+    pets: ["ok", "Segura pra gato e cachorro (gato adora mordiscar, mas não faz mal)."],
+    summer: "Rega mais vezes e pode dar as mudinhas pros amigos.",
+    winter: "Rega menos. Ela segura bem o frio de SP.",
+    problems: [
+      { sym: "tips", title: "Ponta marrom", cause: "Cloro ou flúor da água, ou ar seco.", fix: "Água descansada de um dia pro outro (ou da chuva) e apara a ponta no formato da folha." },
+      { sym: "yellow", title: "Folha amarela e mole", cause: "Água demais.", fix: "Deixa secar a parte de cima entre as regas e confere o furo do vaso." },
+      { sym: "slow", title: "Não solta muda", cause: "Pouca luz ou vaso grande demais.", fix: "Mais claridade. Ela solta mais muda quando o vaso fica apertadinho." },
+    ],
+  },
+  filodendro: {
+    sci: "Philodendron hederaceum",
+    aka: "filodendro-brasil, filodendro-coração",
+    photo: ["0/02/%28Arya%29_Philodendron_cordatum_at_Citradream_Hotel_Cirebon_2019_0.jpg/500px-%28Arya%29_Philodendron_cordatum_at_Citradream_Hotel_Cirebon_2019_0.jpg", "(Arya) Philodendron cordatum at Citradream Hotel Cirebon 2019 0.jpg", "Aris riyanto", "CC BY-SA 4.0"],
+    look: [
+      "Folha em formato de coração, fininha e brilhante.",
+      "Rama comprida que pende ou sobe. Parece jiboia, mas a folha é mais fina e pontuda.",
+    ],
+    care: {
+      water: "Quando os 2 cm de cima secarem.",
+      light: "Meia-luz ou sombra clara. Sem sol direto.",
+      prune: "Corta a rama comprida acima de um nó: ela enche e a ponta vira muda na água.",
+      feed: "Adubo de folhagem uma vez por mês na primavera e no verão.",
+      pot: "Vaso com furo. Fica linda pendurada.",
+    },
+    bonus: "Muda fácil: um pedaço com nó num copo d'água solta raiz em duas semanas.",
+    pets: ["bad", "Tóxica pra gato e cachorro: irrita boca e garganta. Pendura no alto."],
+    summer: "Borrifa as folhas nos dias secos.",
+    winter: "Rega menos e não poda. Ela descansa.",
+    problems: [
+      { sym: "leggy", title: "Rama comprida e pelada", cause: "Pouca luz: ela estica procurando claridade.", fix: "Mais perto da janela e poda pra encher." },
+      { sym: "yellow", title: "Folha amarela", cause: "Água demais (a mais comum).", fix: "Deixa secar a parte de cima antes de regar." },
+      { sym: "curl", title: "Folha enrolando", cause: "Sede ou ar seco.", fix: "Confere a terra com o dedo e borrifa as folhas." },
+    ],
+  },
+  singonio: {
+    sci: "Syngonium podophyllum",
+    aka: "singônio, planta-flecha",
+    photo: ["8/84/Syngonium_podophyllum_%28_Arrowhead_plant%29_001.jpg/500px-Syngonium_podophyllum_%28_Arrowhead_plant%29_001.jpg", "Syngonium podophyllum ( Arrowhead plant) 001.jpg", "Jeremyida002", "CC BY-SA 4.0"],
+    look: [
+      "Folha em formato de flecha, verde com o miolo branco, creme ou rosado.",
+      "Folha nova enroladinha. Com a idade vira trepadeira.",
+    ],
+    care: {
+      water: "Terra levemente úmida. Deixa secar só a parte de cima.",
+      light: "Meia-luz. As mais brancas e rosas pedem mais claridade.",
+      prune: "Poda as ramas compridas pra ficar cheia. As pontas viram muda na água.",
+      feed: "Adubo de folhagem uma vez por mês na primavera e no verão.",
+      pot: "Vaso com furo e terra fofa.",
+    },
+    bonus: "Cresce rápido e muda de forma: a folha de flecha vira folha recortada quando ela fica adulta.",
+    pets: ["bad", "Tóxica pra gato e cachorro: irrita boca e garganta."],
+    summer: "Rega mais e borrifa as folhas.",
+    winter: "Rega menos. Sem corrente de ar gelado.",
+    problems: [
+      { sym: "leggy", title: "Esticado e perdendo a cor", cause: "Pouca luz: a folha clara fica toda verde e o caule estica.", fix: "Mais claridade, sem sol direto. A cor volta nas folhas novas." },
+      { sym: "yellow", title: "Folha amarela", cause: "Água demais ou vaso sem saída.", fix: "Deixa secar a parte de cima e confere o furo." },
+      { sym: "tips", title: "Ponta marrom", cause: "Ar seco.", fix: "Borrifa e afasta do ar-condicionado." },
+    ],
+  },
+  begonia: {
+    sci: "Begonia (ex.: Begonia maculata)",
+    aka: "begônia-asa-de-anjo, begônia-maculata",
+    photo: ["d/df/Begonia_maculata3073316230.jpg/500px-Begonia_maculata3073316230.jpg", "Begonia maculata3073316230.jpg", "Cliff (Arlington, VA)", "CC BY 2.0"],
+    look: [
+      "Folha comprida em forma de asa, verde-escura com bolinhas prateadas.",
+      "Avesso da folha vermelho. Dá cachinhos de flor branca ou rosa.",
+    ],
+    care: {
+      water: "Na terra, quando a parte de cima secar. Nunca molha as folhas.",
+      light: "Bastante claridade, sem sol direto.",
+      prune: "Corta o caule comprido acima de um nó pra ela encher.",
+      feed: "Adubo fraquinho a cada 2 semanas na primavera e no verão.",
+      pot: "Vaso com furo e terra bem drenada. Raiz encharcada apodrece.",
+    },
+    bonus: "Gosta de ar úmido, mas folha molhada pega fungo. Põe uma bandeja com pedrinhas e água embaixo do vaso.",
+    pets: ["bad", "Tóxica pra gato e cachorro, principalmente a raiz."],
+    summer: "Rega mais vezes e deixa o ar úmido em volta (bandeja com água).",
+    winter: "Rega menos. Ela não gosta de frio abaixo de 15°.",
+    problems: [
+      { sym: "mold", title: "Pó branco na folha", cause: "Oídio: fungo que vem com folha molhada e ar parado.", fix: "Tira as folhas atacadas, não molha mais as folhas e deixa o ar circular." },
+      { sym: "drop", title: "Folha caindo", cause: "Frio, corrente de ar ou mudança de lugar.", fix: "Lugar fixo, sem vento gelado." },
+      { sym: "mushy", title: "Caule mole na base", cause: "Água demais: podridão.", fix: "Corta a parte boa e faz muda na água. Terra mais seca na próxima." },
+    ],
+  },
+  dracena: {
+    sci: "Dracaena fragrans",
+    aka: "pau-d'água",
+    photo: ["7/78/Corn_Plant_%28Dracaena_fragrans_%27Massangeana%27%29.jpg/500px-Corn_Plant_%28Dracaena_fragrans_%27Massangeana%27%29.jpg", "Corn Plant (Dracaena fragrans 'Massangeana').jpg", "Mokkie", "CC BY-SA 3.0"],
+    look: [
+      "Tronco grosso e pelado com um tufo de folhas compridas no alto.",
+      "Folhas largas, verdes ou com faixa amarela no meio.",
+    ],
+    care: {
+      water: "Deixa secar bem entre as regas. Água demais é o que mais mata.",
+      light: "Meia-luz. Aguenta sombra, só cresce mais devagar.",
+      prune: "Folha seca de baixo sai puxando devagar. O tronco dá pra cortar que ele brota de novo.",
+      feed: "Adubo fraquinho a cada mês e meio, só na primavera e no verão.",
+      pot: "Vaso com furo e pesado (ela fica alta e tomba).",
+    },
+    bonus: "Aguenta escritório, sombra e esquecimento. Sensível a cloro e flúor da água.",
+    pets: ["bad", "Tóxica pra gato e cachorro: vômito e baba."],
+    summer: "Rega quando secar e tira o pó das folhas com pano úmido.",
+    winter: "Rega bem menos. Ela quase para.",
+    problems: [
+      { sym: "tips", title: "Ponta marrom", cause: "Cloro ou flúor da água, ou adubo demais.", fix: "Água descansada ou filtrada e menos adubo." },
+      { sym: "yellow", title: "Folhas de baixo amarelando", cause: "Normal quando é uma ou outra. Muitas de uma vez = água demais.", fix: "Tira as velhas e espaça a rega." },
+      { sym: "mushy", title: "Tronco mole", cause: "Podridão por água demais.", fix: "Corta acima da parte mole e deixa secar antes de replantar." },
+    ],
+  },
+  pacova: {
+    sci: "Philodendron martianum",
+    aka: "pacová",
+    photo: ["9/93/Philodendron-Martianum_sp.jpg/500px-Philodendron-Martianum_sp.jpg", "Philodendron-Martianum sp.jpg", "Aureonatal", "CC BY-SA 4.0"],
+    look: [
+      "Folhas compridas, grossas e brilhantes, saindo em roseta.",
+      "Cabinho da folha gordo e esponjoso.",
+    ],
+    care: {
+      water: "Quando a parte de cima secar.",
+      light: "Meia-sombra ou claridade. Aguenta um pouco de sol da manhã.",
+      prune: "Só tira folha velha seca pela base.",
+      feed: "Adubo de folhagem uma vez por mês na primavera e no verão.",
+      pot: "Vaso com furo. Fica bonita em vaso médio no chão.",
+    },
+    bonus: "Brasileira da Mata Atlântica: aguenta bem o clima de SP.",
+    pets: ["bad", "Tóxica pra gato e cachorro: irrita boca e garganta."],
+    summer: "Passa pano nas folhas e borrifa nos dias secos.",
+    winter: "Rega menos.",
+    problems: [
+      { sym: "yellow", title: "Folha amarelando", cause: "Água demais ou sol forte.", fix: "Deixa secar entre as regas e tira do sol do meio-dia." },
+      { sym: "spots", title: "Mancha marrom seca", cause: "Queimadura de sol.", fix: "Meia-sombra. A mancha não volta, mas a folha nova vem bonita." },
+      { sym: "bugs", title: "Bolinhas brancas no cabinho", cause: "Cochonilha.", fix: "Algodão com álcool 70% e repete na semana seguinte." },
+    ],
+  },
+  hoya: {
+    sci: "Hoya carnosa",
+    aka: "flor-de-cera",
+    photo: ["5/57/Hoya_carnosa_1.jpg/500px-Hoya_carnosa_1.jpg", "Hoya carnosa 1.jpg", "Acroterion", "CC BY-SA 4.0"],
+    look: [
+      "Folha grossa e brilhante, tipo cera.",
+      "Buquê redondo de florzinhas em estrela, rosadas, que parecem de porcelana.",
+    ],
+    care: {
+      water: "Deixa secar entre as regas: a folha grossa guarda água.",
+      light: "Bastante claridade. Um pouco de sol da manhã ajuda a florir.",
+      prune: "Não corta o cabinho onde saiu flor: ela floresce de novo no mesmo lugar.",
+      feed: "Adubo de flor (NPK 4-14-8) uma vez por mês na primavera e no verão.",
+      pot: "Gosta de vaso apertado: flore mais assim.",
+    },
+    bonus: "Rama comprida fica linda pendurada ou subindo num arco. A flor tem cheirinho à noite.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Rega quando secar e aproveita a florada.",
+    winter: "Rega bem pouco. Não muda de lugar quando tem botão.",
+    problems: [
+      { sym: "noflower", title: "Não dá flor", cause: "Pouca luz, vaso grande demais ou planta ainda nova.", fix: "Mais claridade, vaso apertado e adubo de flor. Paciência: pode levar 2 anos." },
+      { sym: "budsdrop", title: "Botão caindo", cause: "Mudou de lugar ou ficou sem água.", fix: "Com botão, não mexe nela." },
+      { sym: "wrinkled", title: "Folha murcha e enrugada", cause: "Sede (ou raiz podre que não bebe mais).", fix: "Confere a terra: seca = rega; molhada = raiz podre, deixa secar." },
+    ],
+  },
+  lavanda: {
+    sci: "Lavandula angustifolia",
+    aka: "alfazema",
+    photo: ["3/34/Lavandula_angustifolia_%28English_lavender%29_%28SaatPilot%29.jpg/500px-Lavandula_angustifolia_%28English_lavender%29_%28SaatPilot%29.jpg", "Lavandula angustifolia (English lavender) (SaatPilot).jpg", "Steffen Bauer (www.saatpilot.de)", "CC BY 4.0"],
+    look: [
+      "Arbustinho de folha fina e acinzentada, com cheiro forte.",
+      "Espigas de flor roxa no alto das hastes.",
+    ],
+    care: {
+      water: "Deixa secar entre as regas. Odeia terra encharcada.",
+      light: "Sol direto, o máximo possível (6 horas ou mais).",
+      prune: "Depois da florada, corta um terço das hastes. Nunca corta no tronco lenhoso.",
+      feed: "Pouco: um adubo fraquinho a cada mês e meio. Adubo demais tira o perfume.",
+      pot: "Vaso de barro com furo e terra misturada com areia.",
+    },
+    bonus: "Dentro de casa ela sofre: o lugar dela é janela com muito sol ou varanda.",
+    pets: ["meh", "Pode dar enjoo em gato e cachorro se comerem."],
+    summer: "Sol à vontade. Rega quando secar.",
+    winter: "Quase sem água. Ela aguenta bem o frio.",
+    problems: [
+      { sym: "mushy", title: "Base preta e mole", cause: "Raiz podre: água demais ou vaso sem saída.", fix: "Terra mais arenosa, vaso de barro e só rega com tudo seco." },
+      { sym: "leggy", title: "Esticada e sem flor", cause: "Pouco sol.", fix: "Lugar com sol direto e poda depois da flor." },
+      { sym: "yellow", title: "Folha amarela", cause: "Água demais ou ar úmido.", fix: "Espaça a rega e deixa num lugar ventilado." },
+    ],
+  },
+  salsinha: {
+    sci: "Petroselinum crispum",
+    aka: "salsa",
+    photo: ["0/0b/Petroselinum_crispum_003.JPG/500px-Petroselinum_crispum_003.JPG", "Petroselinum crispum 003.JPG", "H. Zell", "CC BY-SA 3.0"],
+    look: [
+      "Folha recortada em três partes, verde-forte, lisa ou crespa.",
+      "Talos finos saindo todos do centro.",
+    ],
+    care: {
+      water: "Terra sempre úmida, sem encharcar.",
+      light: "Sol da manhã ou meia-luz. Sol forte da tarde murcha.",
+      prune: "Colhe os talos de fora, rente à base. O miolo continua produzindo.",
+      feed: "Adubo orgânico (húmus ou chorume) a cada 3 semanas.",
+      pot: "Vaso fundo: a raiz é comprida.",
+    },
+    bonus: "Dura uns 2 anos. Quando começa a soltar flor, a folha fica amarga: hora de plantar outra.",
+    pets: ["meh", "Em pouca quantidade não faz mal. Muito pode irritar a pele no sol."],
+    summer: "Rega todo dia nos dias quentes e protege do sol da tarde.",
+    winter: "Cresce mais devagar, mas segue produzindo.",
+    problems: [
+      { sym: "yellow", title: "Folhas de fora amarelando", cause: "Falta de colheita, de adubo ou de água.", fix: "Colhe as velhas, aduba e mantém úmida." },
+      { sym: "flower", title: "Soltou haste de flor", cause: "Fim do ciclo (segundo ano) ou calor forte.", fix: "Corta a haste pra ganhar tempo. Já planta semente nova." },
+      { sym: "wilt", title: "Murcha no calor", cause: "Sede ou sol forte da tarde.", fix: "Rega e muda pra sol só de manhã." },
+    ],
+  },
+  cebolinha: {
+    sci: "Allium fistulosum",
+    aka: "cebolinha-verde",
+    photo: ["8/8a/Starr-150325-0535-Allium_fistulosum-in_pots-Residences_Sand_Island-Midway_Atoll_%2824898280789%29.jpg/500px-Starr-150325-0535-Allium_fistulosum-in_pots-Residences_Sand_Island-Midway_Atoll_%2824898280789%29.jpg", "Starr-150325-0535-Allium fistulosum-in pots-Residences Sand Island-Midway Atoll (24898280789).jpg", "Forest and Kim Starr", "CC BY 3.0 US"],
+    look: [
+      "Folhas finas, ocas e compridas, verde-escuras, em touceira.",
+      "Base branquinha, tipo uma cebola bem fina.",
+    ],
+    care: {
+      water: "Terra úmida, sem encharcar.",
+      light: "Sol direto ou bastante sol da manhã.",
+      prune: "Corta a uns 3 cm da terra: brota de novo em poucos dias.",
+      feed: "Chorume ou húmus a cada 3 semanas: ela come bastante.",
+      pot: "Jardineira comprida funciona bem.",
+    },
+    bonus: "Dá pra plantar o pé que sobrou da cebolinha do mercado: a base com raiz pega fácil.",
+    pets: ["bad", "Tóxica pra gato e cachorro (como cebola e alho): longe deles."],
+    summer: "Rega mais e colhe sempre pra ela não endurecer.",
+    winter: "Cresce mais devagar.",
+    problems: [
+      { sym: "yellow", title: "Ponta amarela", cause: "Falta de adubo ou de água.", fix: "Chorume diluído e rega regular." },
+      { sym: "flower", title: "Soltou bolinha de flor", cause: "Normal no calor ou com a planta velha.", fix: "Corta a haste da flor pra folha continuar macia." },
+      { sym: "leggy", title: "Fininha e caída", cause: "Pouco sol.", fix: "Lugar com sol direto." },
+    ],
+  },
+  tomate: {
+    sci: "Solanum lycopersicum var. cerasiforme",
+    aka: "tomatinho, tomate-cereja",
+    photo: ["2/23/Tomato_plant_2026_G2.jpg/500px-Tomato_plant_2026_G2.jpg", "Tomato plant 2026 G2.jpg", "George Chernilevsky", "CC BY 4.0"],
+    look: [
+      "Folha recortada e peluda, com cheiro forte quando esfrega.",
+      "Cachos de florzinha amarela que viram tomatinhos.",
+    ],
+    care: {
+      water: "Úmida sempre, rega na terra. Sem pular dia no calor.",
+      light: "Sol direto, 6 horas ou mais. Sem isso não dá fruto.",
+      prune: "Tira os brotinhos que nascem na axila (entre o caule e o galho) pra concentrar nos frutos.",
+      feed: "Come muito: adubo a cada 2 semanas. Quando florir, NPK 4-14-8.",
+      pot: "Vaso grande (20 litros ou mais) e tutor (estaca) pra amarrar.",
+    },
+    bonus: "Rega irregular racha o tomate e dá fundo preto. Constância é tudo.",
+    pets: ["meh", "Folha e caule verdes fazem mal. O tomate maduro não."],
+    summer: "Rega todo dia, às vezes duas vezes. Colhe quando ficar vermelho.",
+    winter: "Produz pouco. Melhor plantar na primavera.",
+    problems: [
+      { sym: "spots", title: "Fundo do tomate preto", cause: "Rega irregular (falta cálcio chegando no fruto).", fix: "Rega constante, sem secar e encharcar." },
+      { sym: "budsdrop", title: "Flor caindo sem virar fruto", cause: "Calor forte, sede ou falta de polinização.", fix: "Rega regular e dá umas batidinhas no cacho de flor pra soltar o pólen." },
+      { sym: "yellow", title: "Folhas de baixo amarelando", cause: "Fome (falta adubo) ou fungo pela folha molhada.", fix: "Aduba, tira as folhas de baixo e rega só na terra." },
+    ],
+  },
+  morango: {
+    sci: "Fragaria × ananassa",
+    aka: "morangueiro",
+    photo: ["1/1b/Strawberry_plant_in_pot_1.jpg/500px-Strawberry_plant_in_pot_1.jpg", "Strawberry plant in pot 1.jpg", "Mokkie", "CC BY-SA 4.0"],
+    look: [
+      "Folhas de 3 partes com a borda serrilhada.",
+      "Flor branca de 5 pétalas com o miolo amarelo.",
+    ],
+    care: {
+      water: "Úmida, sem encharcar. Rega na terra, não na fruta.",
+      light: "Sol direto pelo menos de manhã.",
+      prune: "Corta os estolões (raminhos compridos) se quer mais fruta. Ou deixa pra fazer muda.",
+      feed: "Adubo a cada 2 semanas. Na flor, NPK 4-14-8.",
+      pot: "Vaso largo ou jardineira, com furo. Palha por cima da terra protege a fruta.",
+    },
+    bonus: "Muda nova sai do estolão: encosta a mudinha num vasinho com terra e corta quando pegar.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Rega todo dia no calor e colhe sempre.",
+    winter: "Produz no fim do inverno e na primavera: é a época dele no Brasil.",
+    problems: [
+      { sym: "mold", title: "Fruta com mofo cinza", cause: "Fungo da umidade: fruta encostando na terra molhada.", fix: "Palha embaixo da fruta e rega só na terra." },
+      { sym: "noflower", title: "Só folha, nada de flor", cause: "Pouco sol ou adubo com muito nitrogênio.", fix: "Mais sol e adubo de flor." },
+      { sym: "spots", title: "Mancha roxa na folha", cause: "Mancha de fungo da folha molhada.", fix: "Tira as folhas manchadas e não molha as folhas." },
+    ],
   },
 };
 
@@ -737,7 +1037,7 @@ function gardenAllPhotoUrls() {
 
 /* ---------------- 🩻 Raio-X 5000 ---------------- */
 
-// ctx: { kind, plant?, status? (gardenPlantStatus), month }
+// ctx: { kind, plant?, status? (gardenPlantStatus), feed? (gardenFeedStatus), month }
 // Pistas do próprio vaso pra cada suspeito. Texto curto, com o número que o Garden sabe.
 function gardenXrayClue(id, ctx) {
   const p = ctx.plant;
@@ -750,7 +1050,7 @@ function gardenXrayClue(id, ctx) {
   const hot = gardenSeason(ctx.month) === "summer" || (st && st.hot);
   const clues = [];
   if (id === "wet" || id === "rot" || id === "gnat") {
-    if (p && p.hole === false) clues.push("o vaso não tem furo");
+    if (p && p.hole === false) clues.push(p.drain ? "o vaso não tem furo (a drenagem ajuda, mas não faz milagre)" : "o vaso não tem furo");
     if (fill !== null && fill >= 60) clues.push(`a barrinha tá em ${fill}%`);
     if (p && p.material === "self" && gardenProfile(p).dryTo <= 10) clues.push("autoirrigável pra planta que gosta de secar");
     if (cold && id !== "gnat") clues.push("no frio ela bebe menos");
@@ -774,6 +1074,10 @@ function gardenXrayClue(id, ctx) {
     if (st && st.hot) clues.push("calorão na previsão");
     else if (hot) clues.push("é verão");
     if (p && p.spot === "porch" && id === "heat") clues.push("varanda pega o calor todo");
+  }
+  if (id === "hungry" && ctx.feed) {
+    if (ctx.feed.state === "never") clues.push("nunca adubou ela aqui no Garden");
+    else if (ctx.feed.state === "hungry") clues.push(`último adubo faz ${ctx.feed.days} dias`);
   }
   if (id === "cold" && cold) clues.push("é inverno");
   if (id === "season" && cold) clues.push("é inverno");
@@ -855,6 +1159,19 @@ const GARDEN_FIT = {
   rafia: { light: { dark: 2, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
   aglaonema: { light: { dark: 2, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
   bromelia: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  // desde v2.51
+  clorofito: { light: { dark: 1, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  filodendro: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  singonio: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  begonia: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 2, normal: 1, dry: 0 }, care: 2 },
+  dracena: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 1, normal: 2, dry: 2 }, care: 1 },
+  pacova: { light: { dark: 1, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  hoya: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  lavanda: { light: { dark: 0, bright: 0, sun: 2 }, humid: { humid: 0, normal: 2, dry: 2 }, care: 2 },
+  salsinha: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 2 },
+  cebolinha: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 1 },
+  tomate: { light: { dark: 0, bright: 0, sun: 2 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 3 },
+  morango: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 3 },
 };
 
 // As perguntas do guia (keys não são gravadas, só tela)
@@ -944,87 +1261,64 @@ function gardenPlantFitWarn(plant) {
   return { text, better };
 }
 
-/* ---------------- 🌳 Modo Floresta (desde v2.50) ---------------- */
+/* ---------------- 🏆 Troféus do Garden (desde v2.51, no lugar do 🌳 Modo Floresta) ---------------- */
 
-// Onde a planta fica bonita: hang = 🪝 pendurada, floor = 🪴 no chão, shelf = 🪟 janela/prateleira/mesa
-const GARDEN_FORM = {
-  jiboia: ["hang", "shelf"],
-  espada: ["floor", "shelf"],
-  zamioculca: ["floor", "shelf"],
-  costela: ["floor"],
-  samambaia: ["hang"],
-  suculenta: ["shelf"],
-  cacto: ["shelf"],
-  liriodapaz: ["floor", "shelf"],
-  orquidea: ["shelf"],
-  manjericao: ["shelf"],
-  hortela: ["shelf", "hang"],
-  alecrim: ["shelf"],
-  babosa: ["shelf"],
-  anturio: ["shelf"],
-  calathea: ["shelf", "floor"],
-  pimenta: ["shelf"],
-  ficus: ["floor"],
-  peperomia: ["shelf"],
-  rafia: ["floor"],
-  aglaonema: ["floor", "shelf"],
-  bromelia: ["shelf", "hang"],
-};
-const GARDEN_SLOTS = [
-  { key: "hang", emoji: "🪝", label: "Pendurar", hint: "Gancho no teto, suporte de parede ou prateleira alta" },
-  { key: "floor", emoji: "🪴", label: "No chão", hint: "Vaso grande num canto" },
-  { key: "shelf", emoji: "🪟", label: "Janela ou prateleira", hint: "Peitoril, estante ou mesa" },
+// Cada troféu tem 4 medalhas (🥉🥈🥇💎). value(st) sai de gardenTrophyStats: tudo calculado, nada gravado.
+const GARDEN_TROPHY_TIERS = [
+  { emoji: "🥉", name: "Bronze" },
+  { emoji: "🥈", name: "Prata" },
+  { emoji: "🥇", name: "Ouro" },
+  { emoji: "💎", name: "Diamante" },
 ];
-// Cômodos do apê no Modo Floresta (varanda = spot "porch")
-const GARDEN_FOREST_ROOMS = ["sala", "quarto", "banheiro", "cozinha", "escritorio", "varanda"];
-// Floresta-ômetro: plantas vivas no jardim
-const GARDEN_FOREST_LEVELS = [
-  { min: 0, emoji: "🏜️", name: "Deserto" },
-  { min: 1, emoji: "🌱", name: "Primeiro broto" },
-  { min: 4, emoji: "🌿", name: "Cantinho verde" },
-  { min: 8, emoji: "🪴", name: "Jardim de apê" },
-  { min: 15, emoji: "🌴", name: "Selva urbana" },
-  { min: 25, emoji: "🌳", name: "Floresta Amazônica" },
+const GARDEN_TROPHIES = [
+  { key: "plants", emoji: "🪴", name: "Jardineiro", desc: "Plantas vivas no jardim", goals: [3, 8, 15, 25], value: (st) => st.alive },
+  { key: "waters", emoji: "💧", name: "Regador oficial", desc: "Regas registradas", goals: [10, 50, 150, 400], value: (st) => st.waters },
+  { key: "ontime", emoji: "🎯", name: "Na mosca", desc: "Regas no ponto certo (terra secando, sem atraso)", goals: [5, 25, 75, 200], value: (st) => st.onTime },
+  { key: "checks", emoji: "🤚", name: "Dedo verde", desc: "Vezes que conferiu a terra", goals: [5, 20, 50, 120], value: (st) => st.checks },
+  { key: "feeds", emoji: "🧪", name: "Chef do adubo", desc: "Adubações registradas", goals: [1, 10, 30, 80], value: (st) => st.feeds },
+  { key: "chorume", emoji: "🪣", name: "Chorume power", desc: "Adubos com chorume da composteira", goals: [1, 5, 15, 40], value: (st) => st.chorume },
+  { key: "species", emoji: "📖", name: "Colecionador", desc: "Espécies diferentes que já passaram pelo jardim", goals: [3, 8, 15, 25], value: (st) => st.species },
+  { key: "legend", emoji: "🌸", name: "Lenda viva", desc: "Nível da planta mais cuidada", goals: [1, 2, 3, 4], value: (st) => st.bestLevel, levels: true },
+  { key: "oldest", emoji: "🎂", name: "Veterana", desc: "Dias da planta mais antiga do jardim", goals: [30, 90, 180, 365], value: (st) => st.oldest },
+  { key: "spots", emoji: "🏠", name: "Casa verde", desc: "Cantos com planta (cada cômodo, varanda e ar livre)", goals: [2, 3, 5, 7], value: (st) => st.spots },
 ];
 
-function gardenForestRoomInfo(key) {
-  if (key === "varanda") return { key, label: "Varanda", emoji: "🪟", humid: "normal" };
-  const r = GARDEN_ROOMS[key];
-  return r ? { key, label: r.label, emoji: r.emoji, humid: r.humid } : null;
-}
-
-// Plantas vivas de um cômodo (varanda = spot porch)
-function gardenForestPlantsIn(plants, key) {
-  return plants.filter((p) => (key === "varanda" ? p.spot === "porch" : p.spot === "in" && p.room === key));
-}
-
-// Recomendação por lugar do cômodo: a melhor planta de cada jeito (pendurar, chão, janela).
-// pets: tóxica só entra no 🪝 (no alto, longe do gato). Prefere espécie que ainda não tem.
-function gardenForestPicks(roomKey, light, pets, ownedKinds) {
-  const info = gardenForestRoomInfo(roomKey);
-  if (!info || !light) return [];
-  const res = gardenGuide({ light, humid: info.humid, care: 2, petSafe: false });
-  const used = new Set();
-  return GARDEN_SLOTS.map((slot) => {
-    const options = res.top
-      .filter((r) => (GARDEN_FORM[r.kind] || []).includes(slot.key))
-      .filter((r) => !(pets && r.pets === "bad" && slot.key !== "hang"))
-      .map((r) => ({ ...r, rank: r.score - (ownedKinds[r.kind] ? 3 : 0) - (used.has(r.kind) ? 10 : 0) }))
-      .sort((a, b) => b.rank - a.rank);
-    const best = options[0] || null;
-    if (best) used.add(best.kind);
-    return { slot, pick: best, alt: options.slice(1, 3).map((o) => o.kind) };
+function gardenTrophyStats(db, today = toIsoDate()) {
+  const g = gardenOf(db);
+  const alive = gardenActivePlants(db);
+  const weather = gardenReadWeather();
+  let onTime = 0;
+  let bestLevel = 0;
+  g.plants.forEach((p) => {
+    const care = gardenPlantCare(p, db, weather);
+    onTime += care.onTime;
+    if (!p.archivedAt) bestLevel = Math.max(bestLevel, GARDEN_LEVELS.indexOf(care.level));
   });
+  const spots = new Set(alive.map((p) => (p.spot === "in" ? (GARDEN_ROOMS[p.room] ? p.room : "") : p.spot)).filter(Boolean));
+  return {
+    alive: alive.length,
+    waters: g.log.filter((e) => e.kind === "water" && !e.first).length,
+    onTime,
+    checks: g.log.filter((e) => e.kind === "wet" || e.kind === "dry").length,
+    feeds: g.feeds.length,
+    chorume: g.feeds.filter((f) => f.type === "chorume").length,
+    species: new Set(g.plants.map((p) => p.kind).filter((k) => k !== "outro" && GARDEN_KINDS[k])).size,
+    bestLevel,
+    oldest: alive.reduce((max, p) => Math.max(max, Math.round((new Date(`${today}T12:00:00`) - new Date(`${p.createdAt}T12:00:00`)) / 86400000)), 0),
+    spots: spots.size,
+  };
 }
 
-function gardenForestLevel(count) {
-  let level = GARDEN_FOREST_LEVELS[0];
-  let next = null;
-  GARDEN_FOREST_LEVELS.forEach((l, i) => {
-    if (count >= l.min) {
-      level = l;
-      next = GARDEN_FOREST_LEVELS[i + 1] || null;
-    }
+// [{ ...troféu, value, tier (-1 = nenhuma), next (meta seguinte ou null) }] + total de medalhas
+function gardenTrophies(db) {
+  const st = gardenTrophyStats(db);
+  const list = GARDEN_TROPHIES.map((t) => {
+    const value = t.value(st);
+    let tier = -1;
+    t.goals.forEach((goal, i) => {
+      if (value >= goal) tier = i;
+    });
+    return { ...t, value, tier, next: t.goals[tier + 1] === undefined ? null : t.goals[tier + 1] };
   });
-  return { level, next };
+  return { list, medals: list.reduce((n, t) => n + t.tier + 1, 0), max: GARDEN_TROPHIES.length * GARDEN_TROPHY_TIERS.length };
 }
