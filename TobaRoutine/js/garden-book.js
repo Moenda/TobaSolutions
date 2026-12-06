@@ -481,6 +481,82 @@ const GARDEN_BOOK = {
       { sym: "wrinkled", title: "Folha murcha e enrugada", cause: "Sede.", fix: "Rega bem. Ela recupera rápido." },
     ],
   },
+  // desde v2.48
+  rafia: {
+    sci: "Rhapis excelsa",
+    aka: "palmeira-dama",
+    photo: ["0/0c/Arya_-_Rhapis_excelsa_at_hotel_citradream_Cirebon_2019_0.jpg/500px-Arya_-_Rhapis_excelsa_at_hotel_citradream_Cirebon_2019_0.jpg", "Arya - Rhapis excelsa at hotel citradream Cirebon 2019 0.jpg", "Aris riyanto", "CC BY-SA 4.0"],
+    look: [
+      "Vários caules finos saindo da terra, cobertos de uma fibra marrom (parece ráfia).",
+      "Folhas em leque, divididas em \"dedos\" largos.",
+    ],
+    care: {
+      water: "Quando os 2 a 3 cm de cima secarem. Nunca encharcada.",
+      light: "Meia-sombra ou claridade. Aguenta sombra. Sol direto queima.",
+      prune: "Folha seca sai cortada rente ao caule. Ponta marrom dá pra aparar no formato da folha.",
+      feed: "Adubo de folhagem fraquinho, uma vez por mês na primavera e no verão.",
+      pot: "Cresce devagar: troca de vaso a cada 2 ou 3 anos. Vaso com furo.",
+    },
+    bonus: "Uma das plantas mais tranquilas pra dentro de casa: lenta, elegante e perdoa sombra.",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Borrifa as folhas nos dias secos e rega quando a parte de cima secar.",
+    winter: "Rega menos. Ela quase para de crescer.",
+    problems: [
+      { sym: "tips", title: "Ponta marrom", cause: "Ar seco, cloro da água ou adubo demais.", fix: "Água descansada de um dia pro outro, menos adubo e apara a ponta seca." },
+      { sym: "yellow", title: "Folha amarelando", cause: "Sol direto ou água demais.", fix: "Meia-sombra e deixa a parte de cima secar entre as regas." },
+      { sym: "bugs", title: "Casquinha marrom grudada na folha", cause: "Cochonilha, que adora palmeira.", fix: "Algodão com álcool 70% e isola a planta das outras." },
+    ],
+  },
+  aglaonema: {
+    sci: "Aglaonema",
+    aka: "café-de-salão",
+    photo: ["b/b9/Aglaonema_commutatum_%27Silver_Queen%27_01.jpg/500px-Aglaonema_commutatum_%27Silver_Queen%27_01.jpg", "Aglaonema commutatum 'Silver Queen' 01.jpg", "Digigalos", "CC BY-SA 3.0"],
+    look: [
+      "Folhas largas e compridas, com manchas prateadas, rosas ou vermelhas.",
+      "Caule curtinho: as folhas saem quase da terra.",
+    ],
+    care: {
+      water: "Quando a parte de cima secar.",
+      light: "Sombra clara ou meia-luz. As coloridas pedem mais claridade.",
+      prune: "Folha velha amarela sai pela base.",
+      feed: "Adubo fraquinho uma vez por mês na primavera e no verão.",
+      pot: "Vaso com furo e terra fofa.",
+    },
+    bonus: "Quanto mais verde a folha, mais sombra ela aguenta. As rosadas querem mais luz.",
+    pets: ["bad", "Tóxica: irrita boca e estômago de gato e cachorro."],
+    summer: "Gosta do calor úmido. Rega quando a superfície secar.",
+    winter: "Odeia frio: longe da janela gelada e do vento.",
+    problems: [
+      { sym: "yellow", title: "Folha amarela", cause: "Água demais.", fix: "Deixa a parte de cima secar entre as regas." },
+      { sym: "spots", title: "Mancha clara queimada", cause: "Sol direto.", fix: "Tira do sol. As folhas novas vêm lisas." },
+      { sym: "curl", title: "Folha enrolando ou com borda escura", cause: "Frio ou corrente de ar.", fix: "Lugar protegido, longe de janela aberta no inverno." },
+    ],
+  },
+  bromelia: {
+    sci: "Guzmania, Aechmea e parentes",
+    aka: "bromélia",
+    photo: ["7/7c/Guzmania_lingulata_-_5723.jpg/500px-Guzmania_lingulata_-_5723.jpg", "Guzmania lingulata - 5723.jpg", "Amada44", "CC BY-SA 3.0"],
+    look: [
+      "Roseta de folhas em forma de copo, que segura água no meio.",
+      "\"Flor\" colorida no centro (vermelha, rosa, amarela) que dura meses.",
+    ],
+    care: {
+      water: "Água no copinho do meio e terra só levemente úmida.",
+      light: "Bastante claridade, sem sol forte. Algumas aguentam sol da manhã.",
+      prune: "Depois da flor, a planta-mãe vai morrendo e solta filhotes. Separa quando tiverem um terço do tamanho dela.",
+      feed: "Quase nada. Adubo bem fraquinho no copinho, de vez em quando.",
+      pot: "Vaso pequeno e terra bem aerada (com casca).",
+    },
+    bonus: "Troca a água do copinho toda semana: água parada vira berçário de mosquito da dengue 🦟",
+    pets: ["ok", "Segura pra gato e cachorro."],
+    summer: "Confere o copinho: no calor ele seca rápido. E troca a água toda semana.",
+    winter: "Deixa o copinho com pouca água. Frio com água parada apodrece.",
+    problems: [
+      { sym: "wilt", title: "Murchando depois da flor", cause: "É o ciclo dela: floresce uma vez e passa o bastão pros filhotes.", fix: "Normal! Cuida dos filhotes que nascem na base e separa quando crescerem." },
+      { sym: "mushy", title: "Miolo podre", cause: "Água parada e suja no copinho, ou frio.", fix: "Esvazia, lava o copinho e põe água limpa. No inverno, menos água." },
+      { sym: "tips", title: "Ponta marrom", cause: "Ar seco ou sal acumulado da água.", fix: "Água filtrada e borrifo nos dias secos." },
+    ],
+  },
 };
 
 // O que dá pra ver na planta. Os suspeitos (causes) valem pra qualquer planta;
@@ -747,4 +823,99 @@ function gardenXray(ctx, symptoms) {
     });
   });
   return out.filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
+}
+
+/* ---------------- 🧭 Guia de planta (desde v2.48) ---------------- */
+
+// Quanto cada planta curte cada canto: 2 = ama, 1 = aguenta, 0 = não rola.
+// light: dark = sombra o dia todo · bright = claro sem sol direto · sun = sol direto
+// humid: humid = úmido (banheiro) · normal · dry = seco (ar-condicionado)
+// care: 1 = perdoa esquecimento · 2 = normal · 3 = gosta de atenção
+// Kind nova sem linha aqui não entra no guia (nada quebra).
+const GARDEN_FIT = {
+  jiboia: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  espada: { light: { dark: 1, bright: 2, sun: 2 }, humid: { humid: 1, normal: 2, dry: 2 }, care: 1 },
+  zamioculca: { light: { dark: 2, bright: 2, sun: 0 }, humid: { humid: 1, normal: 2, dry: 2 }, care: 1 },
+  costela: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 2 },
+  samambaia: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 1, dry: 0 }, care: 3 },
+  suculenta: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 0, normal: 2, dry: 2 }, care: 1 },
+  cacto: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 0, normal: 2, dry: 2 }, care: 1 },
+  liriodapaz: { light: { dark: 2, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 2 },
+  orquidea: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 2, normal: 1, dry: 0 }, care: 3 },
+  manjericao: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 3 },
+  hortela: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 2 },
+  alecrim: { light: { dark: 0, bright: 0, sun: 2 }, humid: { humid: 0, normal: 2, dry: 2 }, care: 2 },
+  babosa: { light: { dark: 0, bright: 1, sun: 2 }, humid: { humid: 0, normal: 2, dry: 2 }, care: 1 },
+  anturio: { light: { dark: 0, bright: 2, sun: 0 }, humid: { humid: 2, normal: 1, dry: 0 }, care: 2 },
+  calathea: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 2, normal: 1, dry: 0 }, care: 3 },
+  pimenta: { light: { dark: 0, bright: 0, sun: 2 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 2 },
+  ficus: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 1, normal: 2, dry: 1 }, care: 3 },
+  peperomia: { light: { dark: 1, bright: 2, sun: 0 }, humid: { humid: 1, normal: 2, dry: 2 }, care: 1 },
+  rafia: { light: { dark: 2, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  aglaonema: { light: { dark: 2, bright: 2, sun: 0 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+  bromelia: { light: { dark: 0, bright: 2, sun: 1 }, humid: { humid: 2, normal: 2, dry: 1 }, care: 1 },
+};
+
+// As perguntas do guia (keys não são gravadas, só tela)
+const GARDEN_GUIDE_ROOMS = [
+  { key: "sala", to: "pra tua sala", emoji: "🛋️", label: "Sala", humid: "normal" },
+  { key: "quarto", to: "pro teu quarto", emoji: "🛏️", label: "Quarto", humid: "normal" },
+  { key: "banheiro", to: "pro teu banheiro", emoji: "🛁", label: "Banheiro", humid: "humid" },
+  { key: "cozinha", to: "pra tua cozinha", emoji: "🍳", label: "Cozinha", humid: "normal" },
+  { key: "escritorio", to: "pro teu escritório", emoji: "💻", label: "Escritório", humid: "dry" },
+  { key: "varanda", to: "pra tua varanda", emoji: "🪟", label: "Varanda", humid: "normal" },
+];
+const GARDEN_GUIDE_LIGHT = [
+  { key: "dark", emoji: "🌥️", label: "Sombra o dia todo", hint: "Claro, mas o sol nunca bate" },
+  { key: "bright", emoji: "🌤️", label: "Bem claro", hint: "Sol bate pouco ou só de manhã" },
+  { key: "sun", emoji: "☀️", label: "Sol direto", hint: "Umas 4 horas ou mais" },
+];
+const GARDEN_GUIDE_HUMID = [
+  { key: "humid", emoji: "💦", label: "Úmido", hint: "Banheiro, chuveiro, vapor" },
+  { key: "normal", emoji: "🌬️", label: "Normal", hint: "Janela, ar circulando" },
+  { key: "dry", emoji: "🏜️", label: "Seco", hint: "Ar-condicionado, aquecedor" },
+];
+const GARDEN_GUIDE_CARE = [
+  { key: 1, emoji: "🫠", label: "Esqueço de regar" },
+  { key: 2, emoji: "🙂", label: "Rego direitinho" },
+  { key: 3, emoji: "🧑‍🌾", label: "Adoro cuidar" },
+];
+
+// Recomenda plantas pro canto. a = { light, humid, care, petSafe }
+// Retorna { top: [{ kind, score, fit: "perfect"|"good", why: [..] }], nope: [{ kind, why }] }
+function gardenGuide(a) {
+  const top = [];
+  const nope = [];
+  Object.keys(GARDEN_FIT).forEach((kind) => {
+    const fit = GARDEN_FIT[kind];
+    const book = GARDEN_BOOK[kind];
+    if (!GARDEN_KINDS[kind] || !book) return;
+    const l = fit.light[a.light];
+    const h = fit.humid[a.humid];
+    const pets = book.pets ? book.pets[0] : "meh";
+    if (!l || !h) {
+      const why = !l
+        ? (a.light === "sun" ? "Sol direto queima ela." : a.light === "dark" ? "Precisa de mais luz que isso." : "Quer sol direto de verdade.")
+        : (a.humid === "humid" ? "Umidade demais apodrece." : "Ar seco demais pra ela.");
+      nope.push({ kind, why });
+      return;
+    }
+    if (a.petSafe && pets === "bad") return;
+    let score = l * 3 + h * 2;
+    if (a.care === 1) score += fit.care === 1 ? 3 : fit.care === 3 ? -4 : 0;
+    if (a.care === 3 && fit.care === 3) score += 1;
+    if (pets === "bad") score -= 1;
+    const why = [];
+    why.push(l === 2
+      ? { dark: "🌥️ Ama sombra.", bright: "🌤️ Ama claridade sem sol direto.", sun: "☀️ Ama sol direto." }[a.light]
+      : { dark: "🌥️ Aguenta a sombra.", bright: "🌤️ Aguenta bem.", sun: "☀️ Aguenta o sol." }[a.light]);
+    why.push(h === 2
+      ? { humid: "💦 Adora umidade.", normal: "🌬️ Curte o ar normal da casa.", dry: "🏜️ Nem liga pro ar seco." }[a.humid]
+      : { humid: "💦 Aguenta a umidade.", normal: "🌬️ Vai bem.", dry: "🏜️ Aguenta o ar seco, com borrifo." }[a.humid]);
+    if (fit.care === 1) why.push("🫠 Perdoa esquecimento.");
+    if (fit.care === 3) why.push(a.care === 1 ? "⚠️ Pede atenção: não é pra quem esquece." : "🧑‍🌾 Pede atenção, mas retribui.");
+    top.push({ kind, score, fit: l === 2 && h === 2 ? "perfect" : "good", why, pets });
+  });
+  top.sort((x, y) => y.score - x.score || GARDEN_KINDS[x.kind].name.localeCompare(GARDEN_KINDS[y.kind].name));
+  return { top, nope };
 }

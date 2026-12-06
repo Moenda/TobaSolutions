@@ -4061,3 +4061,29 @@ A pedido do Rafa: o 🥛 Meu leite dos sorvetes agora tem só duas opções. A "
 **Como testar:** Toba Routine → 🌱 Garden → 📚 Enciclopédia → busca "monstera" → abre a Costela-de-adão (foto, cuidados, pets, problemas) → ‹ volta → 🩻 Raio-X 5000 → escolhe uma planta tua → marca 🟡 Folha amarela → confere o laudo e a 🔎 Pista no vaso. Abre uma planta do jardim → 📚 Ficha completa. + Planta: o grid tem as fotos. Na home da enciclopédia, ⬇️ Guardar e depois modo avião: as fotos continuam lá. Conferir na ⚙️: "Patch v2.47".
 
 **Commit sugerido:** `v2.47 - Toba Garden: Enciclopedia das plantas (foto real, cuidados, pets, problemas comuns) + Raio-X 5000 (sintoma + pistas do vaso = laudo) + fotos offline`
+
+---
+
+## v2.48 — 🌱 Toba Garden: 🧭 Guia de planta + 🌴 palmeira-ráfia
+
+**Arquivos alterados:** `TobaRoutine/js/garden-book.js`, `TobaRoutine/js/garden-book-ui.js`, `TobaRoutine/js/garden.js`, `TobaRoutine/js/garden-metrics.js`, `TobaRoutine/css/garden.css`, `TobaRoutine/TobaRoutine-Garden.html`, `assets/toba-common.js` (Patch v2.48), `docs/routine.md`.
+
+**Pedido do Rafa:** "eu tenho uma palmeira ráfia, não vi ela lá. Faz dentro da enciclopédia tipo guia de planta: falo que minha sala bate luz mas fica sombra o dia todo e ele recomenda as plantas. Meu banheiro bate sol mas é úmido e ele recomenda. ULTRA CLOBA RECOMMENDATION GARDEN EDITION"
+
+1. **🌴 Palmeira-ráfia no catálogo:** dá pra cadastrar no + Planta (busca "ráfia" ou "rhapis") e tem ficha completa com foto real, cuidados, pets e problemas comuns.
+2. **Mais duas de brinde:** 🪷 Aglaonema (rainha da sombra) e 🌺 Bromélia (ama banheiro claro). Com ficha e foto.
+3. **🧭 Guia de planta:** botão novo no topo do Garden e na Enciclopédia.
+4. **Passo 1, onde vai ficar:** sala, quarto, banheiro, cozinha, escritório ou varanda. O cômodo já chuta o ar (banheiro = úmido, escritório = seco).
+5. **Passo 2, a luz:** sombra o dia todo, bem claro ou sol direto.
+6. **Passo 3, o ar:** úmido, normal ou seco.
+7. **Passo 4, você:** esquece de regar, rega direitinho ou adora cuidar. E o "🐱 Só as seguras pra pets".
+8. **🌿 O Cloba recomenda:** as plantas que combinam, com 🏆 Escolha nº1, foto, por que ela vai bem ali e aviso de tóxica. Cada uma com 📚 Ficha e 🌱 Plantar.
+9. **🙅 Melhor não:** as que não curtem o cantinho, com o motivo (ex: "Umidade demais apodrece").
+10. **Topo do Garden:** agora são três botões: 📚 Enciclopédia, 🩻 Raio-X e 🧭 Guia.
+11. **❔ Como funciona:** explica o Guia.
+
+**Dados:** Nenhuma mudança no banco. Kinds novas `rafia`, `aglaonema` e `bromelia` no catálogo (só acrescentadas).
+
+**Como testar:** Garden → 🧭 Guia → 🛋️ Sala → 🌥️ Sombra o dia todo → 🫠 Esqueço de regar: a palmeira-ráfia aparece em 1º. Depois 🛁 Banheiro → ☀️ Sol direto: hortelã e bromélia no topo, cacto no 🙅. + Planta → busca "ráfia". Na ⚙️: "Patch v2.48".
+
+**Commit sugerido:** `v2.48 - Toba Garden: Guia de planta (comodo + luz + ar = recomendacao) + palmeira-rafia, aglaonema e bromelia no catalogo`

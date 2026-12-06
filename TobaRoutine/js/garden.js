@@ -21,9 +21,9 @@ const GARDEN_LAST_WATER = [
 const GARDEN_NAME_IDEAS = ["Cloboaçu", "Dona Folhinha", "Plantossauro", "Verdinha", "Sir Raiz", "Clorofila Jr."];
 // Grid do + Planta (passo 1), estilo a lista de compras. Kind fora daqui cai em "Outras".
 const GARDEN_GROUPS = [
-  { title: "🌿 Folhagens", kinds: ["jiboia", "costela", "samambaia", "calathea", "ficus", "peperomia"] },
+  { title: "🌿 Folhagens", kinds: ["jiboia", "costela", "samambaia", "calathea", "ficus", "peperomia", "rafia", "aglaonema"] },
   { title: "🌵 Duronas (bebem pouco)", kinds: ["espada", "zamioculca", "suculenta", "cacto", "babosa"] },
-  { title: "🌸 Com flor", kinds: ["liriodapaz", "orquidea", "anturio"] },
+  { title: "🌸 Com flor", kinds: ["liriodapaz", "orquidea", "anturio", "bromelia"] },
   { title: "🍅 Horta e temperos", kinds: ["manjericao", "hortela", "alecrim", "pimenta"] },
 ];
 // Outros nomes que a busca entende
@@ -38,6 +38,9 @@ const GARDEN_ALIASES = {
   ficus: "figueira lira",
   costela: "monstera",
   jiboia: "pothos",
+  rafia: "palmeira rafia rhapis",
+  aglaonema: "cafe de salao",
+  bromelia: "guzmania",
 };
 // Como ela saiu do jardim (plants[].goneWhy; keys gravadas, nunca renomear)
 const GARDEN_GONE = {
@@ -206,7 +209,8 @@ function renderGardenHero(summary, weather, today) {
     }).join("")}</div>
     <div class="gd-hero-tools">
       <button type="button" class="gd-tool" data-click="openGardenBook"><b>📚</b><span>Enciclopédia</span></button>
-      <button type="button" class="gd-tool is-xray" data-click="openGardenXray"><b>🩻</b><span>Raio-X 5000</span></button>
+      <button type="button" class="gd-tool is-xray" data-click="openGardenXray"><b>🩻</b><span>Raio-X</span></button>
+      <button type="button" class="gd-tool is-guide" data-click="openGardenGuide"><b>🧭</b><span>Guia</span></button>
     </div>`;
 }
 

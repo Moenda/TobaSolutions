@@ -40,6 +40,10 @@ const GARDEN_KINDS = {
   pimenta: { name: "Pimenta", emoji: "🌶️", base: 3, dryTo: 40, water: "Úmida, com mais água na frutificação.", light: "Sol direto.", tip: "Flor caindo no calor = sede.", joke: "Ardida que nem a Diablo season." },
   ficus: { name: "Ficus lyrata", emoji: "🌳", base: 8, dryTo: 30, water: "Rega quando os 3 cm de cima secarem.", light: "Muita luz, perto da janela.", tip: "Não gosta de mudar de lugar: larga folha.", joke: "Planta de revista. Frescurenta." },
   peperomia: { name: "Peperômia", emoji: "🍀", base: 9, dryTo: 25, water: "Deixa secar um pouco entre as regas.", light: "Meia-luz.", tip: "Folha grossa guarda água: segura uns dias sem.", joke: "Fofinha e de boa." },
+  // desde v2.48
+  rafia: { name: "Palmeira-ráfia", emoji: "🌴", base: 8, dryTo: 30, water: "Rega quando os 2 cm de cima secarem.", light: "Meia-sombra. Aguenta pouca luz, sol forte queima.", tip: "Ponta marrom = ar seco ou água com cloro.", joke: "Palmeira de praia que virou concurseira: vive de boa no escritório." },
+  aglaonema: { name: "Aglaonema", emoji: "🪷", base: 8, dryTo: 30, water: "Rega quando a parte de cima secar.", light: "Sombra clara ou meia-luz. Sem sol direto.", tip: "Quanto mais verde a folha, mais sombra ela aguenta.", joke: "Planta de recepção de dentista. Aguenta tudo, até a playlist." },
+  bromelia: { name: "Bromélia", emoji: "🌺", base: 6, dryTo: 40, water: "Água no copinho do meio e terra levemente úmida.", light: "Bastante claridade, sem sol forte.", tip: "Troca a água do copinho toda semana (dengue não!).", joke: "O copinho d'água mais famoso do jardim." },
   outro: { name: "Outra planta", emoji: "🪴", base: 7, dryTo: 30, water: "Confere a terra com o dedo antes de regar.", light: "Depende da planta.", tip: "Usa o 🤚 Conferi: o Garden aprende o ritmo dela.", joke: "Mistério botânico." },
 };
 

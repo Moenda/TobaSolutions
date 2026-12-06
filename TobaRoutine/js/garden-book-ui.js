@@ -4,14 +4,16 @@
  *   some e o cabeçalho vira "📚 Enciclopédia" com o ‹ voltando um passo.
  * - Telas: home (busca, dica da estação, no teu jardim, todas), ficha da
  *   planta (foto real, como reconhecer, cuidados, gatos e cães, problemas
- *   comuns) e Raio-X (quem tá estranha + o que tá vendo = laudo).
+ *   comuns), Raio-X (quem tá estranha + o que tá vendo = laudo) e, desde
+ *   v2.48, 🧭 Guia de planta (cômodo + luz + ar + cuidado = recomendação).
  * - Só lê o routineDb: quem grava continua sendo o garden.js. Conteúdo e
  *   regra do laudo em garden-book.js.
  * - Fotos com crossorigin: o sw.js guarda no cache "toba-plants-v1" e o botão
  *   📶 baixa todas de uma vez pro offline. Sem foto (offline e nunca vista)
  *   aparece o emoji no lugar.
  * ===================================================================== */
-let gardenBookStack = []; // [{ view: "home"|"kind"|"xray", kind?, plantId? }]
+let gardenBookStack = []; // [{ view: "home"|"kind"|"xray"|"guide", kind?, plantId? }]
+let gardenGuideState = { room: "", light: "", humid: "", care: 2, petSafe: false, all: false };
 let gardenXrayState = { plantId: "", kind: "", syms: [], pickKind: false };
 const GARDEN_XRAY_MAX_SYMS = 3;
 const GARDEN_PETS = {
@@ -102,11 +104,12 @@ function openGardenXray(el) {
 function renderGardenBook() {
   const top = gardenBookStack[gardenBookStack.length - 1];
   if (!top) return;
-  const page = top.view === "xray" ? "🩻 Raio-X 5000" : top.view === "kind" ? "📚 Ficha" : "📚 Enciclopédia";
+  const page = top.view === "xray" ? "🩻 Raio-X 5000" : top.view === "guide" ? "🧭 Guia de planta" : top.view === "kind" ? "📚 Ficha" : "📚 Enciclopédia";
   tobaSetHeader({ page, back: "gardenBookBack" });
   const body = document.getElementById("gdBook");
   if (top.view === "kind") body.innerHTML = gardenKindHtml(top.kind);
   else if (top.view === "xray") body.innerHTML = gardenXrayHtml();
+  else if (top.view === "guide") body.innerHTML = gardenGuideHtml();
   else {
     body.innerHTML = gardenBookHomeHtml();
     gardenPhotoStatus();
@@ -157,6 +160,11 @@ function gardenBookHomeHtml() {
     <button type="button" class="gd-xray-cta" data-click="openGardenXray">
       <span class="gd-xray-cta-icon">🩻</span>
       <span class="gd-xray-cta-text"><strong>Raio-X 5000</strong><span>Tua planta tá estranha?</span><span>Me conta o que tá vendo.</span></span>
+      <span class="toba-hub-chevron">›</span>
+    </button>
+    <button type="button" class="gd-xray-cta is-guide" data-click="openGardenGuide">
+      <span class="gd-xray-cta-icon">🧭</span>
+      <span class="gd-xray-cta-text"><strong>Guia de planta</strong><span>Me conta como é o cantinho.</span><span>Eu digo quem vai feliz lá.</span></span>
       <span class="toba-hub-chevron">›</span>
     </button>
     ${gardenSeasonHtml()}
@@ -395,6 +403,142 @@ function toggleXraySym(el) {
   if (first && report) report.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+/* ---------------- 🧭 Guia de planta (desde v2.48) ---------------- */
+
+function openGardenGuide() {
+  closeTobaModal("gardenDetail");
+  const fromBook = !document.getElementById("gdBook").hidden;
+  gardenBookOpen({ view: "guide" }, !fromBook);
+}
+
+function gardenGuideOpt(action, key, on, emoji, label, hint = "") {
+  return `<button type="button" class="gd-guide-opt${on ? " is-on" : ""}" data-click="${action}" data-key="${key}">
+    <b>${emoji}</b><span>${escapeHtml(label)}</span>${hint ? `<small>${escapeHtml(hint)}</small>` : ""}
+  </button>`;
+}
+
+function gardenGuideHtml() {
+  const g = gardenGuideState;
+  const room = GARDEN_GUIDE_ROOMS.find((r) => r.key === g.room);
+  const ready = Boolean(g.light && g.humid);
+  const mine = gardenMyKinds();
+  let result = "";
+  if (ready) {
+    const res = gardenGuide(g);
+    const shown = g.all ? res.top : res.top.slice(0, 6);
+    const where = room ? `${room.to} ${room.emoji}` : "pro teu cantinho";
+    result = `<div class="gd-report">
+      <div class="gd-report-head">🌿 O Cloba recomenda ${escapeHtml(where)}</div>
+      ${shown.length ? shown.map((r, i) => {
+        const k = GARDEN_KINDS[r.kind];
+        return `<div class="gd-guide-pick${i === 0 ? " is-top" : ""}">
+          <div class="gd-guide-pick-top">
+            ${gardenKindPhotoHtml(r.kind, "gd-guide-photo")}
+            <span class="gd-guide-pick-text">
+              <small>${i === 0 ? "🏆 Escolha nº1" : r.fit === "perfect" ? "💚 Combina demais" : "👍 Combina"}${mine[r.kind] ? " · 🌿 Já tem" : ""}</small>
+              <strong>${escapeHtml(k.emoji)} ${escapeHtml(k.name)}</strong>
+              ${r.why.map((w) => `<span>${escapeHtml(w)}</span>`).join("")}
+              ${r.pets === "bad" ? "<span class=\"gd-guide-warn\">🙀 Tóxica pra pets: deixa no alto.</span>" : ""}
+            </span>
+          </div>
+          <div class="gd-guide-actions">
+            <button type="button" class="chip-btn" data-click="openGardenBook" data-kind="${r.kind}">📚 Ficha</button>
+            <button type="button" class="chip-btn" data-click="plantGardenKind" data-kind="${r.kind}">🌱 Plantar</button>
+          </div>
+        </div>`;
+      }).join("") : `<p class="gd-xray-wait">Nenhuma planta do catálogo curte esse canto${g.petSafe ? " e é segura pra pets" : ""} 😬 Tenta mudar a luz ou o ar.</p>`}
+      ${res.top.length > shown.length ? `<button type="button" class="gd-gone" data-click="toggleGuideAll">＋ Mostrar mais ${res.top.length - shown.length}</button>` : ""}
+      ${res.nope.length ? `<div class="gd-block gd-guide-nope">
+        <div class="gd-block-title">🙅 Melhor não</div>
+        ${res.nope.slice(0, 5).map((n) => `<div class="gd-nope-row">
+          ${gardenKindPhotoHtml(n.kind, "gd-nope-photo")}
+          <span><b>${escapeHtml(GARDEN_KINDS[n.kind].name)}</b><span>${escapeHtml(n.why)}</span></span>
+        </div>`).join("")}
+        ${res.nope.length > 5 ? `<p class="gd-credit">E mais ${res.nope.length - 5} que não curtem esse canto.</p>` : ""}
+      </div>` : ""}
+      <p class="gd-credit">Plantou? O Garden cuida da rega daqui pra frente 💧</p>
+    </div>`;
+  }
+  return `
+    <section class="gd-book-hero is-guide">
+      <span class="gd-book-hero-icon">🧭</span>
+      <span class="gd-book-hero-text">
+        <strong>Guia de planta</strong>
+        <span>Me conta como é o cantinho.</span>
+        <span>Eu digo quem vai viver feliz lá.</span>
+      </span>
+    </section>
+
+    <div class="gd-step${g.room ? " is-done" : ""}">
+      <div class="gd-step-title"><span>1</span>Onde vai ficar?</div>
+      <div class="gd-guide-grid is-3">${GARDEN_GUIDE_ROOMS.map((r) => gardenGuideOpt("pickGuideRoom", r.key, r.key === g.room, r.emoji, r.label)).join("")}</div>
+    </div>
+
+    <div class="gd-step${g.light ? " is-done" : ""}">
+      <div class="gd-step-title"><span>2</span>Como é a luz?</div>
+      <div class="gd-guide-grid is-3 is-tall">${GARDEN_GUIDE_LIGHT.map((o) => gardenGuideOpt("pickGuideLight", o.key, o.key === g.light, o.emoji, o.label, o.hint)).join("")}</div>
+    </div>
+
+    <div class="gd-step${g.humid ? " is-done" : ""}">
+      <div class="gd-step-title"><span>3</span>E o ar?</div>
+      <div class="gd-guide-grid is-3 is-tall">${GARDEN_GUIDE_HUMID.map((o) => gardenGuideOpt("pickGuideHumid", o.key, o.key === g.humid, o.emoji, o.label, o.hint)).join("")}</div>
+      ${room && room.key === "banheiro" ? "<span class=\"rt-help\">🛁 Banheiro já vem como úmido.</span>" : ""}
+    </div>
+
+    <div class="gd-step is-done">
+      <div class="gd-step-title"><span>4</span>E você?</div>
+      <div class="gd-guide-grid is-3">${GARDEN_GUIDE_CARE.map((o) => gardenGuideOpt("pickGuideCare", o.key, o.key === g.care, o.emoji, o.label)).join("")}</div>
+      <label class="check-row gd-guide-pet"><span>🐱 Só as seguras pra pets</span><input type="checkbox" data-change="toggleGuidePets"${g.petSafe ? " checked" : ""} /></label>
+    </div>
+
+    ${result || `<p class="gd-xray-wait">👆 Escolhe a luz e o ar que a recomendação aparece aqui.</p>`}`;
+}
+
+function gardenGuideRerender(scroll) {
+  const y = window.scrollY;
+  renderGardenBook();
+  window.scrollTo(0, y);
+  const report = document.querySelector("#gdBook .gd-report");
+  if (scroll && report) report.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function pickGuideRoom(el) {
+  const room = GARDEN_GUIDE_ROOMS.find((r) => r.key === el.dataset.key);
+  if (!room) return;
+  gardenGuideState.room = room.key;
+  gardenGuideState.humid = room.humid; // chute pelo cômodo, dá pra trocar no 3
+  gardenGuideRerender(false);
+}
+
+function pickGuideLight(el) {
+  const first = !gardenGuideState.light;
+  gardenGuideState.light = el.dataset.key;
+  gardenGuideState.all = false;
+  gardenGuideRerender(first && Boolean(gardenGuideState.humid));
+}
+
+function pickGuideHumid(el) {
+  const first = !gardenGuideState.humid;
+  gardenGuideState.humid = el.dataset.key;
+  gardenGuideState.all = false;
+  gardenGuideRerender(first && Boolean(gardenGuideState.light));
+}
+
+function pickGuideCare(el) {
+  gardenGuideState.care = Number(el.dataset.key) || 2;
+  gardenGuideRerender(false);
+}
+
+function toggleGuidePets(el) {
+  gardenGuideState.petSafe = el.checked;
+  gardenGuideRerender(false);
+}
+
+function toggleGuideAll() {
+  gardenGuideState.all = true;
+  gardenGuideRerender(false);
+}
+
 /* ---------------- 📶 Fotos pro offline ---------------- */
 
 async function gardenPhotoStatus() {
@@ -465,4 +609,11 @@ tobaActions({
   pickXrayKind,
   toggleXraySym,
   saveGardenPhotos,
+  openGardenGuide,
+  pickGuideRoom,
+  pickGuideLight,
+  pickGuideHumid,
+  pickGuideCare,
+  toggleGuidePets,
+  toggleGuideAll,
 });
