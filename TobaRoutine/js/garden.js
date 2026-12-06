@@ -211,6 +211,7 @@ function renderGardenHero(summary, weather, today) {
       <button type="button" class="gd-tool" data-click="openGardenBook"><b>📚</b><span>Enciclopédia</span></button>
       <button type="button" class="gd-tool is-xray" data-click="openGardenXray"><b>🩻</b><span>Raio-X</span></button>
       <button type="button" class="gd-tool is-guide" data-click="openGardenGuide"><b>🧭</b><span>Guia</span></button>
+      <button type="button" class="gd-tool is-forest" data-click="openGardenForest"><b>🌳</b><span>Floresta</span></button>
     </div>`;
 }
 

@@ -4112,3 +4112,27 @@ A pedido do Rafa: o 🥛 Meu leite dos sorvetes agora tem só duas opções. A "
 **Como testar:** + Planta → Suculenta → 🏠 Dentro → 🛁 Banheiro: aparece o "🙅 Naão, pai" vermelho. Troca pra 🛋️ Sala + ☀️ Sol direto: vira ✅ Combina. Salva no banheiro mesmo: pede confirmação e o card ganha 🙅. 🧭 Guia → 🛁 Banheiro → ☀️ Sol direto → 🌱 Plantar na hortelã: o cadastro já vem com Dentro, Banheiro e Sol direto. Na ⚙️: "Patch v2.49".
 
 **Commit sugerido:** `v2.49 - Toba Garden: comodo da planta (banheiro umido espaca a rega) + aviso de lugar errado (suculenta no banheiro nao)`
+
+## v2.50 — 🌱 Toba Garden: 🌳 Modo Floresta (onde pendurar, pôr no chão e na janela, cômodo por cômodo)
+
+**Arquivos alterados:** `TobaRoutine/js/garden-book.js`, `TobaRoutine/js/garden-book-ui.js`, `TobaRoutine/js/garden.js`, `TobaRoutine/js/routine-core.js`, `TobaRoutine/css/garden.css`, `TobaRoutine/TobaRoutine-Garden.html`, `assets/toba-common.js` (Patch v2.50), `docs/routine.md`.
+
+**Pedido do Rafa:** "PLANTAAAAAS, QUERO TRANSFORMAR MEU APÊ NUMA FLORESTA. ONDE COLOCAR? ONDE PENDURAR?" e "CLOBA VAMO ENCHER ESSA CASA DE PLANTA"
+
+1. **🌳 Botão novo no topo do Garden:** os 4 atalhos (📚 🩻 🧭 🌳) agora ficam em 2x2. Também tem um card do Modo Floresta na home da Enciclopédia.
+2. **🏠 Teu apê:** sala, quarto, banheiro, cozinha, escritório e varanda, cada um num card.
+3. **Luz de cada cômodo:** 🌥️ Sombra, 🌤️ Claro ou ☀️ Sol direto. Fica salva, então só precisa responder uma vez.
+4. **🪝 Pendurar, 🪴 No chão, 🪟 Janela ou prateleira:** pra cada cômodo, a melhor planta de cada lugar, com foto, o motivo e até duas alternativas.
+5. **Banheiro já conta como úmido:** e se nenhuma planta curte aquele lugar, ele fala na real ("Nada do catálogo curte isso aqui 😬").
+6. **🐱 Tem pet em casa:** planta tóxica só aparece no 🪝 Pendurar, lá no alto, longe do gato.
+7. **O que já mora lá:** cada cômodo mostra as plantas que você cadastrou nele (toque abre o detalhe, 🙅 se o lugar tá errado). A que você já tem vai pro fim da fila, pra variar a floresta.
+8. **🌱 do lado da planta:** abre o cadastro já com o cômodo e a luz.
+9. **🌳 Floresta-ômetro:** nível pelas plantas vivas, de 🏜️ Deserto até 🌳 Floresta Amazônica (25+), com barra pro próximo.
+10. **📖 Coleção:** "N de 21 espécies", as que faltam ficam apagadas. Toque abre a ficha.
+11. **❔ Como funciona:** explica o Modo Floresta.
+
+**Dados:** campo novo opcional `garden.home` = `{ rooms: { sala: { light: "dark" }, ... }, pets: bool }`, gravado só quando você toca numa luz ou no 🐱. Ausente = nada respondido. Cômodo ou luz desconhecidos são apagados ao carregar. Nada das plantas muda.
+
+**Como testar:** Garden → 🌳 Floresta. Na 🛋️ Sala toca 🌥️ Sombra: aparecem pendurar, chão (palmeira-ráfia) e janela. Liga 🐱 Tem pet: tóxica só no 🪝. Sai e volta: as luzes continuam marcadas. Toca 🌱 numa recomendação: o cadastro vem com Dentro, o cômodo e a luz. Na ⚙️: "Patch v2.50".
+
+**Commit sugerido:** `v2.50 - Toba Garden: Modo Floresta (luz de cada comodo, onde pendurar/chao/janela, modo pet, Floresta-ometro e colecao de especies)`

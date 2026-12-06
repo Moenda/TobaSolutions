@@ -54,7 +54,9 @@
  *                 junto do archivedAt = 🪦 cemitério verde) } ],
  *     log: [ { id: "w-<ts>-<rand4>", plantId, date, at: ms, kind: "water"|"wet"|"dry", first?: true } ],
  *     place: { lat, lng, name } | null (null = São Paulo),
- *     remind: { on: bool (padrão false), time: "HH:MM" } }
+ *     remind: { on: bool (padrão false), time: "HH:MM" },
+ *     home?: { rooms: { <sala|quarto|banheiro|cozinha|escritorio|varanda>: { light: "dark"|"bright"|"sun" } },
+ *              pets: bool } (desde v2.50, 🌳 Modo Floresta: a luz de cada cômodo do apê; ausente = nada respondido) }
  *   Ausente = jardim vazio. Não dá XP do Perfil (o nível é da planta).
  * - O XP sai do log (routine-metrics.js); nada de XP gravado aqui.
  * - Carregue DEPOIS de routine-metrics.js (usa ROUTINE_DIFFICULTIES).
@@ -237,6 +239,17 @@ function normalizeRoutineGarden(db) {
     : null;
   const remind = g.remind && typeof g.remind === "object" ? g.remind : {};
   g.remind = { on: remind.on === true, time: routineTimeToMin(remind.time) === null ? "08:00" : remind.time };
+  // 🌳 Modo Floresta (desde v2.50): só cômodo e luz conhecidos
+  if (g.home !== undefined) {
+    const home = g.home && typeof g.home === "object" ? g.home : {};
+    const rooms = {};
+    const okRooms = [...ROUTINE_GARDEN_PICKS.room, "varanda"];
+    Object.keys(home.rooms && typeof home.rooms === "object" ? home.rooms : {}).forEach((key) => {
+      const light = home.rooms[key] && home.rooms[key].light;
+      if (okRooms.includes(key) && ["dark", "bright", "sun"].includes(light)) rooms[key] = { light };
+    });
+    g.home = { rooms, pets: home.pets === true };
+  }
   db.garden = g;
 }
 

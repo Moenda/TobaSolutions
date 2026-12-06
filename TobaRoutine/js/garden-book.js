@@ -943,3 +943,88 @@ function gardenPlantFitWarn(plant) {
   const better = `Ela fica feliz com ${lights.map((x) => names[x]).join(" ou ")}${fit.humid.humid === 0 ? ", longe de banheiro" : ""}.`;
   return { text, better };
 }
+
+/* ---------------- 🌳 Modo Floresta (desde v2.50) ---------------- */
+
+// Onde a planta fica bonita: hang = 🪝 pendurada, floor = 🪴 no chão, shelf = 🪟 janela/prateleira/mesa
+const GARDEN_FORM = {
+  jiboia: ["hang", "shelf"],
+  espada: ["floor", "shelf"],
+  zamioculca: ["floor", "shelf"],
+  costela: ["floor"],
+  samambaia: ["hang"],
+  suculenta: ["shelf"],
+  cacto: ["shelf"],
+  liriodapaz: ["floor", "shelf"],
+  orquidea: ["shelf"],
+  manjericao: ["shelf"],
+  hortela: ["shelf", "hang"],
+  alecrim: ["shelf"],
+  babosa: ["shelf"],
+  anturio: ["shelf"],
+  calathea: ["shelf", "floor"],
+  pimenta: ["shelf"],
+  ficus: ["floor"],
+  peperomia: ["shelf"],
+  rafia: ["floor"],
+  aglaonema: ["floor", "shelf"],
+  bromelia: ["shelf", "hang"],
+};
+const GARDEN_SLOTS = [
+  { key: "hang", emoji: "🪝", label: "Pendurar", hint: "Gancho no teto, suporte de parede ou prateleira alta" },
+  { key: "floor", emoji: "🪴", label: "No chão", hint: "Vaso grande num canto" },
+  { key: "shelf", emoji: "🪟", label: "Janela ou prateleira", hint: "Peitoril, estante ou mesa" },
+];
+// Cômodos do apê no Modo Floresta (varanda = spot "porch")
+const GARDEN_FOREST_ROOMS = ["sala", "quarto", "banheiro", "cozinha", "escritorio", "varanda"];
+// Floresta-ômetro: plantas vivas no jardim
+const GARDEN_FOREST_LEVELS = [
+  { min: 0, emoji: "🏜️", name: "Deserto" },
+  { min: 1, emoji: "🌱", name: "Primeiro broto" },
+  { min: 4, emoji: "🌿", name: "Cantinho verde" },
+  { min: 8, emoji: "🪴", name: "Jardim de apê" },
+  { min: 15, emoji: "🌴", name: "Selva urbana" },
+  { min: 25, emoji: "🌳", name: "Floresta Amazônica" },
+];
+
+function gardenForestRoomInfo(key) {
+  if (key === "varanda") return { key, label: "Varanda", emoji: "🪟", humid: "normal" };
+  const r = GARDEN_ROOMS[key];
+  return r ? { key, label: r.label, emoji: r.emoji, humid: r.humid } : null;
+}
+
+// Plantas vivas de um cômodo (varanda = spot porch)
+function gardenForestPlantsIn(plants, key) {
+  return plants.filter((p) => (key === "varanda" ? p.spot === "porch" : p.spot === "in" && p.room === key));
+}
+
+// Recomendação por lugar do cômodo: a melhor planta de cada jeito (pendurar, chão, janela).
+// pets: tóxica só entra no 🪝 (no alto, longe do gato). Prefere espécie que ainda não tem.
+function gardenForestPicks(roomKey, light, pets, ownedKinds) {
+  const info = gardenForestRoomInfo(roomKey);
+  if (!info || !light) return [];
+  const res = gardenGuide({ light, humid: info.humid, care: 2, petSafe: false });
+  const used = new Set();
+  return GARDEN_SLOTS.map((slot) => {
+    const options = res.top
+      .filter((r) => (GARDEN_FORM[r.kind] || []).includes(slot.key))
+      .filter((r) => !(pets && r.pets === "bad" && slot.key !== "hang"))
+      .map((r) => ({ ...r, rank: r.score - (ownedKinds[r.kind] ? 3 : 0) - (used.has(r.kind) ? 10 : 0) }))
+      .sort((a, b) => b.rank - a.rank);
+    const best = options[0] || null;
+    if (best) used.add(best.kind);
+    return { slot, pick: best, alt: options.slice(1, 3).map((o) => o.kind) };
+  });
+}
+
+function gardenForestLevel(count) {
+  let level = GARDEN_FOREST_LEVELS[0];
+  let next = null;
+  GARDEN_FOREST_LEVELS.forEach((l, i) => {
+    if (count >= l.min) {
+      level = l;
+      next = GARDEN_FOREST_LEVELS[i + 1] || null;
+    }
+  });
+  return { level, next };
+}
