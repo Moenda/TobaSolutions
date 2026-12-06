@@ -1809,3 +1809,101 @@
   font-weight: 600;
   color: var(--muted);
 }
+
+/* 📸 Foto da planta (v2.55) + 🌿 jardim por canto da casa */
+.gd-plant-emoji .gd-face {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.gd-plant-emoji:has(.gd-face) {
+  box-shadow: 0 0 0 2px rgba(63, 185, 80, 0.55);
+}
+
+.gd-spot-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gd-spot-title small {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.gd-photo {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.gd-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(63, 185, 80, 0.45);
+}
+
+.gd-photo-tools {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.gd-photo-tools .chip-btn {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.gd-photo-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed rgba(63, 185, 80, 0.55);
+  background: rgba(63, 185, 80, 0.06);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.gd-photo-add b {
+  font-size: 0.9rem;
+}
+
+.gd-photo-add span {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.gd-photo-add:active {
+  transform: scale(0.98);
+}
+
+.gd-feed-face {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
+
+.gd-feed-face .gd-face {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}

@@ -51,6 +51,7 @@ const TOBA_CLOUD_KEYS = [
   { key: "TOBA_TURISM_DB", label: "Tourism", emoji: "🌎" },
   { key: "TOBA_DRIVE_DB", label: "Drive", emoji: "🧭" },
   { key: "TOBA_PLAYER_DB", label: "Perfil", emoji: "🎮" },
+  { key: "TOBA_GARDEN_PHOTOS", label: "Fotos das plantas", emoji: "📸" }, // v2.55: fora do Routine pra não subir as fotos a cada 💧
   { key: "toba_modules_config", label: "Cards", emoji: "🧩", group: "prefs" },
   { key: "toba_bank_card_config", group: "prefs" },
   { key: "toba_health_card_config", group: "prefs" },

@@ -18,6 +18,98 @@ const GARDEN_LAST_WATER = [
   { key: "7", label: "1 semana+" },
   { key: "?", label: "Não lembro" },
 ];
+// 📸 Foto da planta (desde v2.55): chave PRÓPRIA, fora do TOBA_ROUTINE_DB, pra cada 💧 não
+// regravar (e subir pra nuvem) as fotos. { version: 1, photos: { <plantId>: { src: "data:image/jpeg...", at } } }
+// Foto quadradinha de 320 px em JPEG (~20-30 KB). Vai pra nuvem como banco próprio (📸 em TOBA_CLOUD_KEYS).
+const GARDEN_PHOTO_KEY = "TOBA_GARDEN_PHOTOS";
+const GARDEN_PHOTO_SIZE = 320;
+
+function gardenPhotoDb() {
+  try {
+    const db = JSON.parse(localStorage.getItem(GARDEN_PHOTO_KEY) || "null");
+    if (db && typeof db === "object" && db.photos && typeof db.photos === "object") return db;
+  } catch (e) {
+    console.warn("Garden: fotos ilegíveis", e);
+  }
+  return { version: 1, photos: {} };
+}
+
+function gardenPhoto(plant) {
+  const p = plant && gardenPhotoDb().photos[plant.id];
+  return p && typeof p.src === "string" && p.src.startsWith("data:image/") ? p.src : "";
+}
+
+// Grava (src) ou tira (src vazio) a foto. false se o celular encheu.
+function gardenSetPhoto(plantId, src) {
+  const db = gardenPhotoDb();
+  if (src) db.photos[plantId] = { src, at: Date.now() };
+  else delete db.photos[plantId];
+  try {
+    if (Object.keys(db.photos).length) localStorage.setItem(GARDEN_PHOTO_KEY, JSON.stringify(db));
+    else localStorage.removeItem(GARDEN_PHOTO_KEY);
+    return true;
+  } catch (e) {
+    console.error(e);
+    showPageMessage("Não coube a foto: o armazenamento do navegador encheu. Tira a foto de alguma planta que já foi embora.", { title: "Sem espaço", icon: "📸" });
+    return false;
+  }
+}
+
+// Carinha da planta: a foto se tiver, senão o emoji
+function gardenFaceHtml(plant, kind) {
+  const src = gardenPhoto(plant);
+  return src ? `<img class="gd-face" src="${src}" alt="" />` : escapeHtml(plant.emoji || kind.emoji);
+}
+
+// Recorta no meio, quadradinha, e encolhe. O navegador já gira pela orientação da câmera.
+function gardenShrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const canvas = document.createElement("canvas");
+      canvas.width = GARDEN_PHOTO_SIZE;
+      canvas.height = GARDEN_PHOTO_SIZE;
+      canvas.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, GARDEN_PHOTO_SIZE, GARDEN_PHOTO_SIZE);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.78));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("imagem ilegível"));
+    };
+    img.src = url;
+  });
+}
+
+async function pickGardenPhoto(el) {
+  const file = el.files && el.files[0];
+  el.value = "";
+  const plant = gardenFind(gardenDetailId);
+  if (!file || !plant) return;
+  try {
+    const src = await gardenShrinkPhoto(file);
+    if (!gardenSetPhoto(plant.id, src)) return;
+  } catch (e) {
+    console.error(e);
+    showPageMessage("Essa imagem não abriu. Tenta outra foto 📸", { title: "Ops", icon: "📸" });
+    return;
+  }
+  tobaToast(`📸 Foto da ${gardenPlantName(plant)} guardada`);
+  renderGardenDetail();
+  renderGarden();
+}
+
+async function removeGardenPhoto() {
+  const plant = gardenFind(gardenDetailId);
+  if (!plant) return;
+  const ok = await showPageMessage("A foto sai e volta o emoji. A planta e o histórico ficam.", { title: "Tirar a foto?", icon: "📸", confirm: true, confirmLabel: "Tirar" });
+  if (!ok || !gardenSetPhoto(plant.id, "")) return;
+  renderGardenDetail();
+  renderGarden();
+}
+
 const GARDEN_NAME_IDEAS = ["Cloboaçu", "Dona Folhinha", "Plantossauro", "Verdinha", "Sir Raiz", "Clorofila Jr."];
 // Grid do + Planta (passo 1), estilo a lista de compras. Kind fora daqui cai em "Outras".
 const GARDEN_GROUPS = [
@@ -183,14 +275,14 @@ function gardenGauge(fill) {
   return `<span class="gd-gauge ${tone}" aria-label="Água no vaso: ${Math.round(fill)}%"><span style="width:${Math.max(4, Math.round(fill))}%"></span></span>`;
 }
 
-function gardenPlantCard(plant, status, care, today) {
+function gardenPlantCard(plant, status, care, today, showRoom = true) {
   const kind = gardenKind(plant);
   const showWater = status.state === "water" || status.state === "rain" || status.state === "soon" || status.state === "check";
   return `<div class="card gd-plant is-${status.state}" role="button" tabindex="0" data-click="openGardenDetail" data-id="${escapeHtml(plant.id)}">
-    <span class="gd-plant-emoji">${escapeHtml(plant.emoji || kind.emoji)}<small title="${escapeHtml(care.level.name)}">${care.level.emoji}</small></span>
+    <span class="gd-plant-emoji">${gardenFaceHtml(plant, kind)}<small title="${escapeHtml(care.level.name)}">${care.level.emoji}</small></span>
     <span class="gd-plant-body">
       <strong>${escapeHtml(gardenPlantName(plant))}</strong>
-      <span class="gd-plant-meta">${gardenPlantFitWarn(plant) ? "🙅 " : ""}${gardenFeedStatus(plant, routineDb, today).state === "hungry" ? "🍽️ " : ""}${gardenRoom(plant) ? `${gardenRoom(plant).emoji} ` : ""}${plant.name ? `${escapeHtml(kind.name)} · ` : ""}${escapeHtml(care.level.name)}</span>
+      <span class="gd-plant-meta">${gardenPlantFitWarn(plant) ? "🙅 " : ""}${gardenFeedStatus(plant, routineDb, today).state === "hungry" ? "🍽️ " : ""}${showRoom && gardenRoom(plant) ? `${gardenRoom(plant).emoji} ` : ""}${plant.name ? `${escapeHtml(kind.name)} · ` : ""}${escapeHtml(care.level.name)}</span>
       ${gardenGauge(status.fill)}
       <span class="gd-plant-next">${gardenNextText(status, today)}</span>
     </span>
@@ -244,6 +336,18 @@ function renderGardenHero(summary, weather, today) {
     </div>`;
 }
 
+// 🌿 Teu jardim por canto da casa (v2.55): cômodos na ordem do cadastro, "dentro" sem cômodo, varanda, ar livre
+function gardenSpotGroups(items) {
+  const order = [
+    ...Object.entries(GARDEN_ROOMS).map(([key, r]) => ({ key: `in-${key}`, title: `${r.emoji} ${r.label}` })),
+    { key: "in-", title: GARDEN_SPOTS.in.label },
+    { key: "porch", title: GARDEN_SPOTS.porch.label },
+    { key: "out", title: GARDEN_SPOTS.out.label },
+  ];
+  const keyOf = (p) => (p.spot === "in" ? `in-${gardenRoom(p) ? p.room : ""}` : GARDEN_SPOTS[p.spot] ? p.spot : "in-");
+  return order.map((o) => ({ ...o, items: items.filter((x) => keyOf(x.plant) === o.key) })).filter((o) => o.items.length);
+}
+
 function renderGarden() {
   const today = toIsoDate();
   const weather = gardenReadWeather();
@@ -258,7 +362,7 @@ function renderGarden() {
     ? `<div class="section-title">💧 Regar hoje</div>${now.map((x) => gardenPlantCard(x.plant, x.status, x.care, today)).join("")}`
     : "";
   document.getElementById("gdList").innerHTML = items.length
-    ? (rest.length ? `<div class="section-title">🌿 Teu jardim</div>${rest.map((x) => gardenPlantCard(x.plant, x.status, x.care, today)).join("")}` : "")
+    ? gardenSpotGroups(rest).map((grp) => `<div class="section-title gd-spot-title">${grp.title}<small>${grp.items.length}</small></div>${grp.items.map((x) => gardenPlantCard(x.plant, x.status, x.care, today, false)).join("")}`).join("")
     : `<div class="card">${tobaEmpty("🪴", "Nenhuma planta ainda", "Toca em + Planta: espécie, vaso e lugar em poucos toques.")}</div>`;
   const gone = gardenDb().plants.filter((p) => p.archivedAt).length;
   document.getElementById("gdGone").innerHTML = gone
@@ -368,7 +472,12 @@ function renderGardenDetail() {
   const logIcon = { water: "💧 Regou", wet: "💦 Conferiu: úmida", dry: "🏜️ Conferiu: seca" };
   const logLabel = (e) => (e.kind === "feed" ? `${(GARDEN_FEED_TYPES[e.type] || GARDEN_FEED_TYPES.outro).emoji} Adubo: ${escapeHtml((GARDEN_FEED_TYPES[e.type] || GARDEN_FEED_TYPES.outro).label)}` : logIcon[e.kind] || "💧");
   document.getElementById("gardenDetailTitle").textContent = `${plant.emoji || kind.emoji} ${gardenPlantName(plant)}`;
+  const photo = gardenPhoto(plant);
+  const photoInput = '<input type="file" accept="image/*" data-change="pickGardenPhoto" hidden />';
   document.getElementById("gardenDetailBody").innerHTML = `
+    ${photo
+      ? `<div class="gd-photo"><img src="${photo}" alt="Foto da ${escapeHtml(gardenPlantName(plant))}" /><span class="gd-photo-tools"><label class="chip-btn">📸 Trocar${photoInput}</label><button type="button" class="chip-btn" data-click="removeGardenPhoto">🗑️</button></span></div>`
+      : `<label class="gd-photo-add">📸 <b>Tirar foto</b><span>Ela aparece no lugar do emoji no jardim.</span>${photoInput}</label>`}
     <div class="gd-level">
       <span class="gd-level-badge">${care.level.emoji}</span>
       <span class="gd-level-text">
@@ -487,6 +596,7 @@ async function deleteGardenPlant(el) {
     g.feeds = oldFeeds;
     return;
   }
+  gardenSetPhoto(plant.id, ""); // 📸 a foto vai junto
   closeTobaModal("gardenBye");
   closeTobaModal("gardenDetail");
   tobaToast(`🗑️ ${gardenPlantName(plant)} apagada`);
@@ -514,7 +624,7 @@ function renderGardenFeed() {
   document.getElementById("gardenFeedPlants").innerHTML = plants.map((p) => {
     const st = gardenFeedStatus(p, routineDb, today);
     const tag = st.state === "never" ? "nunca" : st.state === "hungry" ? `🍽️ ${st.days} d` : st.days ? `${st.days} d` : "hoje";
-    return `<button type="button" class="gd-feed-plant${gardenFeedSel.has(p.id) ? " is-on" : ""}" data-click="toggleGardenFeedPlant" data-id="${escapeHtml(p.id)}">${escapeHtml(p.emoji || gardenKind(p).emoji)} ${escapeHtml(gardenPlantName(p))}<small>${tag}</small></button>`;
+    return `<button type="button" class="gd-feed-plant${gardenFeedSel.has(p.id) ? " is-on" : ""}" data-click="toggleGardenFeedPlant" data-id="${escapeHtml(p.id)}"><span class="gd-feed-face">${gardenFaceHtml(p, gardenKind(p))}</span> ${escapeHtml(gardenPlantName(p))}<small>${tag}</small></button>`;
   }).join("");
   document.getElementById("gardenFeedAllBtn").textContent = gardenFeedSel.size === plants.length ? "Nenhuma" : "Todas";
   document.getElementById("gardenFeedTypes").innerHTML = Object.entries(GARDEN_FEED_TYPES).map(([k, t]) => `<button type="button" class="gd-guide-opt${k === gardenFeedType ? " is-on" : ""}" data-click="pickGardenFeedType" data-type="${k}"><b>${t.emoji}</b><span>${escapeHtml(t.label)}</span><small>${escapeHtml(t.hint)}</small></button>`).join("");
@@ -649,7 +759,7 @@ async function resetGardenTest() {
   }
   const n = g.plants.length;
   const ok = await showPageMessage(
-    `Apaga ${n} planta${n > 1 ? "s" : ""} (cemitério junto), todas as regas e os adubos. O 📍 lugar e o 🔔 aviso ficam. Não tem volta.`,
+    `Apaga ${n} planta${n > 1 ? "s" : ""} (cemitério junto), todas as regas, os adubos e as 📸 fotos. O 📍 lugar e o 🔔 aviso ficam. Não tem volta.`,
     { title: "Zerar o jardim?", icon: "🧹", confirm: true, confirmLabel: "Zerar tudo" },
   );
   if (!ok) return;
@@ -665,6 +775,7 @@ async function resetGardenTest() {
     g.feeds = oldFeeds;
     return;
   }
+  localStorage.removeItem(GARDEN_PHOTO_KEY); // 📸 as fotos vão junto
   ["gardenDetail", "gardenGrave"].forEach((id) => closeTobaModal(id));
   tobaToast("🧹 Jardim zerado. Bora plantar de verdade 🌱");
   renderGarden();
@@ -985,6 +1096,8 @@ tobaActions({
   gardenFeedAll,
   pickGardenFeedType,
   saveGardenFeed,
+  pickGardenPhoto,
+  removeGardenPhoto,
   editGardenPlant,
   archiveGardenPlant,
   byeGardenPlant,

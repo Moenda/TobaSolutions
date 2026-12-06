@@ -340,6 +340,7 @@ async function resetRoutineData() {
   const ok = await showPageMessage("Apaga TODAS as tarefas e o histórico do Toba Routine (e o XP que veio delas). Não dá para desfazer!", { title: "Apagar tudo?", icon: "🚨", confirm: true, confirmLabel: "Apagar tudo" });
   if (!ok) return;
   localStorage.removeItem(ROUTINE_KEY); // só a chave deste app
+  localStorage.removeItem("TOBA_GARDEN_PHOTOS"); // v2.55: fotos das plantas do Garden vão junto
   routineDb = createEmptyRoutineDb();
   routineDb.seeded = true;
   isRoutineDbLoaded = true;

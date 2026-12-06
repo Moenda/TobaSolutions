@@ -4212,3 +4212,14 @@ Pedido do Rafa: "quando eu falei troféu era achievement do perfil" + "botão d�
 - Ajuda ❔ do Garden, docs/routine.md e docs/player.md atualizados. Sem dado novo gravado, sw segue toba-v95.
 
 Arquivos: assets/toba-player.js, assets/perfil.js, assets/toba-common.js (Patch v2.54), TobaRoutine/js/garden.js, garden-book.js, garden-book-ui.js, TobaRoutine/css/garden.css, TobaRoutine/TobaRoutine-Garden.html, docs/player.md, docs/routine.md.
+
+## v2.55 — 🌱 Toba Garden: 📸 foto da planta + 🌿 jardim separado por cômodo
+
+Pedido do Rafa usando de verdade: "no teu jardim poderia mostrar por cômodo" + "dentro da planta eu pudesse tirar uma foto e ela fosse mostrada no lugar do emoticon" (pra não precisar chamar os dois pau-d'água de "Pau dentro" e "Pau fora").
+
+- **🌿 Teu jardim por canto da casa:** um título por cômodo (🛋️ Sala, 🛏️ Quarto, 🛁 Banheiro, 🍳 Cozinha, 💻 Escritório), 🏠 Dentro (sem cômodo), 🪟 Varanda e 🌳 Ao ar livre, cada um com contador. O 💧 Regar hoje segue em cima de tudo.
+- **📸 Foto da planta:** no detalhe, "Tirar foto" abre câmera ou galeria; a foto é recortada quadradinha (320 px, ~20-30 KB) e aparece no lugar do emoji no card do jardim e no 🧪 Adubei. Dá pra 📸 Trocar ou 🗑️ tirar.
+- **Onde mora a foto:** chave nova `TOBA_GARDEN_PHOTOS`, fora do `TOBA_ROUTINE_DB` de propósito (cada 💧 não regrava as fotos). Entrou em `TOBA_CLOUD_KEYS` (📸 Fotos das plantas) e vai no backup geral do portal. Apagar a planta, 🧹 Zerar o jardim e Apagar tudo do Routine levam a foto junto.
+- Ajuda ❔, CLAUDE.md (tabela de chaves) e docs/routine.md atualizados. sw segue toba-v95 (sem arquivo novo).
+
+Arquivos: TobaRoutine/js/garden.js, TobaRoutine/js/routine-core.js, TobaRoutine/css/garden.css, TobaRoutine/TobaRoutine-Garden.html, assets/toba-cloud.js, assets/toba-common.js (Patch v2.55), CLAUDE.md, docs/routine.md.
