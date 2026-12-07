@@ -424,3 +424,105 @@
 .home-sides-line {
   line-height: 1.5;
 }
+
+/* ---------- 🟣 Elástico por séries × reps (v2.57, sessao-elastico.js) ---------- */
+.elastic-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.elastic-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+}
+
+.elastic-step b {
+  min-width: 1.4em;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.elastic-step small {
+  margin-right: 2px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.elastic-step-btn {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface, rgba(255, 255, 255, 0.06));
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.elastic-step-btn:active {
+  transform: scale(0.92);
+}
+
+.elastic-stage {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.elastic-stage .home-fig.is-lg {
+  width: min(180px, 55vw);
+  height: auto;
+}
+
+.elastic-exercise .elastic-live {
+  align-items: flex-start;
+}
+
+.elastic-how {
+  margin: 6px 0 8px;
+  font-size: 0.82rem;
+  color: var(--text-2, var(--muted));
+}
+
+.elastic-how summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.elastic-how p {
+  margin: 6px 0 0;
+}
+
+.elastic-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+
+.elastic-more span {
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.elastic-fix {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}

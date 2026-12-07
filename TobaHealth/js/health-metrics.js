@@ -903,25 +903,25 @@ const HOME_PLANS = [
   // v2.06: 🟣 elástico (cat "elastico"). Ids começam com "el-": a conquista
   // tc-todos (os 5 de sem equipamento) não conta esses; el-todos conta.
   {
-    id: "el-corpo", cat: "elastico", name: "Corpo todo com elástico 24 min", short: "Corpo todo", icon: "🧍", met: 5,
+    id: "el-corpo", cat: "elastico", name: "Corpo todo com elástico", short: "Corpo todo", icon: "🧍", met: 5,
     desc: "O do vídeo do Roman: peito, costas, ombro, bíceps, tríceps, perna e abdômen.",
     work: 40, rest: 20, rounds: 3, roundRest: 45,
     list: ["supino-chao", "remada-sentada", "desenvolvimento-elastico", "rosca-direta", "triceps-cabeca", "agachamento-elastico", "abdominal-elastico"],
   },
   {
-    id: "el-um", cat: "elastico", name: "Um elástico só 19 min", short: "Um elástico", icon: "🎯", met: 5,
+    id: "el-um", cat: "elastico", name: "Um elástico só", short: "Um elástico", icon: "🎯", met: 5,
     desc: "O vídeo \"What can you do with just one band?\": costas, peito, braço, trapézio, ombro, perna, abdômen e glúteo.",
     work: 40, rest: 20, rounds: 2, roundRest: 45,
     list: ["remada-curvada", "supino-chao", "rosca-martelo", "triceps-cabeca", "encolhimento", "thruster-elastico", "abdominal-crunch-elastico", "coice-gluteo"],
   },
   {
-    id: "el-costas", cat: "elastico", name: "Costas com elástico 17 min", short: "Costas 17", icon: "🦍", met: 4.5,
+    id: "el-costas", cat: "elastico", name: "Costas com elástico", short: "Costas", icon: "🦍", met: 4.5,
     desc: "O do vídeo: remada sentada, face pull, remada curvada, crucifixo invertido e terra. Só puxar.",
     work: 45, rest: 20, rounds: 3, roundRest: 60,
     list: ["remada-sentada", "face-pull", "remada-curvada", "crucifixo-invertido", "terra-elastico"],
   },
   {
-    id: "el-biceps", cat: "elastico", name: "Bíceps com elástico 15 min", short: "Bíceps 15", icon: "🥬", met: 4,
+    id: "el-biceps", cat: "elastico", name: "Bíceps com elástico", short: "Bíceps", icon: "🥬", met: 4,
     desc: "Braço de Popeye: três roscas e uma remada pra fechar.",
     work: 40, rest: 20, rounds: 3, roundRest: 45,
     list: ["rosca-direta", "remada-unilateral", "rosca-martelo", "rosca-inversa"],
@@ -958,7 +958,64 @@ const ELASTIC_LEVEL_EFFORT = { 1: 0.85, 2: 1, 3: 1.15, 4: 1.3 };
 // mexe nos treinos antigos.
 const ELASTIC_LEVEL_KG = { 1: 10, 2: 20.5, 3: 27, 4: 40 };
 
-// Kg levantado do treino com elástico: reps estimadas (segundos × rpm) × kg.
+// v2.57 (pedido do Rafa: "faz muito mais sentido ser por repetição e não por tempo"):
+// treino de elástico novo é SÉRIES × REPS, igual a academia. O treino salvo ganha
+// home.mode "sets" + home.sets { exerciseId: [reps de cada série] }; exercício de um
+// lado só (sides ou roscas ✋ em home.split) = reps de CADA lado (conta os dois).
+// home.done continua existindo (segundos equivalentes = reps × 60 / rpm) pra quem
+// ainda lê o tempo (mapa de calor, Hall) dar a MESMA conta de reps.
+const ELASTIC_SET_REPS = 12; // alvo padrão da série (abdominal/encolhimento: 15)
+const ELASTIC_SET_MAX = 50;
+
+function elasticClampReps(value) {
+  return Math.min(ELASTIC_SET_MAX, Math.max(1, Math.round(Number(value) || ELASTIC_SET_REPS)));
+}
+
+function elasticDefaultReps(exerciseId) {
+  return (getHomeExercise(exerciseId)?.rpm || 14) >= 18 ? 15 : ELASTIC_SET_REPS;
+}
+
+function isHomeSetsWorkout(workout) {
+  const home = workout && workout.home && typeof workout.home === "object" ? workout.home : null;
+  return Boolean(home && home.mode === "sets" && home.sets && typeof home.sets === "object");
+}
+
+// { exerciseId: [reps, reps, ...] } só com número válido (treino por séries)
+function getHomeSets(workout) {
+  if (!isHomeSetsWorkout(workout)) return null;
+  const out = {};
+  Object.entries(workout.home.sets).forEach(([id, list]) => {
+    if (!getHomeExercise(id) || !Array.isArray(list)) return;
+    const reps = list.map((n) => Math.round(Number(n) || 0)).filter((n) => n > 0);
+    if (reps.length) out[id] = reps;
+  });
+  return out;
+}
+
+// Reps de verdade por exercício (já com os 2 lados no ✋)
+function getHomeSetReps(workout) {
+  const sets = getHomeSets(workout);
+  if (!sets) return null;
+  const opts = homeStepOpts(workout.home);
+  const out = {};
+  Object.entries(sets).forEach(([id, list]) => {
+    out[id] = list.reduce((a, b) => a + b, 0) * (homeIsSplit(id, opts) ? 2 : 1);
+  });
+  return out;
+}
+
+// Segundos equivalentes (pro home.done): reps × 60 / rpm, sem arredondar
+function homeSetsDone(setReps) {
+  const done = {};
+  Object.entries(setReps || {}).forEach(([id, reps]) => {
+    const rpm = getHomeExercise(id)?.rpm || 14;
+    if (reps > 0) done[id] = Math.round((reps * 60 / rpm) * 1000) / 1000;
+  });
+  return done;
+}
+
+// Kg levantado do treino com elástico: reps × kg. Por séries (v2.57) = reps de
+// verdade; treino antigo por tempo = reps estimadas (segundos × rpm).
 // Anotado na mão (sem kg gravado) usa o nível sugerido de cada exercício.
 // bodyFrac: exercício que também levanta o corpo (agachamento, terra,
 // abdominal, coice) soma a fatia do peso do corpo, igual o Saitama.
@@ -967,10 +1024,11 @@ function calcElasticLift(workout, healthData) {
   const home = workout && workout.home && typeof workout.home === "object" ? workout.home : null;
   if (!home || !isElasticPlan(home.plan || "")) return out;
   const kgMap = home.kg && typeof home.kg === "object" ? home.kg : {};
-  Object.entries(getHomeDone(workout)).forEach(([exerciseId, secs]) => {
+  const setReps = getHomeSetReps(workout);
+  Object.entries(setReps || getHomeDone(workout)).forEach(([exerciseId, value]) => {
     const exercise = getHomeExercise(exerciseId);
     if (!exercise || !exercise.band) return;
-    const reps = Math.round(((Number(secs) || 0) / 60) * (exercise.rpm || 14));
+    const reps = setReps ? value : Math.round(((Number(value) || 0) / 60) * (exercise.rpm || 14));
     let kg = Number(kgMap[exerciseId]) > 0 ? Number(kgMap[exerciseId]) : ELASTIC_LEVEL_KG[exercise.lvl || 2];
     if (exercise.bodyFrac) kg += calcBodyWeightOn(healthData, workout.date) * exercise.bodyFrac;
     if (reps > 0 && kg > 0) {
@@ -1049,6 +1107,8 @@ function getHomePlanSeconds(planId, opts = {}) {
 function getHomeDone(workout) {
   const home = workout && workout.home && typeof workout.home === "object" ? workout.home : {};
   if (home.done && typeof home.done === "object" && !Array.isArray(home.done)) return home.done;
+  const setReps = getHomeSetReps(workout); // v2.57: por séries sem done
+  if (setReps) return homeSetsDone(setReps);
   const done = {};
   buildHomeSteps(home.plan || "", homeStepOpts(home)).forEach((step) => {
     if (step.kind === "work") done[step.exerciseId] = (done[step.exerciseId] || 0) + step.secs;

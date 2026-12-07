@@ -648,6 +648,7 @@ function renderLiveSession() {
   }
   if (session.kind === "home") {
     box.innerHTML = renderHomeLive(session);
+    if (isHomeSets(session)) elasticMountWheels(box); // v2.57: régua de reps do elástico
     renderLiveRest();
     return;
   }
@@ -876,6 +877,7 @@ function liveRestPreset(el) {
   if (rest.endsAt > Date.now()) rest.alerted = false;
   liveSession.restDefault = seconds; // próximas séries usam esse tempo
   if (liveSession.kind === "saitama") storeLivePrefs({ saitamaRest: seconds });
+  if (isHomeSets(liveSession)) storeLivePrefs({ elasticRest: seconds }); // v2.57
   storeLiveSession();
   renderLiveRest();
 }
@@ -1032,10 +1034,12 @@ function liveTick() {
     stretchTick(now);
     return;
   }
-  if (liveSession.kind === "home") {
+  // v2.57: 🟣 elástico por séries usa o relógio e o descanso da academia (abaixo)
+  if (liveSession.kind === "home" && !isHomeSets(liveSession)) {
     homeTick(now);
     return;
   }
+  if (liveSession.kind === "home" && liveSession.home.finished) return;
   if (liveSession.kind === "walk") {
     walkTick(now);
     return;

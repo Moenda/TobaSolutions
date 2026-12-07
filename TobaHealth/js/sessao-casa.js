@@ -41,8 +41,12 @@
  * reps e o Kg levantado somam os dois braços). Treino salvo ganha home.split
  * e home.sides.
  *
+ * 🔢 v2.57: os planos de elástico (el-*) NÃO usam mais esse motor de tempo:
+ * viraram séries × reps igual a academia (sessao-elastico.js, home.mode
+ * "sets"). Elástico por tempo que já tava rolando antes segue aqui.
+ *
  * Carregado DEPOIS de sessao.js / sessao-saitama.js / sessao-alongamento.js
- * e ANTES de treinos.js.
+ * e ANTES de sessao-elastico.js e treinos.js.
  * ===================================================================== */
 
 const HOME_TYPE_TITLE = "Treino em casa";
@@ -273,8 +277,20 @@ function normalizeHomeLive(raw) {
       if (L > 0 || R > 0) sides[id] = { L: Math.max(0, L), R: Math.max(0, R) };
     });
   }
+  // v2.57: 🟣 elástico por séries × reps (sessao-elastico.js)
+  const mode = data.mode === "sets" ? "sets" : "";
+  const list = mode
+    ? (Array.isArray(data.list) ? data.list : []).filter((entry) => entry && getHomeExercise(entry.id)).map((entry) => ({
+      id: String(entry.id),
+      skipped: Boolean(entry.skipped),
+      sets: (Array.isArray(entry.sets) ? entry.sets : []).slice(0, 12).map((set) => ({ reps: elasticClampReps(set && set.reps), done: Boolean(set && set.done) })),
+    }))
+    : [];
   return {
     plan,
+    mode,
+    list,
+    cur: Math.min(Math.max(0, Math.round(Number(data.cur) || 0)), Math.max(0, list.length - 1)),
     bands,
     split,
     sides,
@@ -346,6 +362,10 @@ function describeHomeLive(session) {
   const done = steps.slice(0, data.step).filter((step) => step.kind === "work").length;
   const plan = getHomePlan(data.plan);
   if (data.finished) return `${plan?.short || ""} completo, falta salvar`;
+  if (data.mode === "sets") { // v2.57
+    const counts = elasticCounts(data);
+    return `${counts.done}/${counts.sets} séries · ${counts.reps} reps`;
+  }
   return `${done}/${works} tiros · ${data.endsAt ? "rolando" : "⏸ pausado"}`;
 }
 
@@ -622,7 +642,7 @@ function homeMenuButton({ click, attrs = "", icon, title, desc }) {
 
 function homePlanButton(plan) {
   const count = (healthDb.workouts || []).filter((workout) => workout.type === "home" && workout.home?.plan === plan.id).length;
-  const minutes = Math.round(getHomePlanSeconds(plan.id, homeSplitOpts(plan)) / 60);
+  const minutes = Math.round((isElasticPlan(plan) ? elasticPlanSeconds(plan) : getHomePlanSeconds(plan.id, homeSplitOpts(plan))) / 60);
   return homeMenuButton({
     click: "startHomeLive",
     attrs: ` data-plan="${plan.id}"`,
@@ -693,9 +713,20 @@ function homeFormatSecs(secs) {
 }
 
 function homeIntroChips(plan) {
-  const minutes = Math.round(getHomePlanSeconds(plan.id, homeSplitOpts(plan)) / 60);
+  const elastic = isElasticPlan(plan);
+  const minutes = Math.round((elastic ? elasticPlanSeconds(plan) : getHomePlanSeconds(plan.id, homeSplitOpts(plan))) / 60);
   const sided = plan.list.some((id) => homeIsSplit(id, homeSplitOpts(plan)));
   const kcal = estimateHomeKcal(plan.id, minutes, toIsoDate());
+  if (elastic) { // v2.57: séries × reps
+    return [
+      `⏱️ ~${minutes} min`,
+      `🔢 ${elasticPlanTotalSets(plan)} séries`,
+      `😮‍💨 ${elasticRestPref()} s de descanso`,
+      "🟣 com elástico",
+      sided ? "✋ lado a lado" : "",
+      kcal ? `⚡ ~${kcal} kcal` : "",
+    ].filter(Boolean).map((chip) => `<span class="workout-chip">${chip}</span>`).join("");
+  }
   return [
     `⏱️ ~${minutes} min`,
     `🔁 ${plan.rounds} ${plan.rounds === 1 ? "volta" : "voltas"}`,
@@ -719,6 +750,7 @@ function openHomeIntro(planId, { keepScroll = false } = {}) {
     return;
   }
   const splitOpts = homeSplitOpts(plan);
+  const setup = isElasticPlan(plan) ? elasticPlanSetup(plan) : []; // v2.57: séries × reps
   const rows = plan.list.filter((id) => getHomeExercise(id)).map((id, index) => {
     const exercise = getHomeExercise(id);
     const chip = exercise.band ? elasticChip(id, elasticPick(id), "elasticCycleIntro", ` data-plan="${plan.id}"`) : "";
@@ -727,11 +759,15 @@ function openHomeIntro(planId, { keepScroll = false } = {}) {
     const splitBtn = exercise.sideOpt
       ? `<button type="button" class="elastic-chip home-split-chip${split ? " is-on" : ""}" data-click="homeToggleSplit" data-ex="${id}" data-plan="${plan.id}" aria-label="${split ? "Um braço por vez: toca pra fazer os dois juntos" : "Dois braços juntos: toca pra fazer um de cada vez"}">${split ? "✋ Um braço por vez" : "👐 Dois juntos"}</button>`
       : "";
-    const time = split ? `${plan.work} s cada lado (✋ esquerdo, depois direito)` : `${plan.work} s${exercise.sideOpt ? " · os dois braços juntos" : ""}`;
+    const row = setup.find((item) => item.id === id);
+    const time = row
+      ? `${row.sets} × ${row.reps} reps${split ? " cada lado (✋ esquerdo, depois direito)" : exercise.sideOpt ? " · os dois braços juntos" : ""}`
+      : split ? `${plan.work} s cada lado (✋ esquerdo, depois direito)` : `${plan.work} s${exercise.sideOpt ? " · os dois braços juntos" : ""}`;
+    const steps = row ? elasticSetupHtml(plan, row) : "";
     return `
       <div class="stretch-row home-intro-row${chip || splitBtn ? " has-band" : ""}">
         ${homeFigureSvg(id, { size: "sm" })}
-        <span class="stretch-row-text"><strong>${index + 1}. ${escapeHtml(exercise.name)}</strong><small>${time}${exercise.jump ? " · tem pulo" : ""}</small>${chip || splitBtn ? `<span class="home-intro-chips">${chip}${splitBtn}</span>` : ""}</span>
+        <span class="stretch-row-text"><strong>${index + 1}. ${escapeHtml(exercise.name)}</strong><small>${time}${exercise.jump ? " · tem pulo" : ""}</small>${chip || splitBtn ? `<span class="home-intro-chips">${chip}${splitBtn}</span>` : ""}${steps}</span>
       </div>`;
   }).join("");
   const hasSplitOpt = plan.list.some((id) => getHomeExercise(id)?.sideOpt);
@@ -749,8 +785,8 @@ function openHomeIntro(planId, { keepScroll = false } = {}) {
           <span><strong>🎨 Meus elásticos</strong><small>${elasticOrderLine()} (leve → forte)</small></span>
           <button type="button" class="btn btn-secondary btn-sm" data-click="openElasticSetup" data-plan="${plan.id}">✏️ Ajustar</button>
         </div>
-        <p class="live-hint">Toca na cor de cada exercício pra trocar (leve → forte). O Toba lembra da próxima vez e soma repetições × kg no 💪 Kg levantado.</p>
-        ${hasSplitOpt ? '<p class="live-hint">👐 / ✋ Rosca: toca pra escolher os dois braços juntos ou um de cada vez (cada lado ganha o tempo inteiro).</p>' : ""}
+        <p class="live-hint">🔢 Tu monta o treino: − / + nas séries e nas reps de cada exercício. Toca na cor pra trocar o elástico (leve → forte). O Toba lembra tudo da próxima vez e soma repetições × kg no 💪 Kg levantado.</p>
+        ${hasSplitOpt ? '<p class="live-hint">👐 / ✋ Rosca: toca pra escolher os dois braços juntos ou um de cada vez (aí as reps são de cada lado).</p>' : ""}
         ${feelTip ? `<p class="live-hint elastic-feel-tip">🤖 ${escapeHtml(feelTip)}</p>` : ""}
       </div>` : "";
   const title = document.getElementById("liveStartTitle");
@@ -764,9 +800,11 @@ function openHomeIntro(planId, { keepScroll = false } = {}) {
       </div>
       <div class="workout-record-chips">${homeIntroChips(plan)}</div>
       ${elasticBox}
-      <div class="hub-title">Os exercícios (cada volta)</div>
+      <div class="hub-title">${elastic ? "Os exercícios (séries × reps)" : "Os exercícios (cada volta)"}</div>
       <div class="card stretch-list">${rows}</div>
-      <p class="live-hint">Toca no ❔ que o Cloba explica o treino e cada exercício. Quando tiver pronto no tapete, ▶ Iniciar: tem 10 s de "Prepara" antes do 1º tiro.</p>
+      <p class="live-hint">${elastic
+        ? "Toca no ❔ que o Cloba explica o treino e cada exercício. ▶ Iniciar e é igual a academia: faz a série, marca ✓ e o descanso roda sozinho. Fez mais? Tem + fiz mais."
+        : "Toca no ❔ que o Cloba explica o treino e cada exercício. Quando tiver pronto no tapete, ▶ Iniciar: tem 10 s de \"Prepara\" antes do 1º tiro."}</p>
     </div>
     <div class="toba-sheet-footer">
       <button type="button" class="btn btn-primary home-go" data-click="startHomeNow" data-plan="${plan.id}">▶ Iniciar ${escapeHtml(plan.short)}</button>
@@ -803,6 +841,17 @@ function openHomeHelp(planId) {
       <div><strong>Papo do Cloba</strong><p>${escapeHtml(HOME_PLAN_CLOBA[plan.id] || plan.desc)}</p></div>
     </div>
     <div class="hub-title">Como funciona</div>
+    ${isElasticPlan(plan) ? `
+    <ul class="home-help-how">
+      <li>🔢 <b>Tu monta</b>: na abertura, − / + nas séries e nas reps de cada exercício. O Toba lembra da próxima vez.</li>
+      <li>✓ Fez a série? Toca em <b>Série feita</b>, igual na academia.</li>
+      <li>💪 <b>Fiz mais?</b> +1 / +2 / +5 ou gira a régua antes de marcar. Já marcou? Toca na série (✏️) e corrige.</li>
+      <li>😮‍💨 O <b>descanso</b> começa sozinho (${elasticRestPref()} s; troca no timer: 60, 90, 120 ou 180 s, e o Toba lembra).</li>
+      <li>⏭ Acabou as séries de um exercício, a tela já pula pro próximo. As bolinhas lá em cima levam pra qualquer um.</li>
+      ${plan.list.some((id) => getHomeExercise(id)?.sides || getHomeExercise(id)?.sideOpt) ? "<li>✋ <b>Um lado só</b> (tríceps, remada de um braço, coice e as roscas marcadas ✋): as reps são de <b>cada lado</b>. Conta os dois no Kg levantado.</li>" : ""}
+      <li>🔊 A voz fala o próximo exercício, a cor do elástico e as reps.</li>
+      <li>🏁 Terminar treino salva só as séries marcadas.</li>
+    </ul>` : `
     <ul class="home-help-how">
       <li>⏳ 10 s de <b>Prepara</b> antes do 1º exercício.</li>
       <li>🔥 <b>Vai!</b> ${plan.work} s fazendo o exercício no teu ritmo (o bonequinho mostra o movimento).</li>
@@ -811,15 +860,16 @@ function openHomeHelp(planId) {
       ${plan.list.some((id) => getHomeExercise(id)?.sides || getHomeExercise(id)?.sideOpt) ? `<li>✋ <b>Um lado só</b> (tríceps, remada de um braço, coice e as roscas marcadas ✋): ${plan.work} s no <b>esquerdo</b>, ${HOME_SWAP_SECONDS} s pra trocar e ${plan.work} s no <b>direito</b>. Cada lado conta as repetições dele no Kg levantado.</li>` : ""}
       <li>🔊 A voz avisa cada troca e conta o 3-2-1: dá pra deixar o celular no chão.</li>
       <li>⏸ Pausa, pula ou volta quando quiser. 🏁 Terminar agora salva o que já fez.</li>
-    </ul>
+    </ul>`}
     ${isElasticPlan(plan) ? `
     <div class="hub-title">🟣 Escolhendo o elástico</div>
     <ul class="home-help-how">
-      <li>🎯 Cor certa = faz o tempo todo com a forma bonita e as últimas 3 ou 4 repetições ficam difíceis.</li>
+      <li>🎯 Cor certa = faz todas as reps com a forma bonita e as últimas 3 ou 4 ficam difíceis.</li>
       <li>🐢 Ritmo: 2 s puxando, 1 s segurando lá no fim, 2 a 3 s voltando. Voltar devagar é metade do treino.</li>
       <li>⬆️ Ficou fácil? Sobe uma cor. Ombro ou lombar ajudando? Desce uma.</li>
       <li>😮‍💨 No descanso a voz já fala a cor do próximo: dá tempo de trocar o elástico.</li>
-      <li>💪 Conta no Kg levantado dos troféus: repetições (pelo tempo) × kg do elástico.</li>
+      <li>⬆️ Bateu as reps fácil em todas as séries? Na próxima sobe 2 reps ou uma cor.</li>
+      <li>💪 Conta no Kg levantado dos troféus e no 🗿 Golem do RPG: repetições × kg do elástico.</li>
       <li>⚠️ Confere se o elástico não tem rasgo e nunca solta ele esticado (chicotada no Killua não 🐈).</li>
     </ul>` : ""}
     <div class="hub-title">Os exercícios</div>
@@ -1017,6 +1067,10 @@ function homeStartBands(plan) {
 
 function startHomeLive(planId) {
   const plan = getHomePlan(planId) || HOME_PLANS[0];
+  if (isElasticPlan(plan)) { // v2.57: elástico = séries × reps (sessao-elastico.js)
+    startElasticLive(plan);
+    return;
+  }
   const split = homeSplitFor(plan);
   const steps = buildHomeSteps(plan.id, { split });
   if (!steps.length) return;
@@ -1119,6 +1173,7 @@ function updateHomeClock(now = Date.now()) {
  * Tela
  * ------------------------------------------------------------------- */
 function renderHomeLive(session) {
+  if (session.home.mode === "sets") return renderElasticLive(session); // v2.57
   const data = session.home;
   const plan = getHomePlan(data.plan);
   const steps = homeSteps(session);
@@ -1200,6 +1255,8 @@ function renderHomeLive(session) {
 // Fim: resumo + salvar ali mesmo (sem folha por cima)
 function renderHomeDone(session) {
   const data = session.home;
+  const sets = data.mode === "sets"; // v2.57
+  if (sets) elasticSyncDone(data);
   const workSecs = homeWorkSeconds(data);
   const minutes = Math.max(1, Math.round(homeMovingMs(session) / 60000));
   const kcal = estimateHomeKcal(data.plan, minutes, session.date);
@@ -1207,12 +1264,15 @@ function renderHomeDone(session) {
   const sidedLine = Object.entries(data.sides || {}).filter(([id]) => data.done[id] > 0).map(([id, value]) => `✋ ${escapeHtml(getHomeExercise(id)?.name || id)}: E ${formatLiveSeconds(value.L || 0)} · D ${formatLiveSeconds(value.R || 0)}`).join("<br>");
   const figures = done.slice(0, 18).map((id) => `<span class="stretch-done-fig" title="${escapeHtml(getHomeExercise(id)?.name || id)}">${homeFigureSvg(id, { size: "sm", band: data.bands[id] })}</span>`).join("");
   const elastic = isElasticPlan(data.plan);
-  const lift = elastic ? calcElasticLift({ date: session.date, home: { plan: data.plan, done: data.done, kg: homeBandKg(data) } }, healthDb) : null;
+  const lift = elastic
+    ? calcElasticLift({ date: session.date, home: sets ? { plan: data.plan, mode: "sets", sets: elasticSetsOf(data), split: data.split || [], kg: homeBandKg(data) } : { plan: data.plan, done: data.done, kg: homeBandKg(data) } }, healthDb)
+    : null;
+  const counts = sets ? elasticCounts(data) : null;
   const feelChip = (id, label) => `<button type="button" class="elastic-feel${data.feel === id ? " is-on" : ""}" data-click="homePickFeel" data-feel="${id}">${label}</button>`;
   const elasticBlock = elastic ? `
       <div class="card elastic-done">
         <strong>💪 ~${formatWorkoutNumber(lift.kg, 0)} kg levantados</strong>
-        <small>${formatWorkoutNumber(lift.reps, 0)} repetições (pelo tempo) × kg de cada elástico (+ o peso do corpo no agachamento, terra, abdominal e coice). Vai pros troféus do Kg levantado 🌕</small>
+        <small>${formatWorkoutNumber(lift.reps, 0)} repetições${sets ? "" : " (pelo tempo)"} × kg de cada elástico (+ o peso do corpo no agachamento, terra, abdominal e coice). Vai pros troféus do Kg levantado 🌕</small>
         <div class="hub-title">Como tava o peso?</div>
         <div class="elastic-feels">
           ${feelChip("leve", "😴 Leve demais")}${feelChip("certo", "👌 No ponto")}${feelChip("pesado", "💀 Pesadão")}
@@ -1222,7 +1282,7 @@ function renderHomeDone(session) {
   return `
     <div class="stretch-done home-done">
       <div class="stretch-done-title">🏆 Academia na sala: aprovada!</div>
-      <p class="toba-sheet-text">${done.length} ${done.length === 1 ? "exercício" : "exercícios"} · ${formatLiveClock(workSecs * 1000)} no pau · ${minutes} min no total. Vale XP, sequência, troféu e pinta o mapa de calor 🔥</p>
+      <p class="toba-sheet-text">${done.length} ${done.length === 1 ? "exercício" : "exercícios"} · ${sets ? `${counts.done} ${counts.done === 1 ? "série" : "séries"} · ${counts.reps} reps` : `${formatLiveClock(workSecs * 1000)} no pau`} · ${minutes} min no total. Vale XP, sequência, troféu e pinta o mapa de calor 🔥</p>
       ${figures ? `<div class="stretch-done-figs">${figures}</div>` : ""}
       ${sidedLine ? `<p class="live-hint home-sides-line">${sidedLine}</p>` : ""}
       ${elasticBlock}
@@ -1333,6 +1393,10 @@ function homeBack() {
 function homeFinishNow() {
   const data = liveSession?.home;
   if (!data) return;
+  if (data.mode === "sets") { // v2.57
+    elasticFinishNow();
+    return;
+  }
   if (!data.finished) {
     const steps = homeSteps();
     const step = steps[data.step];
@@ -1396,8 +1460,10 @@ function saveHomeLive() {
     return;
   }
   const data = liveSession.home;
+  const sets = data.mode === "sets"; // v2.57
+  if (sets) elasticSyncDone(data);
   if (!homeWorkSeconds(data)) {
-    showPageMessage("Nenhum tiro feito ainda. Se quiser jogar fora, use Jogar fora.", { title: "Nada pra salvar" });
+    showPageMessage(sets ? "Nenhuma série marcada ainda. Se quiser jogar fora, use Jogar fora." : "Nenhum tiro feito ainda. Se quiser jogar fora, use Jogar fora.", { title: "Nada pra salvar" });
     return;
   }
   const plan = getHomePlan(data.plan);
@@ -1420,6 +1486,11 @@ function saveHomeLive() {
     notes: document.getElementById("home-notes").value.trim(),
     home: { plan: data.plan, done: { ...data.done } },
   };
+  // v2.57: 🟣 séries × reps de cada exercício
+  if (sets) {
+    workout.home.mode = "sets";
+    workout.home.sets = elasticSetsOf(data);
+  }
   // v2.13: ✋ lado a lado (split = roscas um braço por vez; sides = segundos de cada lado)
   if (Array.isArray(data.split)) workout.home.split = data.split.slice();
   const sided = Object.entries(data.sides || {}).filter(([id]) => data.done[id] > 0);
@@ -1476,6 +1547,7 @@ function saveHomeLive() {
 function renderHomeWorkoutDetail(workout) {
   if (workout.type !== "home") return "";
   const done = getHomeDone(workout);
+  const setsMap = getHomeSets(workout);
   const items = Object.entries(done)
     .filter(([id, secs]) => Number(secs) > 0 && getHomeExercise(id))
     .map(([id, secs]) => {
@@ -1484,18 +1556,22 @@ function renderHomeWorkoutDetail(workout) {
       const bandText = band ? ` · ${band.dot} ${escapeHtml(band.name)}${kg ? ` ${formatWorkoutNumber(kg, 1)} kg` : ""}` : "";
       const side = workout.home?.sides?.[id];
       const sideText = side ? ` · ✋ E ${formatLiveSeconds(Number(side.L) || 0)} / D ${formatLiveSeconds(Number(side.R) || 0)}` : "";
+      const reps = setsMap && setsMap[id]; // v2.57: séries × reps
+      const what = reps
+        ? `${elasticRepsText(reps)} reps${homeIsSplit(id, homeStepOpts(workout.home)) ? " cada lado" : ""}`
+        : `${formatLiveSeconds(secs)} no pau${sideText}`;
       return `
       <div class="stretch-row">
         ${homeFigureSvg(id, { size: "sm", band: band?.id || "" })}
-        <span class="stretch-row-text"><strong>${escapeHtml(getHomeExercise(id).name)}</strong><small>${formatLiveSeconds(secs)} no pau${sideText}${bandText}</small></span>
+        <span class="stretch-row-text"><strong>${escapeHtml(getHomeExercise(id).name)}</strong><small>${what}${bandText}</small></span>
       </div>`;
     }).join("");
   if (!items) return "";
-  const live = workout.home && workout.home.done ? "" : '<p class="live-hint">Anotado na mão: mostra o plano inteiro.</p>';
+  const live = workout.home && (workout.home.done || setsMap) ? "" : '<p class="live-hint">Anotado na mão: mostra o plano inteiro.</p>';
   const lift = isElasticPlan(workout.home?.plan || "") ? calcElasticLift(workout, healthDb) : null;
   const feels = { leve: "😴 Leve demais", certo: "👌 No ponto", pesado: "💀 Pesadão" };
   const liftLine = lift && lift.kg > 0
-    ? `<p class="live-hint">💪 ~${formatWorkoutNumber(lift.kg, 0)} kg levantados (${formatWorkoutNumber(lift.reps, 0)} repetições pelo tempo)${feels[workout.home.feel] ? ` · ${feels[workout.home.feel]}` : ""}</p>`
+    ? `<p class="live-hint">💪 ~${formatWorkoutNumber(lift.kg, 0)} kg levantados (${formatWorkoutNumber(lift.reps, 0)} repetições${setsMap ? "" : " pelo tempo"})${feels[workout.home.feel] ? ` · ${feels[workout.home.feel]}` : ""}</p>`
     : "";
   return `<div class="section-title">🏠 Exercícios</div><div class="card stretch-list">${items}${live}${liftLine}</div>`;
 }
@@ -1505,7 +1581,7 @@ function renderHomeWorkoutDetail(workout) {
  * ------------------------------------------------------------------- */
 function renderHomeFormFields() {
   return `
-    <div class="hub-title">Fazer agora, com timer e bonequinho</div>
+    <div class="hub-title">Fazer agora, com timer e bonequinho (🟣 elástico: séries × reps)</div>
     <div class="stretch-form-start home-form-start">
       ${HOME_PLANS.map((plan) => `<button type="button" class="btn btn-primary" data-click="startHomeLive" data-plan="${plan.id}">${plan.icon} ${escapeHtml(plan.short)}</button>`).join("")}
     </div>
@@ -1551,7 +1627,18 @@ function readHomeFormExtras(original) {
   if (original?.home?.plan !== home.plan) { // trocou o plano: os segundos de antes não valem
     delete home.done;
     delete home.sides;
+    delete home.mode;
+    delete home.sets;
     home.split = []; // v2.13: anotado novo já conta o tempo cheio de cada lado
+    // v2.57: 🟣 elástico anotado na mão = as séries × reps que tu montou na abertura
+    if (plan && isElasticPlan(plan)) {
+      home.mode = "sets";
+      home.split = homeSplitFor(plan);
+      home.sets = {};
+      elasticPlanSetup(plan).forEach((row) => {
+        home.sets[row.id] = Array.from({ length: row.sets }, () => row.reps);
+      });
+    }
   }
   return { title: plan ? plan.name : HOME_TYPE_TITLE, home };
 }

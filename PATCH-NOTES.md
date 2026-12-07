@@ -4213,6 +4213,8 @@ Pedido do Rafa: "quando eu falei troféu era achievement do perfil" + "botão d�
 
 Arquivos: assets/toba-player.js, assets/perfil.js, assets/toba-common.js (Patch v2.54), TobaRoutine/js/garden.js, garden-book.js, garden-book-ui.js, TobaRoutine/css/garden.css, TobaRoutine/TobaRoutine-Garden.html, docs/player.md, docs/routine.md.
 
+**Commit sugerido:** `v2.54 - Toba Garden: menus enxutos (Enciclopedia + Adubei) e trofeus viram conquistas do Perfil`
+
 ## v2.55 — 🌱 Toba Garden: 📸 foto da planta + 🌿 jardim separado por cômodo
 
 Pedido do Rafa usando de verdade: "no teu jardim poderia mostrar por cômodo" + "dentro da planta eu pudesse tirar uma foto e ela fosse mostrada no lugar do emoticon" (pra não precisar chamar os dois pau-d'água de "Pau dentro" e "Pau fora").
@@ -4223,6 +4225,8 @@ Pedido do Rafa usando de verdade: "no teu jardim poderia mostrar por cômodo" + 
 - Ajuda ❔, CLAUDE.md (tabela de chaves) e docs/routine.md atualizados. sw segue toba-v95 (sem arquivo novo).
 
 Arquivos: TobaRoutine/js/garden.js, TobaRoutine/js/routine-core.js, TobaRoutine/css/garden.css, TobaRoutine/TobaRoutine-Garden.html, assets/toba-cloud.js, assets/toba-common.js (Patch v2.55), CLAUDE.md, docs/routine.md.
+
+**Commit sugerido:** `v2.55 - Toba Garden: foto da planta no lugar do emoji + teu jardim separado por comodo`
 
 ## v2.56 — 🌱 Toba Garden: 📷 câmera de verdade na foto da planta (APK 4.1) + 🎋 bambu-da-sorte e ficus-benjamina
 
@@ -4235,3 +4239,23 @@ Rafa: "quando eu aperto tirar foto já abre direto isso (gerenciador de arquivos
 - docs/android.md, docs/routine.md e a ajuda ❔ atualizados. sw segue toba-v95.
 
 Arquivos: TobaRoutine/js/garden-book-ui.js, TobaAndroid/app/auto/br/com/toba/app/MainActivity.java, TobaAndroid/app/src/main/AndroidManifest.xml, TobaAndroid/app/src/main/res/xml/toba_fotos.xml (novo), TobaAndroid/app/build.gradle (4.1 / 32), TobaRoutine/js/garden-metrics.js, garden-book.js, garden.js, TobaRoutine/css/garden.css, TobaRoutine/TobaRoutine-Garden.html, assets/toba-common.js (Patch v2.56), docs/android.md, docs/routine.md.
+
+**Commit sugerido:** `v2.56 - Toba Garden: camera de verdade na foto da planta (APK 4.1) + bambu-da-sorte e ficus-benjamina`
+
+## v2.57 — 🟣 Elástico por séries × reps (igual a academia) + 💪 Fiz mais?
+
+Rafa: "como eu treino Saitama e elástico, acho que tinha que mudar o treino de elástico, faz muito mais sentido ser por repetição e não por tempo" + "série + reps, mas eu monto o treino, então escolho o número de reps" + "enquanto tá rodando deveria aparecer tipo + fiz mais?" + "vê o módulo da academia e faz algo similar pro elástico".
+
+- **🔢 Tu monta o treino:** na abertura de cada treino de elástico, cada exercício tem − / + de **séries** e de **reps** (padrão 3 × 12, abdominal e encolhimento 15). O Toba lembra por treino. Os chips mostram o total de séries, o descanso e o tempo estimado.
+- **🏋️ Ao vivo igual a academia:** um exercício por vez com as bolinhas lá em cima, bonequinho, cor do elástico (toca pra trocar), "última vez 3 × 12 · Roxo", régua de reps e **✓ Série feita**. O timer de descanso é o mesmo da academia (60 s; troca em 60/90/120/180 e o Toba lembra). Acabou as séries, já pula pro próximo exercício. + Série / − Série, Pular e Anterior/Próximo.
+- **💪 Fiz mais?** +1 / +2 / +5 (e −1) na série da vez. Já marcou e lembrou que fez mais? Toca na série (✏️) e corrige.
+- **✋ Um lado só** (tríceps acima da cabeça, remada de um braço, coice e roscas ✋): as reps são de cada lado e contam os dois.
+- **Conta de verdade:** o 💪 Kg levantado, o 🗿 Golem do RPG, o mapa de calor e o 🔁 Repetições do mês usam as reps que tu marcou (antes era tempo × ritmo chutado). Treino antigo por tempo continua igual.
+- 🔊 A voz fala o próximo exercício, a cor do elástico e as reps no descanso.
+- Planos sem os minutos no nome (agora depende do que tu monta): Corpo todo com elástico, Um elástico só, Costas com elástico, Bíceps com elástico.
+- Anotar na mão (+ Treino › 🏠) um treino de elástico grava as séries × reps da tua montagem.
+- docs/health.md atualizado. Arquivo novo no PRECACHE: sw toba-v96.
+
+Arquivos: TobaHealth/js/sessao-elastico.js (novo), TobaHealth/js/sessao-casa.js, TobaHealth/js/sessao.js, TobaHealth/js/health-metrics.js, TobaHealth/css/casa.css, TobaFit/TobaFit-Treinos.html, sw.js (toba-v96), assets/toba-common.js (Patch v2.57), docs/health.md.
+
+**Commit sugerido:** `v2.57 - Elastico por series x reps igual a academia + fiz mais`
