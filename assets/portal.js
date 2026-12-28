@@ -6,7 +6,8 @@
  *   (card do Perfil do jogador no topo) e de TobaRoutine/js/routine-metrics.js
  *   + routine-alerts.js (card do Routine e avisos das tarefas) e de
  *   TobaKitchen/js/kitchen-recipes.js (linha do card do Kitchen) e de
- *   TobaRacing/js/racing-metrics.js (linha do card do Racing, desde v1.51).
+ *   TobaRacing/js/racing-metrics.js (linha do card do Racing, desde v1.51) e de
+ *   TobaDiet/js/diet-foods.js + diet-metrics.js (linha do card do Ozemtoba, v2.58).
  * - Preferências de UI: "toba_modules_config" (ordem/visibilidade dos
  *   cards), "toba_bank_card_config" (o que o card do Bank mostra),
  *   "toba_health_card_config" (o que o card do Health mostra),
@@ -777,6 +778,34 @@ function renderTurismCard() {
   box.hidden = !parts.length;
 }
 
+/* ---------------------------------------------------------------------
+ * Card do Ozemtoba (v2.58): quanto falta hoje, próxima refeição e pendentes
+ * (só leitura do TOBA_DIET_DB, contas do diet-metrics.js)
+ * ------------------------------------------------------------------- */
+function renderDietCard() {
+  const box = document.getElementById("dietCardToday");
+  if (!box || typeof calcDietSummary !== "function") return;
+  let data = null;
+  let kitchenDb = null;
+  try {
+    data = JSON.parse(localStorage.getItem("TOBA_DIET_DB") || "null");
+    kitchenDb = JSON.parse(localStorage.getItem("TOBA_KITCHEN_DB") || "null");
+  } catch (e) {
+    console.error("Erro ao ler os dados do Ozemtoba", e);
+  }
+  const s = calcDietSummary(data, { kitchenDb });
+  const parts = [];
+  if (!s) {
+    box.hidden = true;
+    return;
+  }
+  if (s.left !== null) parts.push(s.left >= 0 ? `🔥 Faltam ${dietFormatNumber(s.left)} kcal` : `🔥 Passou ${dietFormatNumber(-s.left)} kcal`);
+  if (s.next) parts.push(`${s.next.slot.time} ${escapeHtml(s.next.slot.name)}`);
+  if (s.pending) parts.push(`⏳ ${s.pending} sem conta`);
+  box.innerHTML = parts.map((part) => `<span class="routine-chip">${part}</span>`).join("");
+  box.hidden = !parts.length;
+}
+
 // App Android (v1.47): compras lidas das notificações esperando aprovação
 // no Gastos. Só lê a fila do app e o TOBA_BANK_DB (tira o que já foi lançado).
 // Também usado pelas visões da página inicial (portal-views.js, bolinha 🤖 no Bank).
@@ -822,6 +851,7 @@ function renderPortalPanels() {
   renderKitchenCard();
   renderRacingCard();
   renderTurismCard();
+  renderDietCard();
   // v2.13: visão da página inicial escolhida na ⚙️ (portal-views.js)
   if (typeof renderPortalViews === "function") renderPortalViews();
   tobaPlayerCheck();
@@ -956,7 +986,7 @@ tobaSetupApp({
   name: "Toba Solutions",
   exportBackup: exportAllData,
   importBackup: importAllData,
-  dataHint: "Backup geral: um .json com TODOS os apps Toba (Bank, Health, Routine, Kitchen, Racing e preferências) de uma vez. Backup de um app só se restaura dentro dele.",
+  dataHint: "Backup geral: um .json com TODOS os apps Toba (Bank, Health, Routine, Kitchen, Ozemtoba, Racing e preferências) de uma vez. Backup de um app só se restaura dentro dele.",
 });
 
 tobaActions({

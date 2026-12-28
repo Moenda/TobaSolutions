@@ -274,6 +274,24 @@ const PORTAL_APP_STATS = {
     },
   },
 
+  "toba-diet": {
+    items: [
+      { key: "left", label: "🔥 Calorias que faltam", short: "kcal faltam" },
+      { key: "protein", label: "🥩 Proteína de hoje", short: "proteína" },
+      { key: "streak", label: "📋 Dias na regra", short: "na regra" },
+    ],
+    read: () => {
+      if (typeof calcDietSummary !== "function") return null;
+      const s = calcDietSummary(portalReadJson("TOBA_DIET_DB"), { kitchenDb: portalReadJson("TOBA_KITCHEN_DB") });
+      if (!s) return null;
+      const out = {};
+      if (s.left !== null) out.left = { value: dietFormatNumber(s.left), tone: s.left < 0 ? "red" : "green" };
+      if (s.day.log.length) out.protein = { value: `${dietFormatNumber(s.day.eaten.p)} g`, tone: "blue" };
+      if (s.streak) out.streak = { value: `${s.streak}`, tone: "gold" };
+      return Object.keys(out).length ? out : null;
+    },
+  },
+
   "toba-turism": {
     items: [
       { key: "want", label: "📌 Lugares pra ir", short: "pra ir" },

@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Toba" />
+  <link rel="stylesheet" href="../assets/toba-common.css" />
+  <link rel="stylesheet" href="css/diet.css" />
+  <title>Ozemtoba 🍽️</title>
+</head>
+
+<body>
+  <div class="container">
+    <header class="toba-header">
+      <a class="toba-back" href="../index.html" data-label="Voltar para o Toba Solutions" aria-label="Voltar para o Toba Solutions">‹</a>
+      <a class="toba-titles" href="../index.html">
+        <span class="toba-app">🍽️ Ozemtoba</span>
+        <span class="toba-page" id="dtPage">Hoje</span>
+      </a>
+      <div class="toba-header-actions">
+        <button type="button" class="toba-icon-btn" data-open="dtHelpSheet" aria-label="Ajuda">❔</button>
+        <button type="button" class="toba-icon-btn toba-gear" data-click="openSettings" aria-label="Configurações">⚙️</button>
+      </div>
+    </header>
+
+    <nav class="tab-nav" id="dtTabs" aria-label="Partes do app">
+      <button type="button" class="tab-btn" data-click="dtTab" data-tab="hoje">🍽️ Hoje</button>
+      <button type="button" class="tab-btn" data-click="dtTab" data-tab="plano">📋 Plano</button>
+      <button type="button" class="tab-btn" data-click="dtTab" data-tab="comidas">🥚 Comidas</button>
+      <button type="button" class="tab-btn" data-click="dtTab" data-tab="analise">📊 Análise</button>
+    </nav>
+
+    <section class="view-section" id="dtView-hoje"></section>
+    <section class="view-section" id="dtView-plano"></section>
+    <section class="view-section" id="dtView-comidas">
+      <div class="section-title is-first">🍱 Meus pratos <button type="button" class="btn btn-secondary btn-sm" data-click="dtNewDish">＋ Prato</button></div>
+      <div class="toba-list" id="dtDishList"></div>
+      <div class="section-title">🥚 Comidas <button type="button" class="btn btn-secondary btn-sm" data-click="dtNewFood">＋ Comida</button></div>
+      <input type="search" class="form-control" id="dtFoodQuery" data-input="dtFoodFilter" placeholder="Buscar: arroz, frango, coxinha..." aria-label="Buscar comida" autocomplete="off" />
+      <div class="dt-chips" id="dtFoodCats"></div>
+      <div class="dt-food-list" id="dtFoodList"></div>
+    </section>
+    <section class="view-section" id="dtView-analise"></section>
+  </div>
+
+  <!-- Refeição do plano / prato / o que comi (a mesma folha, muda o modo) -->
+  <div class="toba-modal" id="dtMealSheet" data-backdrop="static">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="dtMealTitle"></h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <form data-submit="dtMealSave">
+        <div class="dt-row-2" id="dtMealTop">
+          <div class="form-group">
+            <label for="dtMealName">Nome</label>
+            <input type="text" id="dtMealName" class="form-control" maxlength="40" autocomplete="off" />
+          </div>
+          <div class="form-group" id="dtMealTimeBox">
+            <label for="dtMealTime">Horário</label>
+            <input type="time" id="dtMealTime" class="form-control" />
+          </div>
+        </div>
+        <div class="dt-chips" id="dtMealNames"></div>
+        <div id="dtMealSlotBox">
+          <div class="form-group">
+            <label>Dias</label>
+            <div class="dt-days" id="dtMealDays"></div>
+          </div>
+          <div class="form-group">
+            <label>Onde tu come</label>
+            <div class="dt-place" id="dtMealPlace"></div>
+          </div>
+        </div>
+        <div class="dt-label">O que vai no prato</div>
+        <div class="dt-items" id="dtMealItems"></div>
+        <button type="button" class="btn btn-outline dt-wide" data-click="dtPickFood">＋ Comida</button>
+        <button type="button" class="btn btn-secondary btn-sm dt-wide" id="dtMealReminder" data-click="dtMealRemind">⏰ Me avisa nesse horário</button>
+        <div class="toba-sheet-footer">
+          <div class="dt-total" id="dtMealTotal"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-danger" id="dtMealDelete" data-click="dtMealDelete">🗑️ Apagar</button>
+            <button type="submit" class="btn btn-primary" id="dtMealSave">Salvar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Escolher comida -->
+  <div class="toba-modal" id="dtPickSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>🔎 Qual comida?</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <input type="search" class="form-control" id="dtPickQuery" data-input="dtPickFilter" placeholder="Buscar comida ou prato" aria-label="Buscar comida ou prato" autocomplete="off" />
+      <div class="dt-chips" id="dtPickCats"></div>
+      <div class="dt-food-list" id="dtPickList"></div>
+    </div>
+  </div>
+
+  <!-- Quanto? -->
+  <div class="toba-modal" id="dtQtySheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="dtQtyTitle"></h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <form data-submit="dtQtySave">
+        <div class="dt-chips" id="dtQtyMeasures"></div>
+        <div class="dt-stepper">
+          <button type="button" class="round-btn" data-click="dtQtyStep" data-dir="-1" aria-label="Menos">−</button>
+          <input type="text" inputmode="decimal" class="form-control" id="dtQtyValue" data-input="dtQtyTyped" aria-label="Quantidade" autocomplete="off" />
+          <button type="button" class="round-btn is-primary" data-click="dtQtyStep" data-dir="1" aria-label="Mais">＋</button>
+        </div>
+        <div class="dt-chips is-center" id="dtQtyQuick"></div>
+        <div class="dt-macros" id="dtQtyMacros"></div>
+        <div class="dt-calib" id="dtQtyCalib"></div>
+        <div class="toba-sheet-footer">
+          <div class="btn-row">
+            <button type="button" class="btn btn-danger" id="dtQtyRemove" data-click="dtQtyRemove">🗑️ Tirar</button>
+            <button type="submit" class="btn btn-primary">Pôr no prato</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 🍕 Comi fora da dieta -->
+  <div class="toba-modal" id="dtOffSheet" data-backdrop="static">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="dtOffTitle">🍕 Comi fora da dieta</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <form data-submit="dtOffSave">
+        <div class="form-group">
+          <label for="dtOffName">O que foi e quanto</label>
+          <textarea id="dtOffName" class="form-control" rows="2" maxlength="300" placeholder="Ex: 2 fatias de pizza de calabresa e 1 lata de refri"></textarea>
+        </div>
+        <div class="dt-row-2">
+          <div class="form-group">
+            <label for="dtOffDate">Dia</label>
+            <input type="date" id="dtOffDate" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label for="dtOffTime">Hora</label>
+            <input type="time" id="dtOffTime" class="form-control" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="dtOffKcal">Calorias, se souber</label>
+          <input type="text" inputmode="decimal" id="dtOffKcal" class="form-control" placeholder="Não sei? Deixa vazio" autocomplete="off" />
+        </div>
+        <div class="dt-row-3">
+          <div class="form-group"><label for="dtOffP">Proteína (g)</label><input type="text" inputmode="decimal" id="dtOffP" class="form-control" autocomplete="off" /></div>
+          <div class="form-group"><label for="dtOffC">Carbo (g)</label><input type="text" inputmode="decimal" id="dtOffC" class="form-control" autocomplete="off" /></div>
+          <div class="form-group"><label for="dtOffF">Gordura (g)</label><input type="text" inputmode="decimal" id="dtOffF" class="form-control" autocomplete="off" /></div>
+        </div>
+        <button type="button" class="btn btn-outline dt-wide" id="dtOffBuild" data-click="dtOffBuild">🧺 Montar com as comidas do app</button>
+        <p class="dt-hint">Sem as calorias, fica ⏳ esperando a conta e o Cloba calcula depois.</p>
+        <div class="toba-sheet-footer">
+          <div class="btn-row">
+            <button type="button" class="btn btn-danger" id="dtOffDelete" data-click="dtOffDelete">🗑️ Apagar</button>
+            <button type="submit" class="btn btn-primary">Anotar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Comida nova / rótulo e colher -->
+  <div class="toba-modal" id="dtFoodSheet" data-backdrop="static">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="dtFoodTitle"></h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <form data-submit="dtFoodSave">
+        <div id="dtFoodOwnBox">
+          <div class="form-group">
+            <label for="dtFoodName">Nome</label>
+            <input type="text" id="dtFoodName" class="form-control" maxlength="60" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label>Os números do rótulo são</label>
+            <div class="dt-place" id="dtFoodUnit"></div>
+          </div>
+        </div>
+        <p class="dt-hint" id="dtFoodSrc"></p>
+        <div class="dt-row-2">
+          <div class="form-group"><label for="dtFoodKcal">Calorias</label><input type="text" inputmode="decimal" id="dtFoodKcal" class="form-control" autocomplete="off" /></div>
+          <div class="form-group"><label for="dtFoodP">Proteína (g)</label><input type="text" inputmode="decimal" id="dtFoodP" class="form-control" autocomplete="off" /></div>
+          <div class="form-group"><label for="dtFoodC">Carbo (g)</label><input type="text" inputmode="decimal" id="dtFoodC" class="form-control" autocomplete="off" /></div>
+          <div class="form-group"><label for="dtFoodF">Gordura (g)</label><input type="text" inputmode="decimal" id="dtFoodF" class="form-control" autocomplete="off" /></div>
+        </div>
+        <div id="dtFoodMeasuresBox">
+          <div class="dt-label">⚖️ Quanto pesa cada medida (g)</div>
+          <div class="dt-measure-list" id="dtFoodMeasures"></div>
+        </div>
+        <div class="toba-sheet-footer">
+          <div class="btn-row">
+            <button type="button" class="btn btn-danger" id="dtFoodDelete" data-click="dtFoodDelete">🗑️ Apagar</button>
+            <button type="button" class="btn btn-secondary" id="dtFoodReset" data-click="dtFoodReset">↩ Original</button>
+            <button type="submit" class="btn btn-primary">Salvar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 🎯 Meta -->
+  <div class="toba-modal" id="dtGoalSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>🎯 Minha meta do dia</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <form data-submit="dtGoalSave">
+        <div id="dtGoalSuggest"></div>
+        <div class="dt-row-2">
+          <div class="form-group"><label for="dtGoalKcal">Calorias por dia</label><input type="text" inputmode="numeric" id="dtGoalKcal" class="form-control" autocomplete="off" /></div>
+          <div class="form-group"><label for="dtGoalP">Proteína (g)</label><input type="text" inputmode="numeric" id="dtGoalP" class="form-control" autocomplete="off" /></div>
+        </div>
+        <div id="dtGoalFatBox">
+          <div class="dt-label">Gordura que quero chegar</div>
+          <div class="dt-chips" id="dtGoalFat"></div>
+        </div>
+        <div class="toba-sheet-footer"><button type="submit" class="btn btn-primary">Salvar meta</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 📥 Colar do Cloba -->
+  <div class="toba-modal" id="dtPasteSheet" data-backdrop="static">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>📥 Colar do Cloba</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="toba-sheet-text">Cola aqui o plano ou a conta que o Cloba mandou no chat. Nada é gravado antes de tu conferir.</p>
+      <textarea id="dtPasteText" class="form-control dt-paste" rows="7" data-input="dtPastePreview" aria-label="Texto do Cloba"></textarea>
+      <div id="dtPasteResult"></div>
+      <div class="toba-sheet-footer"><div class="btn-row" id="dtPasteActions"></div></div>
+    </div>
+  </div>
+
+  <div class="toba-modal" id="dtHelpSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>❔ Como funciona</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="dt-help">
+        <p><b>📋 Plano</b><br />A tua regra: que horas, que dias e o que vai no prato.</p>
+        <p><b>✓ Comi certinho</b><br />Um toque e a refeição inteira tá anotada.</p>
+        <p><b>✏️ Comi diferente</b><br />Abre o prato do plano pra tu trocar só o que mudou.</p>
+        <p><b>🍕 Comi fora da dieta</b><br />Escreve o que foi. Sem as calorias, fica ⏳ esperando a conta.</p>
+        <p><b>📋 Copiar pro Cloba</b><br />Leva os itens ⏳ pro chat. Depois 📥 Colar traz a conta de volta.</p>
+        <p><b>🏠 Em casa e 🏢 No trampo</b><br />Em casa a tela mostra gramas. No trampo, colher, concha e fatia. Toca no lugar pra trocar.</p>
+        <p><b>⚖️ Calibrar a colher</b><br />Pesa uma colher tua em casa e põe o valor. No trampo a conta usa a tua colher, não a média.</p>
+        <p><b>🔥 Dia na regra</b><br />8 de cada 10 refeições do plano certinhas e o total até 10% acima da meta. Trocou por algo com calorias parecidas? Também vale.</p>
+        <p><b>🔥 Gasto estimado</b><br />Basal da balança mais as calorias ativas do relógio, e um extra de 10% pra digestão.</p>
+        <p><b>🕵 Gasto real</b><br />Compara o que tu anotou com o que a balança fez. Precisa de 14 dias anotados e 3 pesagens em 4 semanas.</p>
+        <p><b>De onde vêm os números</b><br />Tabela TACO (NEPA/UNICAMP) e medidas caseiras do IBGE (POF 2008-2009). O que é média de rótulo ou estimativa vem marcado na comida.</p>
+        <p class="text-muted">O app faz conta, não faz consulta. Remédio, doença ou tontura na dieta é papo pra médico ou nutricionista.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 👹 Boss da Dieta -->
+  <div class="toba-modal" id="dtBossSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>👹 Boss da Dieta</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="toba-sheet-body" id="dtBossBody"></div>
+      <div class="toba-sheet-footer" id="dtBossFooter"></div>
+    </div>
+  </div>
+
+  <script src="../assets/toba-common.js"></script>
+  <script src="../assets/toba-cloud.js"></script>
+  <script src="../TobaKitchen/js/kitchen-recipes.js"></script>
+  <script src="../assets/toba-rpg.js"></script>
+  <script src="js/diet-foods.js"></script>
+  <script src="js/diet-metrics.js"></script>
+  <script src="js/diet-core.js"></script>
+  <script src="js/diet.js"></script>
+  <script src="../assets/pwa-register.js"></script>
+</body>
+
+</html>

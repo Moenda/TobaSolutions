@@ -231,6 +231,17 @@ function renderRpgBoss(state, data) {
     </section>`;
   }
 
+  // 👿 Boss do Sono (v2.58): campanha à parte, mora no Toba Health
+  const sono = calcSleepBoss(rpgReadRaw("TOBA_HEALTH_DB").data);
+  const sw = sono.current;
+  html += `<div class="rpg-sub">👿 BOSS DO SONO</div>
+    <a class="rpg-ticket-row rpg-sono-link" href="./TobaHealth/TobaHealth-Boss.html"><span>${sw ? sw.form.icon : "💀"}</span><span><strong>${sw ? escapeHtml(sw.form.name) : "O Lich te desafiou"}</strong><small>${sw ? (sw.won ? "Derrotado nesse nível!" : `Vida ${sw.left}/${SLEEP_BOSS_HP}. Deitar ${sleepBossClock(sw.target)}.`) : "Bora dormir mais cedo, um nível por vez."}</small></span><b>›</b></a>`;
+
+  // 👹 Boss da Dieta (v2.58): campanha à parte, mora no Ozemtoba
+  const dw = calcDietBoss(rpgReadRaw("TOBA_DIET_DB").data).current;
+  html += `<div class="rpg-sub">👹 BOSS DA DIETA</div>
+    <a class="rpg-ticket-row rpg-sono-link" href="./TobaDiet/TobaDiet-Index.html?boss=1"><span>${dw ? dw.form.icon : "🍗"}</span><span><strong>${dw ? escapeHtml(dw.form.name) : "A Coxinha Mutante te desafiou"}</strong><small>${dw ? (dw.won ? "Derrotado nesse nível!" : `Vida ${dw.left}/${dw.hp}. Segue o plano que ele cai.`) : "Cada refeição do plano é um golpe."}</small></span><b>›</b></a>`;
+
   // 🏆 Cemitério dos Bosses
   const graves = [...data.graveyard].reverse();
   const bestiary = RPG_BOSSES.map((b) => {

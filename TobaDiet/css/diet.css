@@ -1,0 +1,144 @@
+/* Toba Diet · só o que é do app. A base vem de ../assets/toba-common.css. */
+
+:root {
+  --accent: #39d0c0; /* cor do app: verde-água (Health já é o verde) */
+}
+
+.dt-wide { width: 100%; margin-top: 8px; }
+.dt-gap { margin-top: 10px; }
+.dt-label { font-size: 0.78rem; font-weight: 600; color: var(--muted); margin: 0.4rem 0 0.4rem; }
+.dt-hint { font-size: 0.78rem; color: var(--muted); line-height: 1.5; margin: 0.6rem 0 0; }
+.dt-error { font-size: 0.8rem; color: var(--coral); line-height: 1.45; margin: 0.5rem 0 0; }
+
+.dt-row-2, .dt-row-3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+.dt-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dt-row-2.is-one { grid-template-columns: 1fr; }
+
+/* Chips */
+.dt-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin: 8px 0 4px; scrollbar-width: none; }
+.dt-chips::-webkit-scrollbar { display: none; }
+.dt-chips.is-center { justify-content: safe center; }
+.dt-chip {
+  flex: 0 0 auto; min-height: 38px; padding: 6px 12px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2);
+  font-size: 0.82rem; font-weight: 700; cursor: pointer; line-height: 1.25;
+}
+.dt-chip small { display: block; font-size: 0.7rem; font-weight: 500; color: var(--muted); }
+.dt-chip.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); }
+.dt-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.dt-days .dt-chip { padding: 6px 0; font-size: 0.76rem; }
+.dt-place, .dt-suggest { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.dt-place .dt-chip { padding: 8px 4px; }
+.dt-suggest { margin: 0.8rem 0 1rem; }
+.dt-suggest .dt-chip { padding: 8px 4px; }
+.dt-suggest b { display: block; font-size: 0.86rem; color: var(--accent); white-space: nowrap; }
+
+/* Hoje */
+.dt-daynav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
+.dt-daynav span { font-weight: 800; text-align: center; }
+.dt-daynav small { display: block; font-size: 0.75rem; font-weight: 600; color: var(--gold-2); }
+.dt-daynav .round-btn { width: 40px; height: 40px; flex-basis: 40px; }
+.dt-daynav .round-btn:disabled { opacity: 0.3; }
+.dt-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.dt-big { font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+.dt-big small { font-size: 0.85rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.dt-big.is-over { color: var(--coral); }
+.dt-hero-line { font-size: 0.85rem; color: var(--text-2); line-height: 1.5; margin-top: 0.5rem; }
+.dt-bar { position: relative; display: flex; height: 12px; border-radius: 6px; background: var(--surface-3); overflow: hidden; margin-top: 0.7rem; }
+.dt-bar i { background: var(--accent); }
+.dt-bar i.is-over { background: var(--coral); }
+.dt-bar i.is-ahead { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, transparent) 0 4px, transparent 4px 8px); }
+.dt-bar em { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); }
+.dt-prot { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 0.8rem; font-size: 0.8rem; color: var(--muted); }
+.dt-prot b { color: var(--text); }
+.dt-pending { margin-top: 10px; border-color: color-mix(in srgb, var(--gold) 55%, transparent); font-size: 0.88rem; }
+.dt-pending .btn-row { margin-top: 0.7rem; }
+.dt-pending .btn { padding-inline: 4px; font-size: 0.8rem; }
+.dt-timeline { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 6px; }
+.dt-slot { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: var(--radius-lg); }
+.dt-slot.is-now { border-color: var(--accent); }
+.dt-slot.is-ok .dt-slot-name, .dt-slot.is-swap .dt-slot-name, .dt-slot.is-skip .dt-slot-name { color: var(--muted); }
+.dt-slot.is-extra { border-style: dashed; }
+.dt-slot.is-pending { border-color: var(--gold); }
+.dt-slot-head { display: flex; align-items: center; gap: 10px; padding: 0.75rem 0.85rem; cursor: pointer; }
+.dt-time { flex: 0 0 auto; min-width: 42px; font-weight: 800; font-size: 0.85rem; color: var(--accent); }
+.dt-slot-name { flex: 1; min-width: 0; font-weight: 700; font-size: 0.92rem; overflow-wrap: anywhere; }
+.dt-slot-name small { display: block; font-size: 0.73rem; font-weight: 600; color: var(--muted); }
+.dt-slot.is-now .dt-slot-name small { color: var(--accent); }
+.dt-slot-kcal { flex: 0 0 auto; text-align: right; font-weight: 700; font-size: 0.82rem; white-space: nowrap; }
+.dt-slot-kcal small { display: block; font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+.dt-slot-body { padding: 0 0.85rem 0.85rem; }
+.dt-slot-body .btn-row { margin-top: 8px; }
+.dt-slot-body .btn-row .btn { padding-inline: 4px; font-size: 0.82rem; }
+.dt-ok { min-height: 50px; font-size: 1rem; }
+.dt-plate { list-style: none; margin: 8px 0 4px; }
+.dt-plate li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0.5rem 0; border-bottom: 1px solid var(--border-soft); }
+.dt-plate li:last-child { border-bottom: 0; }
+.dt-plate-name { font-size: 0.9rem; min-width: 0; overflow-wrap: anywhere; }
+.dt-plate-qty { text-align: right; font-size: 0.9rem; flex: 0 1 auto; }
+.dt-plate-qty small { display: block; font-size: 0.73rem; color: var(--muted); }
+.dt-start b { font-size: 1rem; }
+.dt-start p { font-size: 0.85rem; color: var(--text-2); line-height: 1.5; margin: 0.3rem 0; }
+
+/* Boss */
+.dt-boss { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; text-align: left; cursor: pointer; }
+.dt-boss-icon { font-size: 1.8rem; line-height: 1; }
+.dt-boss-text { flex: 1; min-width: 0; font-size: 0.9rem; }
+.dt-boss-text small { display: block; font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+.dt-bar.is-life { height: 8px; margin-top: 6px; }
+.dt-boss-top { text-align: center; }
+.dt-boss-top p { font-size: 0.82rem; color: var(--muted); margin: 0.3rem 0 0.6rem; }
+.dt-boss-big { display: block; font-size: 3.4rem; line-height: 1.2; }
+.dt-boss-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 0.8rem; }
+.dt-boss-days span { text-align: center; padding: 6px 0; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border-soft); font-size: 0.78rem; }
+.dt-boss-days .is-today { border-color: var(--accent); }
+.dt-boss-days small { display: block; font-size: 0.68rem; color: var(--muted); }
+.dt-boss-how { margin-top: 1rem; }
+
+/* Plano e barras */
+.dt-plan-text { flex: 1; min-width: 0; font-size: 0.92rem; }
+.dt-plan-text small { display: block; font-size: 0.75rem; color: var(--muted); line-height: 1.4; margin-top: 1px; }
+.dt-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 0.7rem; }
+.dt-week.is-days { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.dt-week-day { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; font-size: 0.68rem; }
+button.dt-week-day { cursor: pointer; }
+.dt-week-day small { color: var(--muted); font-size: 0.68rem; }
+.dt-week-bar { position: relative; width: 100%; max-width: 26px; height: 74px; display: flex; align-items: flex-end; background: var(--surface-3); border-radius: 5px; }
+.dt-week-bar i { width: 100%; background: var(--accent); border-radius: 5px; }
+.dt-week-bar i.is-over { background: var(--coral); }
+.dt-week-bar i.is-pending { background: var(--gold); }
+.dt-week-bar em { position: absolute; left: -2px; right: -2px; height: 2px; background: var(--text); }
+.dt-verdict { margin-bottom: 0.4rem; font-size: 0.86rem; color: var(--text); border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.dt-spark { width: 100%; height: auto; display: block; margin-top: 6px; }
+.dt-spark-ends { display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--muted); }
+
+/* Lista de comida */
+.dt-food-list, .dt-items { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.dt-food {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0.5rem 0.7rem; text-align: left;
+  background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: var(--radius); cursor: pointer;
+}
+div.dt-food { cursor: default; }
+.dt-food-emoji { font-size: 1.25rem; }
+.dt-food-text { flex: 1; min-width: 0; font-size: 0.88rem; }
+.dt-food-text b { display: block; overflow-wrap: anywhere; }
+.dt-food-text small { font-size: 0.74rem; color: var(--muted); }
+
+/* Quanto */
+.dt-stepper { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
+.dt-stepper .round-btn { width: 48px; height: 48px; flex-basis: 48px; font-size: 1.3rem; }
+.dt-stepper .form-control { width: 120px; text-align: center; font-size: 1.6rem; font-weight: 800; }
+.dt-macros, .dt-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 0.78rem; color: var(--muted); }
+.dt-macros { justify-content: center; padding: 0.5rem 0; }
+.dt-macros > b, .dt-total > b { color: var(--accent); font-size: 1.1rem; }
+.dt-macros span b, .dt-total span b { color: var(--text); }
+.dt-calib:not(:empty) { display: grid; grid-template-columns: 1fr 76px auto; align-items: center; gap: 4px 8px; margin-top: 8px; padding: 0.7rem; border: 1px dashed var(--border); border-radius: var(--radius); font-size: 0.82rem; }
+.dt-calib small { grid-column: 1 / -1; color: var(--muted); font-size: 0.74rem; }
+.dt-measure-list { display: grid; gap: 6px; }
+.dt-measure-list label { display: grid; grid-template-columns: 1fr 90px; align-items: center; gap: 10px; font-size: 0.85rem; }
+
+.dt-paste { font-size: 0.82rem; margin-top: 0.7rem; }
+.dt-paste-card { margin-top: 8px; font-size: 0.9rem; }
+.dt-paste-card > small { display: block; color: var(--muted); font-size: 0.76rem; }
+#dtFoodSrc { margin-bottom: 0.8rem; }
+.dt-help p { font-size: 0.86rem; line-height: 1.55; color: var(--text-2); margin-bottom: 0.9rem; }

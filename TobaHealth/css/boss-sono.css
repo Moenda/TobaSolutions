@@ -1,0 +1,63 @@
+/* Toba Health · 👿 Boss do Sono (v2.58) */
+.bs-stage { text-align: center; background: radial-gradient(circle at 50% 30%, #2a1f4d 0%, var(--surface-2) 70%); }
+.bs-level { font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; color: var(--gold-2); }
+.bs-sprite { width: 150px; margin: 0.4rem auto; animation: bs-float 2.4s steps(4) infinite alternate; }
+.bs-sprite svg { display: block; width: 100%; height: auto; filter: hue-rotate(var(--hue, 0deg)); shape-rendering: crispEdges; }
+.bs-sprite.is-dead { animation: none; transform: rotate(90deg); opacity: 0.45; }
+@keyframes bs-float { to { transform: translateY(-8px); } }
+.bs-name { margin: 0.3rem 0; font-size: 1.1rem; }
+.bs-lore { margin: 0 0 0.8rem; font-size: 0.85rem; color: var(--text-2); line-height: 1.45; }
+.bs-hp { position: relative; height: 22px; border: 2px solid var(--border); border-radius: 6px; background: var(--surface-3); overflow: hidden; }
+.bs-hp b { display: block; height: 100%; background: linear-gradient(180deg, #ff7b72, #da3633); transition: width 0.6s; }
+.bs-hp span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.72rem; font-weight: 800; text-shadow: 0 1px 2px #000; }
+.bs-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0.8rem 0 0.5rem; }
+.bs-night { display: grid; justify-items: center; gap: 2px; min-height: 62px; padding: 5px 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.bs-night b { font-size: 0.68rem; color: var(--muted); }
+.bs-night i { font-style: normal; font-size: 0.95rem; }
+.bs-night small { font-size: 0.68rem; font-weight: 700; color: var(--coral); min-height: 1em; }
+.bs-night:disabled { cursor: default; opacity: 0.55; }
+.bs-night.is-crit { border-color: var(--gold-2); background: rgba(227, 179, 65, 0.16); }
+.bs-night.is-bed { border-color: var(--green); }
+.bs-night.is-tonight { opacity: 1; border-color: var(--blue); background: rgba(88, 166, 255, 0.14); }
+.bs-muted { margin: 0.5rem 0; font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+.bs-muted strong { color: var(--text); }
+.bs-line { margin: 0 0 0.6rem; font-size: 0.92rem; line-height: 1.45; }
+
+.bs-rit { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; }
+.bs-rit-icon { font-size: 1.2rem; }
+.bs-rit-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.bs-rit-text strong { font-size: 0.9rem; }
+.bs-rit-text small { font-size: 0.78rem; color: var(--muted); }
+.bs-rit.is-past { opacity: 0.5; }
+.bs-rit.is-next { background: rgba(88, 166, 255, 0.12); outline: 1px solid var(--blue); }
+.bs-rit.is-next small { color: var(--blue); font-weight: 700; }
+.bs-now { margin: 0.6rem 0 0; padding: 0.7rem; border-radius: 10px; background: rgba(248, 81, 73, 0.14); font-size: 0.88rem; }
+
+.bs-thieves { display: grid; gap: 6px; margin-top: 0.8rem; font-size: 0.86rem; }
+.bs-thieves div { display: flex; justify-content: space-between; }
+.bs-thieves b { color: var(--coral); }
+.bs-path { display: flex; align-items: center; gap: 8px; margin-bottom: 0.8rem; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+.bs-path .progress-track { flex: 1; margin: 0; }
+
+.bs-armor { border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.8rem; margin-top: 8px; }
+.bs-armor.is-on { border-color: var(--green); }
+.bs-armor summary { cursor: pointer; font-size: 0.9rem; font-weight: 700; }
+.bs-armor ol { margin: 0.6rem 0; padding-left: 1.2rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-2); }
+.bs-armor li + li { margin-top: 4px; }
+
+.bs-step { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0.6rem 0; }
+.bs-step > span:first-child { display: grid; gap: 2px; }
+.bs-step strong { font-size: 0.9rem; }
+.bs-step small { font-size: 0.75rem; color: var(--muted); }
+.bs-stepper { display: flex; align-items: center; gap: 8px; }
+.bs-stepper b { min-width: 3.2em; text-align: center; font-size: 1.05rem; }
+
+.bs-help { display: grid; gap: 1rem; font-size: 0.88rem; }
+.bs-help p { margin: 3px 0 0; color: var(--text-2); line-height: 1.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-sprite { animation: none; }
+  .bs-hp b { transition: none; }
+}
+
+#bossBody .check-row { margin-bottom: 0.7rem; }

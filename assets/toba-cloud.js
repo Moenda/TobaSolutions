@@ -47,6 +47,7 @@ const TOBA_CLOUD_KEYS = [
   { key: "TOBA_HEALTH_DB", label: "Health + Fit", emoji: "🫀" }, // v2.17: o Fit mora no mesmo banco
   { key: "TOBA_ROUTINE_DB", label: "Routine", emoji: "✅" },
   { key: "TOBA_KITCHEN_DB", label: "Kitchen", emoji: "🍳" },
+  { key: "TOBA_DIET_DB", label: "Ozemtoba", emoji: "🍽️" }, // v2.58
   { key: "TOBA_RACING_DB", label: "Racing", emoji: "🏎️" },
   { key: "TOBA_TURISM_DB", label: "Tourism", emoji: "🌎" },
   { key: "TOBA_DRIVE_DB", label: "Drive", emoji: "🧭" },

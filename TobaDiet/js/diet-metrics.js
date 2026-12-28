@@ -1,0 +1,579 @@
+/* =====================================================================
+ * Toba Diet (na tela: Ozemtoba) · regras puras
+ * - Só lê os bancos que recebe por parâmetro, nunca grava. Também no portal
+ *   (card, visões e widgets), que não carrega o diet-core.js.
+ * - Precisa do toba-common.js e do diet-foods.js; com o kitchen-recipes.js
+ *   carregado, receitas ("k:") e sorvetes ("i:") do Kitchen também contam.
+ * - Item de refeição = { ref, qty, m }:
+ *     ref = "f:<id do DIET_FOODS>" | "u:<id de dietDb.foods>"
+ *         | "k:<id de receita>" | "i:<id de sorvete>"
+ *     m   = "g" (g ou ml) | chave do DIET_MEASURES | "por" (porção/pote)
+ *   No PLANO e nos PRATOS a conta é feita na hora (calibrou a colher, mudou);
+ *   no LOG ela fica congelada junto do item (o passado não muda sozinho).
+ * ===================================================================== */
+
+const DIET_DAY_NAMES = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const DIET_OK_SHARE = 0.8; // dia "na regra": 80% das refeições do plano certinhas...
+const DIET_NEAR_SHARE = 0.1; // "Comi diferente" com calorias parecidas ainda conta como certinha
+const DIET_OK_OVER = 1.1; // ...e o total até 10% acima da meta
+const DIET_KCAL_PER_KG = 7700; // energia de 1 kg de gordura corporal
+const DIET_MIN_KCAL = 1200; // abaixo disso o app sempre pergunta antes
+const DIET_PLACES = {
+  casa: { icon: "🏠", name: "Em casa", hint: "na balança, em gramas" },
+  trampo: { icon: "🏢", name: "No trampo", hint: "na colherada" },
+};
+
+const dietNum = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+const dietIsIso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
+
+function dietNormalizeText(text) {
+  return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim();
+}
+
+function dietFormatNumber(n, digits = 0) {
+  return Number(n || 0).toLocaleString("pt-BR", { maximumFractionDigits: digits });
+}
+
+// "½", "1 ½", "2,5"
+function dietFormatQty(qty) {
+  const n = Math.round(Number(qty) * 100) / 100;
+  const whole = Math.floor(n);
+  const frac = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[Math.round((n - whole) * 100) / 100];
+  if (frac) return whole ? `${whole} ${frac}` : frac;
+  return n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+}
+
+/* ---------------------------------------------------------------------
+ * Comidas
+ * ------------------------------------------------------------------- */
+function dietListOf(db, key) {
+  return (db && Array.isArray(db[key]) ? db[key] : []).filter((x) => x && typeof x === "object");
+}
+
+// Comida pronta pra conta: rótulo e colher calibrada da pessoa já por cima
+function dietFood(db, ref, kitchenDb = null) {
+  const text = String(ref || "");
+  const kind = text.slice(0, 2);
+  const id = text.slice(2);
+  if (kind === "k:") {
+    const recipe = typeof kitchenRecipe === "function" ? kitchenRecipe(id) : null;
+    if (!recipe) return null;
+    return { ref: text, name: recipe.name, emoji: recipe.emoji, cat: "kitchen", unit: "por", portion: "porção", portions: "porções", kcal: dietNum(recipe.kcal), p: null, c: null, f: null, m: {}, src: "kitchen", aka: "", spoons: {} };
+  }
+  if (kind === "i:") {
+    const ice = typeof kitchenIceRecipe === "function" ? kitchenIceRecipe(kitchenDb, id) : null;
+    if (!ice) return null;
+    const x = kitchenIcePintMacros(kitchenDb, ice);
+    return { ref: text, name: ice.name, emoji: ice.emoji || "🍦", cat: "kitchen", unit: "por", portion: "pote", portions: "potes", kcal: x.kcal, p: x.p, c: x.c, f: x.f, m: {}, src: "kitchen", aka: "", spoons: {} };
+  }
+  const base = kind === "f:" ? DIET_FOODS[id] : kind === "u:" ? dietListOf(db, "foods").find((x) => String(x.id) === id) : null;
+  if (!base) return null;
+  const label = kind === "f:" && db && db.labels && db.labels[text] && typeof db.labels[text] === "object" ? db.labels[text] : null;
+  const spoons = db && db.spoons && db.spoons[text] && typeof db.spoons[text] === "object" ? db.spoons[text] : {};
+  const m = {};
+  Object.entries(base.m || {}).forEach(([k, g]) => { if (DIET_MEASURES[k] && Number(g) > 0) m[k] = Number(g); });
+  Object.entries(spoons).forEach(([k, g]) => { if (DIET_MEASURES[k] && Number(g) > 0) m[k] = Number(g); });
+  const pick = (k) => (label && dietNum(label[k]) !== null ? dietNum(label[k]) : dietNum(base[k]));
+  return {
+    ref: text, name: base.name || "Comida", emoji: base.emoji || "🍽️", cat: base.cat || "extra",
+    unit: base.u === "ml" ? "ml" : base.u === "un" ? "un" : "g",
+    kcal: pick("kcal"), p: pick("p"), c: pick("c"), f: pick("f"), m,
+    src: kind === "u:" || label ? "meu" : base.src, own: kind === "u:", gone: Boolean(base.gone), aka: base.aka || "", spoons,
+  };
+}
+
+// Peso (g/ml) de um item; null = comida contada por unidade ou porção
+function dietItemGrams(food, item) {
+  if (!food || food.unit === "por" || food.unit === "un") return null;
+  const qty = Number(item.qty) || 0;
+  if (item.m === "g") return qty;
+  return food.m[item.m] ? qty * food.m[item.m] : null;
+}
+
+function dietMeasureText(m, qty, food) {
+  if (m === "g") return `${dietFormatNumber(qty, qty < 10 ? 1 : 0)} ${food && food.unit === "ml" ? "ml" : "g"}`;
+  if (m === "por") return `${dietFormatQty(qty)} ${Number(qty) > 1 ? (food && food.portions) || "porções" : (food && food.portion) || "porção"}`;
+  const info = DIET_MEASURES[m];
+  return info ? `${dietFormatQty(qty)} ${Number(qty) > 1 ? info.many : info.one}` : dietFormatQty(qty);
+}
+
+// Item com nome, peso e macros. null nos macros = não dá pra saber
+function dietItemInfo(db, item, kitchenDb = null) {
+  const food = dietFood(db, item && item.ref, kitchenDb);
+  if (!food) return { ref: item && item.ref, qty: Number(item && item.qty) || 0, m: (item && item.m) || "g", n: "Comida que sumiu", e: "❓", g: null, kcal: null, p: null, c: null, f: null, food: null };
+  const g = dietItemGrams(food, item);
+  const perItem = food.unit === "por" || food.unit === "un";
+  const ratio = perItem ? Number(item.qty) || 0 : g === null ? null : g / 100;
+  const mul = (v) => (v === null || ratio === null ? null : v * ratio);
+  return { ref: food.ref, qty: Number(item.qty) || 0, m: item.m, n: food.name, e: food.emoji, g, kcal: mul(food.kcal), p: mul(food.p), c: mul(food.c), f: mul(food.f), food };
+}
+
+// Medida "da colherada" de uma comida (a 1ª da lista é a mais usada)
+function dietSpoonOf(food) {
+  if (!food) return "";
+  const keys = Object.keys(food.m);
+  return keys.includes("cs") ? "cs" : keys[0] || "";
+}
+
+/* "120 g" em casa, "5 colheres de sopa" no trampo; o outro vai de apoio.
+ * Colherada arredonda de meia em meia. */
+function dietItemTexts(info, place) {
+  const own = dietMeasureText(info.m, info.qty, info.food);
+  if (!info.food || info.g === null) return { main: own, sub: "" };
+  const grams = dietMeasureText("g", info.g, info.food);
+  if (info.m !== "g") return place === "casa" ? { main: grams, sub: own } : { main: own, sub: grams };
+  const key = dietSpoonOf(info.food);
+  if (!key) return { main: grams, sub: "" };
+  const qty = Math.max(0.5, Math.round((info.g / info.food.m[key]) * 2) / 2);
+  const spoon = `≈ ${dietMeasureText(key, qty, info.food)}`;
+  return place === "trampo" ? { main: spoon, sub: grams } : { main: grams, sub: spoon };
+}
+
+// Soma. partial.x = algum item não tem esse número (o total é "no mínimo")
+function dietSum(list) {
+  const out = { kcal: 0, p: 0, c: 0, f: 0, partial: { kcal: false, p: false, c: false, f: false } };
+  list.forEach((x) => {
+    ["kcal", "p", "c", "f"].forEach((k) => {
+      const v = dietNum(x[k]);
+      if (v === null) out.partial[k] = true;
+      else out[k] += v;
+    });
+    if (x.partial) Object.keys(out.partial).forEach((k) => { if (x.partial[k]) out.partial[k] = true; });
+  });
+  return out;
+}
+
+function dietItemsTotals(db, items, kitchenDb = null) {
+  return dietSum((Array.isArray(items) ? items : []).map((i) => dietItemInfo(db, i, kitchenDb)));
+}
+
+/* ---------------------------------------------------------------------
+ * Plano e dia
+ * ------------------------------------------------------------------- */
+const dietWeekday = (iso) => new Date(`${iso}T12:00:00`).getDay();
+
+function dietPlanSlots(db) {
+  return dietListOf(db && db.plan, "slots")
+    .filter((s) => s.id && /^\d{2}:\d{2}$/.test(s.time || ""))
+    .sort((a, b) => a.time.localeCompare(b.time) || String(a.name).localeCompare(String(b.name)));
+}
+
+function dietSlotsOn(db, iso) {
+  const day = dietWeekday(iso);
+  return dietPlanSlots(db).filter((s) => Array.isArray(s.days) && s.days.includes(day));
+}
+
+function dietDaysText(days) {
+  const list = [...new Set(days || [])].map(Number).sort((a, b) => a - b);
+  if (list.length === 7) return "Todo dia";
+  const key = list.join("");
+  if (key === "12345") return "Seg a sex";
+  if (key === "06") return "Fim de semana";
+  if (key === "123456") return "Seg a sáb";
+  return list.map((d) => DIET_DAY_NAMES[d]).join(", ") || "Nenhum dia";
+}
+
+function dietGoal(db) {
+  const g = (db && db.goal) || {};
+  const pos = (v) => (Number(v) > 0 ? Number(v) : null);
+  return { kcal: pos(g.kcal), p: pos(g.p), fat: pos(g.fat) };
+}
+
+function dietLogOn(db, iso) {
+  return dietListOf(db, "log").filter((l) => l.date === iso).sort((a, b) => String(a.time || "").localeCompare(String(b.time || "")) || Number(a.at) - Number(b.at));
+}
+
+function dietPendingOf(db) {
+  return dietListOf(db, "log").filter((l) => l.pending).sort((a, b) => Number(a.at) - Number(b.at));
+}
+
+/* O dia inteiro. Dia passado usa as refeições e a meta que valiam nele
+ * (db.days, congelado a cada gravação): mudar o plano hoje não mexe no que passou.
+ * inRule: true | false | null (null = sem plano no dia, ou falta a conta de algo) */
+function dietDay(db, iso, options = {}) {
+  const today = options.today || toIsoDate();
+  const kitchenDb = options.kitchenDb || null;
+  const log = dietLogOn(db, iso);
+  const frozen = iso < today && db && db.days && db.days[iso] && typeof db.days[iso] === "object" ? db.days[iso] : null;
+  const live = dietSlotsOn(db, iso);
+  const planned = frozen && Array.isArray(frozen.slots) ? frozen.slots.map((s) => ({ ...(dietPlanSlots(db).find((x) => x.id === s.id) || { items: [], days: [] }), ...s, removed: !dietPlanSlots(db).some((x) => x.id === s.id) })) : live;
+  const goal = frozen ? { ...dietGoal(db), kcal: dietNum(frozen.kcal), p: dietNum(frozen.p) } : dietGoal(db);
+  const used = new Set();
+  const slots = planned.map((slot) => {
+    const entry = log.find((l) => l.slotId === slot.id && !used.has(l.id)) || null;
+    if (entry) used.add(entry.id);
+    return { slot, entry, totals: dietItemsTotals(db, slot.items, kitchenDb) };
+  });
+  const extras = log.filter((l) => !used.has(l.id));
+  const eaten = dietSum(log.filter((l) => !l.pending && l.status !== "skip"));
+  const pending = log.filter((l) => l.pending);
+  const open = slots.filter((s) => !s.entry);
+  const ahead = dietSum(open.map((s) => s.totals));
+  const ok = slots.filter((s) => s.entry && (s.entry.status === "ok" || s.entry.near)).length;
+  const logged = slots.filter((s) => s.entry).length;
+  let inRule = null;
+  if (slots.length && log.length) {
+    const followed = ok / slots.length >= DIET_OK_SHARE;
+    const over = goal.kcal && eaten.kcal > goal.kcal * DIET_OK_OVER;
+    if (!followed || over) inRule = iso === today && !over && (ok + open.length) / slots.length >= DIET_OK_SHARE ? null : false;
+    else inRule = pending.length || (iso === today && open.length) ? null : true;
+  } else if (slots.length && iso < today) {
+    inRule = false;
+  }
+  return { iso, slots, extras, log, eaten, pending, ahead, goal, ok, logged, due: slots.length, open, inRule, forecast: eaten.kcal + ahead.kcal };
+}
+
+// Primeiro dia com algo anotado: antes dele nada conta
+function dietFirstDay(db) {
+  return dietListOf(db, "log").map((l) => l.date).filter(dietIsIso).sort()[0] || "";
+}
+
+/* 🔥 Dias seguidos na regra. Dia sem refeição no plano ou esperando conta não
+ * soma nem quebra; dia com plano e nada anotado quebra. */
+function dietStreak(db, options = {}) {
+  const today = options.today || toIsoDate();
+  const first = dietFirstDay(db);
+  let len = 0;
+  let iso = today;
+  while (first && iso >= first) {
+    const rule = dietDay(db, iso, { ...options, today }).inRule;
+    if (rule === true) len += 1;
+    else if (rule === false) break;
+    iso = tobaAddDays(iso, -1);
+  }
+  return len;
+}
+
+function dietTimeNow(date = new Date()) {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+// Refeição "da vez": a última aberta que já deu a hora (com 45 min de folga), senão a próxima
+function dietCurrentSlot(day, nowTime) {
+  const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  const now = min(nowTime);
+  const due = day.open.filter((s) => min(s.slot.time) <= now + 45);
+  return due[due.length - 1] || day.open[0] || null;
+}
+
+/* ---------------------------------------------------------------------
+ * ⚖️ Balança e gasto (só leitura do TOBA_HEALTH_DB)
+ * ------------------------------------------------------------------- */
+function dietSlope(points) {
+  // regressão linear: points = [[dia, valor]], devolve valor por dia
+  const n = points.length;
+  const mx = points.reduce((s, x) => s + x[0], 0) / n;
+  const my = points.reduce((s, x) => s + x[1], 0) / n;
+  const den = points.reduce((s, x) => s + (x[0] - mx) ** 2, 0);
+  return den ? points.reduce((s, x) => s + (x[0] - mx) * (x[1] - my), 0) / den : 0;
+}
+
+const dietDayNumber = (iso) => Math.round(new Date(`${iso}T12:00:00`).getTime() / 86400000);
+
+function dietBody(health, today = toIsoDate()) {
+  const list = (health && Array.isArray(health.weighIns) ? health.weighIns : [])
+    .filter((w) => w && Number(w.weight) > 0 && dietIsIso(String(w.date).slice(0, 10)))
+    .map((w) => ({ iso: String(w.date).slice(0, 10), at: String(w.date), weight: Number(w.weight), fat: dietNum(w.fat), bmr: dietNum(w.bmr) }))
+    .filter((w) => w.iso <= today)
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const last = list[list.length - 1] || null;
+  if (!last) return null;
+  const lastWith = (key) => [...list].reverse().find((w) => w[key] > 0) || null;
+  const fatW = lastWith("fat");
+  const bmrW = lastWith("bmr");
+  const since = tobaAddDays(today, -28);
+  const recent = list.filter((w) => w.iso >= since);
+  const span = recent.length ? dietDayNumber(recent[recent.length - 1].iso) - dietDayNumber(recent[0].iso) : 0;
+  const pace = recent.length >= 3 && span >= 10 ? dietSlope(recent.map((w) => [dietDayNumber(w.iso), w.weight])) * 7 : null;
+  const height = dietNum(health.height);
+  const fatKg = fatW ? (fatW.weight * fatW.fat) / 100 : null;
+  return {
+    list, last, daysAgo: dietDayNumber(today) - dietDayNumber(last.iso),
+    weight: last.weight, fat: fatW ? fatW.fat : null, fatDate: fatW ? fatW.iso : "", fatKg,
+    lean: fatW ? fatW.weight - fatKg : null,
+    bmr: bmrW ? bmrW.bmr : null, bmrDate: bmrW ? bmrW.iso : "",
+    pace, bmi: height > 100 ? last.weight / (height / 100) ** 2 : null,
+    height, age: dietNum(health.age), gender: health.gender || null,
+  };
+}
+
+/* 🔥 Gasto estimado do dia = (basal + calorias ativas do relógio) ÷ 0,9.
+ * O ÷ 0,9 é a digestão (~10% do gasto). Sem relógio: basal × 1,4 (dia leve).
+ * Basal: balança > fórmula da massa magra (Katch-McArdle) > Mifflin-St Jeor. */
+function dietSpend(health, body, today = toIsoDate()) {
+  if (!body) return null;
+  let bmr = null;
+  let src = "";
+  if (body.bmr >= 800 && body.bmr <= 4000) { bmr = body.bmr; src = "da balança"; }
+  else if (body.lean) { bmr = 370 + 21.6 * body.lean; src = "pela massa magra"; }
+  else if (body.height && body.age) { bmr = 10 * body.weight + 6.25 * body.height - 5 * body.age + (body.gender === "Feminino" ? -161 : 5); src = "por peso, altura e idade"; }
+  if (!bmr) return null;
+  const days = (health && health.watch && health.watch.days) || {};
+  const active = [];
+  for (let i = 1; i <= 28; i++) {
+    const d = days[tobaAddDays(today, -i)];
+    if (d && Number(d.activeKcal) > 0) active.push(Number(d.activeKcal));
+  }
+  const watch = active.length >= 7;
+  const avg = watch ? active.reduce((s, x) => s + x, 0) / active.length : null;
+  return { bmr, src, active: avg, watchDays: active.length, watch, tdee: watch ? (bmr + avg) / 0.9 : bmr * 1.4 };
+}
+
+/* 🎯 Sugestões de meta. Nunca abaixo do basal nem de DIET_MIN_KCAL; quem já
+ * está magro (IMC < 20) não ganha sugestão de cortar. */
+function dietSuggest(body, spend) {
+  if (!body || !spend) return [];
+  const floor = Math.max(spend.bmr, DIET_MIN_KCAL);
+  const round = (v) => Math.round(v / 50) * 50;
+  const p = Math.round((body.lean ? body.lean * 2.2 : Math.min(body.weight, 100) * 1.6) / 5) * 5;
+  const make = (key, icon, name, cut) => {
+    const kcal = round(Math.max(spend.tdee - cut, floor));
+    return { key, icon, name, kcal, p, week: ((spend.tdee - kcal) * 7) / DIET_KCAL_PER_KG };
+  };
+  if (body.bmi && body.bmi < 20) return [make("manter", "⚖️", "Manter", 0)];
+  return [make("suave", "🐢", "Suave", 300), make("firme", "🔥", "Firme", 500), make("manter", "⚖️", "Manter", 0)];
+}
+
+// Peso com a gordura escolhida, segurando a massa magra de hoje
+function dietTargetWeight(body, fat) {
+  return body && body.lean && fat > 0 && fat < body.fat ? body.lean / (1 - fat / 100) : null;
+}
+
+/* 📊 Números da Análise: últimos `span` dias fechados */
+function dietAnalysis(db, health, options = {}) {
+  const today = options.today || toIsoDate();
+  const opts = { ...options, today };
+  const span = options.span || 28;
+  const first = dietFirstDay(db);
+  const days = [];
+  for (let i = span; i >= 1; i--) {
+    const iso = tobaAddDays(today, -i);
+    if (first && iso >= first) days.push(dietDay(db, iso, opts));
+  }
+  // dia "fechado" = tudo que o plano mandava foi anotado, e nada esperando conta
+  const closed = days.filter((d) => d.log.length && !d.pending.length && !d.eaten.partial.kcal && (!d.due || d.logged / d.due >= DIET_OK_SHARE));
+  const avg = (fn, list = closed) => (list.length ? list.reduce((s, d) => s + fn(d), 0) / list.length : null);
+  const body = dietBody(health, today);
+  const spend = dietSpend(health, body, today);
+  const kcalAvg = avg((d) => d.eaten.kcal);
+  const fullP = closed.filter((d) => !d.eaten.partial.p);
+  const ruled = days.filter((d) => d.due);
+  const out = {
+    days, closed: closed.length, kcalAvg, pAvg: avg((d) => d.eaten.p, fullP),
+    dueTotal: ruled.reduce((s, d) => s + d.due, 0), okTotal: ruled.reduce((s, d) => s + d.ok, 0),
+    ruleDays: days.filter((d) => d.inRule).length, extras: days.reduce((s, d) => s + d.extras.filter((l) => l.off).length, 0),
+    body, spend, expected: null, real: null, gap: null,
+  };
+  if (spend && kcalAvg !== null && closed.length >= 5) out.expected = ((kcalAvg - spend.tdee) * 7) / DIET_KCAL_PER_KG;
+  // 🕵 gasto real: 14+ dias fechados e ritmo de verdade na balança no mesmo período
+  if (body && body.pace !== null && kcalAvg !== null && closed.length >= 14) {
+    out.real = kcalAvg - (body.pace / 7) * DIET_KCAL_PER_KG;
+    if (spend) out.gap = out.real - spend.tdee;
+  }
+  return out;
+}
+
+/* ---------------------------------------------------------------------
+ * Resumo pro portal
+ * ------------------------------------------------------------------- */
+function calcDietSummary(db, options = {}) {
+  const today = options.today || toIsoDate();
+  const now = options.now || dietTimeNow();
+  if (!db || typeof db !== "object") return null;
+  const day = dietDay(db, today, { ...options, today });
+  const has = dietPlanSlots(db).length || dietListOf(db, "log").length || day.goal.kcal;
+  if (!has) return null;
+  return { day, next: dietCurrentSlot(day, now), streak: dietStreak(db, { ...options, today }), pending: dietPendingOf(db).length, left: day.goal.kcal ? day.goal.kcal - day.eaten.kcal : null };
+}
+
+/* ---------------------------------------------------------------------
+ * 🤖 Vai e vem com o Cloba no chat (texto puro)
+ * ------------------------------------------------------------------- */
+const dietCode = (entry) => String(entry.id).split("-").pop();
+
+function dietPendingText(db) {
+  const list = dietPendingOf(db);
+  const lines = list.map((l) => `[${dietCode(l)}] ${isoToBrDate(l.date)} ${l.time || ""} - ${l.name}${l.note ? ` (${l.note})` : ""}`);
+  return `Cloba, faz a conta dessas que eu comi fora da dieta:\n\n${lines.join("\n")}\n\nMe responde com uma linha por item, só número, nesse formato pra eu colar no app:\n#codigo | kcal | proteina | carbo | gordura`;
+}
+
+// Plano no formato que o 📥 Colar entende (ida e volta)
+function dietPlanText(db, kitchenDb = null) {
+  const blocks = dietPlanSlots(db).map((s) => {
+    const items = (s.items || []).map((i) => {
+      const x = dietItemInfo(db, i, kitchenDb);
+      const macros = x.food && x.food.own ? ` | ${Math.round(x.kcal || 0)} kcal ${dietFormatNumber(x.p, 1)} p ${dietFormatNumber(x.c, 1)} c ${dietFormatNumber(x.f, 1)} g` : "";
+      return `- ${x.n} | ${dietMeasureText(x.m, x.qty, x.food)}${macros}`;
+    });
+    return `${s.time} | ${s.name} | ${dietDaysText(s.days).toLowerCase()} | ${s.place}\n${items.join("\n")}`;
+  });
+  return `TOBA PLANO\n\n${blocks.join("\n\n")}`;
+}
+
+function dietParseNumber(text) {
+  const t = String(text || "").trim();
+  const frac = { "½": 0.5, "¼": 0.25, "¾": 0.75 };
+  const m = t.match(/^(\d+)?\s*([½¼¾])$/);
+  if (m) return Number(m[1] || 0) + frac[m[2]];
+  const slash = t.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/);
+  if (slash && Number(slash[3])) return Number(slash[1] || 0) + Number(slash[2]) / Number(slash[3]);
+  // "1.200" = mil e duzentos; "1.5" e "1,5" = um e meio
+  const n = Number(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t.replace(",", "."));
+  return t && Number.isFinite(n) ? n : null;
+}
+
+// "#k3f9 | 540 | 22 | 60 | 24"
+function dietParseCounts(text) {
+  const num = (v) => dietParseNumber(String(v === undefined ? "" : v).replace(/[^\d.,]/g, ""));
+  return String(text || "").split(/\r?\n/).map((line) => {
+    const cols = line.replace(/^[\s|>*`-]+/, "").split("|").map((c) => c.trim());
+    const code = (cols[0] || "").match(/^[#[]\s*([a-z0-9]{4})\]?$/i);
+    if (!code || cols.length < 2) return null;
+    const kcal = num(cols[1]);
+    if (kcal === null) return null;
+    return { code: code[1].toLowerCase(), kcal, p: num(cols[2]), c: num(cols[3]), f: num(cols[4]) };
+  }).filter(Boolean);
+}
+
+function dietParseDays(text) {
+  const t = dietNormalizeText(text);
+  if (!t || /todo|todos|diario/.test(t)) return [0, 1, 2, 3, 4, 5, 6];
+  if (/fim de semana|fds/.test(t)) return [0, 6];
+  if (/dia de semana|dias uteis|semana/.test(t)) return [1, 2, 3, 4, 5];
+  const index = (w) => ["dom", "seg", "ter", "qua", "qui", "sex", "sab"].indexOf(w.slice(0, 3));
+  const range = t.match(/^([a-z]+)(?: feira)? (?:a|ate) ([a-z]+)/);
+  if (range && index(range[1]) >= 0 && index(range[2]) >= 0) {
+    const out = [];
+    let d = index(range[1]);
+    while (out.length < 7) {
+      out.push(d);
+      if (d === index(range[2])) break;
+      d = (d + 1) % 7;
+    }
+    return out.sort((a, b) => a - b);
+  }
+  return [...new Set(t.split(" ").map(index).filter((i) => i >= 0))].sort((a, b) => a - b);
+}
+
+// Toda comida que dá pra achar pelo nome
+function dietAllRefs(db, kitchenDb = null) {
+  const refs = [...dietListOf(db, "foods").filter((f) => !f.gone).map((f) => `u:${f.id}`), ...Object.keys(DIET_FOODS).map((id) => `f:${id}`)];
+  if (typeof KITCHEN_RECIPES !== "undefined") refs.push(...KITCHEN_RECIPES.map((r) => `k:${r.id}`));
+  if (typeof KITCHEN_ICE_RECIPES !== "undefined") refs.push(...[...kitchenIcesOf(kitchenDb), ...KITCHEN_ICE_RECIPES].map((r) => `i:${r.id}`));
+  return refs;
+}
+
+function dietSearch(db, query, kitchenDb = null) {
+  const words = dietNormalizeText(query).split(" ").filter(Boolean);
+  if (!words.length) return [];
+  const q = words.join(" ");
+  return dietAllRefs(db, kitchenDb).map((ref) => dietFood(db, ref, kitchenDb)).filter(Boolean).map((food) => {
+    const name = dietNormalizeText(food.name);
+    const akas = food.aka.split(",").map(dietNormalizeText).filter(Boolean);
+    const all = ` ${name} ${akas.join(" ")}`;
+    if (!words.every((w) => all.includes(` ${w}`))) return null;
+    const score = name === q ? 0 : akas.includes(q) ? 1 : name.startsWith(q) ? 2 : 3;
+    return { food, score, len: name.length };
+  }).filter(Boolean).sort((a, b) => a.score - b.score || a.len - b.len).map((x) => x.food);
+}
+
+// Só nome igual (ou apelido): no plano colado, palpite errado seria conta errada
+function dietFindExact(db, name, kitchenDb = null) {
+  const q = dietNormalizeText(name);
+  return dietSearch(db, name, kitchenDb).find((f) => dietNormalizeText(f.name) === q || f.aka.split(",").map(dietNormalizeText).includes(q)) || null;
+}
+
+// Parecida, só pra sugerir no aviso: a que bate em mais palavras
+function dietFindNear(db, name, kitchenDb = null) {
+  const hits = {};
+  dietNormalizeText(name).split(" ").filter((w) => w.length > 3).forEach((w) => {
+    dietSearch(db, w, kitchenDb).forEach((food, i) => {
+      hits[food.ref] = hits[food.ref] || { food, n: 0, i };
+      hits[food.ref].n += 1;
+    });
+  });
+  const best = Object.values(hits).sort((a, b) => b.n - a.n || a.i - b.i)[0];
+  return best ? best.food : null;
+}
+
+function dietParseAmount(text) {
+  const m = String(text || "").trim().replace(/^≈\s*/, "").match(/^((?:\d+\s+)?\d+\/\d+|\d+\s*[½¼¾]|[½¼¾]|\d+(?:[.,]\d+)*)\s*(.*)$/);
+  if (!m) return null;
+  const qty = dietParseNumber(m[1]);
+  if (!(qty > 0)) return null;
+  const word = dietNormalizeText(m[2]);
+  if (/^(g|gr|gramas?|ml)$/.test(word)) return { qty, m: "g" };
+  if (/^(porcao|porcoes)$/.test(word)) return { qty, m: "porcao" };
+  if (!word) return { qty, m: "un" };
+  const key = Object.keys(DIET_MEASURES).find((k) => {
+    const x = DIET_MEASURES[k];
+    return [x.one, x.many, x.short, ...x.aka.split(",")].map(dietNormalizeText).filter(Boolean).includes(word);
+  });
+  return key ? { qty, m: key } : null;
+}
+
+/* Lê o plano colado. Não grava nada: devolve { slots, foods, errors } pra
+ * mostrar a prévia. foods = comidas novas (linha que trouxe as calorias). */
+function dietParsePlan(db, text, kitchenDb = null) {
+  const slots = [];
+  const foods = [];
+  const errors = [];
+  let slot = null;
+  String(text || "").split(/\r?\n/).forEach((raw) => {
+    const line = raw.replace(/\*\*|`/g, "").trim();
+    if (!line) return;
+    const head = line.match(/^(\d{1,2})[:h](\d{2})?\s*\|\s*(.+)$/i);
+    if (head && Number(head[1]) < 24 && Number(head[2] || 0) < 60) {
+      const cols = head[3].split("|").map((c) => c.trim());
+      const days = dietParseDays(cols[1]);
+      slot = { time: `${head[1].padStart(2, "0")}:${head[2] || "00"}`, name: cols[0].slice(0, 40), days, place: /tramp|trab|serv/i.test(cols[2] || "") ? "trampo" : "casa", items: [] };
+      if (!days.length) errors.push(`Não entendi os dias: "${line}"`);
+      slots.push(slot);
+      return;
+    }
+    if (!/^[-•*]/.test(line)) return;
+    const cols = line.replace(/^[-•*]\s*/, "").split("|").map((c) => c.trim());
+    if (!slot) { errors.push(`Comida sem horário em cima: "${cols[0]}"`); return; }
+    const amount = dietParseAmount(cols[1]);
+    if (!amount) { errors.push(`Não entendi a quantidade de "${cols[0]}"`); return; }
+    const macros = cols[2] ? dietParseMacros(cols[2]) : null;
+    let food = dietFindExact({ ...(db || {}), foods: [...dietListOf(db, "foods"), ...foods] }, cols[0], kitchenDb);
+    if (!food && macros) {
+      const own = dietFoodFromMacros(cols[0], amount, macros);
+      foods.push(own);
+      food = dietFood({ foods }, `u:${own.id}`);
+    }
+    if (!food) {
+      const near = dietFindNear(db, cols[0], kitchenDb);
+      errors.push(`Não conheço "${cols[0]}".${near ? ` Seria "${near.name}"?` : ""} Troca o nome ou põe as calorias na linha`);
+      return;
+    }
+    let m = amount.m;
+    if (food.unit === "por") m = "por";
+    else if (food.unit === "un") m = "un";
+    else if (m !== "g" && !food.m[m]) { errors.push(`"${food.name}" não tem a medida "${cols[1]}": usa gramas`); return; }
+    if ((food.unit === "por" || food.unit === "un") && amount.m === "g") { errors.push(`"${food.name}" é por ${food.unit === "un" ? "unidade" : food.portion}, não por grama`); return; }
+    slot.items.push({ ref: food.ref, qty: amount.qty, m });
+  });
+  return { slots: slots.filter((s) => s.items.length && s.days.length), foods, errors };
+}
+
+function dietParseMacros(text) {
+  const t = String(text).toLowerCase();
+  const get = (re) => { const m = t.match(re); return m ? dietParseNumber(m[1]) : null; };
+  const kcal = get(/([\d.,]+)\s*(?:kcal|cal)/);
+  if (kcal === null) return null;
+  return { kcal, p: get(/([\d.,]+)\s*(?:g\s*)?p(?:rot[a-zí]*)?\b/), c: get(/([\d.,]+)\s*(?:g\s*)?c(?:arb[a-z]*)?\b/), f: get(/([\d.,]+)\s*(?:g\s*(?:de\s*)?)?(?:gord[a-z]*|g)\s*$/) };
+}
+
+let dietFoodSeq = 0;
+function dietNewFoodId() {
+  dietFoodSeq += 1;
+  return `f-${Date.now()}-${dietFoodSeq}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function dietFoodFromMacros(name, amount, x) {
+  const byWeight = amount.m === "g";
+  const per = (v) => (v === null ? null : Math.round((v / amount.qty) * (byWeight ? 100 : 1) * 10) / 10);
+  return { id: dietNewFoodId(), name: name.slice(0, 60), emoji: "🍽️", cat: "extra", u: byWeight ? "g" : "un", kcal: per(x.kcal), p: per(x.p), c: per(x.c), f: per(x.f), m: {} };
+}

@@ -418,6 +418,7 @@ button.rpg-boss-name { display: block; width: 100%; padding: 0; border: 0; backg
 .rpg-loot-mini { width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.4rem; background: var(--rpg-card-2); border: 2px solid var(--rc); box-shadow: 0 0 8px var(--rc); cursor: pointer; }
 .rpg-ticket-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; width: 100%; margin: 0 0 6px; padding: 8px; text-align: left; color: #fff; font: inherit; background: var(--rpg-card-2); border: 2px solid var(--rpg-ink); box-shadow: inset -2px -2px 0 #14172a, inset 2px 2px 0 #b8860b; cursor: pointer; }
 .rpg-ticket-row:last-child { margin-bottom: 0; }
+.rpg-sono-link { text-decoration: none; margin-bottom: 10px; }
 .rpg-ticket-row > span:first-child { font-size: 1.3rem; text-align: center; }
 .rpg-ticket-row strong { display: block; font-size: 0.86rem; }
 .rpg-ticket-row small { display: block; opacity: 0.75; font-size: 0.78rem; }

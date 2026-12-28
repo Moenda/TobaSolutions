@@ -1,0 +1,153 @@
+/* =====================================================================
+ * Toba Diet · núcleo do app (na tela: Ozemtoba, nome provisório)
+ * - Depende de ../assets/toba-common.js e js/diet-metrics.js.
+ * - Dono do "TOBA_DIET_DB". NUNCA mude a chave nem renomeie campos
+ *   (CLAUDE.md seção 3 + docs/diet.md). Trocar o NOME do app na tela é só
+ *   texto: a pasta, a chave e os ids são neutros de propósito.
+ * - A dieta da pessoa mora só aqui (repositório é público): nada de plano,
+ *   peso ou meta de alguém no código.
+ * ===================================================================== */
+const DIET_KEY = "TOBA_DIET_DB";
+const DIET_BACKUP_KEY = "TOBA_DIET_DB_AUTO_BACKUP";
+
+// Trava: fica false se o banco salvo estiver ilegível, para não sobrescrever.
+let isDietDbLoaded = false;
+
+function createEmptyDietDb() {
+  return {
+    version: 1,
+    goal: { kcal: null, p: null, fat: null }, // meta do dia (kcal, g de proteína) e % de gordura desejada
+    plan: { slots: [], prev: null }, // slots: [{ id, time, name, days: [0-6], place: "casa"|"trampo", items }]; prev = plano trocado pelo 📥 Colar
+    dishes: [], // 🍱 [{ id, name, emoji, items }]
+    foods: [], // comidas da pessoa, por 100 g/ml ou por unidade (u: "un"); apagada = gone: true
+    spoons: {}, // ⚖️ { "f:arroz": { cs: 30 } } peso da colher dela
+    labels: {}, // 🏷️ { "f:whey": { kcal, p, c, f } } rótulo dela por cima do catálogo
+    log: [], // o que comeu (ver docs/diet.md)
+    days: {}, // { "AAAA-MM-DD": { kcal, p, slots: [{ id, time, name, place }] } } plano e meta que valiam no dia
+    boss: { runs: [], seen: "" }, // 👹 runs: [{ start, end? }]; seen = start do último nível comemorado
+  };
+}
+
+// "Migração": todo campo novo ganha default AQUI (load e import passam por ela).
+function normalizeDietDb(db) {
+  const base = createEmptyDietDb();
+  const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+  const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+  const out = { ...base, ...obj(db) };
+  out.goal = { ...base.goal, ...obj(out.goal) };
+  out.plan = { ...base.plan, ...obj(out.plan) };
+  out.plan.slots = list(out.plan.slots);
+  out.plan.slots.forEach((s) => {
+    s.items = list(s.items);
+    if (!Array.isArray(s.days)) s.days = [0, 1, 2, 3, 4, 5, 6];
+    if (!DIET_PLACES[s.place]) s.place = "casa";
+  });
+  ["dishes", "foods", "log"].forEach((k) => { out[k] = list(out[k]); });
+  out.dishes.forEach((d) => { d.items = list(d.items); });
+  ["spoons", "labels", "days"].forEach((k) => { out[k] = obj(out[k]); });
+  out.boss = { ...base.boss, ...obj(out.boss) };
+  out.boss.runs = list(out.boss.runs);
+  return out;
+}
+
+function loadDietDb() {
+  const raw = localStorage.getItem(DIET_KEY);
+  if (!raw) {
+    isDietDbLoaded = true;
+    return createEmptyDietDb();
+  }
+  try {
+    const db = normalizeDietDb(JSON.parse(raw));
+    isDietDbLoaded = true;
+    return db;
+  } catch (err) {
+    isDietDbLoaded = false;
+    console.error("Banco da dieta ilegível; gravação travada.", err);
+    return createEmptyDietDb();
+  }
+}
+
+let dietDb = loadDietDb();
+
+// Só leitura: bancos dos outros apps
+function dietReadOther(key) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || "null");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  } catch (err) {
+    console.error(`Erro ao ler ${key}`, err);
+    return null;
+  }
+}
+
+/* Congela o plano e a meta que valem no dia: assim mudar o plano amanhã não
+ * reescreve o passado. Hoje regrava sempre; dia passado só se ainda não tinha. */
+function dietFreezeDay(iso) {
+  if (iso !== toIsoDate() && dietDb.days[iso]) return;
+  const goal = dietGoal(dietDb);
+  dietDb.days[iso] = {
+    kcal: goal.kcal, p: goal.p,
+    slots: dietSlotsOn(dietDb, iso).map(({ id, time, name, place }) => ({ id, time, name, place })),
+  };
+}
+
+function saveDietDb(options = {}) {
+  if (!isDietDbLoaded) {
+    showPageMessage("Não consegui ler os dados salvos, então nada foi gravado por cima. Restaure um backup em ⚙️.", { title: "Dados protegidos", icon: "🛡️" });
+    return false;
+  }
+  dietFreezeDay(toIsoDate());
+  if (options.date && options.date !== toIsoDate()) dietFreezeDay(options.date);
+  if (!tobaStoreDb(DIET_KEY, DIET_BACKUP_KEY, JSON.stringify(dietDb))) {
+    showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
+    dietDb = loadDietDb(); // a tela volta a mostrar o que está gravado de verdade
+    return false;
+  }
+  if (!options.silent) tobaSaved();
+  return true;
+}
+
+function onDietDataReplaced() {}
+
+/* Backup do app (objeto do banco puro; não confundir com o backup geral) */
+function exportDietBackup() {
+  tobaDownloadJson(dietDb, `toba_diet_backup_${toIsoDate()}.json`);
+}
+
+async function importDietBackup(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+    if (!data || !Array.isArray(data.log) || !data.plan || !Array.isArray(data.plan.slots)) throw new Error("Não é backup da dieta");
+  } catch (err) {
+    showPageMessage("Esse arquivo não é um backup do Ozemtoba.", { title: "Arquivo inválido", icon: "🤨" });
+    return;
+  }
+  dietDb = normalizeDietDb(data);
+  isDietDbLoaded = true;
+  if (!saveDietDb({ silent: true })) return;
+  closeDataModal();
+  onDietDataReplaced();
+  showPageMessage("Backup restaurado!", { title: "Tudo de volta", icon: "✅" });
+}
+
+async function resetDietData() {
+  const ok = await showPageMessage("Apaga TUDO do Ozemtoba: plano, pratos, comidas e o que já anotou. Não dá para desfazer!", { title: "Apagar tudo?", icon: "🚨", confirm: true, confirmLabel: "Apagar tudo" });
+  if (!ok) return;
+  localStorage.removeItem(DIET_KEY); // só a chave deste app
+  dietDb = createEmptyDietDb();
+  isDietDbLoaded = true;
+  closeDataModal();
+  onDietDataReplaced();
+}
+
+tobaSetupApp({
+  name: "Ozemtoba",
+  exportBackup: exportDietBackup,
+  importBackup: importDietBackup,
+  resetData: resetDietData,
+});
+
+if (!isDietDbLoaded) {
+  showPageMessage("Não consegui ler os dados salvos, então nada será gravado por cima. Restaure um backup em ⚙️.", { title: "Dados protegidos", icon: "🛡️" });
+}

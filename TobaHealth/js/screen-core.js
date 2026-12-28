@@ -376,6 +376,17 @@ function screenPrune() {
   const s = screenDb();
   const cut = screenAddDays(toIsoDate(), -SCREEN_DETAIL_DAYS);
   let changed = false;
+  // 👿 Boss do Sono (v2.58): antes de perder as sessões, guarda os segundos de celular na meia hora
+  // antes de dormir (pb), senão nível vencido há 90+ dias perdia o dano. O dia do corte também,
+  // porque a noite dele começa na véspera, que vai ser podada.
+  Object.keys(s.days).forEach((date) => {
+    const d = s.days[date];
+    if (date > cut || !d || typeof d !== "object" || d.pb !== undefined) return;
+    const pb = calcSleepBossPhoneSec(healthDb, date);
+    if (pb === null) return;
+    d.pb = pb;
+    changed = true;
+  });
   Object.keys(s.days).sort().forEach((date) => {
     if (date >= cut) return;
     const d = s.days[date];

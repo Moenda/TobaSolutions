@@ -4259,3 +4259,46 @@ Rafa: "como eu treino Saitama e elástico, acho que tinha que mudar o treino de 
 Arquivos: TobaHealth/js/sessao-elastico.js (novo), TobaHealth/js/sessao-casa.js, TobaHealth/js/sessao.js, TobaHealth/js/health-metrics.js, TobaHealth/css/casa.css, TobaFit/TobaFit-Treinos.html, sw.js (toba-v96), assets/toba-common.js (Patch v2.57), docs/health.md.
 
 **Commit sugerido:** `v2.57 - Elastico por series x reps igual a academia + fiz mais`
+
+## v2.58 — 👿 Boss do Sono: deitar mais cedo virou luta de boss + 🍽️ Ozemtoba, o app de dieta
+
+Rafa: "VAMO DERROTAR O BOSS DO SONO PAI" + "fico no celular vendo shorts, o toba tem que me ajudar nisso".
+
+- **👿 Boss do Sono (Toba Health):** campanha por níveis. Cada nível dura 7 noites e tem uma hora de deitar; venceu, ela adianta 20 minutos, até a hora boa (acordar menos a meta de sono). O Toba sugere os horários pelo relógio e dá pra ajustar.
+- **⚔️ O dano vem da noite de verdade:** deitou na hora tira 10, largou o celular meia hora antes tira 5, os dois juntos dão 💥 crítico de 20. O boss tem 70 de vida. Fugiu? Tenta o mesmo nível; fugiu duas vezes, o passo cai pra 10 minutos.
+- **🌙 Plano de hoje:** último café, treino acabado, celular longe e cama, com contagem pro próximo.
+- **🥷 Quem roubou teu sono:** quais apps ficaram abertos da hora do 📵 até dormir.
+- **🛡️ Armadura:** passo a passo pra zerar os Shorts, ligar o modo Sono e tirar o carregador da cama.
+- **🔔 Avisos no celular:** 1 h antes, 30 min antes e na hora de deitar. Funciona no APK que já tá instalado.
+- **🗡️ RPG:** 100 XP por nível vencido (50 defendendo o trono), 4 troféus novos e atalho na aba 👹 Boss.
+- **📱 Widget novo da home:** Boss do Sono (P e M), com a vida dele e a hora de deitar.
+
+Arquivos: TobaHealth/TobaHealth-Boss.html, TobaHealth/js/boss-sono.js, TobaHealth/css/boss-sono.css (novos), TobaHealth/TobaHealth-Index.html, TobaHealth/js/health-metrics.js, health-core.js, screen-core.js, TobaRoutine/js/routine-alerts.js, TobaRoutine/TobaRoutine-Garden.html, TobaRoutine-Calendar.html, assets/toba-rpg.js, perfil-rpg.js, perfil-rpg.css, portal-widgets.js, toba-common.js (Patch v2.58), sw.js (toba-v97), CLAUDE.md, docs/health.md, docs/player.md, docs/routine.md.
+
+**Dados:** campo novo opcional `sleepBoss` no banco do Health e `pb` nos dias de tela antigos. Banco e backup antigos continuam funcionando.
+
+**Como testar:** Toba Health › 👿 Boss do Sono › confere os dois horários › ⚔️ Começar a luta hoje. Amanhã, com o relógio puxado, a primeira noite aparece com o dano.
+
+### 🍽️ Ozemtoba (nome provisório)
+
+Rafa: "eu quero saber o quanto eu to comendo na real" + "queria montar uma REGRA, eu so trabalho na base da ordem" + "em casa eu consigo pesar, no trampo é na colherada".
+
+- **📋 Plano:** cada refeição tem hora, dias e exatamente o que vai no prato. Mostra quanto o plano dá em cada dia da semana contra a meta.
+- **🍽️ Hoje:** a refeição da vez já vem aberta. ✓ Comi certinho, ✏️ Comi diferente ou ⏭️ Pulei. Diz quanto falta e em quanto o dia fecha seguindo o plano.
+- **⚖️ Grama e colher juntas:** em casa vem o peso grande, no trampo vem a colherada. Pesou a tua colher? Troca uma vez e vale pro plano inteiro.
+- **🍕 Comi fora da dieta:** anota na hora mesmo sem saber as calorias. Fica ⏳; depois é 📋 Copiar pro Cloba, 📥 Colar a conta.
+- **📥 Colar plano:** o Cloba monta no chat, cola, confere a prévia e usa. O plano antigo fica guardado no ↩.
+- **🥚 158 comidas** da tabela TACO (Unicamp), com medidas caseiras do IBGE. Dá pra corrigir pelo rótulo, criar comida e salvar 🍱 pratos. Receitas e sorvetes do Kitchen aparecem juntos.
+- **📊 Análise com a balança e o relógio:** peso, gordura, massa magra, ritmo por semana, gasto do dia, quanto falta até a gordura escolhida e o 🕵 gasto real, que aparece com 14 dias fechados.
+- **🎯 Meta:** sugestões pelo teu gasto, nunca abaixo do basal.
+- **👹 Boss da Dieta:** 5 níveis de 7 dias, da 🍗 Coxinha Mutante ao 🐉 Dragão da Larica. Cada refeição certinha é um golpe, proteína na meta bate mais e o dia perfeito é 💥 crítico. Pular refeição não dá dano e comer fora não cura o boss.
+- **🗡️ RPG:** 100 XP por nível vencido (50 defendendo o trono), 4 troféus novos e atalho na aba 👹 Boss.
+- **🏠 Home:** card novo, números do Configurador e 4 widgets (Calorias de hoje, Próxima refeição, Boss da Dieta, Comi fora). Entra no backup geral e na nuvem.
+
+Arquivos: TobaDiet/ (novo: TobaDiet-Index.html, css/diet.css, js/diet-foods.js, js/diet-metrics.js, js/diet-core.js, js/diet.js), docs/diet.md (novo), index.html, assets/portal.js, portal-views.js, portal-widgets.js, toba-cloud.js, toba-common.js, toba-rpg.js, perfil-rpg.js, sw.js (toba-v97), CLAUDE.md, docs/player.md.
+
+**Dados:** banco novo `TOBA_DIET_DB` (+ `_AUTO_BACKUP`). Só lê o Health e o Kitchen, não grava neles. Nenhum banco antigo muda.
+
+**Como testar:** home › 🍽️ Ozemtoba › 🎯 Escolher minha meta › 📋 Plano › ＋ Refeição (Almoço, trampo, arroz em colher) › 🍽️ Hoje › ✓ Comi certinho. Depois 🍕 Comi fora sem calorias › 📋 Copiar pro Cloba. O 👹 Boss aparece no Hoje assim que o plano existir.
+
+**Commit sugerido:** `v2.58 - Boss do Sono + Ozemtoba: app de dieta com plano por horario, analise pela balanca e Boss da Dieta`

@@ -11,6 +11,7 @@ Guia para quem (humano ou IA) for mexer neste projeto. **O ponto mais sensível 
 | 🎮 Perfil do jogador, XP, conquistas (`TOBA_PLAYER_DB`, 3.9) | [docs/player.md](docs/player.md) |
 | ✅ Routine (`TOBA_ROUTINE_DB`, 3.10) | [docs/routine.md](docs/routine.md) |
 | 🍳 Kitchen (`TOBA_KITCHEN_DB`, 3.11) | [docs/kitchen.md](docs/kitchen.md) |
+| 🍽️ Dieta / Ozemtoba (`TOBA_DIET_DB`, 3.15) | [docs/diet.md](docs/diet.md) |
 | 🏁 Racing (`TOBA_RACING_DB`, 3.12) | [docs/racing.md](docs/racing.md) |
 | 🗺️ Turism / Places (`TOBA_TURISM_DB`, 3.13) | [docs/turism.md](docs/turism.md) |
 | 🧭 Toba Drive (`TOBA_DRIVE_DB`, 3.14) | [docs/drive.md](docs/drive.md) |
@@ -73,6 +74,7 @@ Ao terminar um patch, informe a lista de arquivos alterados e o que testar — n
   - **Toba Fit** (🏋️, desde v2.17) — os Treinos que eram do Health (força, elástico, Saitama, treino em casa, caminhada, alongamento, ⌚ treinos do relógio, Hall). **Não tem banco próprio**: lê e grava o `TOBA_HEALTH_DB` pelo `health-core.js` de sempre, e os JS/CSS dos treinos continuam em `TobaHealth/js|css/` (só as páginas mudaram de pasta). O 📱 Toba Screen mudou pro **Toba Routine** (mesmo esquema: dados no `TOBA_HEALTH_DB`, JS em `TobaHealth/js/screen*.js`).
   - **Toba Routine** — Rotina (tarefas com XP e cobranças, desde v1.41), Task (tarefas não rotineiras com sugestão de dia, desde v1.42), Agenda (24 h, desde v1.46), Calendar (eventos com dia marcado, desde v1.49) e 🌱 Garden (plantas e rega com a previsão do tempo, desde v2.45).
   - **Toba Kitchen** — Livro de Receitas (receitas no código, busca pelo que tem em casa, modo cozinha) e Programação da Semana, desde v1.43, e Lista de compras com catálogo do mercado pra tocar (página própria desde v1.53).
+  - **Toba Diet** (na tela **"Ozemtoba"**, nome provisório, desde v2.58) — plano de refeições por horário (gramas em casa, colherada no trabalho), comi fora da dieta com conta depois, catálogo de comidas e análise com a balança e o relógio (só leitura do `TOBA_HEALTH_DB`).
   - **Toba Racing** — Combustível (abastecimentos e histórico de km/l de tanque cheio a tanque cheio), desde v1.51. Dá só conquistas no Perfil (categoria 🏁 Pista, desde v1.56).
   - **Toba Turism** (na tela **"Toba Tourism"** desde v1.56; pasta, arquivos e banco continuam `TobaTurism`/`TOBA_TURISM_DB`) — Toba Places (listas de lugares pra visitar com link do Google Maps, tipo, anotação, "por que entrou", nota/custo-benefício/"iria de novo" de quem já foi e 🗺️ Mapa com os pinos desde v1.56), desde v1.55; Toba Travel aparece no hub como "SOON" (desabilitado). Não dá XP.
   - **Toba Drive** — desde v1.66 é o módulo **🧭 Toba Drive do Toba Racing** (sem card próprio no portal; desde v1.83 os arquivos moram em `TobaRacing/TobaDrive/`; na tela é sempre "Toba Drive", nunca "Toba Drive"). Toba Drive (GPS com voz em pt-BR, rota, recálculo e chegada no celular com a tela acesa; destino pela busca, ⭐ favoritos, recentes ou do Toba Places), desde v1.65; Android Auto: desde v1.75 no **APK 1.4** (GPS do site no APK desde v1.76, APK 1.5; v1.78 / APK 1.7: mapa 3D clean do site na tela do carro + rota junta carro ↔ celular) (`TobaAndroid/app/auto/`, nativo, ver 4.1); o card "Android Auto SOON" do hub saiu na v1.83 (o Auto já é automático). Não dá XP.
@@ -124,6 +126,7 @@ TobaHealth/
   TobaHealth-Index.html    Hub do Health (carrega o health-core só para a ⚙️/backup)
   TobaHealth-Pesagem.html    -> js/health-core.js + js/pesagem.js
   TobaHealth-Relogio.html    -> js/health-core.js + js/relogio.js + js/relogio-samsung.js + js/relogio-analise.js (🔬 análise de cada quadrado, v1.90) + js/relogio-dia.js (📆 visão do dia, v1.95) + js/relogio-recordes.js (🏆 Hall dos Recordes, v1.96) + js/relogio-balanca.js (⚖️ balança e basal da balança, v1.95) (🩻 Raio-X, era "⌚ Relógio" até v1.88; Health Connect pelo APK 2.2+, 📥 histórico do Samsung desde v1.89)
+  TobaHealth-Boss.html       v2.58: 👿 Boss do Sono (campanha da hora de deitar) -> js/health-core.js + health-metrics.js (contas calcSleepBoss) + relogio.js + screen-core.js (puxam sozinhos) + ../assets/rpg-art.js + routine-metrics/garden-metrics/routine-alerts (reagendar os avisos) + js/boss-sono.js + css/boss-sono.css
   TobaHealth-Sync.html       v2.22: página INVISÍVEL (iframe da home, assets/portal-sync.js) -> js/health-sync.js (ANTES do toba-common: pega o TobaNative da janela de cima) + toba-common + health-core + health-metrics + relogio + screen-core. Puxa relógio/tela com o motor do Raio-X e avisa a home por postMessage. #screenPage desliga a puxada própria do screen-core
   TobaHealth-Screen.html     v2.17: só REDIRECIONA (com ?query e #hash) pro ../TobaRoutine/TobaRoutine-Screen.html. Não apagar (links/atalhos velhos)
   TobaHealth-Treinos.html    v2.17: só REDIRECIONA (com ?query, ex. ?live=1 da notificação, e #hash) pro ../TobaFit/TobaFit-Treinos.html. Não apagar.
@@ -195,6 +198,13 @@ TobaRacing/                  (desde v1.51; ver 3.12)
   js/racing-metrics.js     Regras puras do km/l (trechos de tanque cheio a cheio, resumo). Também no portal
   js/racing-core.js        Dono do TOBA_RACING_DB + ⚙️ "🚗 Meu carro" (apelido e litros do tanque)
   css/racing-base.css
+TobaDiet/                    (desde v2.58; ver 3.15; na tela "Ozemtoba")
+  TobaDiet-Index.html      Hoje, Plano, Comidas e Análise; ?tab= abre a aba, ?fora=1 abre o "Comi fora"
+                             -> ../TobaKitchen/js/kitchen-recipes.js + ../assets/toba-rpg.js (👹 Boss) + js/diet-foods.js + js/diet-metrics.js + js/diet-core.js + js/diet.js
+  js/diet-foods.js         CATÁLOGO (TACO + medidas caseiras do IBGE). Ids nunca mudam. Também no portal
+  js/diet-metrics.js       Regras puras (contas, dia, sequência, análise, texto colado). Também no portal
+  js/diet-core.js          Dono do TOBA_DIET_DB
+  css/diet.css
 TobaTurism/                  (desde v1.55; ver 3.13)
   TobaTurism-Index.html    Hub do Turism (card do Toba Places + Toba Travel "SOON" desabilitado + resumo) -> js/turism-metrics.js + js/turism-core.js
   TobaTurism-Places.html   Toba Places: listas (?lista=<id> abre uma) e lugares; ?title=&text=&url= = veio do Compartilhar (abre "Lugar novo" já preenchido)
@@ -288,6 +298,8 @@ firebase/firestore.rules   v2.21: cópia oficial das regras do Firestore publica
 | `toba_garden_weather` | `TobaRoutine/js/garden.js` | 🌱 Toba Garden (desde v2.45): cache da previsão do Open-Meteo `{ at, lat, lng, days: { "AAAA-MM-DD": [et0, chuvaMm, máx, código, chance] } }`, 45 dias, rebuscado a cada 3 h. Só deste aparelho (fora de `TOBA_CLOUD_KEYS`). Conveniência, não é dado: apagar só busca de novo |
 | `TOBA_KITCHEN_DB` | `TobaKitchen/js/kitchen-core.js` | Banco do Toba Kitchen (desde v1.43), ver 3.11 |
 | `TOBA_KITCHEN_DB_AUTO_BACKUP` | `TobaKitchen/js/kitchen-core.js` | Cópia do valor **anterior** do Kitchen, atualizada a cada `saveKitchenDb()` |
+| `TOBA_DIET_DB` | `TobaDiet/js/diet-core.js` | Banco da dieta (desde v2.58), ver 3.15 |
+| `TOBA_DIET_DB_AUTO_BACKUP` | `TobaDiet/js/diet-core.js` | Cópia do valor **anterior** da dieta, atualizada a cada `saveDietDb()` |
 | `toba_kitchen_live` | `TobaKitchen/js/receitas.js` | Modo cozinha em andamento (desde v1.43): `{ v: 1, recipeId, servings, planId, step, done: [índices], startedAt, timer: { step, endsAt (ms) \| null, left (ms), alerted } \| null }`. Temporário: apagado ao terminar (vira entrada em `cooked`) ou largar. Ilegível = ignorado |
 | `toba_kitchen_prefs` | `TobaKitchen/js/receitas.js` | `{ keepAwake }` do modo cozinha (desde v1.43). Ausente = tela acesa ligada |
 | `TOBA_RACING_DB` | `TobaRacing/js/racing-core.js` | Banco do Toba Racing (desde v1.51), ver 3.12 |
@@ -395,6 +407,7 @@ Dono: [TobaHealth/js/health-core.js](TobaHealth/js/health-core.js) (variável `h
 - **Portal → card do Health** (desde v1.37) lê `TOBA_HEALTH_DB` direto por `calcHealthSummary()` de [TobaHealth/js/health-metrics.js](TobaHealth/js/health-metrics.js) (só leitura, não depende de `health-core.js`). Treinos do mês seguem a **mesma regra** de `getWorkoutMonthStats` (treinos.js): mudou lá, mude aqui. Peso levantado fica de fora do card. Campo novo em pesagem/treino que o card mostre precisa de leitura defensiva ali.
 - **Portal → card do Routine** (desde v1.43) lê `TOBA_ROUTINE_DB` por `readRoutineDbRaw()` + `calcRoutineSummary()` de [routine-metrics.js](TobaRoutine/js/routine-metrics.js), que só junta as regras das telas (`calcRoutineToday`, `calcRoutineDayLoad` = mesmo livre do hub, `routineOneoffStatus`, `calcRoutineTaskStreak`, `calcRoutinePlayer` pro XP do mês). Regra nova da rotina entra nessas funções, não no portal. **Exceção que grava (desde v1.48):** a lista "📋 Tarefas de hoje" do card (`calcRoutineTodayList` + `toggleRoutineFromCard` em portal.js) marca/desmarca a tarefa de **hoje** mexendo só em `log` (entrada no mesmo formato do `routineToggleOccurrence`, routine-task-sheet.js, usado pela Rotina e pela Agenda), relendo o texto cru na hora, copiando o valor anterior em `TOBA_ROUTINE_DB_AUTO_BACKUP` e devolvendo o resto do banco como estava. Banco ilegível = não grava. Mudou o formato do `log` ou a regra de marcar na Rotina? Mude aqui junto.
 - **Portal → card do Turism** (desde v1.55) lê `TOBA_TURISM_DB` direto por `calcTurismSummary()` de [turism-metrics.js](TobaTurism/js/turism-metrics.js) (só leitura; lugar de lista apagada não conta; ilegível = card sem números).
+- **Portal → card, números e widgets do Ozemtoba** (desde v2.58) leem `TOBA_DIET_DB` por `calcDietSummary()` de [diet-metrics.js](TobaDiet/js/diet-metrics.js) (só leitura). **TobaDiet → Health e Kitchen** (só leitura): `weighIns`, `height`, `age`, `gender`, `watch.days[].activeKcal`; receitas e sorvetes por id.
 - **Portal → card do Kitchen** (desde v1.43) lê `TOBA_KITCHEN_DB` direto por `calcKitchenSummary()` de [kitchen-recipes.js](TobaKitchen/js/kitchen-recipes.js) (só leitura; ilegível = card sem números).
 - **Backup geral do portal** (`exportAllData`/`importAllData`): formato `{ "<chave localStorage>": "<valor como STRING>" }`. Na importação, cada chave do arquivo é gravada como está (chaves ausentes no arquivo não são apagadas). A importação recusa arquivo sem nenhuma chave `TOBA_`/`toba_` ou com valor que não seja texto (backup de módulo). Não mude para guardar objetos já parseados — quebraria backups existentes.
 - **Backups por módulo** (`toba_bank_backup_*.json`, `toba_health_backup_*.json`): são o objeto do banco puro. Não misturar com o formato do backup geral.
@@ -448,6 +461,10 @@ Dono: [TobaTurism/js/turism-core.js](TobaTurism/js/turism-core.js) (`turismDb`, 
 ### 3.14 Toba Drive — `TOBA_DRIVE_DB` (desde v1.65) → **[docs/drive.md](docs/drive.md)**
 
 Dono: [TobaRacing/TobaDrive/js/drive-core.js](TobaRacing/TobaDrive/js/drive-core.js) (`driveDb`, trava `isDriveDbLoaded`). Mora dentro do Toba Racing (na tela é sempre "Toba Drive"). **`trips` SEM limite desde v2.20** (nunca `slice(-N)`). drive.js e drive-game.js nunca chamam `mapboxgl.*` direto (só pelo `nav.map` do drive-map.js). Id de carango/velocímetro nunca muda. Formato do banco, Mapbox/TomTom, trânsito, modo jogo, viagens do Android Auto e o hub: docs/drive.md. O Android Auto em si (Java + auto-map.js) está em docs/android.md.
+
+### 3.15 Toba Diet — `TOBA_DIET_DB` (desde v2.58) → **[docs/diet.md](docs/diet.md)**
+
+Dono: [TobaDiet/js/diet-core.js](TobaDiet/js/diet-core.js) (`dietDb`, trava `isDietDbLoaded`). Na tela é "Ozemtoba" (nome provisório); pasta, chave e ids são neutros e **nunca mudam**. Id de comida e key de medida nunca mudam. A anotação guarda a foto dos valores: mudar catálogo ou plano não reescreve o passado. **Dieta, peso e meta de alguém nunca no código** (repositório público). Meta sugerida nunca abaixo do basal. Detalhes: docs/diet.md.
 
 ---
 

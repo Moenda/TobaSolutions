@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
+  <title>Toba Health | 👿 Boss do Sono</title>
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Toba" />
+  <link rel="stylesheet" href="../assets/toba-common.css" />
+  <link rel="stylesheet" href="css/health-base.css" />
+  <link rel="stylesheet" href="css/boss-sono.css" />
+</head>
+
+<body>
+  <div class="container">
+    <header class="toba-header">
+      <a class="toba-back" href="TobaHealth-Index.html" data-label="Voltar para o Toba Health" aria-label="Voltar para o Toba Health">‹</a>
+      <a class="toba-titles" href="TobaHealth-Index.html">
+        <span class="toba-app">🫀 Toba Health</span>
+        <span class="toba-page">👿 Boss do Sono</span>
+      </a>
+      <div class="toba-header-actions">
+        <button type="button" class="toba-icon-btn" data-open="bossHelpModal" aria-label="Como funciona">❔</button>
+        <button type="button" class="toba-icon-btn toba-gear" data-click="openSettings" aria-label="Configurações">⚙️</button>
+      </div>
+    </header>
+
+    <div id="bossBody"></div>
+  </div>
+
+  <div class="toba-modal" id="bossNightModal">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="bossNightTitle">🌙 Noite</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="bossNightBody"></div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn btn-primary" data-close>Fechar 👍</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toba-modal" id="bossHelpModal">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>❔ Como derrotar o boss</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="bs-help">
+        <div><strong>🎯 A ideia</strong><p>Todo nível tem uma hora de deitar.</p><p>Venceu, ela adianta 20 minutos.</p><p>Assim teu corpo nem percebe a mudança.</p></div>
+        <div><strong>🛌 Deitou na hora</strong><p>10 de dano.</p><p>Tem 20 minutos pra pegar no sono sem perder o golpe.</p></div>
+        <div><strong>🩹 Raspão</strong><p>Atrasou um pouquinho? Ainda tira 5.</p></div>
+        <div><strong>📵 Largou o celular</strong><p>5 de dano.</p><p>Vale ficar longe dele na meia hora antes de dormir.</p><p>Mexer no despertador não conta contra.</p></div>
+        <div><strong>💥 Crítico</strong><p>Deitou na hora E largou o celular: 20 de dano.</p><p>Quatro noites assim e o boss cai.</p></div>
+        <div><strong>💨 O boss fugiu?</strong><p>Tu tenta o mesmo nível de novo.</p><p>Fugiu duas vezes seguidas, o próximo passo é de só 10 minutos.</p><p>Nada do que tu já ganhou se perde.</p></div>
+        <div><strong>⌚ De onde vem</strong><p>Do teu sono no relógio e do 📱 Toba Screen.</p><p>Sem leitura do celular, deitar na hora vale 15.</p></div>
+        <div><strong>🩺 Papo sério</strong><p>Ronca alto, acorda sufocado ou vive cansado mesmo dormindo bem?</p><p>Vale um médico do sono. Isso app nenhum resolve.</p></div>
+      </div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn btn-primary" data-close>Bora 👊</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/toba-common.js"></script>
+  <script src="../assets/toba-cloud.js"></script>
+  <script src="js/health-core.js"></script>
+  <script src="js/health-metrics.js"></script>
+  <script src="js/relogio.js"></script>
+  <script src="js/screen-core.js"></script>
+  <script src="../assets/rpg-art.js"></script>
+  <script src="../TobaRoutine/js/routine-metrics.js"></script>
+  <script src="../TobaRoutine/js/garden-metrics.js"></script>
+  <script src="../TobaRoutine/js/routine-alerts.js"></script>
+  <script src="js/boss-sono.js"></script>
+  <script src="../assets/pwa-register.js"></script>
+</body>
+
+</html>

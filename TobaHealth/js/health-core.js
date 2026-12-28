@@ -153,6 +153,9 @@ function normalizeHealthDb(db) {
     if (!db.screen.days || typeof db.screen.days !== "object" || Array.isArray(db.screen.days)) db.screen.days = {};
     if (!db.screen.apps || typeof db.screen.apps !== "object" || Array.isArray(db.screen.apps)) db.screen.apps = {};
   }
+  // 👿 Boss do Sono (v2.58): campo opcional, só existe depois de começar a campanha
+  if (db.sleepBoss !== undefined && (!db.sleepBoss || typeof db.sleepBoss !== "object" || Array.isArray(db.sleepBoss))) delete db.sleepBoss;
+  if (db.sleepBoss && !Array.isArray(db.sleepBoss.runs)) db.sleepBoss.runs = [];
   const wf = db.weightFormat && typeof db.weightFormat === "object" && !Array.isArray(db.weightFormat) ? db.weightFormat : {};
   db.weightFormat = {
     type: wf.type === "dec1" ? "dec1" : DEFAULT_WEIGHT_FORMAT.type,

@@ -15,6 +15,8 @@
  *   Rotina só tira da fila, porque não acha tarefa com esse id).
  * - 🌱 Toba Garden (v2.45): um aviso por dia de rega no horário escolhido,
  *   taskId "garden-water" (o "✅ Feito" também só vira ciente).
+ * - 👿 Boss do Sono (v2.58): três avisos por noite, taskId "sleep-boss" (o
+ *   "✅ Feito" vira ciente e cala os outros daquela noite).
  * ===================================================================== */
 const ROUTINE_NAG_STEPS = [0, 30, 120]; // minutos depois do horário: aviso + 2 cobranças
 const ROUTINE_ALERT_DAYS = 3;
@@ -36,6 +38,24 @@ const ROUTINE_AGENDA_URL = (() => {
     return "TobaRoutine/TobaRoutine-Agenda.html";
   }
 })();
+
+// 👿 Boss do Sono (v2.58)
+const ROUTINE_BOSS_URL = (() => {
+  try {
+    return new URL("../../TobaHealth/TobaHealth-Boss.html", document.currentScript.src).href;
+  } catch (err) {
+    return "TobaHealth/TobaHealth-Boss.html";
+  }
+})();
+
+// Só leitura; ilegível = sem aviso do boss
+function readHealthDbForAlerts() {
+  try {
+    return JSON.parse(localStorage.getItem("TOBA_HEALTH_DB") || "null");
+  } catch (err) {
+    return null;
+  }
+}
 
 const ROUTINE_NAG_TITLES = ["{emoji} {nome}", "😒 Ainda não: {nome}", "🚨 Última cobrança: {nome}"];
 
@@ -156,6 +176,13 @@ function buildRoutineAlerts(data, now = Date.now()) {
   // 🌱 Toba Garden (v2.45): aviso de rega opcional (desligado por padrão). Toda página que carrega
   // este arquivo carrega o garden-metrics.js antes, senão a lista do Android perde o aviso.
   if (typeof gardenAlerts === "function") gardenAlerts(db, now, ROUTINE_ALERT_DAYS).forEach((alert) => alerts.push(alert));
+  // 👿 Boss do Sono (v2.58): 1 h antes, 30 min antes e na hora de deitar. Mora no health-metrics.js, que
+  // toda página com este arquivo carrega antes (sem ele a lista do Android perderia o aviso).
+  if (typeof sleepBossAlerts === "function") {
+    sleepBossAlerts(readHealthDbForAlerts(), now, ROUTINE_ALERT_DAYS, ROUTINE_BOSS_URL)
+      .filter((alert) => !done.has(`${alert.taskId}|${alert.date}`))
+      .forEach((alert) => alerts.push(alert));
+  }
   return alerts.sort((a, b) => a.at - b.at).slice(0, ROUTINE_ALERT_MAX);
 }
 

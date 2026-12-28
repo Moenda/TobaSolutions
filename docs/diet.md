@@ -1,0 +1,107 @@
+# 🍽️ Toba Diet (na tela: Ozemtoba, nome provisório)
+
+> As regras gerais (fluxo do patch, princípios do banco, chaves do `localStorage`, tipos, checklist) ficam no [CLAUDE.md](../CLAUDE.md): leia ele primeiro.
+> Mudou alguma regra deste assunto? Atualize **este arquivo**, no mesmo patch.
+
+### 3.15 Toba Diet — `TOBA_DIET_DB` (desde v2.58)
+
+A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai no prato), marca ✓ e o app soma. Comeu fora, anota na hora mesmo sem saber as calorias, e a conta entra depois.
+
+**O nome da tela pode mudar.** Pasta (`TobaDiet/`), banco, ids e chaves são neutros de propósito e **nunca mudam**. Pra trocar o nome: `TobaDiet-Index.html` (título e cabeçalho), `tobaSetupApp` + mensagens do `diet-core.js`, card do `index.html`, `WG_APPS.diet` (portal-widgets.js), `TOBA_CLOUD_KEYS` (toba-cloud.js), `TOBA_SPACE_APPS` (toba-common.js) e `dataHint` do portal.js.
+
+**A dieta de alguém nunca entra no código** (o repositório é público): plano, peso, meta e rótulos moram só no banco. Exemplos sempre fictícios.
+
+#### Arquivos
+
+- [diet-foods.js](../TobaDiet/js/diet-foods.js): **catálogo** (158 comidas) e medidas caseiras. Também no portal.
+- [diet-metrics.js](../TobaDiet/js/diet-metrics.js): **regras puras** (contas, dia, sequência, análise, texto do vai e vem). Não toca em tela nem grava. Também no portal.
+- [diet-core.js](../TobaDiet/js/diet-core.js): dono do banco (`dietDb`, trava `isDietDbLoaded`), backup.
+- [diet.js](../TobaDiet/js/diet.js): telas. `?tab=hoje|plano|comidas|analise` abre a aba, `?fora=1` abre o 🍕 Comi fora, `?boss=1` o 👹 Boss.
+
+#### Banco
+
+```js
+{
+  version: 1,
+  goal: { kcal, p, fat },              // meta do dia (kcal, g de proteína) e % de gordura desejada; null = sem
+  plan: {
+    slots: [ { id: "s-<ts>-<rand4>", time: "HH:MM", name, days: [0-6] /* 0 = domingo */, place: "casa"|"trampo", items: [item] } ],
+    prev: { at: ms, slots } | null     // plano trocado pelo 📥 Colar (↩ Voltar)
+  },
+  dishes: [ { id: "d-...", name, items: [item] } ],              // 🍱 pratos prontos
+  foods: [ { id: "f-...", name, emoji, cat, u: "g"|"ml"|"un", kcal, p, c, f, m: { medida: g }, gone? } ], // comidas da pessoa; apagada = gone (plano antigo ainda acha)
+  spoons: { "f:arroz": { cs: 30 } },   // ⚖️ peso da colher da pessoa por cima do catálogo
+  labels: { "f:whey": { kcal, p, c, f } }, // 🏷️ rótulo da pessoa por cima do catálogo
+  log: [ {
+    id: "l-<ts>-<rand4>", date: "AAAA-MM-DD", at: ms, time: "HH:MM", name,
+    slotId: "<id do slot>"|"",         // "" = fora do plano
+    status?: "ok"|"swap"|"skip",       // só nas do plano: certinho, diferente, pulou
+    near?: true,                       // swap com até 10% das calorias da refeição: vale como certinha
+    off?: true,                        // 🍕 fora da dieta
+    pending?: true,                    // ⏳ sem a conta (kcal null)
+    items?: [ { ref, qty, m, n, e, g, kcal, p, c, f } ], // FOTO do item na hora
+    kcal, p, c, f, partial?: { p: true } // partial = esse número está incompleto (a tela mostra "+")
+  } ],
+  days: { "AAAA-MM-DD": { kcal, p, slots: [ { id, time, name, place } ] } }, // meta e refeições que valiam no dia
+  boss: { runs: [ { start, end? } ], seen } // 👹 lutas; seen = início do último nível comemorado
+}
+```
+
+- **item** = `{ ref, qty, m }`. `ref`: `f:<id>` catálogo, `u:<id>` comida da pessoa, `k:<id>` receita do Kitchen (só kcal), `i:<id>` sorvete do Kitchen (pote). `m`: `"g"` (grama ou ml), uma key de `DIET_MEASURES`, `"un"` (comida por unidade) ou `"por"` (porção/pote do Kitchen).
+- **Nunca mudam:** id de `DIET_FOODS`, key de `DIET_MEASURES`, de `DIET_CATS` e de `DIET_PLACES`. Comida nova = linha nova. Corrigir o número de uma comida do catálogo é livre: o que já foi anotado tem a foto dos valores.
+- **O passado não se reescreve:** `log[].items` guarda nome, peso e macros da hora, e `dietFreezeDay` grava em `days` a meta e as refeições do dia a cada gravação (hoje regrava, dia passado só se ainda não tinha).
+
+#### Regras
+
+- **Peso da colher:** o plano mostra grama e colher sempre. `place` só decide qual vem grande (🏠 grama, 🏢 colher). Calibrou a colher, vale pro plano inteiro.
+- **Dia na regra** (`dietDay().inRule`): 80% das refeições certinhas (`DIET_OK_SHARE`) e total até 10% acima da meta (`DIET_OK_OVER`). `null` = ainda em aberto, sem plano no dia ou esperando conta: não soma nem quebra a sequência. "Pulei" **não** conta como seguida: comer menos nunca é prêmio.
+- **Dia fechado** (Análise): 80% das refeições anotadas e nada ⏳. Só dia fechado entra em média.
+- **Balança e relógio** (só leitura do `TOBA_HEALTH_DB`): `weighIns` (`weight`, `fat`, `bmr`), `height`, `age`, `gender` e `watch.days[].activeKcal`.
+  - Basal: o da balança; sem ele, Katch-McArdle (massa magra); sem gordura, Mifflin-St Jeor.
+  - Gasto: (basal + média das ativas) ÷ 0,9, com 7+ dias de relógio em 4 semanas; senão basal × 1,4.
+  - Ritmo: reta das pesagens de 4 semanas (3+ pesagens, 10+ dias).
+  - 🕵 Gasto real: média comida menos o que a balança mudou (7.700 kcal por kg), com 14+ dias fechados.
+- **Freio de segurança:** sugestão nunca fica abaixo do basal nem de 1.200 kcal; IMC abaixo de 20 só ganha "Manter"; meta digitada abaixo disso pede confirmação. O tom é de parceiro, sem culpa.
+
+#### 👹 Boss da Dieta
+
+`calcDietBoss(data, today)` e `calcDietBossDay` moram em [assets/toba-rpg.js](../assets/toba-rpg.js) (o Perfil soma o XP em toda página). Banco: `boss: { runs: [ { start, end? } ], seen }`; o resto é calculado.
+
+- Nível = 7 dias a partir do início. Vida 60, 70, 80, 90 e 100 (forma final); depois é defesa do trono (100). Parar e voltar segue no mesmo nível.
+- Dano do dia: até 10 pelas refeições certinhas (proporcional) + 5 da proteína (90% da meta) + 5 do 💥 crítico (todas certinhas, até 10% acima da meta e nada ⏳).
+- Dia sem refeição no plano dá 10, no máximo 2 por nível.
+- Fugiu 2 vezes no mesmo nível: 15 de vida a menos. Semana com menos de 4 dias anotados não conta como derrota.
+- **Nunca** dar dano por comer menos, pular refeição ou perder peso. Comer fora não cura o boss: anotar tem que ser sempre a melhor jogada.
+- As contas do dia repetem as do `dietDay`: mudou uma, mude a outra.
+
+#### 🤖 Vai e vem com o Cloba (texto puro)
+
+Conta do que comeu fora: "📋 Copiar pro Cloba" manda `[codigo] data hora - texto`; a resposta tem uma linha por item. `codigo` = fim do `id` da anotação.
+
+```
+#k3f9 | 540 | 18 | 60 | 24
+```
+
+(kcal, proteína, carbo, gordura; os três últimos podem faltar.)
+
+Plano:
+
+```
+TOBA PLANO
+07:00 | Café | todo dia | casa
+- Ovo cozido | 2 un
+12:00 | Almoço | seg a sex | trampo
+- Arroz branco | 4 cs
+- Torta do Cloba | 1 fatia | 320 kcal 12 p 30 c 16 g
+```
+
+- Nome precisa ser igual ao do catálogo (ou apelido `aka`): palpite errado viraria conta errada. Não achou, o aviso sugere a parecida.
+- Com as calorias na linha, comida desconhecida vira comida da pessoa.
+- Nada é gravado antes da prévia. "Trocar plano" guarda o antigo em `plan.prev`.
+- Mudou o formato? Mude `dietPlanText`/`dietPendingText` e os `dietParse*` juntos, e continue lendo o antigo.
+
+#### Fontes do catálogo
+
+- `src: "taco"`: TACO, 4ª edição (NEPA/UNICAMP), extraída do pacote MIT `taco-br-mcp`.
+- Peso das medidas caseiras: IBGE, POF 2008-2009 (tabela de medidas referidas).
+- `src: "rotulo"`: média de rótulo. `src: "est"`: estimativa (lanche de rua muda muito). A tela avisa nos dois casos.

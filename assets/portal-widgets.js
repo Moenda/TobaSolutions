@@ -44,11 +44,12 @@ const WG_APPS = {
   health: { card: "toba-health", name: "Health", icon: "🫀", hue: 96 },
   fit: { card: "toba-fit", name: "Fit", icon: "🏋️", hue: 280 },
   kitchen: { card: "toba-kitchen", name: "Kitchen", icon: "🍳", hue: 18 },
+  diet: { card: "toba-diet", name: "Ozemtoba", icon: "🍽️", hue: 180 },
   racing: { card: "toba-racing", name: "Racing", icon: "🏁", hue: 344 },
   tourism: { card: "toba-turism", name: "Tourism", icon: "🌎", hue: 212 },
   extras: { card: "", name: "Extras", icon: "✨", hue: 250, soft: true },
 };
-const WG_APP_ORDER = ["bank", "routine", "health", "fit", "kitchen", "racing", "tourism", "extras"];
+const WG_APP_ORDER = ["bank", "routine", "health", "fit", "diet", "kitchen", "racing", "tourism", "extras"];
 
 /* Destinos do "Ao tocar, abre..." */
 const WG_OPENS = {
@@ -64,10 +65,16 @@ const WG_OPENS = {
   screen: { app: "routine", label: "📱 Toba Screen", href: "./TobaRoutine/TobaRoutine-Screen.html" },
   routinemenu: { app: "routine", label: "⚡ Menu do Routine", href: "./TobaRoutine/TobaRoutine-Index.html" },
   raiox: { app: "health", label: "🩻 Raio-X", href: "./TobaHealth/TobaHealth-Relogio.html" },
+  bossono: { app: "health", label: "👿 Boss do Sono", href: "./TobaHealth/TobaHealth-Boss.html" },
   pesagem: { app: "health", label: "⚖️ Pesagem", href: "./TobaHealth/TobaHealth-Pesagem.html" },
   healthmenu: { app: "health", label: "🫀 Menu do Health", href: "./TobaHealth/TobaHealth-Index.html" },
   treinos: { app: "fit", label: "🏋️ Treinos", href: "./TobaFit/TobaFit-Treinos.html" },
   fitmenu: { app: "fit", label: "🏋️ Menu do Fit", href: "./TobaFit/TobaFit-Index.html" },
+  dieta: { app: "diet", label: "🍽️ Hoje", href: "./TobaDiet/TobaDiet-Index.html" },
+  dietafora: { app: "diet", label: "🍕 Comi fora da dieta", href: "./TobaDiet/TobaDiet-Index.html?fora=1" },
+  dietaboss: { app: "diet", label: "👹 Boss da Dieta", href: "./TobaDiet/TobaDiet-Index.html?boss=1" },
+  dietaplano: { app: "diet", label: "📋 A minha regra", href: "./TobaDiet/TobaDiet-Index.html?tab=plano" },
+  dietaanalise: { app: "diet", label: "📊 Análise", href: "./TobaDiet/TobaDiet-Index.html?tab=analise" },
   compras: { app: "kitchen", label: "🛒 Lista de compras", href: "./TobaKitchen/TobaKitchen-Compras.html" },
   semana: { app: "kitchen", label: "📆 Semana", href: "./TobaKitchen/TobaKitchen-Semana.html" },
   receitas: { app: "kitchen", label: "📖 Receitas", href: "./TobaKitchen/TobaKitchen-Receitas.html" },
@@ -109,7 +116,12 @@ const WG_KINDS = {
   hl_noite: { app: "health", title: "A noite", desc: "Quanto dormiu, que horas deitou e acordou e as fases do sono", sizes: ["M"], def: "M", open: "raiox" },
   hl_passos: { app: "health", title: "Passos", desc: "Anel dos passos do relógio", sizes: ["P"], def: "P", open: "raiox" },
   hl_sono: { app: "health", title: "Sono", desc: "Quanto dormiu essa noite", sizes: ["P"], def: "P", open: "raiox" },
+  hl_boss: { app: "health", title: "Boss do Sono", desc: "A vida do boss e que horas deitar hoje", sizes: ["P", "M"], def: "M", open: "bossono" },
   hl_peso: { app: "health", title: "Peso", desc: "Última pesagem + como foi no mês + tendência", sizes: ["P", "M"], def: "M", open: "pesagem" },
+  dt_hoje: { app: "diet", title: "Calorias de hoje", desc: "Quanto já comeu e quanto falta pra meta", sizes: ["P", "M"], def: "M", open: "dieta" },
+  dt_prox: { app: "diet", title: "Próxima refeição", desc: "A hora e exatamente o que vai no prato", sizes: ["P", "M"], def: "M", open: "dieta" },
+  dt_boss: { app: "diet", title: "Boss da Dieta", desc: "A vida do boss e o dano de hoje", sizes: ["P", "M"], def: "M", open: "dietaboss" },
+  dt_fora: { app: "diet", title: "Comi fora", desc: "Um toque e já anota o que saiu da dieta", sizes: ["P"], def: "P", open: "dietafora" },
   kt_compras: { app: "kitchen", title: "Lista de compras", desc: "Marca o que pegou no mercado ali mesmo", sizes: ["M", "G"], def: "M", open: "compras",
     opts: [{ k: "hide", l: "Esconder os pegos", d: true }] },
   kt_hoje: { app: "kitchen", title: "Cozinha hoje", desc: "O que tá programado pra hoje", sizes: ["P", "M"], def: "M", open: "semana" },
@@ -295,6 +307,7 @@ function wgCtx() {
   ctx.routineDb = safe(() => readRoutineDbRaw());
   ctx.routine = ctx.routineDb ? safe(() => calcRoutineSummary(ctx.routineDb)) : null;
   ctx.kitchenDb = wgReadDb("TOBA_KITCHEN_DB");
+  ctx.diet = typeof calcDietSummary === "function" ? safe(() => calcDietSummary(wgReadDb("TOBA_DIET_DB"), { kitchenDb: ctx.kitchenDb })) : null;
   ctx.racing = typeof calcRacingSummary === "function" ? safe(() => calcRacingSummary(wgReadDb("TOBA_RACING_DB"))) : null;
   ctx.drive = typeof calcDriveSummary === "function" ? safe(() => calcDriveSummary(wgReadDb("TOBA_DRIVE_DB"))) : null;
   ctx.turismDb = wgReadDb("TOBA_TURISM_DB");
@@ -634,6 +647,15 @@ const WG_BODY = {
     const total = Number(s.min) + (Number(s.napMin) || 0);
     return `<span class="wg-push"></span>${wgBig(`😴 ${wgMin(total)}`)}${wgSub(s.score ? `nota ${s.score} do Samsung` : "dormiu essa noite")}`;
   },
+  // 👿 v2.58: campanha do sono (calcSleepBoss, health-metrics.js)
+  hl_boss(w, ctx) {
+    const b = calcSleepBoss(ctx.health, ctx.now).current;
+    if (!b) return wgEmpty("👿 O Boss do Sono te desafiou");
+    const big = wgBig(`🛌 ${sleepBossClock(b.target)}`);
+    const life = b.won ? "derrotado! 🏆" : `vida ${b.left}/${SLEEP_BOSS_HP}`;
+    if (w.size === "P") return `<span class="wg-push"></span>${big}${wgSub(life)}`;
+    return `${big}${wgSub(`${b.form.icon} ${b.form.name}: ${life}`)}${wgBar((b.left / SLEEP_BOSS_HP) * 100)}${wgSub(`📵 celular fora às ${sleepBossClock(b.target - SLEEP_BOSS_PHONE_WIN)}`)}`;
+  },
   hl_peso(w, ctx) {
     const h = ctx.hs;
     if (!h || h.weight === null) return wgEmpty("Sem pesagem ainda ⚖️");
@@ -660,6 +682,45 @@ const WG_BODY = {
     return html;
   },
 
+  dt_hoje(w, ctx) {
+    const s = ctx.diet;
+    if (!s) return wgEmpty("Monta tua regra no app 🍽️");
+    const { eaten, goal } = s.day;
+    if (!goal.kcal) return `<span class="wg-push"></span>${wgBig(dietFormatNumber(eaten.kcal))}${wgSub("kcal hoje · sem meta")}`;
+    const pct = (eaten.kcal / goal.kcal) * 100;
+    const left = s.left >= 0 ? `faltam ${dietFormatNumber(s.left)} kcal` : `passou ${dietFormatNumber(-s.left)} kcal`;
+    if (w.size === "P") return `<span class="wg-push"></span>${wgBig(dietFormatNumber(eaten.kcal), s.left < 0 ? "hot" : "")}${wgSub(left)}${wgBar(pct)}`;
+    w.badge = s.pending ? `⏳ ${s.pending} sem conta` : "";
+    return `<span class="wg-col wg-grow">${wgBig(`${dietFormatNumber(eaten.kcal)} kcal`, s.left < 0 ? "hot" : "")}${wgSub(left)}${wgBar(pct)}${goal.p ? wgSub(`Proteína ${dietFormatNumber(eaten.p)} de ${dietFormatNumber(goal.p)} g`) : ""}</span>`;
+  },
+  dt_prox(w, ctx) {
+    const s = ctx.diet;
+    if (!s) return wgEmpty("Monta tua regra no app 🍽️");
+    if (!s.day.slots.length) return `<span class="wg-push"></span>${wgBig("📋", "", " is-sm")}${wgSub("monta tua regra")}`;
+    if (!s.next) return `<span class="wg-push"></span>${wgBig("✅", "", " is-sm")}${wgSub("tudo feito por hoje")}`;
+    const { slot } = s.next;
+    if (w.size === "P") return `<span class="wg-push"></span>${wgBig(slot.time)}${wgSub(slot.name)}`;
+    w.badge = `${slot.time} ${slot.name}`;
+    const db = wgReadDb("TOBA_DIET_DB");
+    const rows = slot.items.slice(0, 4).map((item) => {
+      const info = dietItemInfo(db, item, ctx.kitchenDb);
+      return `<span class="wg-row"><span>${wgEsc(info.e)} ${wgEsc(info.n)}</span><span>${wgEsc(dietItemTexts(info, slot.place).main)}</span></span>`;
+    }).join("");
+    return `<span class="wg-col wg-grow">${rows}${slot.items.length > 4 ? wgSub(`+${slot.items.length - 4} no prato`) : ""}</span>`;
+  },
+  dt_boss(w, ctx) {
+    if (typeof calcDietBoss !== "function") return wgEmpty("Ozemtoba não carregou");
+    const b = calcDietBoss(wgReadDb("TOBA_DIET_DB"), ctx.today).current;
+    if (!b) return wgEmpty("🍗 A Coxinha Mutante te desafiou");
+    const life = b.won ? "derrotado! 🏆" : `vida ${b.left}/${b.hp}`;
+    if (w.size === "P") return `<span class="wg-push"></span>${wgBig(b.form.icon)}${wgSub(life)}${wgBar((b.left / b.hp) * 100)}`;
+    const now = b.days.find((x) => x.date === ctx.today);
+    return `<span class="wg-col wg-grow">${wgBig(`${b.form.icon} ${b.won ? "0" : b.left}`)}${wgSub(`${b.form.name}: ${life}`)}${wgBar((b.left / b.hp) * 100)}${wgSub(`⚔️ dano de hoje: ${now && now.day ? now.day.dmg : 0}`)}</span>`;
+  },
+  dt_fora(w, ctx) {
+    const n = ctx.diet ? ctx.diet.pending : 0;
+    return `<span class="wg-push"></span>${wgBig("🍕", "", " is-sm")}${wgSub(n ? `⏳ ${n} sem conta` : "saiu da dieta? anota")}`;
+  },
   kt_compras(w, ctx, o) {
     if (typeof kitchenShoppingList !== "function") return wgEmpty("Kitchen não carregou");
     const db = ctx.kitchenDb || {};

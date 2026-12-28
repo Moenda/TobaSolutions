@@ -987,6 +987,16 @@ const RPG_ACHIEVEMENTS = [
   { id: "rpg-zoo-ouro", cat: "rpg", tier: "lenda", icon: "🏆", name: "Bestiário de ouro", desc: "Derrubou cada tipo de boss na versão DOURADA. O zoológico virou joalheria.", hint: "Derrote cada um dos bosses na versão ✨ dourada.", metric: (s) => s.rpgGoldKinds, goal: RPG_BOSSES.length },
   { id: "rpg-rgb3", cat: "rpg", tier: "rgb", icon: "🖥️", name: "Setup completo", desc: "3 bosses RGB no chão. Teclado, mouse e gabinete piscando em sincronia.", hint: "Derrote 3 bosses 🌈 RGB.", metric: (s) => s.rpgRgb, goal: 3 },
   { id: "rpg-zoo-rgb", cat: "rpg", tier: "rgb", icon: "🦄", name: "Arco-íris completo", desc: "Todos os tipos de boss derrotados no RGB. Nem o Cloba acreditou, e olha que ele escreveu isso.", hint: "Derrote cada um dos bosses na versão 🌈 RGB.", metric: (s) => s.rpgRgbKinds, goal: RPG_BOSSES.length, mystery: true },
+  // 👿 Boss do Sono (v2.58)
+  { id: "rpg-sono1", cat: "rpg", tier: "bronze", icon: "👿", name: "Primeira noite de paz", desc: "Venceu o primeiro nível do Boss do Sono. O travesseiro te aplaudiu de pé.", hint: "Vença um nível do 👿 Boss do Sono (Toba Health).", metric: (s) => s.sonoWins, goal: 1 },
+  { id: "rpg-sono-crit", cat: "rpg", tier: "prata", icon: "💥", name: "Dedo longe do Short", desc: "10 noites críticas: deitou na hora e largou o celular. O algoritmo tá em terapia.", hint: "Faça 10 noites com crítico no 👿 Boss do Sono.", metric: (s) => s.sonoCrits, goal: 10 },
+  { id: "rpg-sono-trono", cat: "rpg", tier: "ouro", icon: "🛌", name: "Rei do Travesseiro", desc: "Derrotou a forma final do Lich da Insônia. A madrugada não te conhece mais.", hint: "Chegue na hora de deitar final do 👿 Boss do Sono.", metric: (s) => s.sonoThrone, goal: 1, title: "🛌 Rei do Travesseiro" },
+  { id: "rpg-sono-defesa", cat: "rpg", tier: "lenda", icon: "👑", name: "Trono blindado", desc: "12 semanas defendendo o trono. Agora dormir cedo é quem tu é.", hint: "Defenda o trono do 👿 Boss do Sono por 12 semanas.", metric: (s) => s.sonoDefends, goal: 12 },
+  // 👹 Boss da Dieta (v2.58)
+  { id: "rpg-dieta1", cat: "rpg", tier: "bronze", icon: "🍗", name: "Coxinha no chão", desc: "Venceu o primeiro nível do Boss da Dieta. Foi pra marmita dormir em paz.", hint: "Vença um nível do 👹 Boss da Dieta (Ozemtoba).", metric: (s) => s.dietWins, goal: 1 },
+  { id: "rpg-dieta-crit", cat: "rpg", tier: "prata", icon: "💥", name: "Regra é regra", desc: "15 dias críticos: todas as refeições do plano, sem inventar moda.", hint: "Faça 15 dias com crítico no 👹 Boss da Dieta.", metric: (s) => s.dietCrits, goal: 15 },
+  { id: "rpg-dieta-trono", cat: "rpg", tier: "ouro", icon: "🍱", name: "Rei da Marmita", desc: "Derrubou o Dragão da Larica. A geladeira agora te obedece.", hint: "Vença a forma final do 👹 Boss da Dieta.", metric: (s) => s.dietThrone, goal: 1, title: "🍱 Rei da Marmita" },
+  { id: "rpg-dieta-defesa", cat: "rpg", tier: "lenda", icon: "👑", name: "Marmita blindada", desc: "12 semanas defendendo o trono. Isso não é mais dieta, é quem tu é.", hint: "Defenda o trono do 👹 Boss da Dieta por 12 semanas.", metric: (s) => s.dietDefends, goal: 12 },
   // 🎒 Inventário e ⚔️ Batalha do Loot (v2.30)
   { id: "rpg-loot1", cat: "rpg", tier: "bronze", icon: "🎁", name: "Abriu o baú", desc: "Primeira Batalha do Loot. O baú rangeu, tu sorriu.", hint: "Faça a 🎁 Batalha do Loot da semana no 🗡️ Toba RPG (aba 🎒 Mochila).", metric: (s) => s.rpgLoots, goal: 1 },
   { id: "rpg-loot10", cat: "rpg", tier: "prata", icon: "🎒", name: "Mochila de aventureiro", desc: "10 semanas de loot. A mochila já tem cheiro de taverna.", hint: "Faça a Batalha do Loot em 10 semanas.", metric: (s) => s.rpgLoots, goal: 10 },
@@ -999,11 +1009,102 @@ const RPG_ACHIEVEMENTS = [
   { id: "rpg-zoo", cat: "rpg", tier: "lenda", icon: "📖", name: "Bestiário completo", desc: "Derrotou todos os tipos de boss do Toba. O Cloba vai ter que inventar mais.", hint: "Derrote cada um dos bosses do Toba RPG pelo menos uma vez.", metric: (s) => s.rpgKinds, goal: RPG_BOSSES.length, mystery: true },
 ];
 
+/* =====================================================================
+ * 👹 Boss da Dieta (v2.58): campanha do Ozemtoba, à parte do rodízio.
+ * Mora aqui (e não no diet-metrics.js) porque o Perfil soma o XP em toda
+ * página e já carrega este arquivo. Só lê o TOBA_DIET_DB (data.boss.runs).
+ * O dano vem de SEGUIR o plano: comer menos ou pular nunca machuca o boss.
+ * Contas do dia iguais às do dietDay (diet-metrics.js): mudou lá, mude aqui.
+ * ===================================================================== */
+const DIET_BOSS_FORMS = [
+  { icon: "🍗", name: "Coxinha Mutante", hp: 60, lore: "Nasceu numa estufa de padaria às 6h e nunca mais esfriou." },
+  { icon: "🥤", name: "Gosma do Refri 2 Litros", hp: 70, lore: "Dorme na porta da geladeira. Sussurra \"só um golinho\"." },
+  { icon: "🍕", name: "Borda Recheada Assassina", hp: 80, lore: "Ataca toda sexta à noite, com cupom de desconto." },
+  { icon: "🍩", name: "Bruxa da Rosquinha", hp: 90, lore: "Joga feitiço de granulado em quem passa perto da copa do trampo." },
+];
+const DIET_BOSS_FINAL = { icon: "🐉", name: "Dragão da Larica, forma final", hp: 100, lore: "Acorda às 23h com fome de tudo. Fraco contra marmita pronta." };
+const DIET_BOSS_XP = 100;
+const DIET_BOSS_XP_DEFEND = 50;
+const DIET_BOSS_FREE_MAX = 2; // dias sem refeição no plano que ainda dão dano, por nível
+
+// Dano de um dia: 10 pelas refeições certinhas, 5 pela proteína, 5 do crítico
+function calcDietBossDay(data, iso, today) {
+  const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+  const num = (v) => (v !== null && v !== undefined && Number(v) > 0 ? Number(v) : null);
+  const frozen = iso < today && data.days && data.days[iso] && typeof data.days[iso] === "object" ? data.days[iso] : null;
+  const wd = new Date(`${iso}T12:00:00`).getDay();
+  const plan = list(data.plan && data.plan.slots);
+  const slots = frozen && Array.isArray(frozen.slots) ? list(frozen.slots) : plan.filter((s) => (Array.isArray(s.days) ? s.days.includes(wd) : true) && list(s.items).length);
+  const goal = frozen || data.goal || {};
+  const log = list(data.log).filter((l) => l.date === iso);
+  const ok = slots.filter((s) => { const l = log.find((x) => x.slotId === s.id); return l && (l.status === "ok" || l.near); }).length;
+  const ate = log.filter((l) => !l.pending && l.status !== "skip");
+  const sum = (k) => ate.reduce((t, l) => t + (Number(l[k]) || 0), 0);
+  const due = slots.length;
+  const pending = log.some((l) => l.pending);
+  if (!due) return { iso, free: true, due, ok, logged: log.length, meals: plan.length ? 10 : 0, prot: 0, crit: false, pending, dmg: plan.length ? 10 : 0 };
+  const all = ok === due;
+  const over = num(goal.kcal) && sum("kcal") > num(goal.kcal) * 1.1;
+  const meals = Math.round((10 * ok) / due);
+  const prot = (num(goal.p) ? sum("p") >= num(goal.p) * 0.9 : all) ? 5 : 0;
+  const crit = Boolean(all && !pending && !over);
+  return { iso, free: false, due, ok, logged: log.length, meals, prot, crit, pending, dmg: meals + prot + (crit ? 5 : 0) };
+}
+
+/* Campanha inteira: { active, run, current, weeks, wins, defends, level }.
+ * week = { start, end, level, final, defend, form, hp, days: [{ date, future, day }], dmg, left, won, killDate, status, xp } */
+function calcDietBoss(data, today = toIsoDate()) {
+  const db = data && typeof data === "object" ? data : {};
+  const runs = (db.boss && Array.isArray(db.boss.runs) ? db.boss.runs : []).filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(r.start));
+  const run = runs.find((r) => !r.end) || null;
+  const weeks = [];
+  let current = null;
+  let level = 1; // parar e voltar não recomeça: segue no nível em que estava
+  let fails = 0;
+  runs.forEach((r) => {
+    let start = r.start;
+    for (let guard = 0; start <= today && (!r.end || start <= r.end) && guard < 1000; guard += 1) {
+      const defend = level > DIET_BOSS_FORMS.length + 1;
+      const final = level > DIET_BOSS_FORMS.length;
+      const form = final ? DIET_BOSS_FINAL : DIET_BOSS_FORMS[level - 1];
+      const soft = !defend && fails >= 2;
+      const hp = soft ? form.hp - 15 : form.hp;
+      const end = tobaAddDays(start, 6);
+      const days = [];
+      let dmg = 0;
+      let free = 0;
+      let logged = 0;
+      let killDate = "";
+      for (let i = 0; i < 7; i += 1) {
+        const date = tobaAddDays(start, i);
+        const day = date <= today && (!r.end || date <= r.end) ? calcDietBossDay(db, date, today) : null;
+        if (day) {
+          if (day.free && (free += 1) > DIET_BOSS_FREE_MAX) day.dmg = 0;
+          if (day.logged) logged += 1;
+          dmg += day.dmg;
+        }
+        if (dmg >= hp && !killDate) killDate = date;
+        days.push({ date, future: date > today, day });
+      }
+      const won = Boolean(killDate);
+      const week = { run: r, start, end, level, final, defend, form, soft, hp, days, dmg, won, killDate, left: Math.max(0, hp - dmg),
+        status: won ? "won" : end < today || r.end ? "fled" : "live", xp: defend ? DIET_BOSS_XP_DEFEND : DIET_BOSS_XP };
+      weeks.push(week);
+      if (r === run && today <= end) current = week;
+      if (won) { level += 1; fails = 0; } else if (end < today && logged >= 4) fails += 1; // semana sem anotar não conta como derrota
+      start = tobaAddDays(end, 1);
+    }
+  });
+  return { active: Boolean(run), run, current, weeks, level, wins: weeks.filter((w) => w.won && !w.defend).length, defends: weeks.filter((w) => w.won && w.defend).length };
+}
+
 // Linha do tempo pro computePlayer: um passo por boss derrotado (no dia em que caiu).
 function calcRpgPlayer(today) {
   const rpg = calcRpg(today);
   const stats = { rpgBosses: 0, rpgKinds: 0, rpgGold: 0, rpgRgb: 0, rpgGoldKinds: 0, rpgRgbKinds: 0, rpgPerfect: 0, rpgStreak: 0, rpgAttrMax: 0, rpgAll99: 0, rpgPaladin30: 0,
-    rpgLoots: 0, rpgPerfectLoot: 0, rpgGradeS: 0, rpgCrits: 0, rpgLegendDrop: 0, rpgItemsUsed: 0, rpgItemKinds: 0 };
+    rpgLoots: 0, rpgPerfectLoot: 0, rpgGradeS: 0, rpgCrits: 0, rpgLegendDrop: 0, rpgItemsUsed: 0, rpgItemKinds: 0,
+    sonoWins: 0, sonoCrits: 0, sonoThrone: 0, sonoDefends: 0,
+    dietWins: 0, dietCrits: 0, dietThrone: 0, dietDefends: 0 };
   RPG_BOSSES.forEach((b) => { stats[`rpgB_${b.id}`] = 0; });
   const zero = { ...stats };
   const goldKinds = new Set();
@@ -1070,6 +1171,27 @@ function calcRpgPlayer(today) {
     if (u.date > rpg.today || RPG_ITEM[u.id].fx.battle) return;
     steps.push({ date: u.date, apply: () => { stats.rpgItemsUsed += 1; } });
   });
+  // 👿 Boss do Sono (v2.58, campanha do Health; regras em health-metrics.js)
+  const sono = typeof calcSleepBoss === "function" ? calcSleepBoss(rpgReadRaw("TOBA_HEALTH_DB").data) : { weeks: [] };
+  sono.weeks.forEach((w) => {
+    w.nights.forEach((x) => { if (x.night && x.night.crit) steps.push({ date: x.date, apply: () => { stats.sonoCrits += 1; } }); });
+    if (!w.won) return;
+    steps.push({ date: w.killDate, apply: () => {
+      if (w.defend) stats.sonoDefends += 1; else stats.sonoWins += 1;
+      if (w.final && !w.defend) stats.sonoThrone = 1;
+    } });
+  });
+  // 👹 Boss da Dieta (v2.58, campanha do Ozemtoba)
+  const dietRaw = rpgReadRaw("TOBA_DIET_DB");
+  const diet = calcDietBoss(dietRaw.data, today || toIsoDate());
+  diet.weeks.forEach((w) => {
+    w.days.forEach((x) => { if (x.day && x.day.crit) steps.push({ date: x.date, apply: () => { stats.dietCrits += 1; } }); });
+    if (!w.won) return;
+    steps.push({ date: w.killDate, apply: () => {
+      if (w.defend) stats.dietDefends += 1; else stats.dietWins += 1;
+      if (w.final && !w.defend) stats.dietThrone = 1;
+    } });
+  });
   steps.sort((x, y) => x.date.localeCompare(y.date));
   const timeline = [];
   steps.forEach((st) => {
@@ -1083,5 +1205,14 @@ function calcRpgPlayer(today) {
     date: w.killDate, kind: "boss", xp: w.xp, icon: w.rgb ? "🌈" : w.golden ? "✨" : w.boss.icon,
     label: `${w.rgb ? "Boss RGB" : w.golden ? "Boss DOURADO" : "Boss"}: ${w.boss.name}`,
   }));
-  return { ok: rpg.ok, timeline, zero, rpg, events };
+  // 👿 Boss do Sono: XP por nível vencido (metade na defesa do trono)
+  sono.weeks.filter((w) => w.won).forEach((w) => events.push({
+    date: w.killDate, kind: "boss", xp: w.xp, icon: w.form.icon,
+    label: w.defend ? "Boss do Sono: trono defendido" : `Boss do Sono: ${w.form.name}`,
+  }));
+  diet.weeks.filter((w) => w.won).forEach((w) => events.push({
+    date: w.killDate, kind: "boss", xp: w.xp, icon: w.form.icon,
+    label: w.defend ? "Boss da Dieta: trono defendido" : `Boss da Dieta: ${w.form.name}`,
+  }));
+  return { ok: rpg.ok && dietRaw.ok, timeline, zero, rpg, events };
 }

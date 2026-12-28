@@ -793,7 +793,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v2.57";
+const TOBA_PATCH_VERSION = "v2.58";
 
 // v2.21: faxina de chave que ninguém lê mais (só apaga, nunca é dado do usuário).
 // toba_mapbox_state = plano B do mapa clássico do Drive (v1.69), sem uso desde v1.70.
@@ -1516,6 +1516,7 @@ const TOBA_SPACE_APPS = [
   { id: "drive", label: "Drive", emoji: "🧭", re: /^(TOBA_DRIVE|toba_drive|toba_tomtom|toba_auto)/i },
   { id: "routine", label: "Routine", emoji: "✅", re: /^(TOBA_ROUTINE|toba_routine)/i },
   { id: "kitchen", label: "Kitchen", emoji: "🍳", re: /^(TOBA_KITCHEN|toba_kitchen)/i },
+  { id: "diet", label: "Ozemtoba", emoji: "🍽️", re: /^(TOBA_DIET|toba_diet)/i },
   { id: "racing", label: "Racing", emoji: "🏎️", re: /^(TOBA_RACING|toba_racing)/i },
   { id: "turism", label: "Tourism", emoji: "🌎", re: /^(TOBA_TURISM|toba_turism)/i },
   { id: "player", label: "Perfil", emoji: "🎮", re: /^(TOBA_PLAYER|toba_player)/i },

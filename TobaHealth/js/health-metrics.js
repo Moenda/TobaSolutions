@@ -1272,3 +1272,211 @@ function calcScreenTimeline(healthData, today) {
   });
   return out;
 }
+
+/* =====================================================================
+ * 👿 Boss do Sono (v2.58) · regras puras (tela em TobaHealth/js/boss-sono.js, avisos no
+ * routine-alerts.js, XP e troféus no toba-rpg.js, widget no portal-widgets.js). Só leem:
+ *   sleepBoss.runs = [{ start: dia em que ACORDA da 1ª noite, from, goal, end? }]  (sem end = campanha viva)
+ *   from/goal = minutos depois do MEIO-DIA (22:30 = 630, 01:00 = 780): assim a meia-noite não quebra a conta.
+ * Cada nível dura 7 noites. A hora de deitar adianta SLEEP_BOSS_STEP min por nível vencido, até o goal;
+ * perdeu 2 seguidos = o passo cai pra metade. Chegou no goal e venceu = 🛡️ defesa do trono, toda semana.
+ * ===================================================================== */
+const SLEEP_BOSS_STEP = 20;
+const SLEEP_BOSS_STEP_SOFT = 10;
+const SLEEP_BOSS_HP = 70;
+const SLEEP_BOSS_GRACE = 20;     // min pra pegar no sono depois da hora de deitar
+const SLEEP_BOSS_SCRATCH = 45;   // até aqui ainda é raspão
+const SLEEP_BOSS_PHONE_WIN = 30; // min antes de dormir em que o celular não pode
+const SLEEP_BOSS_PHONE_OK = 180; // s perdoados nessa janela (despertador, uma mensagem)
+const SLEEP_BOSS_XP = 100;
+const SLEEP_BOSS_XP_DEFEND = 50;
+const SLEEP_BOSS_FORMS = [
+  { icon: "👺", name: "Goblin do Feed Infinito", hue: 90, lore: "Pequeno, chato e nunca acaba. Igual o feed." },
+  { icon: "🧟", name: "Zumbi do Só Mais Um", hue: 200, lore: "Já viu \"só mais um\" 47 vezes hoje." },
+  { icon: "🤖", name: "Algoritmo Sussurrante", hue: 300, lore: "Sabe exatamente qual vídeo te segura até 1h." },
+  { icon: "👹", name: "Ogro do Autoplay", hue: 330, lore: "Não precisa nem do teu dedo. O próximo já começou." },
+  { icon: "🗿", name: "Gárgula da Luz Azul", hue: 25, lore: "Brilha na tua cara no escuro e chama de aconchego." },
+  { icon: "🧛", name: "Vampiro do Café das 16h", hue: 260, lore: "Chupa teu sono de canudinho, coado na hora." },
+  { icon: "🦅", name: "Harpia da Notificação", hue: 150, lore: "Plim. Plim. Ninguém te chamou, era promoção." },
+];
+const SLEEP_BOSS_FINAL = { icon: "💀", name: "Lich da Insônia, forma final", hue: 0, lore: "O dono da madrugada. Fraco contra travesseiro." };
+
+// minutos depois do meio-dia -> "22:30"
+function sleepBossClock(min) {
+  const m = (((Math.round(min) + 720) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+
+// instante (ms) de "min depois do meio-dia" da noite que ACABA em `date`
+function sleepBossAt(date, min) {
+  return new Date(`${watchMetricAddDays(date, -1)}T12:00:00`).getTime() + min * 60000;
+}
+
+function sleepBossSleep(healthData, date) {
+  const d = healthData && healthData.watch && healthData.watch.days && healthData.watch.days[date];
+  const sl = d && d.sleep;
+  return sl && Number(sl.start) > 0 && Number(sl.end) > Number(sl.start) ? sl : null;
+}
+
+// noite de "hoje" = o dia em que vai acordar (até as 5h ainda é a noite de ontem pra hoje)
+function sleepBossTonight(now = new Date()) {
+  return watchMetricAddDays(toIsoDate(new Date(now.getTime() - 5 * 3600000)), 1);
+}
+
+// Uso do celular entre dois instantes: { sec, apps: [{ pkg, sec }] }. null = sem leitura que cubra isso
+function calcSleepBossPhone(healthData, from, to) {
+  const days = screenMetricDays(healthData);
+  const dates = [...new Set([toIsoDate(new Date(from)), toIsoDate(new Date(to))])];
+  if (dates.some((d) => !days[d] || typeof days[d].s !== "string")) return null;
+  // leitura feita ANTES da noite não prova que largou o celular
+  const last = dates[dates.length - 1];
+  if (![last, watchMetricAddDays(last, 1), watchMetricAddDays(last, 2)].some((d) => days[d] && Number(days[d].at) >= to)) return null;
+  let sec = 0;
+  const apps = {};
+  dates.forEach((d) => screenDaySessions(days[d], d).forEach((x) => {
+    const over = (Math.min(x.end, to) - Math.max(x.start, from)) / 1000;
+    if (over <= 0 || !(x.app > 0)) return;
+    const used = Math.min(over, x.app);
+    sec += used;
+    if (x.pkg) apps[x.pkg] = (apps[x.pkg] || 0) + used;
+  }));
+  return { sec: Math.round(sec), apps: Object.entries(apps).map(([pkg, s]) => ({ pkg, sec: Math.round(s) })).sort((a, b) => b.sec - a.sec) };
+}
+
+// Segundos de celular na meia hora antes de dormir. Dia podado (90+ dias) usa o resumo `pb` (screenPrune)
+function calcSleepBossPhoneSec(healthData, date) {
+  const sl = sleepBossSleep(healthData, date);
+  if (!sl) return null;
+  const live = calcSleepBossPhone(healthData, Number(sl.start) - SLEEP_BOSS_PHONE_WIN * 60000, Number(sl.start));
+  if (live) return live.sec;
+  const day = screenMetricDays(healthData)[date];
+  return day && Number.isFinite(day.pb) ? day.pb : null;
+}
+
+// Dano de uma noite. null = o relógio não mediu
+function calcSleepBossNight(healthData, date, target) {
+  const sl = sleepBossSleep(healthData, date);
+  if (!sl) return null;
+  const late = Math.round((Number(sl.start) - sleepBossAt(date, target)) / 60000);
+  const bed = late <= SLEEP_BOSS_GRACE ? 10 : late <= SLEEP_BOSS_SCRATCH ? 5 : 0;
+  const phoneSec = calcSleepBossPhoneSec(healthData, date);
+  const phoneOk = phoneSec === null ? null : phoneSec <= SLEEP_BOSS_PHONE_OK;
+  // sem leitura do celular, deitar na hora vale 15 (senão o nível ficava impossível)
+  const phone = phoneOk ? 5 : phoneOk === null && bed === 10 ? 5 : 0;
+  const crit = Boolean(phoneOk && bed === 10);
+  return { date, start: Number(sl.start), min: Number(sl.min) || 0, late, bed, phoneSec, phoneOk, phone, crit, dmg: bed + phone + (crit ? 5 : 0) };
+}
+
+function sleepBossRuns(healthData) {
+  const sb = healthData && healthData.sleepBoss;
+  return (sb && Array.isArray(sb.runs) ? sb.runs : []).filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(r.start) && Number(r.from) > 0 && Number(r.goal) > 0);
+}
+
+/* Campanha inteira: { active, run, current (nível da noite de hoje), weeks, wins, defends, done, tonight }.
+ * week = { start, end, level, target, defend, final, form, nights: [{ date, future, night }], dmg, left, won, killDate, status, xp } */
+function calcSleepBoss(healthData, now = new Date()) {
+  const tonight = sleepBossTonight(now);
+  const today = toIsoDate(now);
+  const weeks = [];
+  const runs = sleepBossRuns(healthData);
+  const run = runs.find((r) => !r.end) || null;
+  let current = null;
+  runs.forEach((r) => {
+    const goal = Number(r.goal);
+    let hold = Number(r.from), level = 1, fails = 0, start = r.start;
+    for (let guard = 0; start <= tonight && (!r.end || start <= r.end) && guard < 1000; guard++) {
+      const defend = hold <= goal;
+      const target = defend ? goal : Math.max(goal, hold - (fails >= 2 ? SLEEP_BOSS_STEP_SOFT : SLEEP_BOSS_STEP));
+      const final = target === goal;
+      const end = watchMetricAddDays(start, 6);
+      const nights = [];
+      let dmg = 0, measured = 0, killDate = "";
+      for (let i = 0; i < 7; i++) {
+        const date = watchMetricAddDays(start, i);
+        const night = date <= today && (!r.end || date <= r.end) ? calcSleepBossNight(healthData, date, target) : null;
+        if (night) { measured++; dmg += night.dmg; }
+        if (dmg >= SLEEP_BOSS_HP && !killDate) killDate = date;
+        nights.push({ date, future: date > today, tonight: date === tonight, night });
+      }
+      const won = dmg >= SLEEP_BOSS_HP;
+      const week = {
+        run: r, start, end, level, target, defend, final, nights, measured, dmg, won, killDate,
+        form: final ? SLEEP_BOSS_FINAL : SLEEP_BOSS_FORMS[(level - 1) % SLEEP_BOSS_FORMS.length],
+        left: Math.max(0, SLEEP_BOSS_HP - dmg), status: won ? "won" : end <= today || r.end ? "fled" : "live",
+        soft: !defend && fails >= 2, xp: defend ? SLEEP_BOSS_XP_DEFEND : SLEEP_BOSS_XP,
+      };
+      weeks.push(week);
+      if (r === run && tonight >= start && tonight <= end) current = week;
+      if (won) { hold = target; fails = 0; if (!defend) level++; }
+      else if (measured >= 4) fails++; // semana sem relógio não conta como derrota
+      start = watchMetricAddDays(end, 1);
+    }
+  });
+  return {
+    active: Boolean(run), run, current, weeks, tonight, today,
+    wins: weeks.filter((w) => w.won && !w.defend).length,
+    defends: weeks.filter((w) => w.won && w.defend).length,
+    done: weeks.some((w) => w.run === run && w.won && w.final),
+  };
+}
+
+// Sugestão pra começar: hora em que costuma dormir (mediana de 14 noites) e a hora boa (acordar − meta de sono)
+function calcSleepBossSuggest(healthData, today = toIsoDate()) {
+  const mid = (list) => { const s = [...list].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
+  const beds = [], wakes = [];
+  for (let i = 0; i < 30 && beds.length < 14; i++) {
+    const date = watchMetricAddDays(today, -i);
+    const sl = sleepBossSleep(healthData, date);
+    if (!sl) continue;
+    beds.push((Number(sl.start) - sleepBossAt(date, 0)) / 60000);
+    const wd = new Date(`${date}T12:00:00`).getDay();
+    if (wd > 0 && wd < 6) wakes.push((Number(sl.end) - sleepBossAt(date, 0)) / 60000);
+  }
+  const g = (healthData && healthData.watch && healthData.watch.goals) || {};
+  const wake = Number(g.wakeWk) > 0 && Number(g.wakeWk) < 720 ? Number(g.wakeWk) + 720 : wakes.length >= 3 ? mid(wakes) : 1140;
+  const need = Number(g.sleepMin) > 0 ? Number(g.sleepMin) : WATCH_NOTA_DEFAULT_GOALS.sleepMin;
+  const ten = (v) => Math.round(v / 10) * 10;
+  const goal = Math.min(840, Math.max(480, ten(wake - need)));
+  const measured = beds.length >= 3;
+  return { measured, nights: beds.length, from: measured ? Math.max(goal, ten(mid(beds))) : goal + 120, goal };
+}
+
+/* Horários da noite: [{ id, at (ms), icon, title, body }]. Café e treino ficam presos na hora FINAL (regra que não muda toda semana) */
+function calcSleepBossRitual(boss) {
+  if (!boss || !boss.current) return [];
+  const { target } = boss.current;
+  const at = (min) => sleepBossAt(boss.tonight, min);
+  return [
+    { id: "cafe", at: at(Math.max(0, Number(boss.run.goal) - 600)), icon: "☕", title: "Último café", body: "Depois disso, só descafeinado." },
+    { id: "treino", at: at(Number(boss.run.goal) - 150), icon: "🚴", title: "Treino acabado", body: "Corpo precisa esfriar pra dormir." },
+    { id: "celular", at: at(target - SLEEP_BOSS_PHONE_WIN), icon: "📵", title: "Celular longe da cama", body: "Carregando em outro canto. Vale crítico!" },
+    { id: "cama", at: at(target), icon: "🛌", title: "Deitar", body: `Tem ${SLEEP_BOSS_GRACE} min pra pegar no sono.` },
+  ];
+}
+
+const SLEEP_BOSS_ALERTS = [
+  { min: -60, title: "{icon} O boss tá chegando", lines: ["Falta 1 h pra deitar. Banho, dente, roupa de amanhã. Bora fechar o dia.", "1 h pra cama ({hora}). Adianta tudo agora e chega na luta descansado."] },
+  { min: -SLEEP_BOSS_PHONE_WIN, title: "📵 Larga o celular agora", lines: ["Põe pra carregar longe da cama. É daqui que sai o golpe CRÍTICO.", "O próximo Short é igual ao anterior. Celular fora, travesseiro dentro."] },
+  { min: 0, title: "🛌 Hora do golpe: DEITA", lines: ["Se tu tá lendo isso, o {nome} tá ganhando. Apaga essa tela.", "Vai dormir, guerreiro. O {nome} não aguenta travesseiro."] },
+];
+
+// Avisos dos próximos dias, no formato do buildRoutineAlerts (routine-alerts.js). Nada depois da hora de deitar.
+function sleepBossAlerts(healthData, now = Date.now(), days = 3, url = "") {
+  const sb = healthData && healthData.sleepBoss;
+  if (!sb || sb.alerts === false) return [];
+  const boss = calcSleepBoss(healthData, new Date(now));
+  if (!boss.current) return [];
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const date = watchMetricAddDays(boss.tonight, i);
+    // depois do fim do nível usa a mesma hora: a próxima abertura do Toba acerta com o nível novo
+    SLEEP_BOSS_ALERTS.forEach((a, level) => {
+      const at = sleepBossAt(date, boss.current.target + a.min);
+      if (at <= now) return;
+      const { form, target } = boss.current;
+      const fill = (t) => t.replace("{icon}", form.icon).replace("{nome}", form.name).replace("{hora}", sleepBossClock(target));
+      out.push({ key: `sleep-boss|${date}|${level}`, at, title: fill(a.title), body: fill(a.lines[watchMetricDayNum(date) % a.lines.length]), url, taskId: "sleep-boss", date });
+    });
+  }
+  return out;
+}
