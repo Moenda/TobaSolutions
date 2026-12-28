@@ -94,6 +94,33 @@ function dietIceDb(db, kitchenDb) {
   return { ...(kitchenDb || {}), iceLabels: { ...Object.fromEntries(whey.map((id) => [id, { kcal, p, c, f }])), ...own } };
 }
 
+/* 🥗 Salada (v2.62): uma lista de ids do DIET_SALAD */
+const dietSaladIds = (list) => (Array.isArray(list) ? DIET_SALAD.map((x) => x.id).filter((id) => list.includes(id)) : []);
+
+function dietSaladStd(db) {
+  const mine = dietSaladIds(db && db.salad && db.salad.std);
+  return mine.length ? mine : DIET_SALAD_START;
+}
+
+// Macros de um prato com esses ingredientes
+function dietSaladSum(ids) {
+  return DIET_SALAD.filter((x) => ids.includes(x.id)).reduce((sum, x) => {
+    ["kcal", "p", "c", "f"].forEach((k) => { sum[k] += (DIET_FOODS[x.id][k] * x.g) / 100; });
+    return sum;
+  }, { kcal: 0, p: 0, c: 0, f: 0 });
+}
+
+const dietSaladText = (ids) => DIET_SALAD.filter((x) => ids.includes(x.id)).map((x) => x.name.toLowerCase()).join(", ");
+
+// "SALADA | alface, tomate, palmito" (vem no 📥 Colar): { ids, unknown } ou null
+function dietParseSalad(text) {
+  const line = String(text || "").split(/\r?\n/).map((l) => l.replace(/\*\*|`/g, "").trim()).find((l) => /^(minha\s+)?salada\s*\|/i.test(l));
+  if (!line) return null;
+  const names = line.split("|")[1].split(/,|\se\s/).map((n) => n.trim()).filter(Boolean);
+  const find = (n) => DIET_SALAD.find((x) => dietNormalizeText(x.name) === dietNormalizeText(n));
+  return { ids: dietSaladIds(names.map(find).filter(Boolean).map((x) => x.id)), unknown: names.filter((n) => !find(n)) };
+}
+
 // Comida pronta pra conta: rótulo e colher calibrada da pessoa já por cima
 function dietFood(db, ref, kitchenDb = null) {
   const text = String(ref || "");
@@ -109,6 +136,10 @@ function dietFood(db, ref, kitchenDb = null) {
     if (!ice) return null;
     const x = kitchenIcePintMacros(dietIceDb(db, kitchenDb), ice);
     return { ref: text, name: ice.name, emoji: ice.emoji || "🍦", cat: "kitchen", unit: "por", portion: "pote", portions: "potes", kcal: x.kcal, p: x.p, c: x.c, f: x.f, m: {}, src: "kitchen", aka: "", spoons: {} };
+  }
+  if (text === DIET_SALAD_REF) {
+    const base = DIET_FOODS.salada;
+    return { ref: text, name: base.name, emoji: base.emoji, cat: base.cat, unit: "por", portion: "prato", portions: "pratos", ...dietSaladSum(dietSaladStd(db)), m: {}, src: "salada", aka: base.aka, spoons: {} };
   }
   const base = kind === "f:" ? DIET_FOODS[id] : kind === "u:" ? dietListOf(db, "foods").find((x) => String(x.id) === id) : null;
   if (!base) return null;
@@ -143,13 +174,15 @@ function dietMeasureText(m, qty, food) {
 
 // Item com nome, peso e macros. null nos macros = não dá pra saber
 function dietItemInfo(db, item, kitchenDb = null) {
-  const food = dietFood(db, item && item.ref, kitchenDb);
+  let food = dietFood(db, item && item.ref, kitchenDb);
+  const sal = food && food.ref === DIET_SALAD_REF ? (dietSaladIds(item.sal).length ? dietSaladIds(item.sal) : dietSaladStd(db)) : null;
+  if (sal) food = { ...food, ...dietSaladSum(sal) };
   if (!food) return { ref: item && item.ref, qty: Number(item && item.qty) || 0, m: (item && item.m) || "g", n: "Comida que sumiu", e: "❓", g: null, kcal: null, p: null, c: null, f: null, food: null };
   const g = dietItemGrams(food, item);
   const perItem = food.unit === "por" || food.unit === "un";
   const ratio = perItem ? Number(item.qty) || 0 : g === null ? null : g / 100;
   const mul = (v) => (v === null || ratio === null ? null : v * ratio);
-  return { ref: food.ref, qty: Number(item.qty) || 0, m: item.m, n: food.name, e: food.emoji, g, kcal: mul(food.kcal), p: mul(food.p), c: mul(food.c), f: mul(food.f), food };
+  return { ref: food.ref, qty: Number(item.qty) || 0, m: item.m, n: food.name, e: food.emoji, g, kcal: mul(food.kcal), p: mul(food.p), c: mul(food.c), f: mul(food.f), food, ...(sal ? { sal } : {}) };
 }
 
 // Medida "da colherada" de uma comida (a 1ª da lista é a mais usada)
@@ -226,7 +259,11 @@ function dietMenuIndex(db, slot, iso, frozen = null) {
 function dietSlotFor(db, slot, iso, frozen = null) {
   const menus = dietMenusOf(slot);
   const menu = dietMenuIndex(db, slot, iso, frozen);
-  return { ...slot, items: menus[menu] || [], menu, menus: menus.length };
+  // 🥗 salada montada na mão, só naquele dia
+  const day = db && db.salad && db.salad.days ? db.salad.days[iso] : null;
+  const sal = day ? dietSaladIds(day[slot.id]) : [];
+  const items = (menus[menu] || []).map((i) => (sal.length && i.ref === DIET_SALAD_REF ? { ...i, sal } : i));
+  return { ...slot, items, menu, menus: menus.length };
 }
 
 function dietSlotsOn(db, iso) {

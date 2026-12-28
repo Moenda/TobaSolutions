@@ -147,6 +147,10 @@ const DIET_FOODS = {
   "pepino": { name: "Pepino", emoji: "🥒", cat: "verde", kcal: 10, p: 0.9, c: 2, f: 0, m: { fatia: 3, cs: 18 }, src: "taco" },
   "cenoura-crua": { name: "Cenoura crua", emoji: "🥕", cat: "verde", kcal: 34, p: 1.3, c: 7.7, f: 0.2, m: { cs: 12, un: 120 }, src: "taco", aka: "cenoura" },
   "cenoura": { name: "Cenoura cozida", emoji: "🥕", cat: "verde", kcal: 30, p: 0.8, c: 6.7, f: 0.2, m: { un: 100, cs: 25 }, src: "taco" },
+  "salada": { name: "Salada", emoji: "🥗", cat: "verde", u: "un", kcal: 16, p: 1.4, c: 3.2, f: 0.2, m: {}, src: "taco", aka: "saladinha" },
+  "pimentao": { name: "Pimentão cru", emoji: "🫑", cat: "verde", kcal: 21, p: 1.1, c: 4.9, f: 0.2, m: { cs: 10 }, src: "taco", aka: "pimentao" },
+  "palmito": { name: "Palmito em conserva", emoji: "🌴", cat: "verde", kcal: 23, p: 1.8, c: 4.3, f: 0.4, m: { cs: 15 }, src: "taco", aka: "palmito" },
+  "cebola": { name: "Cebola crua", emoji: "🧅", cat: "verde", kcal: 39, p: 1.7, c: 8.9, f: 0.1, m: { cs: 10 }, src: "taco", aka: "cebola" },
   "beterraba": { name: "Beterraba cozida", emoji: "🫜", cat: "verde", kcal: 32, p: 1.3, c: 7.2, f: 0.1, m: { cs: 20, fatia: 12 }, src: "taco", aka: "beterraba" },
   "brocolis": { name: "Brócolis cozido", emoji: "🥦", cat: "verde", kcal: 25, p: 2.1, c: 4.4, f: 0.5, m: { cs: 10, ramo: 60 }, src: "taco", aka: "brocolis" },
   "couve-flor": { name: "Couve-flor cozida", emoji: "🥦", cat: "verde", kcal: 19, p: 1.2, c: 3.9, f: 0.3, m: { cs: 25 }, src: "taco" },
@@ -228,3 +232,26 @@ const DIET_FOODS = {
   "ketchup": { name: "Ketchup", emoji: "🍅", cat: "extra", kcal: 105, p: 1.2, c: 25, f: 0.1, m: { cs: 15 }, src: "rotulo" },
   "mostarda": { name: "Mostarda", emoji: "🌭", cat: "extra", kcal: 70, p: 4, c: 6, f: 3.5, m: { cs: 15 }, src: "rotulo" },
 };
+
+/* 🥗 Salada de montar (v2.62): o que pode ir nela e quanto entra num prato (g),
+ * só pra conta. Ordem = ordem dos chips; o id nunca muda (é o do DIET_FOODS). */
+const DIET_SALAD_REF = "f:salada";
+const DIET_SALAD = [
+  { id: "alface", name: "Alface", g: 40 },
+  { id: "tomate", name: "Tomate", g: 80 },
+  { id: "pepino", name: "Pepino", g: 50 },
+  { id: "cenoura-crua", name: "Cenoura", g: 25 },
+  { id: "pimentao", name: "Pimentão", g: 30 },
+  { id: "palmito", name: "Palmito", g: 45 },
+  { id: "cebola", name: "Cebola", g: 15 },
+  { id: "rucula", name: "Rúcula", g: 20 },
+  { id: "repolho", name: "Repolho", g: 30 },
+  { id: "beterraba", name: "Beterraba", g: 40 },
+  { id: "brocolis", name: "Brócolis", g: 40 },
+  { id: "couve-flor", name: "Couve-flor", g: 40 },
+  { id: "vagem", name: "Vagem", g: 30 },
+  { id: "abobrinha", name: "Abobrinha", g: 40 },
+  { id: "milho", name: "Milho", g: 24 },
+  { id: "azeitona", name: "Azeitona", g: 16 },
+];
+const DIET_SALAD_START = ["alface", "tomate"]; // até a pessoa montar a dela

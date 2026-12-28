@@ -13,7 +13,7 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 
 #### Arquivos
 
-- [diet-foods.js](../TobaDiet/js/diet-foods.js): **catálogo** (159 comidas) e medidas caseiras. Também no portal.
+- [diet-foods.js](../TobaDiet/js/diet-foods.js): **catálogo** (163 comidas), os ingredientes da 🥗 salada (`DIET_SALAD`) e medidas caseiras. Também no portal.
 - [diet-metrics.js](../TobaDiet/js/diet-metrics.js): **regras puras** (contas, dia, sequência, análise, texto do vai e vem). Não toca em tela nem grava. Também no portal.
 - [diet-core.js](../TobaDiet/js/diet-core.js): dono do banco (`dietDb`, trava `isDietDbLoaded`), backup.
 - [diet.js](../TobaDiet/js/diet.js): telas. `?tab=hoje|plano|comidas|analise` abre a aba, `?fora=1` abre o 🍰 Comi outra coisa, `?boss=1` o 👹 Boss.
@@ -45,6 +45,7 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
     kcal, p, c, f, partial?: { p: true } // partial = esse número está incompleto (a tela mostra "+")
   } ],
   days: { "AAAA-MM-DD": { kcal, p, slots: [ { id, time, name, place, menu? } ] } }, // meta, prato (posição) e refeições que valiam no dia
+  salad: { std: ["<id do DIET_SALAD>"]|null, days: { "AAAA-MM-DD": { "<slotId>": [ids] } } }, // 🥗 a padrão e a montada só naquele dia (v2.62)
   boss: { runs: [ { start, end? } ], seen } // 👹 lutas; seen = início do último nível comemorado
 }
 ```
@@ -58,6 +59,13 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 - Primeiro o número: **Comi hoje** grandão, com a meta do lado. Logo embaixo, **🍰 Comi outra coisa**. Depois os blocos das refeições; ⏳ e Boss ficam no fim.
 - Cada bloco tem o **🍴** do lado (igual a rega do Garden): um toque anota a refeição toda (`status: "ok"`), outro desfaz. Refeição com `swap` não apaga no toque: abre, pra não perder o que foi escrito. O **✕** (não comi) só aparece depois da hora.
 - **🍰 Comi outra coisa** (`dtQuickSheet`): atalhos (o que mais aparece com `off` + `DT_QUICK_FOODS`), busca, quanto, pronto. Não sabe a conta: anota só o nome (⏳). Tudo entra com `off: true`.
+
+#### 🥗 Salada de montar (desde v2.62)
+
+- No plano é um item só: `f:salada`, por prato. A conta sai dos ingredientes (`dietSaladSum`, gramas médios do `DIET_SALAD`), sem pesar nada. Azeite e molho são itens à parte.
+- Ordem: `item.sal` (posto no prato ou na anotação) > `salad.days` daquele dia > `salad.std` > `DIET_SALAD_START`. `dietSlotFor` já entrega o item com a do dia.
+- A anotação guarda `sal` e os números da hora. Remontar depois do 🍴 troca só a salada dela.
+- No 📥 Colar: `SALADA | alface, tomate, palmito` vira a padrão.
 
 #### 📅 Plano por dia (desde v2.61)
 

@@ -27,6 +27,7 @@ function createEmptyDietDb() {
     labels: {}, // 🏷️ { "f:whey": { kcal, p, c, f } } rótulo dela por cima do catálogo
     log: [], // o que comeu (ver docs/diet.md)
     days: {}, // { "AAAA-MM-DD": { kcal, p, slots: [{ id, time, name, place, menu? }] } } plano, prato e meta que valiam no dia
+    salad: { std: null, days: {} }, // 🥗 std = [ids do DIET_SALAD] da pessoa; days: { "AAAA-MM-DD": { <slotId>: [ids] } } = montada só naquele dia
     boss: { runs: [], seen: "" }, // 👹 runs: [{ start, end? }]; seen = start do último nível comemorado
   };
 }
@@ -49,6 +50,8 @@ function normalizeDietDb(db) {
   ["dishes", "foods", "log"].forEach((k) => { out[k] = list(out[k]); });
   out.dishes.forEach((d) => { d.items = list(d.items); });
   ["spoons", "labels", "days", "picks"].forEach((k) => { out[k] = obj(out[k]); });
+  out.salad = { ...base.salad, ...obj(out.salad) };
+  out.salad.days = obj(out.salad.days);
   out.boss = { ...base.boss, ...obj(out.boss) };
   out.boss.runs = list(out.boss.runs);
   return out;

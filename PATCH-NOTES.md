@@ -4357,3 +4357,20 @@ Arquivos: `TobaDiet/js/diet.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/css/di
 **Como testar:** Ozemtoba › Plano › toca nos dias. 📥 Colar plano com `SEGUNDA` e as refeições embaixo › confere a prévia › Trocar plano. No Hoje, abre uma refeição › ✏️ Comi só parte › ✕ numa comida › Salvar.
 
 **Commit sugerido:** `v2.61 - Ozemtoba: plano por dia da semana, comi so parte, minha proteina e sorvete da Ninja`
+
+## v2.62 — Salada de montar
+
+- 🥗 **Salada no prato**: abre a refeição, toca na salada e marca o que tem hoje. Sem pimentão? Tira. Tem palmito? Põe.
+- ⭐ **A tua de sempre** já vem marcada. Não tocou, vale ela. Muda na aba Comidas ou no "Usar sempre assim".
+- Sem pesar: a conta usa um prato médio de cada coisa. Azeite e molho contam à parte.
+- Já marcou o 🍴? Dá pra remontar, só a salada muda na anotação.
+- 📥 O texto do plano aceita a linha `SALADA | alface, tomate, palmito`.
+- Comidas novas: pimentão, palmito e cebola.
+
+Arquivos: `TobaDiet/js/diet-foods.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/js/diet-core.js`, `TobaDiet/js/diet.js`, `TobaDiet/css/diet.css`, `TobaDiet/TobaDiet-Index.html`, `assets/toba-common.js`, `docs/diet.md`.
+
+**Dados:** `TOBA_DIET_DB` ganha `salad` (opcional, com padrão no normalize). Item de prato e de anotação pode ter `sal`.
+
+**Como testar:** Ozemtoba › Comidas › A minha salada › escolhe a padrão. Plano › põe "Salada" numa refeição de hoje. Hoje › abre a refeição › toca na salada › troca uma coisa › Pronto.
+
+**Commit sugerido:** `v2.62 - Ozemtoba: salada de montar, com a padrao da pessoa e o que tem no dia`

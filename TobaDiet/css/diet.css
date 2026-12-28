@@ -157,6 +157,11 @@ button.dt-week-day { cursor: pointer; color: var(--text); padding: 6px 0; border
 }
 div.dt-food { cursor: default; }
 .dt-protein { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
+.dt-salad-row { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.dt-salad-row em { display: block; font-style: normal; font-size: 0.76rem; line-height: 1.4; color: var(--muted); }
+.dt-salad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dt-salad .dt-tile { opacity: 0.6; min-height: 64px; }
+.dt-salad .dt-tile.is-on { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); font-weight: 700; }
 #dtProteinSheet .toba-sheet-text { margin-bottom: 0.9rem; }
 .dt-protein .dt-link { color: var(--accent); font-size: 0.84rem; }
 .dt-food-emoji { font-size: 1.25rem; }

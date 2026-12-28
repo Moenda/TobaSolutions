@@ -23,6 +23,7 @@ let dtOffEdit = null; // folha do fora: { id, items }
 let dtFoodEdit = null; // folha da comida: { ref, u, fromPick }
 let dtGoalFatPick = null;
 let dtPaste = null;
+let dtSalad = null; // 🥗 folha da salada: { ids, slotId } (hoje), { ids, index } (item do prato aberto) ou { ids } (a padrão)
 let dtPlanDay = null; // 📅 dia da semana aberto no Plano (0 a 6); null = hoje
 let dtFoodCat = "";
 let dtPickCat = "freq";
@@ -32,7 +33,7 @@ const dtHealth = () => dietReadOther("TOBA_HEALTH_DB");
 const dtEl = (id) => document.getElementById(id);
 const dtKcal = (v) => (v === null || v === undefined ? "?" : dietFormatNumber(v));
 const dtNewId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6).padEnd(4, "0")}`;
-const dtClone = (items) => (items || []).map(({ ref, qty, m }) => ({ ref, qty, m }));
+const dtClone = (items) => (items || []).map(({ ref, qty, m, sal }) => ({ ref, qty, m, ...(sal ? { sal } : {}) }));
 const dtField = (id) => {
   const text = dtEl(id).value.trim();
   if (!text) return null;
@@ -98,6 +99,10 @@ function dtItemsHtml(items, place, frozen, slotId) {
   return `<ul class="dt-plate">${items.map((item) => {
     const info = frozen ? { ...item, food: dietFood(dietDb, item.ref, dtKitchen()) } : dietItemInfo(dietDb, item, dtKitchen());
     const t = dietItemTexts(info, place);
+    if (info.ref === DIET_SALAD_REF) {
+      const sal = info.sal || dietSaladStd(dietDb);
+      return `<li><button type="button" class="dt-plate-row dt-salad-row" data-click="dtOpenSalad" data-slot="${escapeHtml(slotId)}"><span class="dt-plate-name">🥗 Salada<small>Toca e monta a de hoje</small><em>${escapeHtml(dietSaladText(sal))}</em></span><span class="dt-plate-qty"><b>${escapeHtml(t.main)}</b><small>à vontade</small></span><i aria-hidden="true">›</i></button></li>`;
+    }
     const href = dtHowToHref(info, (info.m === "un" ? [t.sub || t.main] : [t.main, t.sub]).filter(Boolean).join(" · "), slotId);
     const row = `<span class="dt-plate-name">${info.e || "🍽️"} ${escapeHtml(info.n)}${href ? `<small>👨‍🍳 Como fazer</small>` : ""}</span><span class="dt-plate-qty"><b>${escapeHtml(t.main)}</b>${t.sub ? `<small>${escapeHtml(t.sub)}</small>` : ""}</span>`;
     return `<li>${href ? `<a class="dt-plate-row" href="${escapeHtml(href)}" data-click="dtCook" data-id="${escapeHtml(slotId)}">${row}<i aria-hidden="true">›</i></a>` : `<span class="dt-plate-row">${row}</span>`}</li>`;
@@ -218,9 +223,9 @@ function dtRenderHoje() {
 function dtSnapshot(items) {
   const kitchenDb = dtKitchen();
   const list = (items || []).map((i) => {
-    const { ref, qty, m, n, e, g, kcal, p, c, f } = dietItemInfo(dietDb, i, kitchenDb);
+    const { ref, qty, m, n, e, g, kcal, p, c, f, sal } = dietItemInfo(dietDb, i, kitchenDb);
     const r1 = (v) => (v === null ? null : Math.round(v * 10) / 10);
-    return { ref, qty, m, n, e, g: r1(g), kcal: r1(kcal), p: r1(p), c: r1(c), f: r1(f) };
+    return { ref, qty, m, n, e, g: r1(g), kcal: r1(kcal), p: r1(p), c: r1(c), f: r1(f), ...(sal ? { sal } : {}) };
   });
   const t = dietSum(list);
   // número que faltou em algum item: guarda a soma do que tem e marca em partial
@@ -425,6 +430,52 @@ function dtRenderFoodList() {
   dtEl("dtFoodList").innerHTML = dtFoodRows(list, "dtEditFood", q.trim() ? "" : dtFoodCat) || tobaEmpty("🔎", "Não achei", "Toca em ＋ Comida e cria com os números do rótulo.", { compact: true });
 }
 
+/* 🥗 Salada: toca no que tem hoje. Não tocou, vale a padrão. */
+function dtRenderSalad() {
+  const { ids, slotId, index } = dtSalad;
+  const std = dietSaladStd(dietDb);
+  const same = ids.length === std.length && ids.every((id) => std.includes(id));
+  dtEl("dtSaladTitle").textContent = slotId || index !== undefined ? "🥗 O que tem na salada?" : "🥗 A minha salada";
+  dtEl("dtSaladChips").innerHTML = DIET_SALAD.map((x) => `<button type="button" class="dt-tile${ids.includes(x.id) ? " is-on" : ""}" data-click="dtSaladPick" data-id="${x.id}" aria-pressed="${ids.includes(x.id)}"><span>${DIET_FOODS[x.id].emoji}</span>${x.name}</button>`).join("");
+  dtEl("dtSaladSum").textContent = ids.length ? `Um prato dá umas ${dietFormatNumber(dietSaladSum(ids).kcal)} kcal. Come à vontade: o que pesa é azeite e molho, e eles contam à parte.` : "Toca no que vai nela.";
+  dtEl("dtSaladStd").hidden = same || !ids.length || !(slotId || index !== undefined);
+  dtEl("dtSaladRemove").hidden = index === undefined;
+}
+
+function dtOpenSaladSheet(target, sal) {
+  const ids = dietSaladIds(sal);
+  dtSalad = { ...target, ids: ids.length ? ids : [...dietSaladStd(dietDb)] };
+  dtRenderSalad();
+  openTobaModal("dtSaladSheet");
+}
+
+function dtSaladSave() {
+  const { ids, slotId, index } = dtSalad;
+  if (!ids.length) return showPageMessage("Põe pelo menos uma coisa na salada.", { title: "Salada de vento", icon: "🥗" });
+  if (index !== undefined) {
+    const item = dtMeal.items[index];
+    if (item) item.sal = [...ids];
+    closeTobaModal("dtSaladSheet");
+    return dtRenderMeal();
+  }
+  if (!slotId) dietDb.salad.std = [...ids];
+  else {
+    dietDb.salad.days[dtDate] = { ...(dietDb.salad.days[dtDate] || {}), [slotId]: [...ids] };
+    // já marcou comi: troca só a salada na anotação, o resto da foto fica igual
+    const entry = dietDb.log.find((l) => l.date === dtDate && l.slotId === slotId);
+    if (entry && (entry.items || []).some((i) => i.ref === DIET_SALAD_REF)) {
+      const items = entry.items.map((i) => (i.ref === DIET_SALAD_REF ? dtSnapshot([{ ref: i.ref, qty: i.qty, m: i.m, sal: ids }]).items[0] : i));
+      const sum = dietSum(items);
+      Object.assign(entry, { items, kcal: Math.round(sum.kcal), p: Math.round(sum.p * 10) / 10, c: Math.round(sum.c * 10) / 10, f: Math.round(sum.f * 10) / 10 });
+    }
+  }
+  if (saveDietDb({ date: slotId ? dtDate : undefined, silent: true })) {
+    closeTobaModal("dtSaladSheet");
+    tobaToast("🥗 Salada montada");
+  }
+  dtRender();
+}
+
 // 💪 Minha proteína: o pó da vez, num lugar só
 function dtProteinHtml() {
   const x = dietProtein(dietDb);
@@ -451,7 +502,7 @@ function dtProteinSave() {
 
 function dtRenderComidas() {
   const kitchenDb = dtKitchen();
-  dtEl("dtProtein").innerHTML = dtProteinHtml();
+  dtEl("dtProtein").innerHTML = `${dtProteinHtml()}<div class="card dt-protein" role="button" tabindex="0" data-click="dtOpenSalad"><span class="dt-food-emoji">🥗</span><span class="dt-food-text"><b>A minha salada</b><small>${escapeHtml(dietSaladText(dietSaladStd(dietDb)))}</small></span><span class="dt-link">Mudar</span></div>`;
   dtEl("dtDishList").innerHTML = [...dietDb.dishes].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")).map((d) => {
     const t = dietItemsTotals(dietDb, d.items, kitchenDb);
     return `<div class="toba-list-item dt-plan-item" role="button" tabindex="0" data-click="dtEditDish" data-id="${escapeHtml(d.id)}">
@@ -862,6 +913,7 @@ function dtApplyCount(entry, x) {
  * ------------------------------------------------------------------- */
 async function dtOpenFoodSheet(ref, fromPick = false) {
   if (ref === DIET_PROTEIN_REF) return dtOpenProtein();
+  if (ref === DIET_SALAD_REF) return dtOpenSaladSheet({});
   const food = ref ? dietFood(dietDb, ref, dtKitchen()) : null;
   if (food && food.unit === "por") {
     const go = await showPageMessage(`${dtKcal(food.kcal === null ? null : Math.round(food.kcal))} kcal por ${food.portion}. A receita mora no Toba Kitchen.`, { title: food.name, icon: food.emoji, confirm: true, danger: false, confirmLabel: "👨‍🍳 Ver receita", cancelLabel: "Fechar" });
@@ -1037,24 +1089,28 @@ function dtPastePreview() {
     }
     return;
   }
+  // 🥗 linha "SALADA | ...": igual, vira a padrão
+  const salad = dietParseSalad(text);
   // 💪 linha "PROTEINA | ...": sozinha ou junto do plano; a prévia já conta com ela
   const protein = dietParseProtein(text);
-  const base = protein ? { ...dietDb, labels: { ...dietDb.labels }, spoons: { ...dietDb.spoons } } : dietDb;
+  const base = { ...dietDb, labels: { ...dietDb.labels }, spoons: { ...dietDb.spoons }, salad: salad && salad.ids.length ? { ...dietDb.salad, std: salad.ids } : dietDb.salad };
   if (protein) dietSetProtein(base, protein);
-  const protHtml = protein ? `<div class="hint-box dt-paste-sum">💪 <b>${escapeHtml(protein.name)}</b><br />${dietFormatNumber(protein.kcal)} kcal${protein.p === null ? "" : ` e ${dietFormatNumber(protein.p, 1)} g de proteína`} por dose de ${dietFormatNumber(protein.g, 1)} g</div>` : "";
+  const protHtml = (protein ? `<div class="hint-box dt-paste-sum">💪 <b>${escapeHtml(protein.name)}</b><br />${dietFormatNumber(protein.kcal)} kcal${protein.p === null ? "" : ` e ${dietFormatNumber(protein.p, 1)} g de proteína`} por dose de ${dietFormatNumber(protein.g, 1)} g</div>` : "")
+    + (salad && salad.ids.length ? `<div class="hint-box dt-paste-sum">🥗 <b>Tua salada</b><br />${escapeHtml(dietSaladText(salad.ids))}</div>` : "")
+    + (salad && salad.unknown.length ? `<p class="dt-error">⚠️ Não tenho pra salada: ${escapeHtml(salad.unknown.join(", "))}</p>` : "");
   const plan = dietParsePlan(base, text, dtKitchen());
   const errors = plan.errors.map((e) => `<p class="dt-error">⚠️ ${escapeHtml(e)}</p>`).join("");
-  if (protein && !plan.slots.length && !errors) {
-    dtPaste = { protein };
+  if ((protein || (salad && salad.ids.length)) && !plan.slots.length && !errors) {
+    dtPaste = { protein, salad };
     result.innerHTML = protHtml;
-    actions.innerHTML += `<button type="button" class="btn btn-primary" data-click="dtPasteProtein">✓ Usar essa</button>`;
+    actions.innerHTML += `<button type="button" class="btn btn-primary" data-click="dtPasteProtein">✓ Usar</button>`;
     return;
   }
   if (!plan.slots.length) {
     result.innerHTML = errors || `<p class="dt-hint">Ainda não achei plano nem conta nesse texto.</p>`;
     return;
   }
-  dtPaste = { plan, protein };
+  dtPaste = { plan, protein, salad };
   const db = { ...base, foods: [...dietDb.foods, ...plan.foods] };
   const kitchenDb = dtKitchen();
   // confere o total com a meta antes de gravar
@@ -1081,6 +1137,13 @@ function dtPastePreview() {
     : `<button type="button" class="btn btn-primary" data-click="dtPasteAdd">✓ Usar esse plano</button>`;
 }
 
+// 💪 e 🥗 que vieram no texto
+function dtPasteExtras() {
+  const { protein, salad } = dtPaste;
+  if (protein) dietSetProtein(dietDb, protein);
+  if (salad && salad.ids.length) dietDb.salad.std = [...salad.ids];
+}
+
 function dtPastePlan(replace) {
   if (!dtPaste || !dtPaste.plan) return;
   const { slots, foods } = dtPaste.plan;
@@ -1094,7 +1157,7 @@ function dtPastePlan(replace) {
     if (!dietDb.plan.start) dietDb.plan.start = dtToday;
   }
   dietDb.foods.push(...foods);
-  if (dtPaste.protein) dietSetProtein(dietDb, dtPaste.protein);
+  dtPasteExtras();
   if (saveDietDb()) closeTobaModal("dtPasteSheet");
   dtTab = "plano";
   dtPlanDay = null;
@@ -1248,7 +1311,7 @@ tobaActions({
     dtRenderMeal();
   },
   dtPickCreate: () => dtOpenFoodSheet("", true),
-  dtItemEdit: (el) => { const i = Number(el.dataset.index); const item = dtMeal.items[i]; if (item) dtOpenQty(item.ref, item, i); },
+  dtItemEdit: (el) => { const i = Number(el.dataset.index); const item = dtMeal.items[i]; if (item && item.ref === DIET_SALAD_REF) dtOpenSaladSheet({ index: i }, item.sal); else if (item) dtOpenQty(item.ref, item, i); },
   dtQtyMeasure: (el) => {
     const m = el.dataset.m;
     if (m === dtQty.m) return;
@@ -1326,11 +1389,27 @@ tobaActions({
     dtRender();
   },
   dtPasteProtein: () => {
-    if (!dtPaste || !dtPaste.protein) return;
-    dietSetProtein(dietDb, dtPaste.protein);
+    if (!dtPaste) return;
+    dtPasteExtras();
     if (saveDietDb()) closeTobaModal("dtPasteSheet");
     dtRender();
   },
+  dtOpenSalad: (el) => {
+    const slotId = el.dataset.slot || "";
+    if (!slotId) return dtOpenSaladSheet({});
+    const row = dietDay(dietDb, dtDate, { today: dtToday }).slots.find((s) => s.slot.id === slotId);
+    if (!row) return;
+    const item = ((row.entry && row.entry.items) || row.slot.items).find((i) => i.ref === DIET_SALAD_REF);
+    dtOpenSaladSheet({ slotId }, item && item.sal);
+  },
+  dtSaladPick: (el) => {
+    const { id } = el.dataset;
+    dtSalad.ids = dtSalad.ids.includes(id) ? dtSalad.ids.filter((x) => x !== id) : [...dtSalad.ids, id];
+    dtRenderSalad();
+  },
+  dtSaladStd: () => { if (dtSalad.ids.length) dietDb.salad.std = [...dtSalad.ids]; dtSaladSave(); if (dtSalad.index !== undefined) saveDietDb({ silent: true }); },
+  dtSaladSave,
+  dtSaladRemove: () => { dtMeal.items.splice(dtSalad.index, 1); closeTobaModal("dtSaladSheet"); dtRenderMeal(); },
   dtOpenProtein,
   dtProteinSave,
   dtProteinReset: () => {
