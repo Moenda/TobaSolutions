@@ -59,6 +59,12 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 - Cada bloco tem o **🍴** do lado (igual a rega do Garden): um toque anota a refeição toda (`status: "ok"`), outro desfaz. Refeição com `swap` não apaga no toque: abre, pra não perder o que foi escrito. O **✕** (não comi) só aparece depois da hora.
 - **🍰 Comi outra coisa** (`dtQuickSheet`): atalhos (o que mais aparece com `off` + `DT_QUICK_FOODS`), busca, quanto, pronto. Não sabe a conta: anota só o nome (⏳). Tudo entra com `off: true`.
 
+#### 👨‍🍳 Como fazer (desde v2.60)
+
+- Comida do prato com preparo no Toba Kitchen vira link (`dtHowToHref`): catálogo por `kitchenHowTo(id)`, receita `k:` abre ela mesma, sorvete `i:` abre o pote. Sem preparo (fruta, iogurte), linha normal.
+- Ida: `TobaKitchen-Receitas.html?r=&slot=&dia=&g=&t=`. Volta: `?refeicao=<slotId>&dia=<data>` abre a refeição no mesmo lugar. Só troca de página: nenhum app grava no banco do outro.
+- Comida nova no `DIET_FOODS` que vai pro fogo? Põe o id em `foods` de um item do `KITCHEN_BASICS`.
+
 #### 🔄 Prato que gira (desde v2.59)
 
 - `dietMenusOf(slot)` = todos os pratos; `dietSlotFor`/`dietSlotsOn`/`dietDay` já devolvem o slot com o prato **do dia** em `items` (mais `menu` e `menus`). Tela nenhuma lê `slot.items` do banco pra mostrar o dia.

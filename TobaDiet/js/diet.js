@@ -5,6 +5,7 @@
  *   ?tab=hoje|plano|comidas|analise   abre naquela aba
  *   ?fora=1                           já abre o 🍰 Comi outra coisa
  *   ?boss=1                           já abre o 👹 Boss da Dieta
+ *   ?refeicao=<id>&dia=<AAAA-MM-DD>   volta do Kitchen com a refeição aberta
  * ===================================================================== */
 const DT_TABS = { hoje: "Hoje", plano: "Plano", comidas: "Comidas", analise: "Análise" };
 const DT_MEAL_NAMES = ["Café da manhã", "Lanche da manhã", "Almoço", "Lanche da tarde", "Pré-treino", "Janta", "Ceia"];
@@ -79,11 +80,26 @@ function dtHeroHtml(day) {
   </div>`;
 }
 
-function dtItemsHtml(items, place, frozen) {
+// 👨‍🍳 Como fazer: a tela do Toba Kitchen que ensina essa comida ("" = não precisa de preparo)
+function dtHowToHref(info, text, slotId) {
+  const ref = String(info.ref || "");
+  const id = ref.slice(2);
+  let params = null;
+  if (ref.startsWith("i:")) params = { sorvete: id };
+  else {
+    const recipe = ref.startsWith("k:") ? kitchenRecipe(id) : ref.startsWith("f:") ? kitchenHowTo(id) : null;
+    if (recipe) params = { r: recipe.id, slot: slotId, dia: dtDate, g: Math.round(info.g || 0), t: text };
+  }
+  return params ? `../TobaKitchen/TobaKitchen-Receitas.html?${new URLSearchParams(params)}` : "";
+}
+
+function dtItemsHtml(items, place, frozen, slotId) {
   return `<ul class="dt-plate">${items.map((item) => {
     const info = frozen ? { ...item, food: dietFood(dietDb, item.ref, dtKitchen()) } : dietItemInfo(dietDb, item, dtKitchen());
     const t = dietItemTexts(info, place);
-    return `<li><span class="dt-plate-name">${info.e || "🍽️"} ${escapeHtml(info.n)}</span><span class="dt-plate-qty"><b>${escapeHtml(t.main)}</b>${t.sub ? `<small>${escapeHtml(t.sub)}</small>` : ""}</span></li>`;
+    const href = dtHowToHref(info, (info.m === "un" ? [t.sub || t.main] : [t.main, t.sub]).filter(Boolean).join(" · "), slotId);
+    const row = `<span class="dt-plate-name">${info.e || "🍽️"} ${escapeHtml(info.n)}${href ? `<small>👨‍🍳 Como fazer</small>` : ""}</span><span class="dt-plate-qty"><b>${escapeHtml(t.main)}</b>${t.sub ? `<small>${escapeHtml(t.sub)}</small>` : ""}</span>`;
+    return `<li>${href ? `<a class="dt-plate-row" href="${escapeHtml(href)}" data-click="dtCook" data-id="${escapeHtml(slotId)}">${row}<i aria-hidden="true">›</i></a>` : `<span class="dt-plate-row">${row}</span>`}</li>`;
   }).join("")}</ul>`;
 }
 
@@ -114,7 +130,7 @@ function dtSlotHtml(row, day, current) {
   const late = !entry && (!isToday || slot.time < dietTimeNow());
   let body = "";
   if (open) {
-    const plate = entry && entry.status === "skip" ? "" : dtItemsHtml(items, place, Boolean(entry));
+    const plate = entry && entry.status === "skip" ? "" : dtItemsHtml(items, place, Boolean(entry), slot.id);
     const p = DIET_PLACES[place];
     const turn = !entry && slot.menus > 1 ? `<button type="button" class="chip-btn" data-click="dtNextMenu" data-id="${id}" aria-label="Trocar o prato desse dia">🔄 Prato ${slot.menu + 1} de ${slot.menus}</button>` : "";
     const buttons = entry
@@ -1004,6 +1020,11 @@ tobaActions({
   },
   dtGoDay: (el) => { dtDate = el.dataset.date; dtOpenSlot = ""; dtPlaceSwap = {}; dtTab = "hoje"; dtRender(); window.scrollTo(0, 0); },
   dtToggleSlot: (el) => { dtOpenSlot = el.getAttribute("aria-expanded") === "true" ? "-" : el.dataset.id; dtRenderHoje(); },
+  // deixa a refeição aberta no endereço: o "voltar" do celular cai nela
+  dtCook: (el) => {
+    history.replaceState(null, "", `?${new URLSearchParams({ refeicao: el.dataset.id, dia: dtDate })}`);
+    window.location.href = el.getAttribute("href");
+  },
   dtSwapPlace: (el) => { dtPlaceSwap[el.dataset.id] = el.dataset.place === "casa" ? "trampo" : "casa"; dtOpenSlot = el.dataset.id; dtRenderHoje(); },
   dtBite: (el) => {
     const row = dietDay(dietDb, dtDate, { today: dtToday, kitchenDb: dtKitchen() }).slots.find((s) => s.slot.id === el.dataset.id);
@@ -1231,7 +1252,15 @@ setInterval(() => { if (dtTab === "hoje" && document.visibilityState === "visibl
 (function dtStart() {
   const params = new URLSearchParams(location.search);
   if (DT_TABS[params.get("tab")]) dtTab = params.get("tab");
+  if (params.get("refeicao")) {
+    const day = params.get("dia");
+    if (dietIsIso(day) && day <= dtToday) dtDate = day;
+    dtOpenSlot = params.get("refeicao");
+    history.replaceState(null, "", location.pathname);
+  }
   dtRender();
+  const back = params.get("refeicao") && document.querySelector('.dt-slot-head[aria-expanded="true"]');
+  if (back) back.scrollIntoView({ block: "center" });
   if (params.get("fora") || params.get("boss")) {
     history.replaceState(null, "", location.pathname);
     if (params.get("fora")) dtOpenQuick();

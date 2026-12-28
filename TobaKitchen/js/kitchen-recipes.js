@@ -397,10 +397,329 @@ const KITCHEN_RECIPES = [
 ];
 
 /* ---------------------------------------------------------------------
+ * 🥚 O básico (desde v2.60): como fazer cada comida do dia a dia, pra tocar
+ * no prato do Ozemtoba e já cozinhar. Mesmo formato da receita (o modo
+ * cozinha é o mesmo), mais:
+ *   basic: true, foods: [ids do DIET_FOODS que ela ensina], needs: [textos],
+ *   raw / rawName: quanto pesar CRU pra dar 1 g pronto (média, só orientação),
+ *   steps[].picks: [{ name, min }] = pontos à escolha (o timer usa o tocado).
+ * Fica FORA do KITCHEN_RECIPES de propósito: não entra no "Zerou o livro",
+ * na Semana, nem na contagem de receitas feitas. O id nunca muda.
+ * ------------------------------------------------------------------- */
+const KITCHEN_BASICS = [
+  {
+    id: "b-ovo-cozido", basic: true, name: "Ovo cozido", emoji: "🥚", minutes: 15, servings: 1, meals: [], ingredients: [],
+    foods: ["ovo", "clara"],
+    needs: ["Ovo", "Água", "Tigela com água gelada"],
+    steps: [
+      { text: "Põe água numa panela, o bastante pra cobrir os ovos, e espera ferver." },
+      { text: "Baixa o fogo e desce os ovos devagar com uma colher, pra casca não rachar." },
+      { text: "Conta o tempo do ponto que tu gosta.", timer: 10, picks: [{ name: "Gema mole", min: 6 }, { name: "Cremosa", min: 8 }, { name: "Dura", min: 10 }] },
+      { text: "Passa os ovos pra água gelada na hora. Para o cozimento e a casca sai fácil.", timer: 3 },
+      { text: "Bate de leve na pia, rola na mão e descasca debaixo da torneira." },
+    ],
+    tip: "Faz logo uns 6 de gema dura: na geladeira, com casca, eles aguentam até uma semana.",
+  },
+  {
+    id: "b-ovo-frito", basic: true, name: "Ovo frito", emoji: "🍳", minutes: 5, servings: 1, meals: [], ingredients: [],
+    foods: ["ovo-frito"],
+    needs: ["Ovo", "Um fio de óleo ou manteiga", "Sal"],
+    steps: [
+      { text: "Frigideira antiaderente em fogo médio com um fio de óleo." },
+      { text: "Quebra o ovo num copo primeiro e despeja na frigideira. Assim casca nenhuma vai junto." },
+      { text: "Tampa e deixa a clara firmar.", timer: 2, picks: [{ name: "Gema mole", min: 2 }, { name: "Gema firme", min: 4 }] },
+      { text: "Sal só no final. Desliza pro prato." },
+    ],
+    tip: "O óleo também conta no prato: 1 colher de chá já resolve.",
+  },
+  {
+    id: "b-tapioca", basic: true, name: "Tapioca na frigideira", emoji: "🫓", minutes: 6, servings: 1, meals: [], ingredients: [],
+    foods: ["tapioca"],
+    needs: ["Goma de tapioca hidratada", "Uma pitada de sal", "O recheio do teu prato"],
+    steps: [
+      { text: "Peneira a goma direto na frigideira fria e seca, sem óleo. Espalha com a colher até ficar lisinha." },
+      { text: "Fogo médio até as bordas soltarem.", timer: 2 },
+      { text: "Vira e põe o recheio numa metade.", timer: 1 },
+      { text: "Dobra e come na hora. Tapioca fria vira borracha." },
+    ],
+    tip: "Não achou peneira? Esfarela a goma na mão. O segredo é não ter bolota.",
+  },
+  {
+    id: "b-cafe", basic: true, name: "Café coado", emoji: "☕", minutes: 6, servings: 1, meals: [], ingredients: [],
+    foods: ["cafe"],
+    needs: ["Café moído médio", "Água filtrada", "Filtro de papel"],
+    steps: [
+      { text: "Esquenta a água e desliga assim que levantar fervura. Espera uns 30 segundos." },
+      { text: "Escalda o filtro no coador e joga essa água fora." },
+      { text: "Põe o pó: 10 g (1 colher de sopa cheia) pra cada 160 ml de água." },
+      { text: "Molha só o pó, com um pouquinho de água, e espera ele inchar.", timer: 0.5 },
+      { text: "Despeja o resto em círculos, devagar, do meio pra fora.", timer: 3 },
+    ],
+    tip: "Amargou? Mói mais grosso. Ficou aguado? Mói mais fino.",
+  },
+  {
+    id: "b-arroz", basic: true, name: "Arroz branco soltinho", emoji: "🍚", minutes: 25, servings: 1, meals: [], ingredients: [],
+    foods: ["arroz"], raw: 0.4, rawName: "de arroz cru",
+    needs: ["Arroz", "Água quente (2 xícaras pra cada 1 de arroz)", "Alho ou cebola", "1 colher de chá de óleo", "Sal"],
+    steps: [
+      { text: "Doura o alho no óleo em fogo médio." },
+      { text: "Joga o arroz e mexe até ele soltar da panela.", timer: 2 },
+      { text: "Põe a água quente e o sal. Prova a água: ela tem que tá gostosa." },
+      { text: "Ferveu? Fogo baixo, tampa entreaberta, e não mexe mais.", timer: 13 },
+      { text: "Secou a água, desliga e deixa tampado.", timer: 5 },
+      { text: "Solta com o garfo e pesa a tua porção já pronta." },
+    ],
+    tip: "Faz a panela da semana e congela em porções. Pesa sempre depois de cozido, que é o peso do teu prato.",
+  },
+  {
+    id: "b-arroz-integral", basic: true, name: "Arroz integral", emoji: "🍚", minutes: 45, servings: 1, meals: [], ingredients: [],
+    foods: ["arroz-integral"], raw: 0.4, rawName: "de arroz cru",
+    needs: ["Arroz integral", "Água quente (3 xícaras pra cada 1 de arroz)", "Alho", "1 colher de chá de óleo", "Sal"],
+    steps: [
+      { text: "Doura o alho no óleo e refoga o arroz um minutinho." },
+      { text: "Põe a água quente e o sal." },
+      { text: "Fogo baixo, tampa entreaberta.", timer: 35 },
+      { text: "Provou e tá macio? Desliga e abafa.", timer: 5 },
+      { text: "Solta com o garfo e pesa a tua porção pronta." },
+    ],
+    tip: "Deixar de molho antes corta um bom tempo de fogão.",
+  },
+  {
+    id: "b-feijao", basic: true, name: "Feijão na pressão", emoji: "🫘", minutes: 40, servings: 1, meals: [], ingredients: [],
+    foods: ["feijao", "feijao-preto"], raw: 0.4, rawName: "de feijão cru",
+    needs: ["Feijão de molho desde a véspera", "Água", "Alho e cebola", "Louro", "1 colher de chá de óleo", "Sal"],
+    steps: [
+      { text: "Escorre a água do molho e lava o feijão." },
+      { text: "Na panela de pressão: feijão, louro e água até 3 dedos acima. Nunca passa de dois terços da panela." },
+      { text: "Pegou pressão, baixa o fogo e conta.", timer: 25 },
+      { text: "Desliga e espera a pressão sair TODA sozinha. Só abre quando a tampa soltar sem força.", timer: 10 },
+      { text: "Numa frigideira, doura o alho e a cebola no óleo. Junta uma concha de feijão, amassa e devolve pra panela." },
+      { text: "Sal e fogo baixo até o caldo engrossar.", timer: 8 },
+    ],
+    tip: "Congela em potinho de uma concha. Aí é só tirar um por dia.",
+  },
+  {
+    id: "b-frango-grelhado", basic: true, name: "Peito de frango grelhado", emoji: "🍗", minutes: 20, servings: 1, meals: [], ingredients: [],
+    foods: ["frango-peito"], raw: 1.35, rawName: "de peito cru",
+    needs: ["Peito de frango em filés da mesma grossura", "Sal, alho e limão", "1 colher de chá de óleo"],
+    steps: [
+      { text: "Tempera com sal, alho e limão e deixa pegar gosto.", timer: 10 },
+      { text: "Seca bem os filés com papel. Frango molhado cozinha em vez de dourar." },
+      { text: "Frigideira bem quente com um fio de óleo. Um filé do lado do outro, sem amontoar." },
+      { text: "Deixa quieto até dourar embaixo. Não fica cutucando.", timer: 5 },
+      { text: "Vira uma vez só.", timer: 4 },
+      { text: "Tira, corta no mais grosso e confere: nada rosa e o caldo sai clarinho. Descansa antes de fatiar.", timer: 3 },
+    ],
+    tip: "Pesa depois de pronto. Filé grosso demais? Abre no meio, que cozinha por igual.",
+  },
+  {
+    id: "b-frango-desfiado", basic: true, name: "Frango desfiado", emoji: "🍗", minutes: 30, servings: 1, meals: [], ingredients: [],
+    foods: ["frango-desfiado"], raw: 1.35, rawName: "de peito cru",
+    needs: ["Peito de frango", "Água", "Cebola, alho e louro", "Sal"],
+    steps: [
+      { text: "Peito cortado em 3 pedaços na panela de pressão, com cebola, alho, louro e sal. Água só até cobrir." },
+      { text: "Pegou pressão, fogo baixo.", timer: 15 },
+      { text: "Desliga e espera a pressão sair TODA sozinha antes de abrir.", timer: 10 },
+      { text: "Escorre e guarda o caldo. Desfia com dois garfos, ou fecha a panela sem água e sacode com vontade." },
+      { text: "Refoga com um pouquinho do caldo e tomate pra não ficar seco." },
+    ],
+    tip: "Rende pra semana: separa em potinhos e congela.",
+  },
+  {
+    id: "b-bife", basic: true, name: "Bife na frigideira", emoji: "🥩", minutes: 12, servings: 1, meals: [], ingredients: [],
+    foods: ["patinho", "alcatra", "contra-file", "maminha", "picanha"], raw: 1.4, rawName: "de carne crua",
+    needs: ["O bife", "Sal e pimenta", "1 colher de chá de óleo"],
+    steps: [
+      { text: "Tira da geladeira uns 15 minutos antes e seca bem com papel." },
+      { text: "Frigideira no talo até começar a sair uma fumacinha. Só então o fio de óleo." },
+      { text: "Sal na hora de ir pro fogo, não antes." },
+      { text: "Põe o bife e não mexe.", timer: 3, picks: [{ name: "Mal passado", min: 2 }, { name: "Ao ponto", min: 3 }, { name: "Bem passado", min: 4 }] },
+      { text: "Vira uma vez só, o mesmo tempo do outro lado.", timer: 3, picks: [{ name: "Mal passado", min: 2 }, { name: "Ao ponto", min: 3 }, { name: "Bem passado", min: 4 }] },
+      { text: "Descansa no prato. É aqui que ele fica suculento.", timer: 3 },
+    ],
+    tip: "Patinho é magro: passou do ponto, vira sola. Corta contra a fibra e ele amacia.",
+  },
+  {
+    id: "b-carne-moida", basic: true, name: "Carne moída soltinha", emoji: "🥩", minutes: 15, servings: 1, meals: [], ingredients: [],
+    foods: ["carne-moida"], raw: 1.35, rawName: "de carne crua",
+    needs: ["Carne moída", "Alho e cebola", "Sal e pimenta", "Tomate, se quiser"],
+    steps: [
+      { text: "Panela larga e bem quente, sem óleo: a carne já solta gordura." },
+      { text: "Espalha a carne e deixa quieta até dourar embaixo.", timer: 4 },
+      { text: "Quebra com a colher e mexe até sumir o rosa." },
+      { text: "Abre um espaço no meio, doura o alho e a cebola ali e mistura tudo." },
+      { text: "Sal, pimenta, tomate, e deixa secar.", timer: 5 },
+    ],
+    tip: "Panela pequena junta água e a carne cozinha cinza. Faz em duas levas se precisar.",
+  },
+  {
+    id: "b-peixe", basic: true, name: "Filé de peixe grelhado", emoji: "🐟", minutes: 12, servings: 1, meals: [], ingredients: [],
+    foods: ["tilapia", "salmao"], raw: 1.25, rawName: "de filé cru",
+    needs: ["Filé de peixe", "Sal e limão", "1 colher de chá de óleo"],
+    steps: [
+      { text: "Descongela na geladeira de um dia pro outro. Seca MUITO bem com papel, dos dois lados." },
+      { text: "Tempera com sal. O limão deixa pro final, senão ele desmancha." },
+      { text: "Frigideira antiaderente quente com o óleo." },
+      { text: "Põe o filé e espera dourar. Se tá grudado, ainda não é hora de virar.", timer: 4 },
+      { text: "Vira com cuidado, com espátula larga.", timer: 3 },
+      { text: "Tá pronto quando abre em lascas e não tá transparente no meio. Limão por cima." },
+    ],
+    tip: "Salmão: começa com a pele pra baixo e deixa ela fazer o trabalho.",
+  },
+  {
+    id: "b-lombo", basic: true, name: "Lombo de porco assado", emoji: "🐖", minutes: 70, servings: 1, meals: [], ingredients: [],
+    foods: ["lombo"], raw: 1.4, rawName: "de lombo cru",
+    needs: ["Lombo", "Alho, sal e limão", "Papel-alumínio"],
+    steps: [
+      { text: "Fura a peça, esfrega alho, sal e limão. De um dia pro outro na geladeira fica campeão." },
+      { text: "Forno a 200 °C já quente." },
+      { text: "Assa coberto com alumínio (peça de 1 kg).", timer: 40 },
+      { text: "Tira o alumínio pra dourar.", timer: 20 },
+      { text: "Corta no meio: caldo clarinho, nada de carne crua. Descansa antes de fatiar.", timer: 10 },
+    ],
+    tip: "Fatia tudo, pesa as porções e congela com um pouco do caldo.",
+  },
+  {
+    id: "b-batata", basic: true, name: "Batata cozida", emoji: "🥔", minutes: 25, servings: 1, meals: [], ingredients: [],
+    foods: ["batata-cozida", "mandioquinha"], raw: 1.05, rawName: "de batata crua",
+    needs: ["Batata", "Água fria", "Sal"],
+    steps: [
+      { text: "Lava e corta em pedaços do mesmo tamanho. Com casca segura mais sabor." },
+      { text: "Panela com água FRIA cobrindo e sal. Começar na água fria cozinha por igual." },
+      { text: "Ferveu, conta.", timer: 15 },
+      { text: "O garfo entra sem força? Escorre na hora." },
+      { text: "Pesa a tua porção pronta e tempera com o azeite do prato." },
+    ],
+    tip: "Quer casquinha? Depois de cozida, 10 minutos na airfryer a 200 °C.",
+  },
+  {
+    id: "b-batata-doce", basic: true, name: "Batata-doce cozida", emoji: "🍠", minutes: 30, servings: 1, meals: [], ingredients: [],
+    foods: ["batata-doce"], raw: 1.05, rawName: "de batata-doce crua",
+    needs: ["Batata-doce", "Água", "Sal"],
+    steps: [
+      { text: "Lava bem e corta em rodelas grossas, com casca." },
+      { text: "Cobre com água, uma pitada de sal, e conta quando ferver.", timer: 18 },
+      { text: "Garfo entrou fácil? Escorre logo, senão ela encharca." },
+      { text: "Pesa a tua porção pronta." },
+    ],
+    tip: "Pode ir na airfryer também: rodelas a 180 °C, uns 20 minutos.",
+  },
+  {
+    id: "b-mandioca", basic: true, name: "Mandioca cozida", emoji: "🥔", minutes: 35, servings: 1, meals: [], ingredients: [],
+    foods: ["mandioca"], raw: 1.05, rawName: "de mandioca crua",
+    needs: ["Mandioca descascada (a congelada serve)", "Água", "Sal"],
+    steps: [
+      { text: "Corta em toletes. Tira a parte escura, se tiver." },
+      { text: "Panela de pressão com água cobrindo e sal." },
+      { text: "Pegou pressão, fogo baixo.", timer: 20 },
+      { text: "Desliga e espera a pressão sair TODA sozinha antes de abrir.", timer: 10 },
+      { text: "Tira o fiapo do meio, escorre e pesa a tua porção." },
+    ],
+    tip: "Sempre bem cozida, nunca crua. A congelada já vem limpa e cozinha igual.",
+  },
+  {
+    id: "b-macarrao", basic: true, name: "Macarrão no ponto", emoji: "🍝", minutes: 15, servings: 1, meals: [], ingredients: [],
+    foods: ["macarrao"], raw: 0.45, rawName: "de macarrão cru",
+    needs: ["Macarrão", "Bastante água (1 litro pra cada 100 g)", "Sal"],
+    steps: [
+      { text: "Ferve bastante água e põe o sal." },
+      { text: "Joga o macarrão e mexe no primeiro minuto pra não grudar." },
+      { text: "Conta o tempo do pacote. Sem pacote, começa por aqui.", timer: 9 },
+      { text: "Prova: firme no dente, sem miolo branco." },
+      { text: "Guarda meia concha da água, escorre e mistura no molho com ela. O molho agarra." },
+    ],
+    tip: "Pesa depois de cozido, sem o molho.",
+  },
+  {
+    id: "b-legumes", basic: true, name: "Legumes no vapor", emoji: "🥦", minutes: 12, servings: 1, meals: [], ingredients: [],
+    foods: ["brocolis", "couve-flor", "legumes-vapor", "cenoura", "vagem", "chuchu", "abobrinha"],
+    needs: ["Os legumes cortados do mesmo tamanho", "Dois dedos de água", "Sal"],
+    steps: [
+      { text: "Corta tudo do mesmo tamanho. O mais duro, tipo cenoura, vai antes." },
+      { text: "Dois dedos de água fervendo na panela, e a cestinha (ou escorredor de metal) por cima." },
+      { text: "Tampa e conta.", timer: 6, picks: [{ name: "Crocante", min: 4 }, { name: "No ponto", min: 6 }, { name: "Macio", min: 9 }] },
+      { text: "Tira na hora que o verde ficar bem vivo. Verde-exército já passou." },
+      { text: "Sal e o azeite do teu prato por cima." },
+    ],
+    tip: "Sem cestinha? Micro-ondas: pote tampado com 2 colheres de água, 4 minutos.",
+  },
+  {
+    id: "b-abobora", basic: true, name: "Abóbora cozida", emoji: "🎃", minutes: 20, servings: 1, meals: [], ingredients: [],
+    foods: ["abobora"], raw: 1.05, rawName: "de abóbora crua",
+    needs: ["Abóbora em cubos", "Meio copo de água", "Alho", "Sal"],
+    steps: [
+      { text: "Refoga o alho rapidinho e joga os cubos de abóbora." },
+      { text: "Meio copo de água, tampa, fogo baixo.", timer: 12 },
+      { text: "Espeta: macia mas inteira. Quer purê? Mais uns minutos e amassa." },
+      { text: "Sal, cheiro-verde e pronto." },
+    ],
+    tip: "A cabotiá pode ir com casca: amacia e fica boa.",
+  },
+  {
+    id: "b-couve", basic: true, name: "Couve refogada", emoji: "🥬", minutes: 8, servings: 1, meals: [], ingredients: [],
+    foods: ["couve"],
+    needs: ["Couve em tirinhas finas", "Alho", "1 colher de chá de óleo", "Sal"],
+    steps: [
+      { text: "Lava, seca, enrola as folhas e corta bem fininho." },
+      { text: "Doura o alho no óleo em fogo alto." },
+      { text: "Joga a couve e mexe sem parar.", timer: 2 },
+      { text: "Murchou e segue verde? Desliga. Sal no fim." },
+    ],
+    tip: "Fogo alto e pouco tempo. Couve cozida demais fica amarga.",
+  },
+  {
+    id: "b-salada", basic: true, name: "Folhas lavadas direito", emoji: "🥗", minutes: 20, servings: 1, meals: [], ingredients: [],
+    foods: ["alface", "rucula", "tomate", "pepino", "repolho"],
+    needs: ["As folhas e legumes", "Água", "Hipoclorito próprio pra alimentos"],
+    steps: [
+      { text: "Tira as folhas feias e lava uma por uma na torneira." },
+      { text: "Molho em água com hipoclorito de alimento, na medida do rótulo.", timer: 15 },
+      { text: "Enxágua com água filtrada." },
+      { text: "Seca bem. Folha molhada murcha e o tempero escorre." },
+      { text: "O azeite do teu prato entra só na hora de comer." },
+    ],
+    tip: "Pote com papel-toalha no fundo e na tampa: aguenta uns 4 dias.",
+  },
+  {
+    id: "b-molho-tomate", basic: true, name: "Molho de tomate rápido", emoji: "🍅", minutes: 25, servings: 1, meals: [], ingredients: [],
+    foods: ["molho-tomate"],
+    needs: ["6 tomates maduros ou 1 lata de pelado", "Alho e cebola", "1 colher de chá de azeite", "Sal e manjericão"],
+    steps: [
+      { text: "Doura a cebola e depois o alho no azeite." },
+      { text: "Entra o tomate picado ou amassado, com sal." },
+      { text: "Fogo baixo, tampa entreaberta, mexendo às vezes.", timer: 18 },
+      { text: "Provou e tá ácido? Uma cenoura ralada resolve melhor que açúcar." },
+      { text: "Manjericão com o fogo já desligado." },
+    ],
+    tip: "Dobra a receita e congela em forminha de gelo: 1 cubo é quase 1 colher de sopa.",
+  },
+  {
+    id: "b-cuscuz", basic: true, name: "Cuscuz de milho", emoji: "🌽", minutes: 15, servings: 1, meals: [], ingredients: [],
+    foods: ["cuscuz"],
+    needs: ["Flocão de milho", "Água (metade do volume do flocão)", "Sal"],
+    steps: [
+      { text: "Mistura o flocão com sal e a água, aos poucos, até virar uma farofa úmida." },
+      { text: "Deixa hidratar.", timer: 5 },
+      { text: "Põe na cuscuzeira sem apertar, com água embaixo." },
+      { text: "Conta quando o vapor começar a sair.", timer: 8 },
+      { text: "Balança: se soltou das bordas, tá pronto." },
+    ],
+    tip: "Sem cuscuzeira? Xícara no micro-ondas, 2 minutos.",
+  },
+];
+
+// Preparo de uma comida do Ozemtoba ("ovo" -> 🥚 Ovo cozido). Comida que já é receita do livro aponta pra ela
+const KITCHEN_FOOD_RECIPES = { "ovo-mexido": "ovos-mexidos" };
+function kitchenHowTo(foodId) {
+  const id = String(foodId || "");
+  return KITCHEN_BASICS.find((b) => b.foods.includes(id)) || KITCHEN_RECIPES.find((r) => r.id === KITCHEN_FOOD_RECIPES[id]) || null;
+}
+
+/* ---------------------------------------------------------------------
  * Consultas e contas (puras)
  * ------------------------------------------------------------------- */
 function kitchenRecipe(id) {
-  return KITCHEN_RECIPES.find((r) => r.id === String(id)) || null;
+  return KITCHEN_RECIPES.find((r) => r.id === String(id)) || KITCHEN_BASICS.find((r) => r.id === String(id)) || null; // v2.60: 🥚 O básico abre igual
 }
 
 // Livro e escolha da Semana em ordem alfabética (v1.51). Devolve uma cópia:

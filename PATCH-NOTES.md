@@ -4320,3 +4320,20 @@ Arquivos: `TobaDiet/TobaDiet-Index.html`, `TobaDiet/css/diet.css`, `TobaDiet/js/
 **Como testar:** Ozemtoba › Hoje › toca no 🍴 de uma refeição (e de novo pra desfazer) › 🍰 Comi outra coisa › Bolo › ✓ Comi isso. Depois 📋 Plano › abre uma refeição › 🔄 ＋ Outro prato pra variar › Salvar, e confere o "O prato muda a cada 2 dias". Troféus: 🎮 Perfil › álbum › 🍽️ Ozemtoba.
 
 **Commit sugerido:** `v2.59 - Ozemtoba: comi num toque, comi outra coisa no topo, prato que gira a cada 2 dias e trofeus`
+
+## v2.60 — Tocou na comida, o Kitchen ensina a fazer
+
+- 👨‍🍳 **Ozemtoba ligado no Toba Kitchen**: abre a refeição, toca em "Ovo cozido" e cai direto no preparo. Só vira botão o que vai pro fogo (ou precisa lavar).
+- 🍽️ **A tua quantidade vai junto**: "No teu prato: 170 g" e quanto separar cru, em média.
+- 🥚 **O básico**: chip novo nas Receitas com 23 preparos do dia a dia (ovo, frango, bife, peixe, arroz, feijão, legumes, café coado...), com modo cozinha e timer.
+- ⏲️ **Ponto à escolha**: gema mole, cremosa ou dura; bife mal passado, ao ponto ou bem passado. O timer acompanha.
+- ↩ Terminou, volta pro prato com a refeição aberta, do lado do 🍴.
+- O básico não entra na conta do troféu do livro nem nas receitas feitas.
+
+Arquivos: `TobaKitchen/js/kitchen-recipes.js`, `TobaKitchen/js/receitas.js`, `TobaKitchen/css/kitchen-base.css`, `TobaDiet/js/diet.js`, `TobaDiet/css/diet.css`, `TobaDiet/TobaDiet-Index.html`, `assets/toba-common.js`, `docs/kitchen.md`, `docs/diet.md`.
+
+**Dados:** nenhum banco muda. O modo cozinha temporário (`toba_kitchen_live`) ganha `plate` e `picks`, opcionais.
+
+**Como testar:** Ozemtoba › Hoje › abre uma refeição › toca numa comida com 👨‍🍳 Como fazer › Modo cozinha › Terminei › Voltar. Depois Toba Kitchen › Receitas › 🥚 O básico.
+
+**Commit sugerido:** `v2.60 - Ozemtoba + Toba Kitchen: tocou na comida abre como fazer, com timer e a quantidade do prato`

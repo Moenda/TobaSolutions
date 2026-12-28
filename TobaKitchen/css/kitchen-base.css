@@ -1294,3 +1294,32 @@
   margin: -0.3rem 0 0.6rem;
   line-height: 1.4;
 }
+
+/* 🍽️ No teu prato (v2.60): veio do Ozemtoba */
+.kt-plate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.kt-plate-card b {
+  font-size: 1.2rem;
+  color: var(--text);
+}
+
+.kt-plate-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.kt-picks {
+  justify-content: center;
+}

@@ -13,6 +13,8 @@ let pantryQuery = "";
 let recipeId = null;
 let recipeServings = 1;
 let recipeFrom = "book"; // pra onde o "‹" da receita volta: book | pantry
+// v2.60: veio do prato do Ozemtoba: { slot, day, g (peso pronto), text ("2 unidades") }
+let recipePlate = null;
 let cookTicker = 0;
 let cookWakeLock = null;
 
@@ -40,7 +42,7 @@ function kitchenNormalize(text) {
  * Livro: chips de refeição + lista
  * ------------------------------------------------------------------- */
 function renderBookMeals() {
-  const chips = [{ key: "all", icon: "📚", short: "Todas" }, { key: "chas", icon: "🍵", short: "Chás" }, { key: "sorvetes", icon: "🍦", short: "Sorvetes" }, ...KITCHEN_MEALS]; // v1.96: Chás (js/chas.js) logo depois do Todas · v2.18: 🍦 Sorvetes (js/sorvetes.js)
+  const chips = [{ key: "all", icon: "📚", short: "Todas" }, { key: "basico", icon: "🥚", short: "O básico" }, { key: "chas", icon: "🍵", short: "Chás" }, { key: "sorvetes", icon: "🍦", short: "Sorvetes" }, ...KITCHEN_MEALS]; // v1.96: Chás (js/chas.js) logo depois do Todas · v2.18: 🍦 Sorvetes (js/sorvetes.js)
   document.getElementById("bookMeals").innerHTML = chips.map((m) => `
     <button type="button" class="chip-btn kt-chip${bookMeal === m.key ? " is-on" : ""}" data-click="pickBookMeal" data-meal="${m.key}">${m.icon} ${m.short}</button>`).join("");
 }
@@ -93,9 +95,11 @@ function renderBook() {
     ? `${pantry} ${pantry === 1 ? "ingrediente marcado" : "ingredientes marcados"} · ${countCanMake()} receitas dá pra fazer já`
     : "Marca os ingredientes e o Toba diz o que dá pra fazer.";
   const q = kitchenNormalize(bookQuery.trim());
-  const list = kitchenRecipesByName().filter((r) => bookMeal === "all" || r.meals.includes(bookMeal)).filter((r) => {
+  // 🥚 O básico: chip próprio; na busca do Todas ele aparece junto
+  const pool = bookMeal === "basico" ? KITCHEN_BASICS : bookMeal === "all" && q ? [...KITCHEN_RECIPES, ...KITCHEN_BASICS] : KITCHEN_RECIPES;
+  const list = kitchenRecipesByName(pool).filter((r) => bookMeal === "all" || bookMeal === "basico" || r.meals.includes(bookMeal)).filter((r) => {
     if (!q) return true;
-    const words = [r.name, kitchenAuthor(r).name, ...r.ingredients.map((i) => kitchenIngredient(i.id).name)].map(kitchenNormalize).join(" ");
+    const words = [r.name, r.basic ? "" : kitchenAuthor(r).name, ...(r.needs || []), ...r.ingredients.map((i) => kitchenIngredient(i.id).name)].map(kitchenNormalize).join(" ");
     return words.includes(q);
   });
   const box = document.getElementById("bookList");
@@ -103,7 +107,7 @@ function renderBook() {
     box.innerHTML = tobaEmpty("🤷", "Nenhuma receita aqui", q ? "Tenta outra palavra (ou outro ingrediente)." : "Essa categoria ainda tá vazia. Pede pro Cloba carregar umas!");
     return;
   }
-  box.innerHTML = list.map((r) => recipeCard(r)).join("");
+  box.innerHTML = list.map((r) => recipeCard(r, r.basic ? `⏱️ ${routineLikeMinutes(r.minutes)} · 🥚 O básico` : "")).join("");
 }
 
 /* ---------------------------------------------------------------------
@@ -228,7 +232,10 @@ function openRecipe(id, options = {}) {
   stopCookTicker();
   if (recipeId !== recipe.id || options.servings) recipeServings = Number(options.servings) || recipe.servings;
   recipeId = recipe.id;
-  if (options.from) recipeFrom = options.from;
+  if (options.from) {
+    recipeFrom = options.from;
+    recipePlate = options.plate || null;
+  }
   showKitchenView("viewRecipe");
   tobaSetHeader({ page: "📖 Receita", back: "backFromRecipe" });
   renderRecipe();
@@ -237,6 +244,7 @@ function openRecipe(id, options = {}) {
 function renderRecipe() {
   const recipe = kitchenRecipe(recipeId);
   if (!recipe) return;
+  if (recipe.basic) return renderBasic(recipe);
   const have = new Set(kitchenDb.pantry);
   const cooked = kitchenDb.cooked.filter((c) => c.recipeId === recipe.id).sort((a, b) => (Number(b.doneAt) || 0) - (Number(a.doneAt) || 0));
   const meals = recipe.meals.map((key) => kitchenMeal(key)).filter(Boolean).map((m) => `<span class="kt-tag">${m.icon} ${m.short}</span>`).join("");
@@ -254,6 +262,7 @@ function renderRecipe() {
   const live = readCookLive();
   const resume = live && live.recipeId === recipe.id;
   document.getElementById("viewRecipe").innerHTML = `
+    ${kitchenPlateHtml(recipe)}
     <div class="kt-hero">
       <span class="kt-hero-emoji">${recipe.emoji}</span>
       <div class="kt-hero-name">${escapeHtml(recipe.name)}</div>
@@ -291,6 +300,52 @@ function renderRecipe() {
           <span>${i === 0 ? "🍽️" : "•"} ${isoToBrDate(c.date)} · ${c.servings || recipe.servings} ${(c.servings || recipe.servings) === 1 ? "porção" : "porções"}</span>
           ${i === 0 ? `<button type="button" class="chip-btn" data-click="undoCooked" data-id="${escapeHtml(c.id)}">↩ Desfazer</button>` : ""}
         </div>`).join("")}</div>` : ""}`;
+}
+
+/* ---------------------------------------------------------------------
+ * 🥚 O básico (v2.60): preparo simples, com o peso do prato do Ozemtoba
+ * ------------------------------------------------------------------- */
+function kitchenRawText(recipe, grams) {
+  const g = grams * recipe.raw;
+  return `${kitchenFormatNumber(g < 50 ? Math.round(g / 5) * 5 || 5 : Math.round(g / 10) * 10)} g ${recipe.rawName}`;
+}
+
+// Faixa "no teu prato": quanto o plano manda e quanto separar cru
+function kitchenPlateHtml(recipe) {
+  if (recipePlate) {
+    return `<div class="kt-plate-card"><span class="kt-plate-label">🍽️ No teu prato</span><b>${escapeHtml(recipePlate.text)}</b>${recipe.raw && recipePlate.g ? `<span>Separa uns <strong>${kitchenRawText(recipe, recipePlate.g)}</strong>, que no fogo o peso muda.</span>` : ""}</div>`;
+  }
+  return recipe.raw ? `<div class="kt-plate-card"><span class="kt-plate-label">⚖️ Pra 100 g prontos</span><b>uns ${kitchenRawText(recipe, 100)}</b></div>` : "";
+}
+
+const kitchenStepTime = (step) => (step.picks ? step.picks.map((p) => `${p.name} ${routineLikeMinutes(p.min)}`).join(", ") : routineLikeMinutes(step.timer));
+
+function renderBasic(recipe) {
+  const live = readCookLive();
+  const resume = live && live.recipeId === recipe.id;
+  document.getElementById("viewRecipe").innerHTML = `
+    <div class="kt-hero">
+      <span class="kt-hero-emoji">${recipe.emoji}</span>
+      <div class="kt-hero-name">${escapeHtml(recipe.name)}</div>
+      <div class="kt-hero-author">🥚 O básico · ⏱️ ${routineLikeMinutes(recipe.minutes)}</div>
+    </div>
+    ${kitchenPlateHtml(recipe)}
+    <button type="button" class="btn kt-btn-fire kt-cook-btn" data-click="startCook">${resume ? `👨‍🍳 Continuar no passo ${live.step + 1}` : "👨‍🍳 Modo cozinha (passo a passo)"}</button>
+    ${recipePlate ? '<button type="button" class="btn btn-secondary kt-cook-btn" data-click="backToPlate">🍽️ Voltar pro prato</button>' : ""}
+    <div class="section-title">🧺 Vai precisar</div>
+    <div class="card kt-ing-list">${kitchenNeedsHtml(recipe)}</div>
+    <div class="section-title">👣 Passo a passo</div>
+    <ol class="kt-steps">${recipe.steps.map((step, i) => `
+      <li class="kt-step-preview"><span class="kt-step-num">${i + 1}</span><span>${escapeHtml(step.text)}${step.timer ? ` <span class="kt-timer-tag">⏲️ ${kitchenStepTime(step)}</span>` : ""}</span></li>`).join("")}</ol>
+    ${recipe.tip ? `<div class="hint-box kt-hint">💡 ${escapeHtml(recipe.tip)}</div>` : ""}`;
+}
+
+const kitchenNeedsHtml = (recipe) => recipe.needs.map((n) => `<div class="kt-ing"><span class="kt-ing-name">${escapeHtml(n)}</span></div>`).join("");
+
+// Volta pra refeição aberta no Ozemtoba (replace: o "voltar" do celular não fica em círculo)
+function backToPlate() {
+  if (!recipePlate) return openBook();
+  location.replace(`../TobaDiet/TobaDiet-Index.html?${new URLSearchParams({ refeicao: recipePlate.slot, dia: recipePlate.day })}`);
 }
 
 async function cookedNow() {
@@ -421,6 +476,7 @@ async function startCook(options = {}) {
       done: [],
       startedAt: Date.now(),
       timer: null,
+      plate: recipePlate, // v2.60: recarregou no meio, ainda sabe voltar pro prato
     });
   }
   openCookView();
@@ -434,6 +490,10 @@ function openCookView() {
   }
   recipeId = live.recipeId;
   recipeServings = live.servings;
+  if (live.plate && !recipePlate) {
+    recipePlate = live.plate;
+    recipeFrom = "dieta";
+  }
   tobaAskNotify(); // só por toque: avisar o fim do timer com a tela apagada
   document.querySelectorAll(".container > .app-view").forEach((view) => view.classList.remove("active"));
   document.getElementById("viewCook").classList.add("active");
@@ -485,14 +545,21 @@ function renderCook() {
   cookTick();
 }
 
+// Minutos do passo: o ponto escolhido (gema mole, ao ponto...) ou o padrão
+function cookStepMinutes(live, step) {
+  const pick = live.picks && Number(live.picks[live.step]);
+  return step.picks && step.picks.some((p) => p.min === pick) ? pick : step.timer;
+}
+
 function renderCookTimer(live, step) {
   const timer = live.timer && live.timer.step === live.step ? live.timer : null;
   const running = timer && timer.endsAt;
   const paused = timer && !timer.endsAt && timer.left;
   return `
     <div class="kt-timer${running ? " is-running" : ""}">
-      <span class="kt-timer-label">⏲️ Timer do passo · ${routineLikeMinutes(step.timer)}</span>
-      <span class="kt-timer-value" id="cookTimerValue">${formatCookClock(timer ? cookTimerLeft(timer) : step.timer * 60000)}</span>
+      <span class="kt-timer-label">⏲️ Timer do passo · ${routineLikeMinutes(cookStepMinutes(live, step))}</span>
+      ${step.picks ? `<div class="kt-chips is-wrap kt-picks">${step.picks.map((p) => `<button type="button" class="chip-btn kt-chip${p.min === cookStepMinutes(live, step) ? " is-on" : ""}" data-click="cookPick" data-min="${p.min}"${timer ? " disabled" : ""}>${p.name}</button>`).join("")}</div>` : ""}
+      <span class="kt-timer-value" id="cookTimerValue">${formatCookClock(timer ? cookTimerLeft(timer) : cookStepMinutes(live, step) * 60000)}</span>
       <div class="btn-row">
         ${running
           ? '<button type="button" class="btn btn-secondary" data-click="cookTimerPause">⏸️ Pausar</button>'
@@ -553,6 +620,16 @@ async function finishCook() {
   const live = readCookLive();
   if (!live) return;
   const recipe = kitchenRecipe(live.recipeId);
+  if (recipe.basic) {
+    // o básico não entra na contagem de receitas: só fecha e devolve pro prato
+    storeCookLive(null);
+    stopCookTicker();
+    openRecipe(recipe.id);
+    if (!recipePlate) return showPageMessage(`${recipe.emoji} ${recipe.name} no jeito!`, { title: "Chef Toba 👨‍🍳", icon: "🍽️" });
+    const back = await showPageMessage(`${recipe.emoji} ${recipe.name} no jeito! Bora voltar pro prato?`, { title: "Chef Toba 👨‍🍳", icon: "🍽️", confirm: true, danger: false, confirmLabel: "🍽️ Voltar", cancelLabel: "Ficar aqui" });
+    if (back) backToPlate();
+    return;
+  }
   const improvised = await kitchenAskImprovised(recipe);
   const entry = kitchenMarkCooked(recipe.id, { servings: live.servings, planId: live.planId, improvised });
   if (!entry) return; // não gravou: o modo cozinha continua guardado
@@ -580,7 +657,7 @@ async function discardCook() {
 function cookTimerStart() {
   cookUpdate((live) => {
     const step = kitchenRecipe(live.recipeId).steps[live.step];
-    const left = live.timer && live.timer.step === live.step && live.timer.left ? live.timer.left : step.timer * 60000;
+    const left = live.timer && live.timer.step === live.step && live.timer.left ? live.timer.left : cookStepMinutes(live, step) * 60000;
     live.timer = { step: live.step, endsAt: Date.now() + left, left: 0, alerted: false };
   });
   renderCook();
@@ -637,7 +714,7 @@ function openCookIngredients() {
   const live = readCookLive();
   if (!live) return;
   const recipe = kitchenRecipe(live.recipeId);
-  document.getElementById("cookIngredientsList").innerHTML = kitchenScaledIngredients(recipe, live.servings).map((ing) => `
+  document.getElementById("cookIngredientsList").innerHTML = recipe.basic ? kitchenPlateHtml(recipe) + kitchenNeedsHtml(recipe) : kitchenScaledIngredients(recipe, live.servings).map((ing) => `
     <div class="kt-ing">
       <span class="kt-ing-name">${ing.info.emoji} ${escapeHtml(ing.info.name)}${ing.optional ? ' <span class="text-muted">(opcional)</span>' : ""}</span>
       <span class="kt-ing-qty">${kitchenFormatAmount(ing.amount, ing.unit)}</span>
@@ -720,7 +797,12 @@ tobaActions({
   togglePantry: (el) => togglePantry(el.dataset.id),
   clearPantry,
   openRecipe: (el) => openRecipe(el.dataset.id, { from: document.getElementById("viewPantry").classList.contains("active") ? "pantry" : "book" }),
-  backFromRecipe: () => (recipeFrom === "pantry" ? openPantry("can") : openBook()),
+  backFromRecipe: () => (recipeFrom === "dieta" ? backToPlate() : recipeFrom === "pantry" ? openPantry("can") : openBook()),
+  backToPlate,
+  cookPick: (el) => {
+    cookUpdate((live) => { live.picks = { ...(live.picks || {}), [live.step]: Number(el.dataset.min) }; });
+    renderCook();
+  },
   changeServings: (el) => {
     recipeServings = Math.max(1, Math.min(20, recipeServings + Number(el.dataset.dir)));
     renderRecipe();
@@ -748,7 +830,7 @@ tobaActions({
 });
 
 // ?r=<id> abre a receita · ?cook=<id>&plan=<id>&s=<porções> abre o modo cozinha
-// (vem da Programação da Semana) · ?pantry=1 abre o "O que tem aí?"
+// (vem da Programação da Semana) · ?r=<id>&slot=<refeição>&dia=<data>&g=<peso>&t=<quanto> vem do prato do Ozemtoba (v2.60) · ?pantry=1 abre o "O que tem aí?"
 (function initReceitas() {
   const params = new URLSearchParams(location.search);
   if (params.get("cook") && kitchenRecipe(params.get("cook"))) {
@@ -760,7 +842,8 @@ tobaActions({
     return;
   }
   if (params.get("r") && kitchenRecipe(params.get("r"))) {
-    openRecipe(params.get("r"), { servings: Number(params.get("s")) || 0 });
+    const plate = params.get("slot") ? { slot: params.get("slot"), day: params.get("dia") || "", g: Number(params.get("g")) || 0, text: (params.get("t") || "").slice(0, 60) } : null;
+    openRecipe(params.get("r"), { servings: Number(params.get("s")) || 0, from: plate ? "dieta" : "book", plate });
     return;
   }
   if (params.get("pantry")) {
