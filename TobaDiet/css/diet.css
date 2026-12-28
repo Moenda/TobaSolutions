@@ -44,7 +44,9 @@
 .dt-big.is-hero { font-size: 3rem; }
 .dt-big.is-hero small { font-size: 1rem; }
 .dt-hero-label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-.dt-add { min-height: 46px; margin-top: 14px; }
+/* baixinhos e lado a lado: o dia tem que caber num print só */
+.dt-add { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; margin-top: 12px; }
+.dt-add .btn { width: 100%; min-height: 38px; margin: 0; padding: 0 4px; font-size: 0.8rem; white-space: nowrap; }
 .dt-big small { font-size: 0.85rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .dt-big.is-over { color: var(--coral); }
 .dt-hero-line { font-size: 0.85rem; color: var(--text-2); line-height: 1.5; margin-top: 0.5rem; }

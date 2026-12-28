@@ -61,7 +61,7 @@ function dtHeroHtml(day) {
   const { eaten, goal, forecast } = day;
   const isToday = day.iso === dtToday;
   const plus = eaten.partial.kcal || day.pending.length ? "+" : "";
-  const add = `<button type="button" class="btn btn-outline btn-gold dt-wide dt-add" data-click="dtOpenQuick">🍰 Comi outra coisa</button><button type="button" class="btn btn-secondary dt-wide dt-add" data-click="dtOpenPaste">📥 Colar prato do Cloba</button>`;
+  const add = `<div class="dt-add"><button type="button" class="btn btn-outline btn-gold" data-click="dtOpenQuick">🍰 Comi outra coisa</button><button type="button" class="btn btn-secondary" data-click="dtOpenPaste">📥 Colar prato</button></div>`;
   const big = (cls = "") => `<div class="dt-big is-hero${cls}">${dietFormatNumber(eaten.kcal)}${plus}<small> kcal</small></div>`;
   const top = (chip, cls) => `<div class="dt-hero-top"><div><span class="dt-hero-label">${isToday ? "Comi hoje" : "Comi nesse dia"}</span>${big(cls)}</div><button type="button" class="chip-btn" data-click="dtOpenGoal">🎯 ${chip}</button></div>`;
   if (!goal.kcal) {

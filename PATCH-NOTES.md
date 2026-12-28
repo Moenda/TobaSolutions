@@ -4422,3 +4422,15 @@ Arquivos: `TobaDiet/js/diet.js`, `assets/toba-common.js`, `docs/diet.md`.
 **Como testar:** Ozemtoba › Hoje › marca o Lanche no 🍴 › abre ele › ✏️ Mudar › troca o horário › Salvar. O cartão mostra a hora nova.
 
 **Commit sugerido:** `v2.65 - Ozemtoba: refeicao anotada mostra a hora que comeu`
+
+## v2.66 — O dia num print só
+
+- No Hoje, **🍰 Comi outra coisa** e **📥 Colar prato** ficaram menores e lado a lado. Sobra mais tela pras refeições.
+
+Arquivos: `TobaDiet/js/diet.js`, `TobaDiet/css/diet.css`, `assets/toba-common.js`.
+
+**Dados:** nada muda.
+
+**Como testar:** Ozemtoba › Hoje › confere os dois botões na mesma linha e toca em cada um.
+
+**Commit sugerido:** `v2.66 - Ozemtoba: botoes do Hoje menores e lado a lado`
