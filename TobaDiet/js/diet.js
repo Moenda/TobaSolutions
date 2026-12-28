@@ -134,6 +134,9 @@ function dtIsPart(entry, slot) {
 function dtSlotHtml(row, day, current) {
   const { slot, entry, totals } = row;
   const id = escapeHtml(slot.id);
+  // já comeu: vale a hora e o nome da anotação, não os do plano
+  const time = (entry && entry.time) || slot.time;
+  const name = (entry && entry.name) || slot.name;
   const isNow = current && current.slot.id === slot.id;
   const isToday = day.iso === dtToday;
   const open = dtOpenSlot === slot.id;
@@ -157,7 +160,7 @@ function dtSlotHtml(row, day, current) {
   return `<div class="dt-slot${isNow && isToday ? " is-now" : ""}${entry ? ` is-${entry.status}` : ""}">
     <div class="dt-slot-row">
       <div class="dt-slot-head" role="button" tabindex="0" data-click="dtToggleSlot" data-id="${id}" aria-expanded="${open}">
-        <span class="dt-slot-name"><span class="dt-slot-top"><i class="dt-time">${escapeHtml(slot.time)}</i>${escapeHtml(slot.name)}<b>${kcal}</b></span>${state ? `<small class="dt-slot-state">${state}</small>` : ""}${plateText && !open ? `<small>${escapeHtml(plateText)}</small>` : ""}</span>
+        <span class="dt-slot-name"><span class="dt-slot-top"><i class="dt-time">${escapeHtml(time)}</i>${escapeHtml(name)}<b>${kcal}</b></span>${state ? `<small class="dt-slot-state">${state}</small>` : ""}${plateText && !open ? `<small>${escapeHtml(plateText)}</small>` : ""}</span>
       </div>${dtBiteHtml(row, late)}
     </div>${body}</div>`;
 }
@@ -199,7 +202,7 @@ function dtRenderHoje() {
   const streak = dietStreak(dietDb, { today: dtToday });
   // linha do tempo: refeições do plano e extras juntos, por hora
   const rows = [
-    ...day.slots.map((row) => ({ time: row.slot.time, html: dtSlotHtml(row, day, current) })),
+    ...day.slots.map((row) => ({ time: (row.entry && row.entry.time) || row.slot.time, html: dtSlotHtml(row, day, current) })),
     ...day.extras.map((l) => ({ time: l.time || "99", html: dtExtraHtml(l) })),
   ].sort((a, b) => a.time.localeCompare(b.time));
   const empty = hasPlan

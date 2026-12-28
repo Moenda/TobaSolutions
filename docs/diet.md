@@ -58,6 +58,7 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 
 - Primeiro o número: **Comi hoje** grandão, com a meta do lado. Logo embaixo, **🍰 Comi outra coisa**. Depois os blocos das refeições; ⏳ e Boss ficam no fim.
 - Cada bloco tem o **🍴** do lado (igual a rega do Garden): um toque anota a refeição toda (`status: "ok"`), outro desfaz. Refeição com `swap` não apaga no toque: abre, pra não perder o que foi escrito. O **✕** (não comi) só aparece depois da hora.
+- Refeição anotada mostra a hora e o nome da **anotação** (e a lista segue essa hora). O 🍴 de um toque grava a hora do plano.
 - **🍰 Comi outra coisa** (`dtQuickSheet`): atalhos (o que mais aparece com `off` + `DT_QUICK_FOODS`), busca, quanto, pronto. Não sabe a conta: anota só o nome (⏳). Tudo entra com `off: true`.
 
 #### 📸 Colar o prato (desde v2.64)

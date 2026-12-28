@@ -4410,3 +4410,15 @@ Arquivos: `TobaDiet/js/diet.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/css/di
 **Como testar:** copia as duas linhas `COMI | hoje | 11:30 | Almoço` e `- Coxinha | 1 un | 250 kcal 9 p 25 c 13 g` › Ozemtoba › Hoje › 📥 Colar prato do Cloba › ✓ Anotar. Cola de novo e confere que o total não dobrou.
 
 **Commit sugerido:** `v2.64 - Ozemtoba: foto do prato vira texto pra colar e anotar a refeicao`
+
+## v2.65 — Hora que comeu, não a do plano
+
+- Correção: refeição do plano anotada em outro horário agora mostra **a hora que tu comeu** no Hoje, e entra na ordem certa. Antes aparecia a do plano. O mesmo vale pro nome.
+
+Arquivos: `TobaDiet/js/diet.js`, `assets/toba-common.js`, `docs/diet.md`.
+
+**Dados:** nada muda. A hora certa já estava salva, só a tela mostrava a errada.
+
+**Como testar:** Ozemtoba › Hoje › marca o Lanche no 🍴 › abre ele › ✏️ Mudar › troca o horário › Salvar. O cartão mostra a hora nova.
+
+**Commit sugerido:** `v2.65 - Ozemtoba: refeicao anotada mostra a hora que comeu`
