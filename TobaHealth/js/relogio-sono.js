@@ -726,7 +726,7 @@ function wslTonight(date) {
     const how = { ex: "uma caminhada hoje", steps: "bater os passos hoje", late: "deitar antes da meia-noite", nap: "pular o cochilo da tarde" }[pick.k];
     tips.push(`🔍 Pista do Cloba: tua nota ${pick.ds > 0 ? "sobe" : "cai"} ${Math.abs(Math.round(pick.ds))} pontos ${pick.ds > 0 ? "depois de" : "quando"} ${pick.k === "ex" ? "dia com treino/caminhada" : pick.k === "steps" ? "dia com a meta de passos" : pick.k === "late" ? "deita depois da meia-noite" : "cochila de tarde"}. Vale ${how}.`);
   }
-  return { bed, need, goal, wake, alarm, tips };
+  return { bed, need, goal, wake, alarm, tips, usualBed };
 }
 
 /* v2.01 (pedido do Rafa: "o papo reto tem tudo, coração e tal: fica no Raio-X geral; dentro de

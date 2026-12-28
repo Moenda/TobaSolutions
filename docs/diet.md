@@ -94,6 +94,7 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 - **Peso da colher:** o plano mostra grama e colher sempre. `place` só decide qual vem grande (🏠 grama, 🏢 colher). Calibrou a colher, vale pro plano inteiro.
 - **Dia na regra** (`dietDay().inRule`): 80% das refeições certinhas (`DIET_OK_SHARE`) e total até 10% acima da meta (`DIET_OK_OVER`). `null` = ainda em aberto, sem plano no dia ou esperando conta: não soma nem quebra a sequência. "Pulei" **não** conta como seguida: comer menos nunca é prêmio.
 - **Dia fechado** (Análise): 80% das refeições anotadas e nada ⏳. Só dia fechado entra em média.
+- **O 🩻 Raio-X do Health também usa estas contas** (v2.63, `relogio-dieta.js`): mudou `dietDay` ou `dietAnalysis`, confira lá.
 - **Balança e relógio** (só leitura do `TOBA_HEALTH_DB`): `weighIns` (`weight`, `fat`, `bmr`), `height`, `age`, `gender` e `watch.days[].activeKcal`.
   - Basal: o da balança; sem ele, Katch-McArdle (massa magra); sem gordura, Mifflin-St Jeor.
   - Gasto: (basal + média das ativas) ÷ 0,9, com 7+ dias de relógio em 4 semanas; senão basal × 1,4.

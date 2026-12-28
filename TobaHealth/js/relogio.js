@@ -58,7 +58,7 @@ const WATCH_EXERCISE_NAMES = {
   60: "🌀 Elíptico", 61: "🚣 Remo ergométrico",
 };
 
-const watchUi = { date: "", listShown: 6, pulling: false, reqId: "", timer: null, status: null }; // date (v1.95) = dia escolhido na tela
+const watchUi = { date: "", listShown: 3, pulling: false, reqId: "", timer: null, status: null }; // date (v1.95) = dia escolhido na tela
 // v2.04: este arquivo também roda no 🏋️ Treinos (motor de puxar/mesclar + ⌚ Treinos do relógio).
 // Fora do Raio-X o renderWatch() só chama watchPageRefresh() da página (treinos-relogio.js).
 const WATCH_ON_RAIOX = Boolean(document.getElementById("watchConnect"));
@@ -1374,6 +1374,7 @@ function renderWatch() {
   renderWatchTrend();
   renderWatchList();
   renderWatchSync();
+  if (typeof renderWatchDietAll === "function") renderWatchDietAll(); // v2.63: por último, os atalhos olham o que apareceu
 }
 
 function renderWatchConnect() {

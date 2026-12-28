@@ -4374,3 +4374,24 @@ Arquivos: `TobaDiet/js/diet-foods.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/
 **Como testar:** Ozemtoba › Comidas › A minha salada › escolhe a padrão. Plano › põe "Salada" numa refeição de hoje. Hoje › abre a refeição › toca na salada › troca uma coisa › Pronto.
 
 **Commit sugerido:** `v2.62 - Ozemtoba: salada de montar, com a padrao da pessoa e o que tem no dia`
+
+## v2.63 — Raio-X 5000: a comida entrou na análise
+
+- 🎯 **Foco da semana**: no topo, o hábito mais longe da meta e o próximo passo. Sono, passos, calorias, proteína e força lado a lado.
+- 🍽️ **Comida do dia**: comeu x gastou, proteína, carbo, gordura e cada refeição. Vale pra qualquer dia no ‹ ›.
+- 🍽️ **Comida em 7 dias**: comeu e gastou de cada dia, o saldo médio e quanto isso dá em kg por semana.
+- ⚖️ **A conta bate com a balança?**: compara o que a conta previa com o que a pesagem mostrou. Enquanto falta dado, mostra o que falta.
+- 🔀 **O que anda junto**: comida com sono, treino e fim de semana; sono com tela e treino. Só mostra diferença que não parece acaso.
+- 🔬 **Análise de calorias comidas e proteína** por dia, semana, mês, semestre e ano. A proteína também entrou no "Tá melhorando?".
+- 📈 **Tá melhorando?** agora diz por onde começar quando algo piora.
+- 📌 **Atalhos no topo** pra pular direto pra cada parte. O Mês a mês começa com 3 meses.
+- Dia sem anotação ou pela metade fica fora das médias. A tela avisa quando ainda não dá pra concluir.
+- Correção: assunto sem lado bom (temperatura da pele) não diz mais "melhor dia" nem fica verde ou vermelho.
+
+Arquivos: `TobaHealth/js/relogio-dieta.js` (NOVO), `TobaHealth/css/relogio-dieta.css` (NOVO), `TobaHealth/TobaHealth-Relogio.html`, `TobaHealth/js/relogio.js`, `TobaHealth/js/relogio-dia.js`, `TobaHealth/js/relogio-analise.js`, `TobaHealth/js/relogio-sono.js`, `assets/toba-common.js`, `sw.js`, `docs/health.md`, `docs/diet.md`, `CLAUDE.md`.
+
+**Dados:** nenhuma mudança no banco. O Raio-X só lê a dieta, as pesagens e o relógio.
+
+**Como testar:** Toba Health › Raio-X › confere o Foco e a Comida de hoje › toca nos ❔ › volta um dia no ‹ › toca em "Ver a proteína" ou em 🥩 no Tá melhorando?.
+
+**Commit sugerido:** `v2.63 - Raio-X com a comida: foco da semana, comeu x gastou, balanca x conta e cruzamentos`

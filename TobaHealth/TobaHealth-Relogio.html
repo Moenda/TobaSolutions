@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../assets/toba-common.css" />
   <link rel="stylesheet" href="css/health-base.css" />
   <link rel="stylesheet" href="css/relogio.css" />
+  <link rel="stylesheet" href="css/relogio-dieta.css" />
 </head>
 
 <body>
@@ -37,15 +38,22 @@
 
     <!-- v1.95: a tela é o DIA escolhido (relogio-dia.js) -->
     <div class="watch-daynav" id="watchDayNav"></div>
+    <!-- v2.63: atalhos, 🎯 foco, 🍽️ comida, ⚖️ conta x balança e 🔀 (relogio-dieta.js) -->
+    <div class="wdt-jump" id="watchJump"></div>
+    <div id="watchFocus" hidden></div>
     <div class="card" id="watchToday"></div>
+    <div id="watchDiet" hidden></div>
     <div id="watchCloba"></div>
     <div class="card" id="watchSleep"></div>
     <div id="watchBody" hidden></div>
     <div id="watchScale" hidden></div>
+    <div id="watchDietScale" hidden></div>
     <div id="watchWeek"></div>
+    <div id="watchDietWeek" hidden></div>
     <div id="watchTrend"></div>
+    <div id="watchCross" hidden></div>
 
-    <div class="section-title">📜 Mês a mês</div>
+    <div class="section-title" id="watchMonths">📜 Mês a mês</div>
     <div id="watchList" class="toba-list"></div>
     <p class="watch-sync-line" id="watchSyncLine"></p>
     </div>
@@ -232,6 +240,9 @@
   <script src="js/relogio-stress.js"></script>
   <script src="js/relogio-nota.js"></script>
   <script src="js/screen-core.js"></script>
+  <script src="../TobaDiet/js/diet-foods.js"></script>
+  <script src="../TobaDiet/js/diet-metrics.js"></script>
+  <script src="js/relogio-dieta.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>
 

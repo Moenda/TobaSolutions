@@ -196,7 +196,7 @@ function watchPaceText(steps, goal) {
 function watchRankText(key, date) {
   const m = WATCH_METRICS[key];
   const v = watchMetricVal(key, date);
-  if (v === null) return "";
+  if (v === null || m.better === "none") return ""; // v2.63: sem lado bom não tem "melhor dia"
   const vals = [];
   for (let i = 0; i < 30; i++) {
     const x = watchMetricVal(key, watchAddDays(date, -i));
@@ -555,6 +555,12 @@ function watchSpark(vals, color) {
     </svg>`;
 }
 
+// v2.63: "4 de 5 piorando" sozinho não diz o que fazer: aponta o 🎯 foco
+function watchTrendFirst() {
+  const h = wdtPickFocus(wdtHabits());
+  return h ? `<p class="watch-trend-first">🎯 Não precisa consertar tudo junto. Começa por ${h.icon} <b>${h.name.toLowerCase()}</b>, o mais longe da meta.</p>` : "";
+}
+
 function renderWatchTrend() {
   const el = document.getElementById("watchTrend");
   if (!el) return;
@@ -594,6 +600,7 @@ function renderWatchTrend() {
   el.innerHTML = `<div class="section-title">📈 Tá melhorando? <span class="watch-muted">· 7 dias x 7 antes</span></div>
     <div class="card watch-trend">
       <div class="watch-trend-head">${escapeHtml(head)}</div>
+      ${bad && sel === toIsoDate() && typeof wdtHabits === "function" ? watchTrendFirst() : ""}
       ${rows.map((r) => `<div class="watch-trend-row watch-tap" role="button" tabindex="0" data-click="openWatchMetric" data-metric="${r.key}">
           <span class="watch-trend-name">${r.m.icon} ${escapeHtml(r.key === "kcal" ? (watchKcalBasal() ? "Calorias" : "Ativas") : r.key === "heart" ? "Batimento" : r.m.name)}</span>
           ${watchSpark(r.weeks, r.verdict.cls === "is-good" ? "var(--green)" : r.verdict.cls === "is-bad" ? "var(--coral)" : "var(--muted)")}

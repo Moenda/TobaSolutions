@@ -196,7 +196,7 @@ function watchAnBuckets(rows, unit) {
 // opts.daily = cada barra é um dia (mostra "Ver esse dia ›"); sem opts.hi o letreiro começa com a dica.
 function watchAnChart(buckets, m, goal, avg, opts = {}) {
   const vals = buckets.filter((b) => b.v !== null).map((b) => b.v);
-  if (!vals.length) return tobaEmpty("📊", "Sem dados nesse período", "Puxa do relógio no 🔄 ou importa o histórico na ⚙️.", { compact: true });
+  if (!vals.length) return tobaEmpty("📊", "Sem dados nesse período", m.diet ? "Aparece quando o dia tá todo anotado no Ozemtoba." : "Puxa do relógio no 🔄 ou importa o histórico na ⚙️.", { compact: true });
   const W = 340, H = 170, padB = 18, padT = 10;
   const max = Math.max(...vals, goal || 0) * (m.zoom ? 1.03 : 1.1) || 1;
   // Coração: eixo começa perto do menor valor, senão as barras ficam todas iguais
@@ -294,7 +294,7 @@ function watchAnWeekdays(rows, m) {
           <span class="watch-an-wd-name">${WATCH_WEEKDAYS[i]}</span>
         </div>`;
       }).join("")}</div>
-      <p class="watch-muted">Teu melhor dia é <b>${WATCH_WEEKDAYS_LONG[top]}</b>; o mais fraco é <b>${WATCH_WEEKDAYS_LONG[low]}</b>.</p>
+      <p class="watch-muted">${m.better === "none" ? `O dia mais alto é <b>${WATCH_WEEKDAYS_LONG[top]}</b>; o mais baixo é <b>${WATCH_WEEKDAYS_LONG[low]}</b>.` : `Teu melhor dia é <b>${WATCH_WEEKDAYS_LONG[top]}</b>; o mais fraco é <b>${WATCH_WEEKDAYS_LONG[low]}</b>.`}</p>
     </div>`;
 }
 
@@ -554,8 +554,8 @@ function watchAnCloba(key, m, s, prev, rows) {
     const good = m.better === "down" ? pct < 0 : pct > 0;
     const big = Math.abs(pct) >= 10;
     const verb = pct > 0 ? (big ? "subiu" : "subiu um pouco") : big ? "caiu" : "deu uma leve caída";
-    const tail = good ? (big ? "Tá voando, Cloba! 🚀" : "No caminho certo.") : big ? "Bora reagir, Cloba." : "Nada grave, só fica de olho.";
-    lines.push(`${good ? "📈" : "📉"} ${m.name}: ${verb} (${Math.abs(Math.round(pct))}%) em relação a ${watchAnPeriod(watchAn.unit, watchAn.offset - 1).label.toLowerCase()}. ${tail}`);
+    const tail = m.better === "none" ? "" : good ? (big ? "Tá voando, Cloba! 🚀" : "No caminho certo.") : big ? "Bora reagir, Cloba." : "Nada grave, só fica de olho.";
+    lines.push(`${pct > 0 === (m.better !== "down") ? "📈" : "📉"} ${m.name}: ${verb} (${Math.abs(Math.round(pct))}%) em relação a ${watchAnPeriod(watchAn.unit, watchAn.offset - 1).label.toLowerCase()}. ${tail}`);
   } else if (pct !== null) {
     lines.push("➡️ Tudo parecido com o período anterior. Constância também é treino.");
   }
@@ -583,7 +583,7 @@ function watchAnCloba(key, m, s, prev, rows) {
   if (key === "snore" && share((r) => r.v >= 15) > 0.4) lines.push("🐻 Ronco em boa parte das noites. Dormir de lado, menos álcool à noite e nariz desentupido ajudam.");
   if (key === "snore" && valid.length && share((r) => r.v < 1) > 0.7) lines.push("🤫 Quase toda noite sem ronco. Quem dorme do lado agradece.");
   const empty = rows.filter((r) => r.v === null).length;
-  if (empty > rows.length / 2) lines.push("⌚ Mais da metade dos dias sem dado: dorme e anda com o relógio pra análise ficar certa.");
+  if (empty > rows.length / 2 && !m.diet) lines.push("⌚ Mais da metade dos dias sem dado: dorme e anda com o relógio pra análise ficar certa.");
   if (!lines.length) return "";
   return `<div class="watch-cloba"><span class="watch-cloba-face">🤡</span><div><b>Papo reto do Cloba</b>${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div></div>`;
 }
@@ -618,7 +618,7 @@ function renderWatchMetric() {
   const prev = watchAnStats(prevRows);
   const goal = m.goal ? m.goal() : 0;
   const pct = watchAnPct(s.avg, prev.avg);
-  const good = pct === null || Math.abs(pct) < 0.5 ? null : m.better === "down" ? pct < 0 : pct > 0;
+  const good = pct === null || Math.abs(pct) < 0.5 || m.better === "none" ? null : m.better === "down" ? pct < 0 : pct > 0;
   const bestDay = m.better === "down" ? s.worst : s.best;
   const tiles = [
     watchAnTile("Média", s.avg !== null ? escapeHtml(m.fmt(s.avg)) : "--", m.per || "por dia", "text-blue"),
@@ -626,7 +626,7 @@ function renderWatchMetric() {
     m.sum
       ? watchAnTile("Total", s.n ? escapeHtml(m.fmt(s.sum)) : "--", `${s.n} dias`)
       : m.noBest
-      ? watchAnTile("Variou", s.n ? `${escapeHtml(watchDec(s.best.v - s.worst.v))}` : "--", s.n ? `${escapeHtml(m.fmt(s.worst.v))} a ${escapeHtml(m.fmt(s.best.v))}` : "")
+      ? watchAnTile("Variou", s.n ? `${escapeHtml(m.diet ? m.fmt(s.best.v - s.worst.v) : watchDec(s.best.v - s.worst.v))}` : "--", s.n ? `${escapeHtml(m.fmt(s.worst.v))} a ${escapeHtml(m.fmt(s.best.v))}` : "")
       : watchAnTile(m.better === "down" ? "Menor" : "Melhor", bestDay ? escapeHtml(m.fmt(bestDay.v)) : "--", bestDay ? watchAnDate(bestDay.date) : ""),
   ];
   const buckets = watchAnBuckets(rows, watchAn.unit);
@@ -644,7 +644,7 @@ function renderWatchMetric() {
         : watchAnChart(buckets, m, goal, s.avg, { daily: watchAn.unit === "week" || watchAn.unit === "month" })}
     </div>
     ${watchAnCloba(key, m, s, prev, rows)}
-    ${key === "steps" || key === "sleep" ? watchAnGoalExtras(rows, m) : ""}
+    ${key === "steps" || key === "sleep" || key === "protein" ? watchAnGoalExtras(rows, m) : ""}
     ${key === "sleep" ? watchAnSleepExtras(from, to) : ""}
     ${key === "sleep" && typeof watchSleepPeriodExtras === "function" ? watchSleepPeriodExtras(from, to) : ""}
     ${key === "heart" ? watchAnHeartExtras(from, to) : ""}
@@ -923,6 +923,10 @@ function watchAnAbout(key, m) {
 
 // Extras do dia por assunto (sono da noite, batimento, stress, oxigênio)
 function watchAnDayExtras(key, date) {
+  if (WATCH_METRICS[key].diet) { // v2.63: o dia inteiro da comida (relogio-dieta.js)
+    const html = wdtDayHtml(date);
+    return html ? `<div class="section-title">🍽️ O dia na mesa</div><div class="card wdt-card">${html}</div>` : "";
+  }
   const d = watchDay(date);
   if (!d) return "";
   if (key === "sleep" && d.sleep && d.sleep.min > 0) {
