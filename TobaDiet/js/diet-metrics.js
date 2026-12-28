@@ -13,6 +13,8 @@
  * ===================================================================== */
 
 const DIET_DAY_NAMES = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const DIET_DAY_LONG = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const DIET_WEEK = [1, 2, 3, 4, 5, 6, 0]; // a semana na tela e no texto do plano: segunda primeiro
 const DIET_OK_SHARE = 0.8; // dia "na regra": 80% das refeições do plano certinhas...
 const DIET_NEAR_SHARE = 0.1; // "Comi diferente" com calorias parecidas ainda conta como certinha
 const DIET_OK_OVER = 1.1; // ...e o total até 10% acima da meta
@@ -52,6 +54,46 @@ function dietListOf(db, key) {
   return (db && Array.isArray(db[key]) ? db[key] : []).filter((x) => x && typeof x === "object");
 }
 
+/* 💪 Minha proteína (v2.61): o pó que a pessoa usa agora. É o rótulo + o scoop
+ * da comida "whey", com nome: trocou aqui, o plano inteiro acompanha.
+ * Devolve por dose: { name, g, kcal, p, c, f }; null = usando o whey médio. */
+const DIET_PROTEIN_REF = "f:whey";
+function dietProtein(db) {
+  const label = db && db.labels && db.labels[DIET_PROTEIN_REF];
+  if (!label || typeof label !== "object" || !label.name) return null;
+  const food = dietFood(db, DIET_PROTEIN_REF);
+  const g = food.m.scoop;
+  const dose = (k) => (food[k] === null ? null : (food[k] * g) / 100);
+  return { name: food.name, g, kcal: dose("kcal"), p: dose("p"), c: dose("c"), f: dose("f") };
+}
+
+// Grava no banco (em memória) a partir dos números de UMA dose
+function dietSetProtein(db, x) {
+  const per = (v) => (v === null || v === undefined ? null : Math.round((v / x.g) * 100000) / 1000);
+  db.labels[DIET_PROTEIN_REF] = { name: String(x.name).trim().slice(0, 60), kcal: per(x.kcal), p: per(x.p), c: per(x.c), f: per(x.f) };
+  db.spoons[DIET_PROTEIN_REF] = { ...(db.spoons[DIET_PROTEIN_REF] || {}), scoop: x.g };
+}
+
+// "PROTEINA | Beef do Cloba | 40 g | 150 kcal 33 p 3 c 0 g" (vem no 📥 Colar)
+function dietParseProtein(text) {
+  const line = String(text || "").split(/\r?\n/).map((l) => l.replace(/\*\*|`/g, "").trim()).find((l) => /^(minha\s+)?prote[ií]na\s*\|/i.test(l));
+  if (!line) return null;
+  const cols = line.split("|").map((c) => c.trim());
+  const dose = dietParseAmount(cols[2]);
+  const x = dietParseMacros(cols[3] || "");
+  return cols[1] && dose && dose.m === "g" && x && x.kcal > 0 ? { name: cols[1], g: dose.qty, kcal: x.kcal, p: x.p, c: x.c, f: x.f } : null;
+}
+
+// Sorvete com whey: conta com a proteína da pessoa. O rótulo posto no Kitchen ganha
+function dietIceDb(db, kitchenDb) {
+  const mine = dietProtein(db);
+  if (!mine) return kitchenDb;
+  const { kcal, p, c, f } = mine;
+  const own = kitchenDb && kitchenDb.iceLabels && typeof kitchenDb.iceLabels === "object" ? kitchenDb.iceLabels : {};
+  const whey = Object.keys(KITCHEN_ICE_INGS).filter((id) => id.startsWith("whey") && KITCHEN_ICE_INGS[id].unit === "scoop");
+  return { ...(kitchenDb || {}), iceLabels: { ...Object.fromEntries(whey.map((id) => [id, { kcal, p, c, f }])), ...own } };
+}
+
 // Comida pronta pra conta: rótulo e colher calibrada da pessoa já por cima
 function dietFood(db, ref, kitchenDb = null) {
   const text = String(ref || "");
@@ -65,7 +107,7 @@ function dietFood(db, ref, kitchenDb = null) {
   if (kind === "i:") {
     const ice = typeof kitchenIceRecipe === "function" ? kitchenIceRecipe(kitchenDb, id) : null;
     if (!ice) return null;
-    const x = kitchenIcePintMacros(kitchenDb, ice);
+    const x = kitchenIcePintMacros(dietIceDb(db, kitchenDb), ice);
     return { ref: text, name: ice.name, emoji: ice.emoji || "🍦", cat: "kitchen", unit: "por", portion: "pote", portions: "potes", kcal: x.kcal, p: x.p, c: x.c, f: x.f, m: {}, src: "kitchen", aka: "", spoons: {} };
   }
   const base = kind === "f:" ? DIET_FOODS[id] : kind === "u:" ? dietListOf(db, "foods").find((x) => String(x.id) === id) : null;
@@ -77,10 +119,10 @@ function dietFood(db, ref, kitchenDb = null) {
   Object.entries(spoons).forEach(([k, g]) => { if (DIET_MEASURES[k] && Number(g) > 0) m[k] = Number(g); });
   const pick = (k) => (label && dietNum(label[k]) !== null ? dietNum(label[k]) : dietNum(base[k]));
   return {
-    ref: text, name: base.name || "Comida", emoji: base.emoji || "🍽️", cat: base.cat || "extra",
+    ref: text, name: (label && label.name) || base.name || "Comida", base: base.name, emoji: base.emoji || "🍽️", cat: base.cat || "extra",
     unit: base.u === "ml" ? "ml" : base.u === "un" ? "un" : "g",
     kcal: pick("kcal"), p: pick("p"), c: pick("c"), f: pick("f"), m,
-    src: kind === "u:" || label ? "meu" : base.src, own: kind === "u:", gone: Boolean(base.gone), aka: base.aka || "", spoons,
+    src: kind === "u:" || label ? "meu" : base.src, own: kind === "u:", gone: Boolean(base.gone), aka: label && label.name ? `${base.aka || ""},${base.name}` : base.aka || "", spoons,
   };
 }
 
@@ -223,6 +265,9 @@ function dietDaysText(days) {
   if (key === "123456") return "Seg a sáb";
   return list.map((d) => DIET_DAY_NAMES[d]).join(", ") || "Nenhum dia";
 }
+
+// 📅 Plano por dia (v2.61): tem refeição que não é de todo dia
+const dietIsByDay = (slots) => slots.some((s) => new Set(s.days || []).size < 7);
 
 function dietGoal(db) {
   const g = (db && db.goal) || {};
@@ -453,17 +498,24 @@ function dietPendingText(db) {
 
 // Plano no formato que o 📥 Colar entende (ida e volta)
 function dietPlanText(db, kitchenDb = null) {
-  const blocks = dietPlanSlots(db).map((s) => {
+  const slots = dietPlanSlots(db);
+  // cada refeição de um dia só: sai com o dia em cima, igual se lê
+  const single = slots.length > 0 && slots.every((s) => (s.days || []).length === 1);
+  const block = (s) => {
     const menus = dietMenusOf(s);
     const lines = (items) => items.map((i) => {
       const x = dietItemInfo(db, i, kitchenDb);
       const macros = x.food && x.food.own ? ` | ${Math.round(x.kcal || 0)} kcal ${dietFormatNumber(x.p, 1)} p ${dietFormatNumber(x.c, 1)} c ${dietFormatNumber(x.f, 1)} g` : "";
-      return `- ${x.n} | ${dietMeasureText(x.m, x.qty, x.food)}${macros}`;
+      // produto com nome próprio (💪) sai com o nome do catálogo: o texto continua valendo quando ele trocar
+      return `- ${(x.food && x.food.base) || x.n} | ${dietMeasureText(x.m, x.qty, x.food)}${macros}`;
     }).join("\n");
     const items = menus.length > 1 ? menus.map((m, i) => `Prato ${i + 1}\n${lines(m)}`) : menus.map(lines);
-    return `${s.time} | ${s.name} | ${dietDaysText(s.days).toLowerCase()} | ${s.place}\n${items.join("\n")}`;
-  });
-  return `TOBA PLANO\n\n${blocks.join("\n\n")}`;
+    return `${s.time} | ${s.name} | ${single ? "" : `${dietDaysText(s.days).toLowerCase()} | `}${s.place}\n${items.join("\n")}`;
+  };
+  const parts = single
+    ? DIET_WEEK.map((d) => [d, slots.filter((s) => s.days.includes(d))]).filter(([, list]) => list.length).map(([d, list]) => [DIET_DAY_LONG[d].toUpperCase(), ...list.map(block)].join("\n\n"))
+    : slots.map(block);
+  return `TOBA PLANO\n\n${parts.join("\n\n")}`;
 }
 
 function dietParseNumber(text) {
@@ -509,6 +561,15 @@ function dietParseDays(text) {
     return out.sort((a, b) => a - b);
   }
   return [...new Set(t.split(" ").map(index).filter((i) => i >= 0))].sort((a, b) => a - b);
+}
+
+// 📅 Linha só com o dia ("SEGUNDA", "Terça-feira:", "seg a sex"): vale pras refeições de baixo
+function dietDayHeader(line) {
+  const words = dietNormalizeText(line).split(" ").filter(Boolean);
+  const known = /^(dom(ingo)?|seg(unda)?|ter(ca)?|qua(rta)?|qui(nta)?|sex(ta)?|sab(ado)?|feira|a|ate|e|todos?|os|dias?|fim|de|semana|fds)$/;
+  if (!words.length || line.includes("|") || !words.every((w) => known.test(w))) return null;
+  const days = dietParseDays(line);
+  return days.length ? days : null;
 }
 
 // Toda comida que dá pra achar pelo nome
@@ -575,13 +636,19 @@ function dietParsePlan(db, text, kitchenDb = null) {
   const foods = [];
   const errors = [];
   let slot = null;
+  const found = {};
+  let headDays = null;
+  const isPlace = (v) => /^(em |no |na )?(casa|tramp|trab|serv)/i.test(v || "");
   String(text || "").split(/\r?\n/).forEach((raw) => {
     const line = raw.replace(/\*\*|`/g, "").trim();
     if (!line) return;
+    const dayLine = dietDayHeader(line);
+    if (dayLine) { headDays = dayLine; slot = null; return; }
     const head = line.match(/^(\d{1,2})[:h](\d{2})?\s*\|\s*(.+)$/i);
     if (head && Number(head[1]) < 24 && Number(head[2] || 0) < 60) {
       const cols = head[3].split("|").map((c) => c.trim());
-      const days = dietParseDays(cols[1]);
+      if (isPlace(cols[1])) cols.splice(1, 0, ""); // "06:20 | Café | casa": o dia veio na linha de cima
+      const days = cols[1] || !headDays ? dietParseDays(cols[1]) : [...headDays];
       slot = { time: `${head[1].padStart(2, "0")}:${head[2] || "00"}`, name: cols[0].slice(0, 40), days, place: /tramp|trab|serv/i.test(cols[2] || "") ? "trampo" : "casa", menus: [[]] };
       if (!days.length) errors.push(`Não entendi os dias: "${line}"`);
       slots.push(slot);
@@ -600,12 +667,15 @@ function dietParsePlan(db, text, kitchenDb = null) {
     const amount = dietParseAmount(cols[1]);
     if (!amount) { errors.push(`Não entendi a quantidade de "${cols[0]}"`); return; }
     const macros = cols[2] ? dietParseMacros(cols[2]) : null;
-    let food = dietFindExact({ ...(db || {}), foods: [...dietListOf(db, "foods"), ...foods] }, cols[0], kitchenDb);
+    // a mesma comida aparece todo dia no plano: procura uma vez só
+    const known = dietNormalizeText(cols[0]);
+    let food = found[known] || dietFindExact({ ...(db || {}), foods: [...dietListOf(db, "foods"), ...foods] }, cols[0], kitchenDb);
     if (!food && macros) {
       const own = dietFoodFromMacros(cols[0], amount, macros);
       foods.push(own);
       food = dietFood({ foods }, `u:${own.id}`);
     }
+    if (food) found[known] = food;
     if (!food) {
       const near = dietFindNear(db, cols[0], kitchenDb);
       errors.push(`Não conheço "${cols[0]}".${near ? ` Seria "${near.name}"?` : ""} Troca o nome ou põe as calorias na linha`);

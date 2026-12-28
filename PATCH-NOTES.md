@@ -4337,3 +4337,23 @@ Arquivos: `TobaKitchen/js/kitchen-recipes.js`, `TobaKitchen/js/receitas.js`, `To
 **Como testar:** Ozemtoba › Hoje › abre uma refeição › toca numa comida com 👨‍🍳 Como fazer › Modo cozinha › Terminei › Voltar. Depois Toba Kitchen › Receitas › 🥚 O básico.
 
 **Commit sugerido:** `v2.60 - Ozemtoba + Toba Kitchen: tocou na comida abre como fazer, com timer e a quantidade do prato`
+
+## v2.61 — Dieta por dia, minha proteína e o sorvete da Ninja
+
+- 📅 **Plano por dia da semana**: toca na segunda e vê só a segunda. Cada dia com o seu total e a tua meta do lado.
+- 📥 **Colar por dia**: o texto pode vir com `SEGUNDA` em cima e as refeições embaixo. A prévia também mostra dia por dia.
+- ✏️ **Comi só parte**: abre o prato e tira no ✕ o que ficou. A refeição mostra "Comi uma parte".
+- 🥩 **Amanhã**: o Hoje mostra o que vem no dia seguinte, a tempo de descongelar a carne.
+- 💪 **Minha proteína**: nome, dose e números do rótulo num lugar só (aba Comidas). Trocou de marca, o plano inteiro acompanha. Também entra pelo 📥 Colar, com uma linha.
+- 🍦 **Ninja no Comi outra coisa**: as receitas do Toba Sorvete num toque, já em meio pote. Se a receita leva whey, conta com a tua proteína.
+- 👨‍🍳 **Filtro Kitchen**: as receitas do Toba num filtro só, sorvetes de um lado e refeições do outro. Na busca, elas dizem de onde vêm. Tocou, dá pra abrir a receita.
+- O topo do Hoje agora diz o dia da semana.
+- Correção: na prévia do 📥 Colar, comida e quantidade voltaram a ficar lado a lado.
+
+Arquivos: `TobaDiet/js/diet.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/css/diet.css`, `TobaDiet/TobaDiet-Index.html`, `assets/toba-common.js`, `docs/diet.md`.
+
+**Dados:** nenhuma chave nova. O rótulo da comida `f:whey` (`labels`) pode ter `name`, opcional. Plano antigo e plano que gira continuam abrindo.
+
+**Como testar:** Ozemtoba › Plano › toca nos dias. 📥 Colar plano com `SEGUNDA` e as refeições embaixo › confere a prévia › Trocar plano. No Hoje, abre uma refeição › ✏️ Comi só parte › ✕ numa comida › Salvar.
+
+**Commit sugerido:** `v2.61 - Ozemtoba: plano por dia da semana, comi so parte, minha proteina e sorvete da Ninja`

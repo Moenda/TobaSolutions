@@ -59,6 +59,16 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 - Cada bloco tem o **🍴** do lado (igual a rega do Garden): um toque anota a refeição toda (`status: "ok"`), outro desfaz. Refeição com `swap` não apaga no toque: abre, pra não perder o que foi escrito. O **✕** (não comi) só aparece depois da hora.
 - **🍰 Comi outra coisa** (`dtQuickSheet`): atalhos (o que mais aparece com `off` + `DT_QUICK_FOODS`), busca, quanto, pronto. Não sabe a conta: anota só o nome (⏳). Tudo entra com `off: true`.
 
+#### 📅 Plano por dia (desde v2.61)
+
+- O jeito principal de montar a regra: cada dia da semana tem as suas refeições. No banco nada mudou: é o `days` de cada refeição (terça = refeição com `days: [2]`).
+- Aba Plano: a semana (segunda primeiro, `DIET_WEEK`) é o seletor; embaixo aparece só o dia tocado. `dietIsByDay` = tem refeição que não é de todo dia.
+- Hoje mostra "📅 Amanhã" quando o plano muda de um dia pro outro.
+- **💪 Minha proteína**: `labels["f:whey"]` (por 100 g, com `name` opcional) + `spoons["f:whey"].scoop` = a dose. Ler com `dietProtein`, gravar com `dietSetProtein` (números por dose). O plano aponta sempre pra `f:whey`. No 📥 Colar: `PROTEINA | Beef do Cloba | 40 g | 150 kcal 33 p 3 c 0 g`, sozinha ou com o plano.
+- **🍦 Ninja** no 🍰: `dtIceFoods` (potes `i:`), começa em 0,5 pote. `dietIceDb` põe a proteína da pessoa no whey da receita; rótulo posto no Kitchen (`iceLabels`) ganha. O Diet só lê o banco do Kitchen.
+- **👨‍🍳 Filtro Kitchen** (Comidas, escolher comida e 🍰): `dtFoodRows` separa sorvetes (`i:`) e receitas (`k:`). Fora dele e da busca, receita nunca entra no meio das comidas.
+- **✏️ Comi só parte**: a folha do "comi" tem ✕ em cada comida. Vira `swap`, e a tela diz "Comi uma parte" (`dtIsPart`, só calculado).
+
 #### 👨‍🍳 Como fazer (desde v2.60)
 
 - Comida do prato com preparo no Toba Kitchen vira link (`dtHowToHref`): catálogo por `kitchenHowTo(id)`, receita `k:` abre ela mesma, sorvete `i:` abre o pote. Sem preparo (fruta, iogurte), linha normal.
@@ -115,6 +125,7 @@ TOBA PLANO
 - Torta do Cloba | 1 fatia | 320 kcal 12 p 30 c 16 g
 ```
 
+- Plano por dia (v2.61): linha só com o dia (`SEGUNDA`, `Terça-feira`, `seg a sex`) vale pras refeições de baixo, e a refeição pode vir sem o dia (`06:20 | Café | casa`). Dia escrito na refeição ganha. `dietPlanText` já sai assim quando cada refeição é de um dia só.
 - Mais de um prato na mesma refeição (v2.59): linha `Prato 1`, as comidas, linha `Prato 2`, as comidas... Sem essas linhas, é um prato só, como antes.
 - Nome precisa ser igual ao do catálogo (ou apelido `aka`): palpite errado viraria conta errada. Não achou, o aviso sugere a parecida.
 - Com as calorias na linha, comida desconhecida vira comida da pessoa.
