@@ -13,10 +13,10 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 
 #### Arquivos
 
-- [diet-foods.js](../TobaDiet/js/diet-foods.js): **catálogo** (158 comidas) e medidas caseiras. Também no portal.
+- [diet-foods.js](../TobaDiet/js/diet-foods.js): **catálogo** (159 comidas) e medidas caseiras. Também no portal.
 - [diet-metrics.js](../TobaDiet/js/diet-metrics.js): **regras puras** (contas, dia, sequência, análise, texto do vai e vem). Não toca em tela nem grava. Também no portal.
 - [diet-core.js](../TobaDiet/js/diet-core.js): dono do banco (`dietDb`, trava `isDietDbLoaded`), backup.
-- [diet.js](../TobaDiet/js/diet.js): telas. `?tab=hoje|plano|comidas|analise` abre a aba, `?fora=1` abre o 🍕 Comi fora, `?boss=1` o 👹 Boss.
+- [diet.js](../TobaDiet/js/diet.js): telas. `?tab=hoje|plano|comidas|analise` abre a aba, `?fora=1` abre o 🍰 Comi outra coisa, `?boss=1` o 👹 Boss.
 
 #### Banco
 
@@ -25,9 +25,11 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
   version: 1,
   goal: { kcal, p, fat },              // meta do dia (kcal, g de proteína) e % de gordura desejada; null = sem
   plan: {
-    slots: [ { id: "s-<ts>-<rand4>", time: "HH:MM", name, days: [0-6] /* 0 = domingo */, place: "casa"|"trampo", items: [item] } ],
-    prev: { at: ms, slots } | null     // plano trocado pelo 📥 Colar (↩ Voltar)
+    slots: [ { id: "s-<ts>-<rand4>", time: "HH:MM", name, days: [0-6] /* 0 = domingo */, place: "casa"|"trampo", items: [item], alts?: [ { items: [item] } ] } ], // 🔄 items = Prato 1, alts = Prato 2, 3... (v2.59, até 6)
+    start: "AAAA-MM-DD" | null,        // dia em que o giro começa no Prato 1
+    prev: { at: ms, slots, start } | null     // plano trocado pelo 📥 Colar (↩ Voltar)
   },
+  picks: { "AAAA-MM-DD": { "<slotId>": 1 } }, // 🔄 prato trocado na mão, só naquele dia (posição, 0 = Prato 1)
   dishes: [ { id: "d-...", name, items: [item] } ],              // 🍱 pratos prontos
   foods: [ { id: "f-...", name, emoji, cat, u: "g"|"ml"|"un", kcal, p, c, f, m: { medida: g }, gone? } ], // comidas da pessoa; apagada = gone (plano antigo ainda acha)
   spoons: { "f:arroz": { cs: 30 } },   // ⚖️ peso da colher da pessoa por cima do catálogo
@@ -42,7 +44,7 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
     items?: [ { ref, qty, m, n, e, g, kcal, p, c, f } ], // FOTO do item na hora
     kcal, p, c, f, partial?: { p: true } // partial = esse número está incompleto (a tela mostra "+")
   } ],
-  days: { "AAAA-MM-DD": { kcal, p, slots: [ { id, time, name, place } ] } }, // meta e refeições que valiam no dia
+  days: { "AAAA-MM-DD": { kcal, p, slots: [ { id, time, name, place, menu? } ] } }, // meta, prato (posição) e refeições que valiam no dia
   boss: { runs: [ { start, end? } ], seen } // 👹 lutas; seen = início do último nível comemorado
 }
 ```
@@ -50,6 +52,18 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 - **item** = `{ ref, qty, m }`. `ref`: `f:<id>` catálogo, `u:<id>` comida da pessoa, `k:<id>` receita do Kitchen (só kcal), `i:<id>` sorvete do Kitchen (pote). `m`: `"g"` (grama ou ml), uma key de `DIET_MEASURES`, `"un"` (comida por unidade) ou `"por"` (porção/pote do Kitchen).
 - **Nunca mudam:** id de `DIET_FOODS`, key de `DIET_MEASURES`, de `DIET_CATS` e de `DIET_PLACES`. Comida nova = linha nova. Corrigir o número de uma comida do catálogo é livre: o que já foi anotado tem a foto dos valores.
 - **O passado não se reescreve:** `log[].items` guarda nome, peso e macros da hora, e `dietFreezeDay` grava em `days` a meta e as refeições do dia a cada gravação (hoje regrava, dia passado só se ainda não tinha).
+
+#### Hoje (desde v2.59: quase um Task)
+
+- Primeiro o número: **Comi hoje** grandão, com a meta do lado. Logo embaixo, **🍰 Comi outra coisa**. Depois os blocos das refeições; ⏳ e Boss ficam no fim.
+- Cada bloco tem o **🍴** do lado (igual a rega do Garden): um toque anota a refeição toda (`status: "ok"`), outro desfaz. Refeição com `swap` não apaga no toque: abre, pra não perder o que foi escrito. O **✕** (não comi) só aparece depois da hora.
+- **🍰 Comi outra coisa** (`dtQuickSheet`): atalhos (o que mais aparece com `off` + `DT_QUICK_FOODS`), busca, quanto, pronto. Não sabe a conta: anota só o nome (⏳). Tudo entra com `off: true`.
+
+#### 🔄 Prato que gira (desde v2.59)
+
+- `dietMenusOf(slot)` = todos os pratos; `dietSlotFor`/`dietSlotsOn`/`dietDay` já devolvem o slot com o prato **do dia** em `items` (mais `menu` e `menus`). Tela nenhuma lê `slot.items` do banco pra mostrar o dia.
+- Troca a cada `DIET_TURN_DAYS` (2) contando de `plan.start`, com todas as refeições no mesmo passo. Ordem: `picks` do dia > `menu` congelado em `days` > o giro.
+- O 📥 Colar compara o total por dia com a meta antes de gravar (`dietPlanAhead`).
 
 #### Regras
 
@@ -95,6 +109,7 @@ TOBA PLANO
 - Torta do Cloba | 1 fatia | 320 kcal 12 p 30 c 16 g
 ```
 
+- Mais de um prato na mesma refeição (v2.59): linha `Prato 1`, as comidas, linha `Prato 2`, as comidas... Sem essas linhas, é um prato só, como antes.
 - Nome precisa ser igual ao do catálogo (ou apelido `aka`): palpite errado viraria conta errada. Não achou, o aviso sugere a parecida.
 - Com as calorias na linha, comida desconhecida vira comida da pessoa.
 - Nada é gravado antes da prévia. "Trocar plano" guarda o antigo em `plan.prev`.

@@ -132,6 +132,7 @@ const PLAYER_ACHIEVEMENT_CATS = [
   { id: "pesagem", name: "⚖️ Pesagem" },
   { id: "rotina", name: "✅ Rotina" },
   { id: "jardim", name: "🌱 Garden" }, // v2.54: plantas do Toba Garden (calcGardenPlayer, só troféu)
+  { id: "dieta", name: "🍽️ Ozemtoba" }, // v2.59: dia a dia da dieta (calcDietPlayer, só troféu)
   { id: "cozinha", name: "🍳 Cozinha" },
   { id: "pista", name: "🏁 Pista" },
   { id: "roles", name: "🌎 Rolês" },
@@ -438,6 +439,19 @@ function buildPlayerAchievements() {
     { id: "gd-cantos", cat: "jardim", tier: "bronze", icon: "🏠", name: "Casa verde", desc: "Planta em 4 cantos diferentes da casa (cômodos, varanda, ar livre).", hint: "Tenha plantas em 4 cantos diferentes.", metric: (s) => s.gardenSpots, goal: 4 },
     { id: "gd-90", cat: "jardim", tier: "prata", icon: "🎂", name: "Pegou!", desc: "Uma planta viva há 90 dias. Sobreviveu ao período de teste.", hint: "Mantenha uma planta viva por 90 dias.", metric: (s) => s.gardenOldest, goal: 90 },
     { id: "gd-365", cat: "jardim", tier: "lenda", icon: "🌸", name: "Planta veterana", desc: "Uma planta viva há 1 ano. Mais tempo que muito namoro.", hint: "Mantenha uma planta viva por 365 dias.", metric: (s) => s.gardenOldest, goal: 365, title: "🌸 Mão Verde" },
+    // 🍽️ Ozemtoba (desde v2.59; números de calcDietPlayer, lidos do TOBA_DIET_DB). Nunca premiar comer menos nem perder peso
+    { id: "dt-1", cat: "dieta", tier: "bronze", icon: "🍴", name: "Primeira garfada", desc: "A primeira refeição marcada. Daqui pra frente nada passa batido.", hint: "Toque no 🍴 de uma refeição no Ozemtoba.", metric: (s) => s.dietMeals, goal: 1 },
+    { id: "dt-100", cat: "dieta", tier: "prata", icon: "🍛", name: "Bom de garfo", desc: "100 refeições do plano marcadas. O garfo já sabe o caminho.", hint: "Marque 100 refeições do plano.", metric: (s) => s.dietMeals, goal: 100 },
+    { id: "dt-conta7", cat: "dieta", tier: "bronze", icon: "🧮", name: "Agora eu sei", desc: "7 dias com tudo anotado. Acabou o sem noção nenhuma.", hint: "Tenha 7 dias com todas as refeições marcadas e nada esperando conta.", metric: (s) => s.dietClosed, goal: 7 },
+    { id: "dt-conta30", cat: "dieta", tier: "prata", icon: "🔎", name: "Nada escapa", desc: "30 dias com tudo anotado. Nem farelo passa.", hint: "Tenha 30 dias com todas as refeições marcadas e nada esperando conta.", metric: (s) => s.dietClosed, goal: 30 },
+    { id: "dt-regra7", cat: "dieta", tier: "bronze", icon: "🔥", name: "Uma semana na regra", desc: "7 dias seguidos na regra. Pegou no tranco.", hint: "Fique 7 dias seguidos na regra.", metric: (s) => s.dietStreak, goal: 7 },
+    { id: "dt-regra30", cat: "dieta", tier: "ouro", icon: "🔥", name: "Ordem na casa", desc: "30 dias seguidos na regra. Virou hábito.", hint: "Fique 30 dias seguidos na regra.", metric: (s) => s.dietStreak, goal: 30 },
+    { id: "dt-regra100", cat: "dieta", tier: "lenda", icon: "🌋", name: "Lenda da regra", desc: "100 dias seguidos na regra. Isso já é estilo de vida.", hint: "Fique 100 dias seguidos na regra.", metric: (s) => s.dietStreak, goal: 100 },
+    { id: "dt-prot7", cat: "dieta", tier: "bronze", icon: "🥩", name: "Carne no osso", desc: "7 dias batendo a meta de proteína.", hint: "Bata a meta de proteína em 7 dias.", metric: (s) => s.dietProt, goal: 7 },
+    { id: "dt-prot30", cat: "dieta", tier: "ouro", icon: "🦍", name: "Monstro da proteína", desc: "30 dias batendo a proteína. O músculo mandou um abraço.", hint: "Bata a meta de proteína em 30 dias.", metric: (s) => s.dietProt, goal: 30 },
+    { id: "dt-confesso", cat: "dieta", tier: "prata", icon: "🕵️", name: "Réu confesso", desc: "10 comidas fora do plano anotadas. Honestidade vale mais que perfeição.", hint: "Anote 10 comidas em 🍰 Comi outra coisa.", metric: (s) => s.dietOff, goal: 10 },
+    { id: "dt-chef", cat: "dieta", tier: "prata", icon: "🍙", name: "Chef do Toba", desc: "10 pratos salvos. O cardápio da casa é teu.", hint: "Salve 10 pratos em 🥚 Comidas.", metric: (s) => s.dietDishes, goal: 10 },
+    { id: "dt-variado", cat: "dieta", tier: "prata", icon: "🌈", name: "Prato colorido", desc: "40 comidas diferentes já passaram pelo teu prato. Enjoar? Nunca.", hint: "Coma 40 comidas diferentes.", metric: (s) => s.dietFoods, goal: 40 },
     // Toba Kitchen (desde v1.44; números de calcKitchenPlayer em kitchen-recipes.js)
     { id: "kt-1", cat: "cozinha", tier: "bronze", icon: "🍳", name: "Adeus, miojo", desc: "Primeira receita do livro feita. O miojo sentiu a traição.", hint: "Faça uma receita do Toba Kitchen.", metric: (s) => s.kitchenCooked, goal: 1 },
     { id: "kt-10", cat: "cozinha", tier: "prata", icon: "👨‍🍳", name: "Cozinheiro de respeito", desc: "10 receitas feitas. A vizinhança já sente o cheiro.", hint: "Faça 10 receitas.", metric: (s) => s.kitchenCooked, goal: 10 },
@@ -1155,6 +1169,50 @@ function calcGardenPlayer(routineData, today) {
   return timeline;
 }
 
+// 🍽️ Ozemtoba (v2.59): dia a dia do TOBA_DIET_DB em ordem de data, só conquistas (o boss é do toba-rpg.js).
+// A conta do dia é a do calcDietBossDay. "Na regra" = 80% das refeições certinhas e até 10% acima da meta;
+// dia livre ou esperando conta não soma nem quebra a sequência, igual ao dietStreak do app.
+// Só premia anotar, seguir o plano e comer a proteína: nunca comer menos.
+function calcDietPlayer(data, today) {
+  if (typeof calcDietBossDay !== "function") return [];
+  const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+  const byDate = {};
+  list(data.log).forEach((l) => { if (playerIsIso(l.date) && l.date <= today) (byDate[l.date] = byDate[l.date] || []).push(l); });
+  const dishes = {};
+  list(data.dishes).forEach((d) => {
+    const ms = Number(String(d.id || "").split("-")[1]); // "d-<ts>-<rand>": o dia em que foi salvo
+    const made = ms > 0 ? toIsoDate(new Date(ms)) : today;
+    const date = made <= today ? made : today;
+    dishes[date] = (dishes[date] || 0) + 1;
+  });
+  const first = [...Object.keys(byDate), ...Object.keys(dishes)].sort()[0];
+  if (!first) return [];
+  const stats = { dietMeals: 0, dietClosed: 0, dietStreak: 0, dietProt: 0, dietOff: 0, dietDishes: 0, dietFoods: 0 };
+  const foods = new Set();
+  const timeline = [];
+  let run = 0;
+  for (let date = first; date <= today; date = playerAddDays(date, 1)) {
+    const log = byDate[date] || [];
+    const day = calcDietBossDay({ ...data, log }, date, today);
+    stats.dietMeals += log.filter((l) => l.slotId && (l.status === "ok" || l.status === "swap")).length;
+    stats.dietOff += log.filter((l) => l.off).length;
+    stats.dietDishes += dishes[date] || 0;
+    if (day.protOk) stats.dietProt += 1;
+    log.forEach((l) => list(l.items).forEach((i) => { if (i.ref) foods.add(i.ref); }));
+    stats.dietFoods = foods.size;
+    const done = day.due > 0 && day.marked === day.due;
+    if (done && !day.pending) stats.dietClosed += 1;
+    if (day.due) {
+      const ruled = day.ok / day.due >= 0.8 && !day.over;
+      if (ruled && !day.pending && (done || date < today)) run += 1;
+      else if (!ruled && date < today) run = 0;
+      stats.dietStreak = Math.max(stats.dietStreak, run);
+    }
+    if (log.length || dishes[date]) timeline.push({ date, stats: { ...stats } });
+  }
+  return timeline;
+}
+
 function computePlayer(options = {}) {
   const today = toIsoDate(options.today || new Date());
   const goal = playerDb.settings.weeklyGoal;
@@ -1170,6 +1228,7 @@ function computePlayer(options = {}) {
     routineTasks: 0, routineHard: 0, routineBestSeq: 0, routineSleepSeq: 0, routinePerfect: 0,
     routineOneoffs: 0, routineBigOneoff: 0,
     gardenPlanted: 0, gardenAlive: 0, gardenWaters: 0, gardenChecks: 0, gardenFeeds: 0, gardenChorume: 0, gardenSpecies: 0, gardenSpots: 0, gardenOldest: 0, // v2.54 (🌱 Garden)
+    dietMeals: 0, dietClosed: 0, dietStreak: 0, dietProt: 0, dietOff: 0, dietDishes: 0, dietFoods: 0, // v2.59 (🍽️ Ozemtoba)
     kitchenCooked: 0, kitchenDistinct: 0, kitchenMeals: 0, kitchenFullDay: 0, kitchenImprovised: 0,
     kitchenRepeat: 0, kitchenLong: 0, kitchenSweet: 0, kitchenNight: 0, kitchenWeekPlan: 0,
     kitchenIce: 0, kitchenIceFlavors: 0, kitchenIceFruit: 0, kitchenIceMonster: 0, kitchenIceWeek: 0, // v2.18 (🍦)
@@ -1428,6 +1487,13 @@ function computePlayer(options = {}) {
     checkAchievements(step.date);
   });
 
+  /* ---------- 🍽️ Ozemtoba (TOBA_DIET_DB, desde v2.59): só conquistas ---------- */
+  const dietSource = readPlayerSource("TOBA_DIET_DB");
+  calcDietPlayer(dietSource.data, today).forEach((step) => {
+    Object.assign(stats, step.stats);
+    checkAchievements(step.date);
+  });
+
   /* ---------- Cozinha (TOBA_KITCHEN_DB, desde v1.44): só conquistas ---------- */
   const kitchenSource = readPlayerSource("TOBA_KITCHEN_DB");
   const hasKitchenRules = typeof calcKitchenPlayer === "function";
@@ -1526,7 +1592,7 @@ function computePlayer(options = {}) {
   const unlockedIds = new Set(achievements.filter((a) => a.unlocked).map((a) => a.id));
   return {
     ok: healthSource.ok && routineSource.ok && hasRoutineRules && kitchenSource.ok && hasKitchenRules
-      && racingSource.ok && hasRacingRules && turismSource.ok && hasTurismRules && driveSource.ok && hasDriveRules && hasRpgRules,
+      && racingSource.ok && hasRacingRules && turismSource.ok && hasTurismRules && driveSource.ok && hasDriveRules && hasRpgRules && dietSource.ok,
     today,
     xp,
     ...info,

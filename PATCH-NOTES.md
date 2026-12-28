@@ -4302,3 +4302,21 @@ Arquivos: TobaDiet/ (novo: TobaDiet-Index.html, css/diet.css, js/diet-foods.js, 
 **Como testar:** home › 🍽️ Ozemtoba › 🎯 Escolher minha meta › 📋 Plano › ＋ Refeição (Almoço, trampo, arroz em colher) › 🍽️ Hoje › ✓ Comi certinho. Depois 🍕 Comi fora sem calorias › 📋 Copiar pro Cloba. O 👹 Boss aparece no Hoje assim que o plano existir.
 
 **Commit sugerido:** `v2.58 - Boss do Sono + Ozemtoba: app de dieta com plano por horario, analise pela balanca e Boss da Dieta`
+
+## v2.59 — Ozemtoba quase um Task: 🍴 num toque, prato que gira e troféus
+
+- 🍴 **Comi num toque**: cada refeição do Hoje virou um bloco com o garfo do lado, igual à rega do Garden. Tocou, anotou. Tocou de novo, desfez. Quando a hora passa, aparece o ✕ de "não comi".
+- **O número primeiro**: "Comi hoje" grandão no topo, com a meta do lado.
+- 🍰 **Comi outra coisa** logo embaixo do número: bolo, coxinha e companhia em atalhos, com busca. Sabe a conta, entra na hora. Não sabe, anota só o nome e ela fica ⏳.
+- 🔄 **Prato que gira**: a mesma refeição pode ter até 6 pratos e troca sozinha a cada 2 dias. O Plano mostra o que vem por aí, e dá pra trocar o prato só de hoje.
+- 📥 **Colar plano** aceita vários pratos e avisa se o total passa da meta antes de gravar.
+- 🏆 **12 troféus do Ozemtoba** no álbum do Perfil: sequência na regra, dias com tudo anotado, proteína, Réu confesso, Chef do Toba... Nenhum premia comer menos.
+- 🍰 Comida nova no catálogo: bolo caseiro simples.
+
+Arquivos: `TobaDiet/TobaDiet-Index.html`, `TobaDiet/css/diet.css`, `TobaDiet/js/diet.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/js/diet-core.js`, `TobaDiet/js/diet-foods.js`, `assets/toba-player.js`, `assets/toba-rpg.js`, `assets/perfil.js`, `assets/portal-widgets.js`, `assets/toba-common.js`, `docs/diet.md`, `docs/player.md`.
+
+**Dados:** `TOBA_DIET_DB` ganha campos opcionais (`plan.slots[].alts`, `plan.start`, `picks`, `days[].slots[].menu`). O plano e as anotações da v2.58 continuam valendo sem migrar nada.
+
+**Como testar:** Ozemtoba › Hoje › toca no 🍴 de uma refeição (e de novo pra desfazer) › 🍰 Comi outra coisa › Bolo › ✓ Comi isso. Depois 📋 Plano › abre uma refeição › 🔄 ＋ Outro prato pra variar › Salvar, e confere o "O prato muda a cada 2 dias". Troféus: 🎮 Perfil › álbum › 🍽️ Ozemtoba.
+
+**Commit sugerido:** `v2.59 - Ozemtoba: comi num toque, comi outra coisa no topo, prato que gira a cada 2 dias e trofeus`

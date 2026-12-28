@@ -41,6 +41,10 @@
 .dt-daynav .round-btn:disabled { opacity: 0.3; }
 .dt-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .dt-big { font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+.dt-big.is-hero { font-size: 3rem; }
+.dt-big.is-hero small { font-size: 1rem; }
+.dt-hero-label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.dt-add { min-height: 46px; margin-top: 14px; }
 .dt-big small { font-size: 0.85rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .dt-big.is-over { color: var(--coral); }
 .dt-hero-line { font-size: 0.85rem; color: var(--text-2); line-height: 1.5; margin-top: 0.5rem; }
@@ -61,6 +65,21 @@
 .dt-slot.is-extra { border-style: dashed; }
 .dt-slot.is-pending { border-color: var(--gold); }
 .dt-slot-head { display: flex; align-items: center; gap: 10px; padding: 0.75rem 0.85rem; cursor: pointer; }
+/* linha da refeição: texto + 🍴 do lado (o toque do Garden, só que de comer) */
+.dt-slot-row { display: flex; align-items: center; gap: 6px; padding-right: 0.7rem; }
+.dt-slot-row .dt-slot-head { flex: 1; min-width: 0; padding-right: 4px; }
+.dt-slot-top { display: flex; align-items: baseline; gap: 8px; }
+.dt-slot-top .dt-time { font-style: normal; min-width: 0; }
+.dt-slot-top b { margin-left: auto; font-size: 0.78rem; color: var(--text-2); white-space: nowrap; }
+.dt-slot-row .dt-slot-name small { font-weight: 500; line-height: 1.4; margin-top: 2px; }
+.dt-slot-row .dt-slot-name .dt-slot-state { font-weight: 700; }
+.dt-slot.is-now .dt-slot-name small:not(.dt-slot-state) { color: var(--muted); }
+.dt-bite { flex: 0 0 48px; height: 48px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.dt-bite:active { transform: scale(0.92); }
+.dt-bite.is-on { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 900; }
+.dt-bite.is-no, .dt-bite.is-skip { background: none; border-color: var(--border); color: var(--muted); font-size: 1rem; }
+.dt-bite.is-no { flex-basis: 40px; height: 40px; }
+.dt-slot-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .dt-time { flex: 0 0 auto; min-width: 42px; font-weight: 800; font-size: 0.85rem; color: var(--accent); }
 .dt-slot-name { flex: 1; min-width: 0; font-weight: 700; font-size: 0.92rem; overflow-wrap: anywhere; }
 .dt-slot-name small { display: block; font-size: 0.73rem; font-weight: 600; color: var(--muted); }
@@ -70,7 +89,6 @@
 .dt-slot-body { padding: 0 0.85rem 0.85rem; }
 .dt-slot-body .btn-row { margin-top: 8px; }
 .dt-slot-body .btn-row .btn { padding-inline: 4px; font-size: 0.82rem; }
-.dt-ok { min-height: 50px; font-size: 1rem; }
 .dt-plate { list-style: none; margin: 8px 0 4px; }
 .dt-plate li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0.5rem 0; border-bottom: 1px solid var(--border-soft); }
 .dt-plate li:last-child { border-bottom: 0; }
@@ -100,6 +118,13 @@
 .dt-plan-text small { display: block; font-size: 0.75rem; color: var(--muted); line-height: 1.4; margin-top: 1px; }
 .dt-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 0.7rem; }
 .dt-week.is-days { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.dt-turn { padding: 0.6rem 0; border-top: 1px solid var(--border-soft); font-size: 0.86rem; }
+.dt-turn:first-of-type { border-top: 0; }
+.dt-turn > b { color: var(--accent); }
+.dt-turn span { display: grid; grid-template-columns: 74px 1fr; gap: 8px; margin-top: 3px; line-height: 1.4; }
+.dt-turn i { font-style: normal; color: var(--muted); }
+.dt-menu-hint { margin: 0 0 0.6rem; }
+.dt-link { background: none; border: 0; padding: 6px 2px; color: var(--coral); font: inherit; font-weight: 700; cursor: pointer; }
 .dt-week-day { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; font-size: 0.68rem; }
 button.dt-week-day { cursor: pointer; }
 .dt-week-day small { color: var(--muted); font-size: 0.68rem; }
@@ -124,6 +149,12 @@ div.dt-food { cursor: default; }
 .dt-food-text b { display: block; overflow-wrap: anywhere; }
 .dt-food-text small { font-size: 0.74rem; color: var(--muted); }
 
+.dt-food-list.is-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dt-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 78px; padding: 8px 3px; border-radius: var(--radius); border: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text-2); font-size: 0.7rem; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
+.dt-tile span { font-size: 1.6rem; line-height: 1; }
+.dt-quick-when:empty { display: none; }
+.dt-quick-when { margin: 0 0 8px; }
+
 /* Quanto */
 .dt-stepper { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
 .dt-stepper .round-btn { width: 48px; height: 48px; flex-basis: 48px; font-size: 1.3rem; }
@@ -138,6 +169,8 @@ div.dt-food { cursor: default; }
 .dt-measure-list label { display: grid; grid-template-columns: 1fr 90px; align-items: center; gap: 10px; font-size: 0.85rem; }
 
 .dt-paste { font-size: 0.82rem; margin-top: 0.7rem; }
+.dt-paste-sum { margin-top: 10px; font-size: 0.86rem; }
+.dt-paste-menu { margin: 0.8rem 0 0; color: var(--accent); }
 .dt-paste-card { margin-top: 8px; font-size: 0.9rem; }
 .dt-paste-card > small { display: block; color: var(--muted); font-size: 0.76rem; }
 #dtFoodSrc { margin-bottom: 0.8rem; }

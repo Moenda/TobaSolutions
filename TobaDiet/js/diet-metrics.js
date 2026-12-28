@@ -16,6 +16,8 @@ const DIET_DAY_NAMES = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const DIET_OK_SHARE = 0.8; // dia "na regra": 80% das refeições do plano certinhas...
 const DIET_NEAR_SHARE = 0.1; // "Comi diferente" com calorias parecidas ainda conta como certinha
 const DIET_OK_OVER = 1.1; // ...e o total até 10% acima da meta
+const DIET_TURN_DAYS = 2; // 🔄 refeição com mais de um prato troca de prato a cada 2 dias
+const DIET_MENUS_MAX = 6;
 const DIET_KCAL_PER_KG = 7700; // energia de 1 kg de gordura corporal
 const DIET_MIN_KCAL = 1200; // abaixo disso o app sempre pergunta antes
 const DIET_PLACES = {
@@ -158,9 +160,58 @@ function dietPlanSlots(db) {
     .sort((a, b) => a.time.localeCompare(b.time) || String(a.name).localeCompare(String(b.name)));
 }
 
+/* 🔄 Pratos de uma refeição: items é o Prato 1, alts guarda os outros */
+function dietMenusOf(slot) {
+  const list = [slot && slot.items, ...(slot && Array.isArray(slot.alts) ? slot.alts.map((a) => a && a.items) : [])];
+  return list.filter((items) => Array.isArray(items) && items.length);
+}
+
+/* Prato do dia (posição). Gira a cada DIET_TURN_DAYS a partir de plan.start;
+ * db.picks[dia][refeição] é a troca feita na mão, só naquele dia. */
+function dietMenuIndex(db, slot, iso, frozen = null) {
+  const n = dietMenusOf(slot).length;
+  if (n < 2) return 0;
+  const valid = (v) => Number.isInteger(v) && v >= 0 && v < n;
+  const pick = db && db.picks && db.picks[iso] ? db.picks[iso][slot.id] : null;
+  if (valid(pick)) return pick;
+  if (valid(frozen)) return frozen;
+  const start = db && db.plan && dietIsIso(db.plan.start) ? db.plan.start : "2026-01-01";
+  const turn = Math.floor((dietDayNumber(iso) - dietDayNumber(start)) / DIET_TURN_DAYS);
+  return ((turn % n) + n) % n;
+}
+
+// A refeição com o prato daquele dia em items
+function dietSlotFor(db, slot, iso, frozen = null) {
+  const menus = dietMenusOf(slot);
+  const menu = dietMenuIndex(db, slot, iso, frozen);
+  return { ...slot, items: menus[menu] || [], menu, menus: menus.length };
+}
+
 function dietSlotsOn(db, iso) {
   const day = dietWeekday(iso);
-  return dietPlanSlots(db).filter((s) => Array.isArray(s.days) && s.days.includes(day));
+  return dietPlanSlots(db).filter((s) => Array.isArray(s.days) && s.days.includes(day)).map((s) => dietSlotFor(db, s, iso));
+}
+
+// "Patinho grelhado e arroz branco": a proteína e o carbo do prato
+function dietMenuName(db, items, kitchenDb = null) {
+  const foods = (items || []).map((i) => dietItemInfo(db, i, kitchenDb)).filter((x) => x.food);
+  const by = (cat) => foods.find((x) => x.food.cat === cat);
+  const main = by("prot") || by("kitchen") || by("leite") || foods[0];
+  if (!main) return "Prato vazio";
+  const side = [by("carbo"), ...foods].find((x) => x && x !== main);
+  const name = (x) => x.n.replace(/\s*\(.*\)/, "");
+  return side ? `${name(main)} e ${name(side).toLowerCase()}` : name(main);
+}
+
+/* Quanto o plano dá por dia, daqui pra frente: { days: [{ iso, slots, kcal, p }], min, max } */
+function dietPlanAhead(db, today, span, kitchenDb = null) {
+  const days = Array.from({ length: span }, (_, i) => {
+    const iso = tobaAddDays(today, i);
+    const slots = dietSlotsOn(db, iso);
+    return { iso, slots, ...dietSum(slots.map((s) => dietItemsTotals(db, s.items, kitchenDb))) };
+  });
+  const full = days.filter((d) => d.slots.length).map((d) => d.kcal);
+  return { days, min: full.length ? Math.min(...full) : 0, max: full.length ? Math.max(...full) : 0 };
 }
 
 function dietDaysText(days) {
@@ -196,7 +247,10 @@ function dietDay(db, iso, options = {}) {
   const log = dietLogOn(db, iso);
   const frozen = iso < today && db && db.days && db.days[iso] && typeof db.days[iso] === "object" ? db.days[iso] : null;
   const live = dietSlotsOn(db, iso);
-  const planned = frozen && Array.isArray(frozen.slots) ? frozen.slots.map((s) => ({ ...(dietPlanSlots(db).find((x) => x.id === s.id) || { items: [], days: [] }), ...s, removed: !dietPlanSlots(db).some((x) => x.id === s.id) })) : live;
+  const planned = frozen && Array.isArray(frozen.slots) ? frozen.slots.map((s) => {
+    const slot = dietPlanSlots(db).find((x) => x.id === s.id);
+    return slot ? { ...dietSlotFor(db, slot, iso, s.menu), id: s.id, time: s.time, name: s.name, place: s.place, removed: false } : { items: [], days: [], ...s, removed: true };
+  }) : live;
   const goal = frozen ? { ...dietGoal(db), kcal: dietNum(frozen.kcal), p: dietNum(frozen.p) } : dietGoal(db);
   const used = new Set();
   const slots = planned.map((slot) => {
@@ -400,11 +454,13 @@ function dietPendingText(db) {
 // Plano no formato que o 📥 Colar entende (ida e volta)
 function dietPlanText(db, kitchenDb = null) {
   const blocks = dietPlanSlots(db).map((s) => {
-    const items = (s.items || []).map((i) => {
+    const menus = dietMenusOf(s);
+    const lines = (items) => items.map((i) => {
       const x = dietItemInfo(db, i, kitchenDb);
       const macros = x.food && x.food.own ? ` | ${Math.round(x.kcal || 0)} kcal ${dietFormatNumber(x.p, 1)} p ${dietFormatNumber(x.c, 1)} c ${dietFormatNumber(x.f, 1)} g` : "";
       return `- ${x.n} | ${dietMeasureText(x.m, x.qty, x.food)}${macros}`;
-    });
+    }).join("\n");
+    const items = menus.length > 1 ? menus.map((m, i) => `Prato ${i + 1}\n${lines(m)}`) : menus.map(lines);
     return `${s.time} | ${s.name} | ${dietDaysText(s.days).toLowerCase()} | ${s.place}\n${items.join("\n")}`;
   });
   return `TOBA PLANO\n\n${blocks.join("\n\n")}`;
@@ -526,9 +582,16 @@ function dietParsePlan(db, text, kitchenDb = null) {
     if (head && Number(head[1]) < 24 && Number(head[2] || 0) < 60) {
       const cols = head[3].split("|").map((c) => c.trim());
       const days = dietParseDays(cols[1]);
-      slot = { time: `${head[1].padStart(2, "0")}:${head[2] || "00"}`, name: cols[0].slice(0, 40), days, place: /tramp|trab|serv/i.test(cols[2] || "") ? "trampo" : "casa", items: [] };
+      slot = { time: `${head[1].padStart(2, "0")}:${head[2] || "00"}`, name: cols[0].slice(0, 40), days, place: /tramp|trab|serv/i.test(cols[2] || "") ? "trampo" : "casa", menus: [[]] };
       if (!days.length) errors.push(`Não entendi os dias: "${line}"`);
       slots.push(slot);
+      return;
+    }
+    // 🔄 "Prato 2" (ou "ou" sozinho) dentro da refeição: dali pra baixo é outra opção
+    if (slot && /^(?:(?:prato|op[cç][aã]o)\s*\d+\b.*|ou:?)$/i.test(line)) {
+      if (!slot.menus[slot.menus.length - 1].length) return;
+      slot.menus.push([]);
+      if (slot.menus.length === DIET_MENUS_MAX + 1) errors.push(`${slot.name}: só cabem ${DIET_MENUS_MAX} pratos, o resto ficou de fora`);
       return;
     }
     if (!/^[-•*]/.test(line)) return;
@@ -553,9 +616,13 @@ function dietParsePlan(db, text, kitchenDb = null) {
     else if (food.unit === "un") m = "un";
     else if (m !== "g" && !food.m[m]) { errors.push(`"${food.name}" não tem a medida "${cols[1]}": usa gramas`); return; }
     if ((food.unit === "por" || food.unit === "un") && amount.m === "g") { errors.push(`"${food.name}" é por ${food.unit === "un" ? "unidade" : food.portion}, não por grama`); return; }
-    slot.items.push({ ref: food.ref, qty: amount.qty, m });
+    slot.menus[slot.menus.length - 1].push({ ref: food.ref, qty: amount.qty, m });
   });
-  return { slots: slots.filter((s) => s.items.length && s.days.length), foods, errors };
+  const ready = slots.map(({ menus, ...s }) => {
+    const [items = [], ...rest] = menus.filter((m) => m.length).slice(0, DIET_MENUS_MAX);
+    return { ...s, items, alts: rest.map((x) => ({ items: x })) };
+  });
+  return { slots: ready.filter((s) => s.items.length && s.days.length), foods, errors };
 }
 
 function dietParseMacros(text) {

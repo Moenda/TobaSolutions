@@ -200,6 +200,7 @@ const DIET_FOODS = {
   "chocolate-amargo": { name: "Chocolate meio amargo", emoji: "🍫", cat: "doce", kcal: 475, p: 4.9, c: 62.4, f: 29.9, m: { quad: 6, barra: 25 }, src: "taco" },
   "doce-leite": { name: "Doce de leite", emoji: "🍮", cat: "doce", kcal: 306, p: 5.5, c: 59.5, f: 6, m: { cs: 20 }, src: "taco" },
   "pacoca": { name: "Paçoca", emoji: "🥜", cat: "doce", kcal: 487, p: 16, c: 52.4, f: 26.1, m: { un: 20 }, src: "taco", aka: "pacoca" },
+  "bolo-simples": { name: "Bolo caseiro simples", emoji: "🍰", cat: "doce", kcal: 330, p: 5.5, c: 52, f: 11, m: { fatia: 60 }, src: "est", aka: "bolo,bolo simples,bolo de fuba,bolo de cenoura,bolo de coco,bolo de milho" },
   "bolo-chocolate": { name: "Bolo de chocolate", emoji: "🍰", cat: "doce", kcal: 410, p: 6.2, c: 54.7, f: 18.5, m: { fatia: 60 }, src: "taco", aka: "bolo" },
   "bolacha-recheada": { name: "Bolacha recheada", emoji: "🍪", cat: "doce", kcal: 472, p: 6.4, c: 70.5, f: 19.6, m: { un: 13 }, src: "taco", aka: "biscoito recheado" },
   "sorvete": { name: "Sorvete de massa", emoji: "🍨", cat: "doce", kcal: 207, p: 3.5, c: 24, f: 11, m: { bola: 60 }, src: "est", aka: "sorvete" },

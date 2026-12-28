@@ -17,13 +17,16 @@ function createEmptyDietDb() {
   return {
     version: 1,
     goal: { kcal: null, p: null, fat: null }, // meta do dia (kcal, g de proteína) e % de gordura desejada
-    plan: { slots: [], prev: null }, // slots: [{ id, time, name, days: [0-6], place: "casa"|"trampo", items }]; prev = plano trocado pelo 📥 Colar
+    // slots: [{ id, time, name, days: [0-6], place: "casa"|"trampo", items, alts: [{ items }] }]; alts = 🔄 pratos 2, 3... (v2.59)
+    // prev = plano trocado pelo 📥 Colar; start = dia em que o giro dos pratos começa no Prato 1
+    plan: { slots: [], prev: null, start: null },
+    picks: {}, // 🔄 { "AAAA-MM-DD": { <slotId>: posição } } prato trocado na mão naquele dia
     dishes: [], // 🍱 [{ id, name, emoji, items }]
     foods: [], // comidas da pessoa, por 100 g/ml ou por unidade (u: "un"); apagada = gone: true
     spoons: {}, // ⚖️ { "f:arroz": { cs: 30 } } peso da colher dela
     labels: {}, // 🏷️ { "f:whey": { kcal, p, c, f } } rótulo dela por cima do catálogo
     log: [], // o que comeu (ver docs/diet.md)
-    days: {}, // { "AAAA-MM-DD": { kcal, p, slots: [{ id, time, name, place }] } } plano e meta que valiam no dia
+    days: {}, // { "AAAA-MM-DD": { kcal, p, slots: [{ id, time, name, place, menu? }] } } plano, prato e meta que valiam no dia
     boss: { runs: [], seen: "" }, // 👹 runs: [{ start, end? }]; seen = start do último nível comemorado
   };
 }
@@ -39,12 +42,13 @@ function normalizeDietDb(db) {
   out.plan.slots = list(out.plan.slots);
   out.plan.slots.forEach((s) => {
     s.items = list(s.items);
+    s.alts = list(s.alts).map((a) => ({ ...a, items: list(a.items) })).filter((a) => a.items.length);
     if (!Array.isArray(s.days)) s.days = [0, 1, 2, 3, 4, 5, 6];
     if (!DIET_PLACES[s.place]) s.place = "casa";
   });
   ["dishes", "foods", "log"].forEach((k) => { out[k] = list(out[k]); });
   out.dishes.forEach((d) => { d.items = list(d.items); });
-  ["spoons", "labels", "days"].forEach((k) => { out[k] = obj(out[k]); });
+  ["spoons", "labels", "days", "picks"].forEach((k) => { out[k] = obj(out[k]); });
   out.boss = { ...base.boss, ...obj(out.boss) };
   out.boss.runs = list(out.boss.runs);
   return out;
@@ -87,7 +91,7 @@ function dietFreezeDay(iso) {
   const goal = dietGoal(dietDb);
   dietDb.days[iso] = {
     kcal: goal.kcal, p: goal.p,
-    slots: dietSlotsOn(dietDb, iso).map(({ id, time, name, place }) => ({ id, time, name, place })),
+    slots: dietSlotsOn(dietDb, iso).map(({ id, time, name, place, menu, menus }) => ({ id, time, name, place, ...(menus > 1 ? { menu } : {}) })),
   };
 }
 

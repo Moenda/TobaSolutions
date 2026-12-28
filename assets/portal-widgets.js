@@ -71,7 +71,7 @@ const WG_OPENS = {
   treinos: { app: "fit", label: "🏋️ Treinos", href: "./TobaFit/TobaFit-Treinos.html" },
   fitmenu: { app: "fit", label: "🏋️ Menu do Fit", href: "./TobaFit/TobaFit-Index.html" },
   dieta: { app: "diet", label: "🍽️ Hoje", href: "./TobaDiet/TobaDiet-Index.html" },
-  dietafora: { app: "diet", label: "🍕 Comi fora da dieta", href: "./TobaDiet/TobaDiet-Index.html?fora=1" },
+  dietafora: { app: "diet", label: "🍰 Comi outra coisa", href: "./TobaDiet/TobaDiet-Index.html?fora=1" },
   dietaboss: { app: "diet", label: "👹 Boss da Dieta", href: "./TobaDiet/TobaDiet-Index.html?boss=1" },
   dietaplano: { app: "diet", label: "📋 A minha regra", href: "./TobaDiet/TobaDiet-Index.html?tab=plano" },
   dietaanalise: { app: "diet", label: "📊 Análise", href: "./TobaDiet/TobaDiet-Index.html?tab=analise" },

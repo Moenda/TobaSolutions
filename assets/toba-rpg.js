@@ -1042,13 +1042,15 @@ function calcDietBossDay(data, iso, today) {
   const sum = (k) => ate.reduce((t, l) => t + (Number(l[k]) || 0), 0);
   const due = slots.length;
   const pending = log.some((l) => l.pending);
-  if (!due) return { iso, free: true, due, ok, logged: log.length, meals: plan.length ? 10 : 0, prot: 0, crit: false, pending, dmg: plan.length ? 10 : 0 };
+  const marked = slots.filter((s) => log.some((x) => x.slotId === s.id)).length;
+  const protOk = Boolean(num(goal.p) && sum("p") >= num(goal.p)); // pros troféus do dia a dia (calcDietPlayer)
+  if (!due) return { iso, free: true, due, ok, marked, protOk, over: false, logged: log.length, meals: plan.length ? 10 : 0, prot: 0, crit: false, pending, dmg: plan.length ? 10 : 0 };
   const all = ok === due;
-  const over = num(goal.kcal) && sum("kcal") > num(goal.kcal) * 1.1;
+  const over = Boolean(num(goal.kcal) && sum("kcal") > num(goal.kcal) * 1.1);
   const meals = Math.round((10 * ok) / due);
   const prot = (num(goal.p) ? sum("p") >= num(goal.p) * 0.9 : all) ? 5 : 0;
   const crit = Boolean(all && !pending && !over);
-  return { iso, free: false, due, ok, logged: log.length, meals, prot, crit, pending, dmg: meals + prot + (crit ? 5 : 0) };
+  return { iso, free: false, due, ok, marked, protOk, over, logged: log.length, meals, prot, crit, pending, dmg: meals + prot + (crit ? 5 : 0) };
 }
 
 /* Campanha inteira: { active, run, current, weeks, wins, defends, level }.

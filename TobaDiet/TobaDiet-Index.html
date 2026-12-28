@@ -81,6 +81,7 @@
           </div>
         </div>
         <div class="dt-label">O que vai no prato</div>
+        <div id="dtMealMenus"></div>
         <div class="dt-items" id="dtMealItems"></div>
         <button type="button" class="btn btn-outline dt-wide" data-click="dtPickFood">＋ Comida</button>
         <button type="button" class="btn btn-secondary btn-sm dt-wide" id="dtMealReminder" data-click="dtMealRemind">⏰ Me avisa nesse horário</button>
@@ -108,6 +109,22 @@
     </div>
   </div>
 
+  <!-- 🍰 Comi outra coisa (vem antes do Quanto: a folha da quantidade abre por cima) -->
+  <div class="toba-modal" id="dtQuickSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>🍰 Comi outra coisa</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="dt-hint dt-quick-when" id="dtQuickWhen"></p>
+      <input type="search" class="form-control" id="dtQuickQuery" data-input="dtQuickFilter" placeholder="O que foi? Ex: bolo" aria-label="O que tu comeu" autocomplete="off" />
+      <div id="dtQuickNote"></div>
+      <div class="dt-chips" id="dtQuickCats"></div>
+      <div class="dt-food-list" id="dtQuickList"></div>
+      <button type="button" class="btn btn-secondary dt-wide dt-gap" data-click="dtOpenOff">🔢 Sei as calorias, quero digitar</button>
+    </div>
+  </div>
+
   <!-- Quanto? -->
   <div class="toba-modal" id="dtQtySheet">
     <div class="toba-sheet">
@@ -128,7 +145,7 @@
         <div class="toba-sheet-footer">
           <div class="btn-row">
             <button type="button" class="btn btn-danger" id="dtQtyRemove" data-click="dtQtyRemove">🗑️ Tirar</button>
-            <button type="submit" class="btn btn-primary">Pôr no prato</button>
+            <button type="submit" class="btn btn-primary" id="dtQtySave">Pôr no prato</button>
           </div>
         </div>
       </form>
@@ -262,9 +279,12 @@
       </div>
       <div class="dt-help">
         <p><b>📋 Plano</b><br />A tua regra: que horas, que dias e o que vai no prato.</p>
-        <p><b>✓ Comi certinho</b><br />Um toque e a refeição inteira tá anotada.</p>
+        <p><b>🍴 Comi</b><br />Um toque no garfo e a refeição inteira tá anotada. Tocou sem querer? Toca de novo.</p>
+        <p><b>✕ Não comi</b><br />Aparece do lado do garfo quando a hora já passou.</p>
+        <p><b>🔄 Prato que gira</b><br />A mesma refeição pode ter vários pratos. Muda sozinho a cada 2 dias. Quer outro hoje? Abre a refeição e toca no 🔄.</p>
         <p><b>✏️ Comi diferente</b><br />Abre o prato do plano pra tu trocar só o que mudou.</p>
-        <p><b>🍕 Comi fora da dieta</b><br />Escreve o que foi. Sem as calorias, fica ⏳ esperando a conta.</p>
+        <p><b>🍰 Comi outra coisa</b><br />O bolo do nada no trampo. Acha a comida, diz quanto e pronto. Não sabe a conta? Anota só o nome e ela fica ⏳.</p>
+        <p><b>🏆 Troféus</b><br />Ficam no Perfil, no álbum do Ozemtoba. Anotar o que comeu fora também dá troféu. Comer menos, nunca.</p>
         <p><b>📋 Copiar pro Cloba</b><br />Leva os itens ⏳ pro chat. Depois 📥 Colar traz a conta de volta.</p>
         <p><b>🏠 Em casa e 🏢 No trampo</b><br />Em casa a tela mostra gramas. No trampo, colher, concha e fatia. Toca no lugar pra trocar.</p>
         <p><b>⚖️ Calibrar a colher</b><br />Pesa uma colher tua em casa e põe o valor. No trampo a conta usa a tua colher, não a média.</p>

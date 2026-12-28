@@ -3,7 +3,7 @@
  * Depende de toba-common.js, kitchen-recipes.js, diet-foods.js,
  * diet-metrics.js e diet-core.js.
  *   ?tab=hoje|plano|comidas|analise   abre naquela aba
- *   ?fora=1                           já abre o 🍕 Comi fora da dieta
+ *   ?fora=1                           já abre o 🍰 Comi outra coisa
  *   ?boss=1                           já abre o 👹 Boss da Dieta
  * ===================================================================== */
 const DT_TABS = { hoje: "Hoje", plano: "Plano", comidas: "Comidas", analise: "Análise" };
@@ -13,10 +13,11 @@ const DT_FAT_CHIPS = [30, 27, 25, 22, 20, 18, 15];
 let dtTab = "hoje";
 let dtDate = toIsoDate();
 let dtToday = toIsoDate(); // vira à meia-noite com o app aberto
-let dtOpenSlot = ""; // refeição aberta no toque ("" = só a da vez)
+let dtOpenSlot = ""; // refeição aberta no toque
 let dtPlaceSwap = {}; // { slotId: "casa"|"trampo" } troca só na tela, neste dia
-let dtMeal = null; // folha da refeição: { mode: "slot"|"dish"|"log", id, slotId, date, items, days, place }
-let dtQty = null; // folha do quanto: { ref, m, qty, index }
+let dtMeal = null; // folha da refeição: { mode: "slot"|"dish"|"log", id, slotId, date, items, days, place, menus } (items = o prato aberto dentro de menus)
+let dtQty = null; // folha do quanto: { ref, m, qty, index, quick } (quick = veio do 🍰 Comi outra coisa)
+let dtQuickCat = "freq";
 let dtOffEdit = null; // folha do fora: { id, items }
 let dtFoodEdit = null; // folha da comida: { ref, u, fromPick }
 let dtGoalFatPick = null;
@@ -56,28 +57,25 @@ function dtHeroHtml(day) {
   const { eaten, goal, forecast } = day;
   const isToday = day.iso === dtToday;
   const plus = eaten.partial.kcal || day.pending.length ? "+" : "";
+  const add = `<button type="button" class="btn btn-outline btn-gold dt-wide dt-add" data-click="dtOpenQuick">🍰 Comi outra coisa</button>`;
+  const big = (cls = "") => `<div class="dt-big is-hero${cls}">${dietFormatNumber(eaten.kcal)}${plus}<small> kcal</small></div>`;
+  const top = (chip, cls) => `<div class="dt-hero-top"><div><span class="dt-hero-label">${isToday ? "Comi hoje" : "Comi nesse dia"}</span>${big(cls)}</div><button type="button" class="chip-btn" data-click="dtOpenGoal">🎯 ${chip}</button></div>`;
   if (!goal.kcal) {
-    return `<div class="card dt-hero">
-      <div class="dt-big">${dietFormatNumber(eaten.kcal)}${plus}<small> kcal</small></div>
-      <div class="dt-hero-line">Proteína ${dietFormatNumber(eaten.p)} g</div>
-      <button type="button" class="btn btn-secondary dt-wide" data-click="dtOpenGoal">🎯 Escolher minha meta</button>
-    </div>`;
+    return `<div class="card dt-hero">${top("Escolher a meta")}
+      <div class="dt-hero-line">Proteína <b>${dietFormatNumber(eaten.p)} g</b></div>${add}</div>`;
   }
   const left = goal.kcal - eaten.kcal;
   const scale = Math.max(goal.kcal, forecast, eaten.kcal);
   const pct = (v) => Math.max(0, Math.min(100, (v / scale) * 100)).toFixed(1);
   const aheadW = isToday ? pct(day.ahead.kcal) : 0;
   const line = left >= 0
-    ? `Faltam <b>${dietFormatNumber(left)} kcal</b>${isToday && day.ahead.kcal ? `. Seguindo o plano, fecha em <b>${dietFormatNumber(forecast)}</b>.` : "."}`
-    : `Passou <b>${dietFormatNumber(-left)} kcal</b> da meta. Um dia não estraga a semana.`;
-  return `<div class="card dt-hero">
-    <div class="dt-hero-top">
-      <div class="dt-big${left < 0 ? " is-over" : ""}">${dietFormatNumber(eaten.kcal)}${plus}<small> de ${dietFormatNumber(goal.kcal)} kcal</small></div>
-      <button type="button" class="chip-btn" data-click="dtOpenGoal">🎯 Meta</button>
-    </div>
+    ? `Faltam <b>${dietFormatNumber(left)}</b>${isToday && day.ahead.kcal ? `. Seguindo o plano, fecha em <b>${dietFormatNumber(forecast)}</b>.` : "."}`
+    : `Passou <b>${dietFormatNumber(-left)}</b> da meta. Um dia não estraga a semana.`;
+  return `<div class="card dt-hero">${top(dietFormatNumber(goal.kcal), left < 0 ? " is-over" : "")}
     <div class="dt-bar" role="img" aria-label="${dietFormatNumber(eaten.kcal)} de ${dietFormatNumber(goal.kcal)} calorias"><i class="${left < 0 ? "is-over" : ""}" style="width:${pct(eaten.kcal)}%"></i><i class="is-ahead" style="width:${aheadW}%"></i>${scale > goal.kcal ? `<em style="left:${pct(goal.kcal)}%"></em>` : ""}</div>
     <div class="dt-hero-line">${line}</div>
     ${goal.p ? `<div class="dt-prot"><span>Proteína</span><div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, (eaten.p / goal.p) * 100).toFixed(1)}%"></div></div><b>${dietFormatNumber(eaten.p)}${eaten.partial.p ? "+" : ""} de ${dietFormatNumber(goal.p)} g</b></div>` : ""}
+    ${add}
   </div>`;
 }
 
@@ -89,30 +87,46 @@ function dtItemsHtml(items, place, frozen) {
   }).join("")}</ul>`;
 }
 
+// 🍴 Um toque = comi. Já marcada, outro toque desfaz (a que tem prato trocado abre, pra não perder o que escreveu)
+function dtBiteHtml(row, late) {
+  const { slot, entry } = row;
+  const id = escapeHtml(slot.id);
+  const name = escapeHtml(slot.name);
+  if (entry) {
+    const skip = entry.status === "skip";
+    return `<button type="button" class="dt-bite ${skip ? "is-skip" : "is-on"}" data-click="dtBite" data-id="${id}" aria-pressed="true" aria-label="${name}: ${skip ? "não comi" : "comi"}. Desfazer">${skip ? "✕" : "✓"}</button>`;
+  }
+  return `${late ? `<button type="button" class="dt-bite is-no" data-click="dtSkip" data-id="${id}" aria-label="Não comi: ${name}">✕</button>` : ""}<button type="button" class="dt-bite" data-click="dtBite" data-id="${id}" aria-pressed="false" aria-label="Comi: ${name}">🍴</button>`;
+}
+
 function dtSlotHtml(row, day, current) {
   const { slot, entry, totals } = row;
   const id = escapeHtml(slot.id);
   const isNow = current && current.slot.id === slot.id;
-  const open = dtOpenSlot ? dtOpenSlot === slot.id : isNow;
+  const isToday = day.iso === dtToday;
+  const open = dtOpenSlot === slot.id;
   const place = dtPlaceSwap[slot.id] || slot.place || "casa";
-  const state = entry ? { ok: ["✅", "Certinho"], swap: entry.near ? ["✅", "Trocou por parecido"] : ["✏️", "Diferente"], skip: ["⏭️", "Pulou"] }[entry.status] || ["✅", ""] : ["", ""];
+  const items = entry && entry.items && entry.items.length ? entry.items : slot.items || [];
+  const state = entry ? { ok: "", swap: entry.near ? "Trocou por parecido" : "Comi diferente", skip: "Não comi" }[entry.status] || "" : isNow && isToday ? "Agora é essa" : "";
   const kcal = entry ? (entry.status === "skip" ? "" : `${dtKcal(entry.kcal)} kcal`) : `${dietFormatNumber(totals.kcal)} kcal`;
+  const plateText = entry && entry.status === "skip" ? "" : items.map((i) => i.n || dietItemInfo(dietDb, i, dtKitchen()).n).join(", ");
+  // só oferece o ✕ depois que a hora passou: antes disso, não marcar já é "ainda não"
+  const late = !entry && (!isToday || slot.time < dietTimeNow());
   let body = "";
   if (open) {
-    const items = entry && entry.items && entry.items.length ? entry.items : slot.items || [];
     const plate = entry && entry.status === "skip" ? "" : dtItemsHtml(items, place, Boolean(entry));
     const p = DIET_PLACES[place];
+    const turn = !entry && slot.menus > 1 ? `<button type="button" class="chip-btn" data-click="dtNextMenu" data-id="${id}" aria-label="Trocar o prato desse dia">🔄 Prato ${slot.menu + 1} de ${slot.menus}</button>` : "";
     const buttons = entry
       ? `<div class="btn-row"><button type="button" class="btn btn-secondary" data-click="dtUndo" data-id="${escapeHtml(entry.id)}">↩ Desfazer</button>${entry.status === "skip" ? "" : `<button type="button" class="btn btn-secondary" data-click="dtEditLog" data-id="${escapeHtml(entry.id)}">✏️ Mudar</button>`}</div>`
-      : `<button type="button" class="btn btn-primary dt-wide dt-ok" data-click="dtAteOk" data-id="${id}">✓ Comi certinho</button>
-         <div class="btn-row"><button type="button" class="btn btn-secondary" data-click="dtAteOther" data-id="${id}">✏️ Comi diferente</button><button type="button" class="btn btn-secondary" data-click="dtSkip" data-id="${id}">⏭️ Pulei</button></div>`;
-    body = `<div class="dt-slot-body">${plate ? `<button type="button" class="chip-btn dt-place-chip" data-click="dtSwapPlace" data-id="${id}" data-place="${place}" aria-label="Trocar entre gramas e colher">${p.icon} ${p.name} ⇄</button>${plate}` : ""}${buttons}</div>`;
+      : `<div class="btn-row"><button type="button" class="btn btn-secondary" data-click="dtAteOther" data-id="${id}">✏️ Comi diferente</button>${late ? "" : `<button type="button" class="btn btn-secondary" data-click="dtSkip" data-id="${id}">✕ Não vou comer</button>`}</div>`;
+    body = `<div class="dt-slot-body">${plate ? `<div class="dt-slot-chips"><button type="button" class="chip-btn" data-click="dtSwapPlace" data-id="${id}" data-place="${place}" aria-label="Trocar entre gramas e colher">${p.icon} ${p.name} ⇄</button>${turn}</div>${plate}` : ""}${buttons}</div>`;
   }
-  return `<div class="dt-slot${isNow ? " is-now" : ""}${entry ? ` is-${entry.status}` : ""}">
-    <div class="dt-slot-head" role="button" tabindex="0" data-click="dtToggleSlot" data-id="${id}" aria-expanded="${open}">
-      <span class="dt-time">${escapeHtml(slot.time)}</span>
-      <span class="dt-slot-name">${escapeHtml(slot.name)}${isNow && day.iso === dtToday ? `<small>Agora é essa</small>` : state[1] ? `<small>${state[1]}</small>` : ""}</span>
-      <span class="dt-slot-kcal">${state[0]} ${kcal}</span>
+  return `<div class="dt-slot${isNow && isToday ? " is-now" : ""}${entry ? ` is-${entry.status}` : ""}">
+    <div class="dt-slot-row">
+      <div class="dt-slot-head" role="button" tabindex="0" data-click="dtToggleSlot" data-id="${id}" aria-expanded="${open}">
+        <span class="dt-slot-name"><span class="dt-slot-top"><i class="dt-time">${escapeHtml(slot.time)}</i>${escapeHtml(slot.name)}<b>${kcal}</b></span>${state ? `<small class="dt-slot-state">${state}</small>` : ""}${plateText && !open ? `<small>${escapeHtml(plateText)}</small>` : ""}</span>
+      </div>${dtBiteHtml(row, late)}
     </div>${body}</div>`;
 }
 
@@ -120,7 +134,7 @@ function dtExtraHtml(l) {
   const kcal = l.pending ? "⏳ sem conta" : `${dtKcal(l.kcal)} kcal`;
   return `<div class="dt-slot is-extra${l.pending ? " is-pending" : ""}"><div class="dt-slot-head" role="button" tabindex="0" data-click="dtEditLog" data-id="${escapeHtml(l.id)}">
     <span class="dt-time">${escapeHtml(l.time || "")}</span>
-    <span class="dt-slot-name">${l.off ? "🍕" : "🍽️"} ${escapeHtml(l.name)}<small>${l.off ? "Fora da dieta" : "Saiu do plano"}</small></span>
+    <span class="dt-slot-name">${escapeHtml((l.off && l.items && l.items[0] && l.items[0].e) || (l.off ? "🍕" : "🍽️"))} ${escapeHtml(l.name)}<small>${l.off ? "Fora da dieta" : "Saiu do plano"}</small></span>
     <span class="dt-slot-kcal">${kcal}</span></div></div>`;
 }
 
@@ -146,8 +160,8 @@ function dtRenderHoje() {
     ...day.extras.map((l) => ({ time: l.time || "99", html: dtExtraHtml(l) })),
   ].sort((a, b) => a.time.localeCompare(b.time));
   const empty = hasPlan
-    ? tobaEmpty("🏖️", "Nada no plano nesse dia", "Anota o que comer ali embaixo.", { compact: true })
-    : `<div class="card dt-start"><b>Bora montar a tua regra</b><p>Que horas tu come e o que vai no prato. Depois é só tocar em ✓.</p>
+    ? tobaEmpty("🏖️", "Nada no plano nesse dia", "Comeu algo? 🍰 Comi outra coisa.", { compact: true })
+    : `<div class="card dt-start"><b>Bora montar a tua regra</b><p>Que horas tu come e o que vai no prato. Depois é só tocar no 🍴.</p>
        <button type="button" class="btn btn-primary dt-wide" data-click="dtNewSlot">＋ Primeira refeição</button>
        <button type="button" class="btn btn-secondary dt-wide" data-click="dtOpenPaste">📥 Colar plano do Cloba</button></div>`;
   box.innerHTML = `
@@ -157,10 +171,9 @@ function dtRenderHoje() {
       <button type="button" class="round-btn" data-click="dtDay" data-dir="1" aria-label="Próximo dia"${isToday ? " disabled" : ""}>›</button>
     </div>
     ${dtHeroHtml(day)}
-    ${dtPendingHtml()}
-    ${dtBossStripHtml()}
     <div class="dt-timeline">${rows.length ? rows.map((r) => r.html).join("") : empty}</div>
-    <button type="button" class="btn btn-outline btn-gold dt-wide" data-click="dtOpenOff">🍕 Comi fora da dieta</button>`;
+    ${dtPendingHtml()}
+    ${dtBossStripHtml()}`;
 }
 
 // Congela o item na anotação: nome, peso e macros do jeito que valem agora
@@ -273,28 +286,45 @@ function dtBossCheer() {
 /* ---------------------------------------------------------------------
  * 📋 Plano
  * ------------------------------------------------------------------- */
+// 🔄 Os próximos pratos, juntando os dias que comem igual
+function dtTurnHtml(days, kitchenDb) {
+  if (!dietDb.plan.slots.some((s) => dietMenusOf(s).length > 1)) return "";
+  const groups = [];
+  days.forEach((d) => {
+    const turning = d.slots.filter((s) => s.menus > 1);
+    if (!turning.length) return;
+    const key = turning.map((s) => `${s.id}:${s.menu}`).join("|");
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.to = d.iso;
+    else groups.push({ key, from: d.iso, to: d.iso, turning });
+  });
+  const day = (iso) => (iso === dtToday ? "Hoje" : iso === tobaAddDays(dtToday, 1) ? "Amanhã" : `${DIET_DAY_NAMES[dietWeekday(iso)]} ${isoToBrDate(iso).slice(0, 5)}`);
+  const title = (g) => (g.from === g.to ? day(g.from) : `${day(g.from)} e ${day(g.to).toLowerCase()}`);
+  return `<div class="card dt-gap"><div class="card-title">🔄 O prato muda a cada ${DIET_TURN_DAYS} dias</div>${groups.slice(0, 3).map((g) => `<div class="dt-turn"><b>${title(g)}</b>${g.turning.map((s) => `<span><i>${escapeHtml(s.name)}</i>${escapeHtml(dietMenuName(dietDb, s.items, kitchenDb))}</span>`).join("")}</div>`).join("")}</div>`;
+}
+
 function dtRenderPlano() {
   const slots = dietPlanSlots(dietDb);
   const kitchenDb = dtKitchen();
   const goal = dietGoal(dietDb);
   const hasPrev = dietDb.plan.prev && Array.isArray(dietDb.plan.prev.slots) && dietDb.plan.prev.slots.length;
-  const week = [1, 2, 3, 4, 5, 6, 0].map((d) => {
-    const list = slots.filter((s) => s.days.includes(d));
-    return { d, n: list.length, ...dietSum(list.map((s) => dietItemsTotals(dietDb, s.items, kitchenDb))) };
-  });
+  const ahead = dietPlanAhead(dietDb, dtToday, 8, kitchenDb);
+  const week = ahead.days.slice(0, 7).map((x) => ({ ...x, d: dietWeekday(x.iso), n: x.slots.length }));
   const max = Math.max(goal.kcal || 0, ...week.map((w) => w.kcal), 1);
-  const weekHtml = slots.length ? `<div class="card dt-week-card"><div class="card-title">Quanto o plano dá por dia</div>
+  const weekHtml = slots.length ? `<div class="card dt-week-card"><div class="card-title">Quanto o plano dá, de hoje em diante</div>
     <div class="dt-week">${week.map((w) => `<div class="dt-week-day"><b>${w.n ? dietFormatNumber(w.kcal) : "-"}</b><span class="dt-week-bar"><i class="${goal.kcal && w.kcal > goal.kcal * 1.05 ? "is-over" : ""}" style="height:${((w.kcal / max) * 100).toFixed(1)}%"></i>${goal.kcal ? `<em style="bottom:${((goal.kcal / max) * 100).toFixed(1)}%"></em>` : ""}</span><small>${DIET_DAY_NAMES[w.d]}</small></div>`).join("")}</div>
     <p class="dt-hint">${goal.kcal ? `O risco é a tua meta: ${dietFormatNumber(goal.kcal)} kcal${goal.p ? ` e ${dietFormatNumber(goal.p)} g de proteína` : ""}.` : "Escolhe a meta e o risco aparece aqui."}</p>
     <button type="button" class="btn btn-secondary dt-wide" data-click="dtOpenGoal">🎯 ${goal.kcal ? "Mudar a meta" : "Escolher a meta"}</button></div>` : "";
   dtEl("dtView-plano").innerHTML = `
-    ${weekHtml}
+    ${weekHtml}${dtTurnHtml(ahead.days, kitchenDb)}
     <div class="section-title${slots.length ? "" : " is-first"}">📋 A minha regra <button type="button" class="btn btn-secondary btn-sm" data-click="dtNewSlot">＋ Refeição</button></div>
     <div class="toba-list">${slots.map((s) => {
+      const menus = dietMenusOf(s);
       const t = dietItemsTotals(dietDb, s.items, kitchenDb);
+      const text = (items) => escapeHtml(items.map((i) => dietItemInfo(dietDb, i, kitchenDb).n).join(", "));
       return `<div class="toba-list-item dt-plan-item" role="button" tabindex="0" data-click="dtEditSlot" data-id="${escapeHtml(s.id)}">
         <span class="dt-time">${escapeHtml(s.time)}</span>
-        <span class="dt-plan-text"><b>${escapeHtml(s.name)}</b><small>${escapeHtml(s.items.map((i) => dietItemInfo(dietDb, i, kitchenDb).n).join(", "))}</small><small>${DIET_PLACES[s.place].icon} ${dietDaysText(s.days)}</small></span>
+        <span class="dt-plan-text"><b>${escapeHtml(s.name)}</b>${menus.length > 1 ? menus.map((m, i) => `<small><b>${i + 1}.</b> ${text(m)}</small>`).join("") : `<small>${text(s.items)}</small>`}<small>${DIET_PLACES[s.place].icon} ${dietDaysText(s.days)}${menus.length > 1 ? ` · 🔄 ${menus.length} pratos` : ""}</small></span>
         <span class="dt-slot-kcal">${dietFormatNumber(t.kcal)} kcal${t.p ? `<small>${dietFormatNumber(t.p)} g prot.</small>` : ""}</span></div>`;
     }).join("") || tobaEmpty("📋", "Sem regra ainda", "Põe a primeira refeição com hora e comida.")}</div>
     <div class="section-title">🤖 Com o Cloba</div>
@@ -327,7 +357,7 @@ function dtFrequent() {
   const count = {};
   const add = (i, w) => { if (i && i.ref) count[i.ref] = (count[i.ref] || 0) + w; };
   dietDb.log.slice(-200).forEach((l) => (l.items || []).forEach((i) => add(i, 1)));
-  dietDb.plan.slots.forEach((s) => s.items.forEach((i) => add(i, 2)));
+  dietDb.plan.slots.forEach((s) => dietMenusOf(s).forEach((menu) => menu.forEach((i) => add(i, 2))));
   const kitchenDb = dtKitchen();
   return Object.keys(count).sort((a, b) => count[b] - count[a]).map((ref) => dietFood(dietDb, ref, kitchenDb)).filter((f) => f && !f.gone).slice(0, 20);
 }
@@ -468,6 +498,7 @@ function onDietDataReplaced() {
 function dtOpenMeal(config) {
   dtMeal = { items: [], days: [0, 1, 2, 3, 4, 5, 6], place: "casa", id: "", ...config };
   const { mode, id } = dtMeal;
+  dtMeal.menus = [dtMeal.items, ...(mode === "slot" ? (config.alts || []).map((a) => dtClone(a.items)) : [])];
   const titles = { slot: id ? "✏️ Refeição do plano" : "＋ Refeição no plano", dish: id ? "✏️ Prato" : "＋ Prato novo", log: "✏️ O que eu comi" };
   dtEl("dtMealTitle").textContent = titles[mode];
   dtEl("dtMealName").value = config.name || "";
@@ -485,7 +516,11 @@ function dtOpenMeal(config) {
 }
 
 function dtRenderMeal() {
-  const { days, place, items, mode } = dtMeal;
+  const { days, place, items, mode, menus } = dtMeal;
+  // 🔄 pratos da mesma refeição: só no plano
+  dtEl("dtMealMenus").hidden = mode !== "slot";
+  dtEl("dtMealMenus").innerHTML = mode !== "slot" ? "" : `<div class="dt-chips">${menus.length > 1 ? menus.map((m, i) => `<button type="button" class="dt-chip${m === items ? " is-on" : ""}" data-click="dtMealMenu" data-index="${i}" aria-pressed="${m === items}">Prato ${i + 1}</button>`).join("") : ""}${menus.length < DIET_MENUS_MAX ? `<button type="button" class="dt-chip" data-click="dtMealMenuAdd">${menus.length > 1 ? "＋ Prato" : "🔄 ＋ Outro prato pra variar"}</button>` : ""}</div>
+    ${menus.length > 1 ? `<p class="dt-hint dt-menu-hint">Gira a cada ${DIET_TURN_DAYS} dias. <button type="button" class="dt-link" data-click="dtMealMenuDel">Tirar o Prato ${menus.indexOf(items) + 1}</button></p>` : ""}`;
   dtEl("dtMealDays").innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" class="dt-chip${days.includes(d) ? " is-on" : ""}" data-click="dtMealDay" data-day="${d}" aria-pressed="${days.includes(d)}">${DIET_DAY_NAMES[d]}</button>`).join("");
   dtEl("dtMealPlace").innerHTML = Object.entries(DIET_PLACES).map(([k, p]) => `<button type="button" class="dt-chip${k === place ? " is-on" : ""}" data-click="dtMealPlacePick" data-place="${k}" aria-pressed="${k === place}">${p.icon} ${p.name}<small>${p.hint}</small></button>`).join("");
   const kitchenDb = dtKitchen();
@@ -499,7 +534,8 @@ function dtRenderMeal() {
 }
 
 function dtMealSave() {
-  const { mode, id, items } = dtMeal;
+  const { mode, id } = dtMeal;
+  const [items = [], ...others] = dtMeal.menus.filter((m) => m.length);
   const name = dtEl("dtMealName").value.trim();
   const time = dtEl("dtMealTime").value;
   if (!name) return showPageMessage("Dá um nome pra ela, chefia.", { title: "Faltou o nome", icon: "✍️" });
@@ -508,7 +544,8 @@ function dtMealSave() {
   if (!items.length) return showPageMessage("Põe pelo menos uma comida no prato.", { title: "Prato vazio", icon: "🍽️" });
   let date;
   if (mode === "slot") {
-    const data = { time, name, days: [...dtMeal.days].sort(), place: dtMeal.place, items: dtClone(items) };
+    const data = { time, name, days: [...dtMeal.days].sort(), place: dtMeal.place, items: dtClone(items), alts: others.map((m) => ({ items: dtClone(m) })) };
+    if (others.length && !dietDb.plan.start) dietDb.plan.start = dtToday; // o Prato 1 começa hoje
     const old = dietDb.plan.slots.find((s) => s.id === id);
     if (old) Object.assign(old, data);
     else dietDb.plan.slots.push({ id: dtNewId("s"), ...data });
@@ -527,8 +564,8 @@ function dtMealSave() {
     if (entry.slotId) {
       entry.status = "swap";
       // trocou por parecido (até 10% das calorias da refeição): continua valendo como na regra
-      const slot = dtSlot(entry.slotId);
-      const plan = slot ? dietItemsTotals(dietDb, slot.items, dtKitchen()).kcal : 0;
+      const row = dietDay(dietDb, date, { today: dtToday, kitchenDb: dtKitchen() }).slots.find((s) => s.slot.id === entry.slotId);
+      const plan = row ? row.totals.kcal : 0;
       if (plan && !entry.partial && Math.abs(entry.kcal - plan) <= plan * DIET_NEAR_SHARE) entry.near = true;
     }
     if (!old) dietDb.log.push(entry);
@@ -570,7 +607,7 @@ function dtRenderPick() {
     + `<button type="button" class="btn btn-secondary dt-wide" data-click="dtPickCreate">＋ Criar comida nova</button>`;
 }
 
-function dtOpenQty(ref, item = null, index = -1) {
+function dtOpenQty(ref, item = null, index = -1, quick = false) {
   const food = dietFood(dietDb, ref, dtKitchen());
   if (!food) return;
   let m = item ? item.m : "";
@@ -580,10 +617,11 @@ function dtOpenQty(ref, item = null, index = -1) {
     const spoon = dietSpoonOf(food);
     // em casa começa no grama; no trampo, na colher. Pão, ovo e fruta: sempre unidade
     const countable = ["un", "fatia"].includes(spoon);
-    m = fixed || (spoon && (countable || (dtMeal && dtMeal.place === "trampo")) ? spoon : "g");
+    m = fixed || (spoon && (countable || quick || (dtMeal && dtMeal.place === "trampo")) ? spoon : "g");
     qty = m === "g" ? 100 : 1;
   }
-  dtQty = { ref, m, qty, index };
+  dtQty = { ref, m, qty, index, quick };
+  dtEl("dtQtySave").textContent = quick ? "✓ Comi isso" : "Pôr no prato";
   dtEl("dtQtyTitle").textContent = `${food.emoji} ${food.name}`;
   dtEl("dtQtyRemove").hidden = index < 0;
   dtRenderQty(true);
@@ -615,12 +653,60 @@ function dtSaveSpoon(ref, m, grams) {
 }
 
 /* ---------------------------------------------------------------------
- * 🍕 Comi fora
+ * 🍰 Comi outra coisa: o bolo do nada no meio do dia. Acha a comida, diz
+ * quanto e pronto; não sabe a conta, anota só o nome (⏳).
+ * ------------------------------------------------------------------- */
+const DT_QUICK_FOODS = ["bolo-simples", "bolo-chocolate", "coxinha", "pao-queijo", "pizza-calabresa", "bolacha-recheada", "chocolate", "brigadeiro", "refri", "cerveja", "pastel-carne", "xburguer", "batata-frita", "sorvete", "esfiha", "pao-frances"];
+
+// O que mais aparece fora do plano vem primeiro; a lista de fábrica completa
+function dtQuickFoods() {
+  const kitchenDb = dtKitchen();
+  const count = {};
+  dietDb.log.filter((l) => l.off).slice(-100).forEach((l) => (l.items || []).forEach((i) => { count[i.ref] = (count[i.ref] || 0) + 1; }));
+  const mine = Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 8);
+  return [...new Set([...mine, ...DT_QUICK_FOODS.map((id) => `f:${id}`)])].map((ref) => dietFood(dietDb, ref, kitchenDb)).filter((f) => f && !f.gone).slice(0, 16);
+}
+
+function dtRenderQuick() {
+  const text = dtEl("dtQuickQuery").value.trim();
+  const kitchenDb = dtKitchen();
+  const words = dietNormalizeText(text);
+  dtEl("dtQuickCats").innerHTML = dtCatChips(words ? "" : dtQuickCat, "dtQuickCat", [{ key: "freq", icon: "⭐", name: "Na mão" }, ...(dietDb.dishes.length ? [{ key: "dish", icon: "🍱", name: "Pratos" }] : []), { key: "meu", icon: "✍️", name: "Minhas" }]);
+  const dishes = dietDb.dishes.filter((d) => (words ? dietNormalizeText(d.name).includes(words) : dtQuickCat === "dish"));
+  const foods = words ? dietSearch(dietDb, text, kitchenDb).slice(0, 30) : dtQuickCat === "freq" ? dtQuickFoods() : dtQuickCat === "dish" ? [] : dtFoodsOf(dtQuickCat);
+  const tiles = !words && dtQuickCat === "freq";
+  dtEl("dtQuickNote").innerHTML = words ? `<button type="button" class="btn btn-secondary dt-wide" data-click="dtQuickNote">⏳ Não sei a conta: anota "${escapeHtml(text.slice(0, 40))}"</button>` : "";
+  dtEl("dtQuickList").classList.toggle("is-tiles", tiles);
+  dtEl("dtQuickList").innerHTML = dishes.map((d) => `<button type="button" class="dt-food" data-click="dtQuickDish" data-id="${escapeHtml(d.id)}"><span class="dt-food-emoji">🍱</span><span class="dt-food-text"><b>${escapeHtml(d.name)}</b><small>Prato inteiro</small></span><span class="dt-slot-kcal">${dietFormatNumber(dietItemsTotals(dietDb, d.items, kitchenDb).kcal)} kcal</span></button>`).join("")
+    + foods.map((f) => (tiles ? `<button type="button" class="dt-tile" data-click="dtQuickPick" data-ref="${escapeHtml(f.ref)}"><span>${escapeHtml(f.emoji)}</span>${escapeHtml(f.name)}</button>` : dtFoodRow(f, "dtQuickPick"))).join("")
+    + (!foods.length && !dishes.length ? `<p class="dt-hint">${words ? "Essa eu não tenho. Anota pelo nome aqui em cima que a conta entra depois." : "Nada aqui ainda."}</p>` : "");
+}
+
+function dtOpenQuick() {
+  dtEl("dtQuickQuery").value = "";
+  dtQuickCat = "freq";
+  dtEl("dtQuickWhen").textContent = dtDate === dtToday ? "" : `Vai entrar em ${dtDateLabel(dtDate)}.`;
+  dtRenderQuick();
+  openTobaModal("dtQuickSheet");
+}
+
+// Anota fora do plano, no dia que está na tela
+function dtQuickLog(name, data) {
+  dietDb.log.push({ id: dtNewId("l"), date: dtDate, at: Date.now(), time: dietTimeNow(), slotId: "", off: true, name: name.slice(0, 300), ...data });
+  const ok = saveDietDb({ date: dtDate, silent: true });
+  closeTobaModal("dtQtySheet");
+  closeTobaModal("dtQuickSheet");
+  dtRender();
+  if (ok) tobaToast(data.pending ? "⏳ Anotado, a conta vem depois" : `Anotado: +${dietFormatNumber(data.kcal)} kcal`);
+}
+
+/* ---------------------------------------------------------------------
+ * 🍕 Comi fora (editar, ou digitar as calorias na mão)
  * ------------------------------------------------------------------- */
 function dtOpenOffSheet(entry = null) {
   dtOffEdit = { id: entry ? entry.id : "" };
   dtEl("dtOffTitle").textContent = entry ? (entry.pending ? "⏳ Esperando a conta" : "✏️ Comi fora da dieta") : "🍕 Comi fora da dieta";
-  dtEl("dtOffName").value = entry ? entry.name : "";
+  dtEl("dtOffName").value = entry ? entry.name : dtEl("dtQuickQuery").value.trim();
   dtEl("dtOffDate").value = entry ? entry.date : dtDate;
   dtEl("dtOffDate").max = dtToday;
   dtEl("dtOffTime").value = entry ? entry.time || "" : dietTimeNow();
@@ -659,6 +745,7 @@ function dtOffSave() {
   if (!old) dietDb.log.push(entry);
   if (!saveDietDb({ date: base.date })) return dtRender();
   closeTobaModal("dtOffSheet");
+  closeTobaModal("dtQuickSheet");
   dtDate = base.date;
   dtRender();
 }
@@ -865,8 +952,18 @@ function dtPastePreview() {
   dtPaste = { plan };
   const db = { ...dietDb, foods: [...dietDb.foods, ...plan.foods] };
   const kitchenDb = dtKitchen();
-  result.innerHTML = errors + plan.slots.map((s) => `<div class="card dt-paste-card"><b>${s.time} ${escapeHtml(s.name)}</b><small>${DIET_PLACES[s.place].icon} ${dietDaysText(s.days)} · ${dietFormatNumber(dietItemsTotals(db, s.items, kitchenDb).kcal)} kcal</small>
-    <ul class="dt-plate">${s.items.map((i) => { const x = dietItemInfo(db, i, kitchenDb); return `<li><span class="dt-plate-name">${x.e} ${escapeHtml(x.n)}</span><span class="dt-plate-qty"><b>${escapeHtml(dietMeasureText(x.m, x.qty, x.food))}</b><small>${dtKcal(x.kcal === null ? null : Math.round(x.kcal))} kcal</small></span></li>`; }).join("")}</ul></div>`).join("");
+  // confere o total com a meta antes de gravar
+  const ahead = dietPlanAhead({ ...db, picks: {}, plan: { slots: plan.slots.map((s, i) => ({ id: `p${i}`, ...s })), start: dtToday } }, dtToday, 14, kitchenDb);
+  const goal = dietGoal(dietDb).kcal;
+  const [lo, hi] = [dietFormatNumber(ahead.min), dietFormatNumber(ahead.max)];
+  const sumHtml = `<div class="hint-box dt-paste-sum"><b>${lo === hi ? lo : `${lo} a ${hi}`} kcal por dia</b>${goal ? `<br />${ahead.max > goal * 1.03 ? `⚠️ Passa da tua meta de ${dietFormatNumber(goal)}.` : `Tua meta: ${dietFormatNumber(goal)}.`}` : ""}</div>`;
+  const plate = (items) => `<ul class="dt-plate">${items.map((i) => { const x = dietItemInfo(db, i, kitchenDb); return `<li><span class="dt-plate-name">${x.e} ${escapeHtml(x.n)}</span><span class="dt-plate-qty"><b>${escapeHtml(dietMeasureText(x.m, x.qty, x.food))}</b><small>${dtKcal(x.kcal === null ? null : Math.round(x.kcal))} kcal</small></span></li>`; }).join("")}</ul>`;
+  const kcalOf = (items) => `${dietFormatNumber(dietItemsTotals(db, items, kitchenDb).kcal)} kcal`;
+  result.innerHTML = errors + sumHtml + plan.slots.map((s) => {
+    const menus = dietMenusOf(s);
+    return `<div class="card dt-paste-card"><b>${s.time} ${escapeHtml(s.name)}</b><small>${DIET_PLACES[s.place].icon} ${dietDaysText(s.days)}${menus.length > 1 ? ` · 🔄 ${menus.length} pratos` : ` · ${kcalOf(s.items)}`}</small>
+    ${menus.map((m, i) => `${menus.length > 1 ? `<div class="dt-label dt-paste-menu">Prato ${i + 1} · ${kcalOf(m)}</div>` : ""}${plate(m)}`).join("")}</div>`;
+  }).join("");
   actions.innerHTML += dietDb.plan.slots.length
     ? `<button type="button" class="btn btn-secondary" data-click="dtPasteAdd">＋ Somar</button><button type="button" class="btn btn-primary" data-click="dtPasteReplace">✓ Trocar plano</button>`
     : `<button type="button" class="btn btn-primary" data-click="dtPasteAdd">✓ Usar esse plano</button>`;
@@ -877,9 +974,13 @@ function dtPastePlan(replace) {
   const { slots, foods } = dtPaste.plan;
   const fresh = slots.map((s) => ({ id: dtNewId("s"), ...s }));
   if (replace) {
-    dietDb.plan.prev = { at: Date.now(), slots: dietDb.plan.slots };
+    dietDb.plan.prev = { at: Date.now(), slots: dietDb.plan.slots, start: dietDb.plan.start };
     dietDb.plan.slots = fresh;
-  } else dietDb.plan.slots.push(...fresh);
+    dietDb.plan.start = dtToday; // o Prato 1 começa hoje
+  } else {
+    dietDb.plan.slots.push(...fresh);
+    if (!dietDb.plan.start) dietDb.plan.start = dtToday;
+  }
   dietDb.foods.push(...foods);
   if (saveDietDb()) closeTobaModal("dtPasteSheet");
   dtTab = "plano";
@@ -904,12 +1005,30 @@ tobaActions({
   dtGoDay: (el) => { dtDate = el.dataset.date; dtOpenSlot = ""; dtPlaceSwap = {}; dtTab = "hoje"; dtRender(); window.scrollTo(0, 0); },
   dtToggleSlot: (el) => { dtOpenSlot = el.getAttribute("aria-expanded") === "true" ? "-" : el.dataset.id; dtRenderHoje(); },
   dtSwapPlace: (el) => { dtPlaceSwap[el.dataset.id] = el.dataset.place === "casa" ? "trampo" : "casa"; dtOpenSlot = el.dataset.id; dtRenderHoje(); },
-  dtAteOk: (el) => {
-    const slot = dtSlot(el.dataset.id);
-    if (!slot) return showPageMessage("Essa refeição saiu do plano. Anota pelo ✏️ Comi diferente.", { title: "Não tá mais no plano", icon: "📋" });
+  dtBite: (el) => {
+    const row = dietDay(dietDb, dtDate, { today: dtToday, kitchenDb: dtKitchen() }).slots.find((s) => s.slot.id === el.dataset.id);
+    if (!row) return;
+    const { slot, entry } = row;
+    if (entry && entry.status === "swap") { dtOpenSlot = slot.id; return dtRenderHoje(); }
+    if (entry) {
+      dietDb.log = dietDb.log.filter((l) => l !== entry);
+      saveDietDb({ date: dtDate, silent: true });
+      dtRender();
+      return tobaToast("↩ Desmarquei");
+    }
+    if (!slot.items.length) return showPageMessage("Essa refeição saiu do plano. Anota pelo 🍰 Comi outra coisa.", { title: "Não tá mais no plano", icon: "📋" });
     dtOpenSlot = "";
-    dtLogSlot(slot, "ok", slot.items);
+    const ok = dtLogSlot(slot, "ok", slot.items);
     dtRender();
+    if (ok) tobaToast(`🍴 ${slot.name}: +${dietFormatNumber(row.totals.kcal)} kcal`);
+  },
+  // 🔄 troca o prato só naquele dia; o giro dos outros dias segue igual
+  dtNextMenu: (el) => {
+    const row = dietDay(dietDb, dtDate, { today: dtToday }).slots.find((s) => s.slot.id === el.dataset.id);
+    if (!row || row.slot.menus < 2) return;
+    dietDb.picks[dtDate] = { ...(dietDb.picks[dtDate] || {}), [row.slot.id]: (row.slot.menu + 1) % row.slot.menus };
+    saveDietDb({ date: dtDate, silent: true });
+    dtRenderHoje();
   },
   dtAteOther: (el) => {
     const row = dietDay(dietDb, dtDate, { today: dtToday }).slots.find((s) => s.slot.id === el.dataset.id);
@@ -935,6 +1054,12 @@ tobaActions({
     const slot = dtSlot(entry.slotId);
     dtOpenMeal({ mode: "log", id: entry.id, slotId: entry.slotId, date: entry.date, name: entry.name, time: entry.time, place: slot ? slot.place : "casa", items: dtClone(entry.items) });
   },
+  dtOpenQuick,
+  dtQuickFilter: () => dtRenderQuick(),
+  dtQuickCat: (el) => { dtQuickCat = el.dataset.cat; dtEl("dtQuickQuery").value = ""; dtRenderQuick(); },
+  dtQuickPick: (el) => dtOpenQty(el.dataset.ref, null, -1, true),
+  dtQuickDish: (el) => { const d = dietDb.dishes.find((x) => x.id === el.dataset.id); if (d) dtQuickLog(d.name, dtSnapshot(d.items)); },
+  dtQuickNote: () => { const name = dtEl("dtQuickQuery").value.trim().replace(/\s+/g, " "); if (name) dtQuickLog(name, { pending: true, kcal: null }); },
   dtOpenOff: () => dtOpenOffSheet(),
   dtOffSave,
   dtOffDelete: async () => {
@@ -949,6 +1074,7 @@ tobaActions({
     const old = dtOffEdit.id ? dtFindLog(dtOffEdit.id) : null;
     dtDate = base.date;
     closeTobaModal("dtOffSheet");
+    closeTobaModal("dtQuickSheet");
     dtOpenMeal({ mode: "log", off: true, id: old ? old.id : "", date: base.date, name: base.name.slice(0, 300), time: base.time, place: "trampo", items: old ? dtClone(old.items) : [] });
   },
 
@@ -958,6 +1084,10 @@ tobaActions({
 
   dtNewSlot: () => dtOpenMeal({ mode: "slot" }),
   dtEditSlot: (el) => { const s = dtSlot(el.dataset.id); if (s) dtOpenMeal({ mode: "slot", ...s, days: [...s.days], items: dtClone(s.items) }); },
+  dtMealMenu: (el) => { dtMeal.items = dtMeal.menus[Number(el.dataset.index)] || dtMeal.items; dtRenderMeal(); },
+  // começa como cópia do prato aberto: em geral só muda a carne e o carbo
+  dtMealMenuAdd: () => { dtMeal.items = dtClone(dtMeal.items); dtMeal.menus.push(dtMeal.items); dtRenderMeal(); },
+  dtMealMenuDel: () => { dtMeal.menus = dtMeal.menus.filter((m) => m !== dtMeal.items); dtMeal.items = dtMeal.menus[0]; dtRenderMeal(); },
   dtNewDish: () => dtOpenMeal({ mode: "dish" }),
   dtEditDish: (el) => { const d = dietDb.dishes.find((x) => x.id === el.dataset.id); if (d) dtOpenMeal({ mode: "dish", id: d.id, name: d.name, items: dtClone(d.items) }); },
   dtMealNamePick: (el) => { dtEl("dtMealName").value = el.dataset.name; },
@@ -1014,11 +1144,16 @@ tobaActions({
     dtSaveSpoon(dtQty.ref, dtQty.m, g);
     saveDietDb();
     dtRenderQty(false);
-    dtRenderMeal();
+    if (!dtQty.quick) dtRenderMeal();
   },
   dtQtySave: () => {
     if (!(dtQty.qty > 0)) return showPageMessage("Põe uma quantidade maior que zero.", { title: "Quanto?", icon: "🔢" });
     const item = { ref: dtQty.ref, qty: dtQty.qty, m: dtQty.m };
+    if (dtQty.quick) {
+      const snap = dtSnapshot([item]);
+      const x = snap.items[0];
+      return dtQuickLog(`${x.n}, ${dietMeasureText(x.m, x.qty, dietFood(dietDb, x.ref, dtKitchen()))}`, snap);
+    }
     if (dtQty.index >= 0) dtMeal.items[dtQty.index] = item;
     else dtMeal.items.push(item);
     closeTobaModal("dtQtySheet");
@@ -1065,9 +1200,8 @@ tobaActions({
   dtPasteReplace: () => dtPastePlan(true),
   dtPlanBack: async () => {
     if (!(await showPageMessage("Volta o plano anterior. O de agora fica guardado no lugar dele.", { title: "Voltar o plano?", icon: "↩️", confirm: true, confirmLabel: "Voltar", danger: false }))) return;
-    const now = dietDb.plan.slots;
-    dietDb.plan.slots = dietDb.plan.prev.slots.map((s) => ({ ...s, items: s.items || [] }));
-    dietDb.plan.prev = { at: Date.now(), slots: now };
+    const { slots: now, start, prev } = dietDb.plan;
+    dietDb.plan = { ...dietDb.plan, slots: prev.slots.map((s) => ({ ...s, items: s.items || [] })), start: prev.start || null, prev: { at: Date.now(), slots: now, start } };
     saveDietDb();
     dtRender();
   },
@@ -1100,7 +1234,7 @@ setInterval(() => { if (dtTab === "hoje" && document.visibilityState === "visibl
   dtRender();
   if (params.get("fora") || params.get("boss")) {
     history.replaceState(null, "", location.pathname);
-    if (params.get("fora")) dtOpenOffSheet();
+    if (params.get("fora")) dtOpenQuick();
     else dtOpenBoss();
   }
 })();
