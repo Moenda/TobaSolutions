@@ -157,6 +157,8 @@ button.dt-week-day { cursor: pointer; color: var(--text); padding: 6px 0; border
 }
 div.dt-food { cursor: default; }
 .dt-protein { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
+.dt-plate-name em { display: block; font-style: normal; font-size: 0.76rem; color: var(--muted); }
+.dt-paste-to { flex-wrap: wrap; }
 .dt-salad-row { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
 .dt-salad-row em { display: block; font-style: normal; font-size: 0.76rem; line-height: 1.4; color: var(--muted); }
 .dt-salad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

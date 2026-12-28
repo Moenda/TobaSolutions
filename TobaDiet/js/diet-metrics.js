@@ -741,6 +741,71 @@ function dietParseMacros(text) {
 }
 
 let dietFoodSeq = 0;
+/* 📸 O que a pessoa comeu, vindo do 📥 Colar (v2.64):
+ *   COMI | 28/12 | 11:30 | Almoço
+ *   - Strogonoff de frango | 150 g | 260 kcal 20 p 6 c 17 g
+ *   - Salada | 1 prato | alface, tomate
+ * Data (dd/mm, hoje, ontem), hora e nome em qualquer ordem, todos opcionais.
+ * Com kcal na linha vale o número da linha: a comida entra em foods já com gone,
+ * então dá pra corrigir a anotação e ela não aparece nas listas. */
+const dietIsEatenHead = (line) => /^[^\p{L}\d]*comi\s*(\||:?$)/iu.test(line);
+
+function dietParseEaten(db, text, today, kitchenDb = null) {
+  const meals = [];
+  const foods = [];
+  const errors = [];
+  let meal = null;
+  String(text || "").split(/\r?\n/).forEach((raw) => {
+    const line = raw.replace(/\*\*|`/g, "").trim();
+    if (!line) return;
+    if (dietIsEatenHead(line)) {
+      meal = { date: today, time: "", name: "", items: [] };
+      line.split("|").slice(1).map((c) => c.trim()).filter(Boolean).forEach((col) => {
+        const day = col.match(/^(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?$/);
+        const hour = col.match(/^(\d{1,2})[:h](\d{2})?$/i);
+        if (day) {
+          // sem ano: é a última vez que esse dia passou
+          const iso = (y) => `${y}-${day[2].padStart(2, "0")}-${day[1].padStart(2, "0")}`;
+          const year = Number(today.slice(0, 4));
+          const date = [iso(year), iso(year - 1)].find((d) => d <= today && dietDayNumber(today) - dietDayNumber(d) <= 60);
+          if (date && toIsoDate(new Date(`${date}T12:00:00`)) === date) meal.date = date;
+          else { errors.push(`Não dá pra anotar no dia ${col}`); meal.bad = true; }
+        } else if (hour && Number(hour[1]) < 24 && Number(hour[2] || 0) < 60) meal.time = `${hour[1].padStart(2, "0")}:${hour[2] || "00"}`;
+        else if (/^hoje$/i.test(col)) meal.date = today;
+        else if (/^ontem$/i.test(col)) meal.date = tobaAddDays(today, -1);
+        else if (!meal.name) meal.name = col.slice(0, 40);
+      });
+      meals.push(meal);
+      return;
+    }
+    // o chat às vezes come o tracinho da lista: com "|" é comida do mesmo jeito
+    if (!meal || !line.includes("|")) return;
+    const cols = line.replace(/^[-•*]\s*/, "").split("|").map((c) => c.trim());
+    const amount = dietParseAmount(cols[1]);
+    if (!amount) { errors.push(`Não entendi a quantidade de "${cols[0]}"`); return; }
+    const macros = cols[2] ? dietParseMacros(cols[2]) : null;
+    if (macros) {
+      if (macros.kcal === 0) ["p", "c", "f"].forEach((k) => { if (macros[k] === null) macros[k] = 0; });
+      const own = { ...dietFoodFromMacros(cols[0], amount, macros), gone: true };
+      foods.push(own);
+      meal.items.push({ ref: `u:${own.id}`, qty: amount.qty, m: own.u === "g" ? "g" : "un" });
+      return;
+    }
+    const food = dietFindExact(db, cols[0], kitchenDb);
+    if (!food) { errors.push(`Não conheço "${cols[0]}". Faltou a caloria na linha`); return; }
+    const each = food.unit === "por" || food.unit === "un";
+    if (each ? amount.m === "g" : amount.m !== "g" && !food.m[amount.m]) { errors.push(`"${food.name}" não tem a medida "${cols[1]}"`); return; }
+    const item = { ref: food.ref, qty: amount.qty, m: each ? food.unit : amount.m };
+    if (food.ref === DIET_SALAD_REF && cols[2]) {
+      const salad = dietParseSalad(`SALADA | ${cols[2]}`);
+      if (salad.ids.length) item.sal = salad.ids;
+      if (salad.unknown.length) errors.push(`Não tenho pra salada: ${salad.unknown.join(", ")}`);
+    }
+    meal.items.push(item);
+  });
+  return { meals: meals.filter((x) => x.items.length && !x.bad), foods, errors };
+}
+
 function dietNewFoodId() {
   dietFoodSeq += 1;
   return `f-${Date.now()}-${dietFoodSeq}${Math.random().toString(36).slice(2, 6)}`;

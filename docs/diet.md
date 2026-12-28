@@ -60,6 +60,22 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 - Cada bloco tem o **🍴** do lado (igual a rega do Garden): um toque anota a refeição toda (`status: "ok"`), outro desfaz. Refeição com `swap` não apaga no toque: abre, pra não perder o que foi escrito. O **✕** (não comi) só aparece depois da hora.
 - **🍰 Comi outra coisa** (`dtQuickSheet`): atalhos (o que mais aparece com `off` + `DT_QUICK_FOODS`), busca, quanto, pronto. Não sabe a conta: anota só o nome (⏳). Tudo entra com `off: true`.
 
+#### 📸 Colar o prato (desde v2.64)
+
+O Cloba olha a foto no chat e devolve:
+
+```
+COMI | 28/12 | 11:30 | Almoço
+- Strogonoff de frango | 150 g | 260 kcal 20 p 6 c 17 g
+- Salada | 1 prato | alface, tomate
+```
+
+- `dietParseEaten`. Data (`dd/mm`, `hoje`, `ontem`), hora e nome são opcionais e em qualquer ordem. Vários `COMI` no mesmo texto = várias refeições.
+- Nome igual ao de uma refeição do dia entra nela (`swap`, com a regra do `near`). Senão, entra com `off: true`. A prévia deixa trocar o destino.
+- Com kcal na linha vale o número da linha, mesmo que a comida exista no catálogo. Ela vai pra `foods` com `gone: true`: a anotação continua editável e as listas não enchem.
+- Colar de novo não soma: troca a anotação da refeição, ou a de fora com a mesma hora e nome. Sem hora no texto, a de fora soma.
+- Não mexe no plano. O `📥` tenta ler o texto copiado sozinho (`dtPasteFromClipboard`), só se for do Ozemtoba.
+
 #### 🥗 Salada de montar (desde v2.62)
 
 - No plano é um item só: `f:salada`, por prato. A conta sai dos ingredientes (`dietSaladSum`, gramas médios do `DIET_SALAD`), sem pesar nada. Azeite e molho são itens à parte.

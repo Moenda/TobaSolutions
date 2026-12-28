@@ -23,6 +23,7 @@ let dtOffEdit = null; // folha do fora: { id, items }
 let dtFoodEdit = null; // folha da comida: { ref, u, fromPick }
 let dtGoalFatPick = null;
 let dtPaste = null;
+let dtPasteInto = {}; // 📸 { <posição da refeição no texto>: "<slotId>"|"" }, quando a pessoa troca o destino
 let dtSalad = null; // 🥗 folha da salada: { ids, slotId } (hoje), { ids, index } (item do prato aberto) ou { ids } (a padrão)
 let dtPlanDay = null; // 📅 dia da semana aberto no Plano (0 a 6); null = hoje
 let dtFoodCat = "";
@@ -60,7 +61,7 @@ function dtHeroHtml(day) {
   const { eaten, goal, forecast } = day;
   const isToday = day.iso === dtToday;
   const plus = eaten.partial.kcal || day.pending.length ? "+" : "";
-  const add = `<button type="button" class="btn btn-outline btn-gold dt-wide dt-add" data-click="dtOpenQuick">🍰 Comi outra coisa</button>`;
+  const add = `<button type="button" class="btn btn-outline btn-gold dt-wide dt-add" data-click="dtOpenQuick">🍰 Comi outra coisa</button><button type="button" class="btn btn-secondary dt-wide dt-add" data-click="dtOpenPaste">📥 Colar prato do Cloba</button>`;
   const big = (cls = "") => `<div class="dt-big is-hero${cls}">${dietFormatNumber(eaten.kcal)}${plus}<small> kcal</small></div>`;
   const top = (chip, cls) => `<div class="dt-hero-top"><div><span class="dt-hero-label">${isToday ? "Comi hoje" : "Comi nesse dia"}</span>${big(cls)}</div><button type="button" class="chip-btn" data-click="dtOpenGoal">🎯 ${chip}</button></div>`;
   if (!goal.kcal) {
@@ -690,14 +691,7 @@ function dtMealSave() {
     dtLogTotalsKeys.forEach((k) => delete entry[k]);
     delete entry.pending;
     Object.assign(entry, { name, time, date }, dtSnapshot(items));
-    delete entry.near;
-    if (entry.slotId) {
-      entry.status = "swap";
-      // trocou por parecido (até 10% das calorias da refeição): continua valendo como na regra
-      const row = dietDay(dietDb, date, { today: dtToday, kitchenDb: dtKitchen() }).slots.find((s) => s.slot.id === entry.slotId);
-      const plan = row ? row.totals.kcal : 0;
-      if (plan && !entry.partial && Math.abs(entry.kcal - plan) <= plan * DIET_NEAR_SHARE) entry.near = true;
-    }
+    dtMarkSwap(entry);
     if (!old) dietDb.log.push(entry);
   }
   if (!saveDietDb({ date })) return dtRender();
@@ -892,6 +886,91 @@ function dtOffSave() {
 }
 
 // Põe a conta numa anotação; sem kcal = continua ⏳
+// Comeu diferente do plano. Parecido (até 10% das calorias da refeição) continua valendo como na regra
+function dtMarkSwap(entry) {
+  delete entry.near;
+  if (!entry.slotId) return;
+  entry.status = "swap";
+  const row = dietDay(dietDb, entry.date, { today: dtToday, kitchenDb: dtKitchen() }).slots.find((s) => s.slot.id === entry.slotId);
+  const plan = row ? row.totals.kcal : 0;
+  if (plan && !entry.partial && Math.abs(entry.kcal - plan) <= plan * DIET_NEAR_SHARE) entry.near = true;
+}
+
+/* 📸 "COMI | ...": o prato da foto. Mesmo nome de uma refeição do dia, entra nela. */
+function dtEatenRows(meals) {
+  const used = new Set();
+  const days = {};
+  const rows = meals.map((meal, i) => {
+    const day = (days[meal.date] = days[meal.date] || dietDay(dietDb, meal.date, { today: dtToday, kitchenDb: dtKitchen() }));
+    const same = day.slots.find((s) => dietNormalizeText(s.slot.name) === dietNormalizeText(meal.name) && !used.has(`${meal.date} ${s.slot.id}`));
+    const slotId = i in dtPasteInto ? dtPasteInto[i] : same ? same.slot.id : "";
+    if (slotId) used.add(`${meal.date} ${slotId}`);
+    return { ...meal, day, slotId };
+  });
+  return rows.map((r) => {
+    const row = r.day.slots.find((s) => s.slot.id === r.slotId) || null;
+    const time = r.time || (row ? row.slot.time : dietTimeNow());
+    const name = r.name || (row ? row.slot.name : "Comi fora do plano");
+    // colou duas vezes: troca a anotação, não soma
+    const old = row ? row.entry : r.time ? r.day.extras.find((l) => l.time === time && l.name === name) || null : null;
+    return { ...r, row, time, name, old, free: r.day.slots.filter((s) => s.slot.id === r.slotId || !used.has(`${r.date} ${s.slot.id}`)) };
+  });
+}
+
+function dtEatenPreview(text) {
+  const eaten = dietParseEaten(dietDb, text, dtToday, dtKitchen());
+  const rows = dtEatenRows(eaten.meals);
+  const db = { ...dietDb, foods: [...dietDb.foods, ...eaten.foods] };
+  const errors = eaten.errors.map((e) => `<p class="dt-error">⚠️ ${escapeHtml(e)}</p>`).join("");
+  dtEl("dtPasteResult").innerHTML = (errors || (rows.length ? "" : `<p class="dt-hint">Faltou a comida embaixo do COMI.</p>`)) + rows.map((r, i) => {
+    const t = dietItemsTotals(db, r.items, dtKitchen());
+    const chip = (id, label) => `<button type="button" class="dt-chip${r.slotId === id ? " is-on" : ""}" data-click="dtPasteTo" data-i="${i}" data-id="${escapeHtml(id)}" aria-pressed="${r.slotId === id}">${escapeHtml(label)}</button>`;
+    return `<div class="card dt-paste-card"><b class="dt-paste-day">${r.time} ${escapeHtml(r.name)}<i>${dietFormatNumber(t.kcal)} kcal</i></b><small>${dtDateLabel(r.date)} · ${dietFormatNumber(t.p)} g de proteína</small>
+      <ul class="dt-plate">${r.items.map((item) => { const x = dietItemInfo(db, item, dtKitchen()); return `<li><span class="dt-plate-row"><span class="dt-plate-name">${x.e} ${escapeHtml(x.n)}${x.sal ? `<em>${escapeHtml(dietSaladText(x.sal))}</em>` : ""}</span><span class="dt-plate-qty"><b>${escapeHtml(dietMeasureText(x.m, x.qty, x.food))}</b><small>${dtKcal(x.kcal === null ? null : Math.round(x.kcal))} kcal</small></span></span></li>`; }).join("")}</ul>
+      ${r.free.length ? `<div class="dt-label dt-paste-menu">Entra onde?</div><div class="dt-chips dt-paste-to">${r.free.map((s) => chip(s.slot.id, s.slot.name)).join("")}${chip("", "🍰 Fora do plano")}</div>` : ""}
+      ${r.old ? `<p class="dt-hint">🔁 Troca o que tava anotado aí: ${r.old.status === "skip" ? "não comi" : r.old.pending ? "sem a conta" : `${dtKcal(r.old.kcal)} kcal`}.</p>` : ""}</div>`;
+  }).join("");
+  if (!rows.length) return;
+  dtPaste = { eaten: rows, foods: eaten.foods };
+  dtEl("dtPasteActions").innerHTML += `<button type="button" class="btn btn-primary" data-click="dtPasteEaten">✓ Anotar</button>`;
+}
+
+function dtPasteEaten() {
+  if (!dtPaste || !dtPaste.eaten) return;
+  const { eaten, foods } = dtPaste;
+  dietDb.foods.push(...foods);
+  const gone = new Set(eaten.map((r) => r.old).filter(Boolean));
+  dietDb.log = dietDb.log.filter((l) => !gone.has(l));
+  let kcal = 0;
+  eaten.forEach((r) => {
+    const entry = { id: dtNewId("l"), date: r.date, at: Date.now(), time: r.time, slotId: r.slotId, name: r.row ? r.row.slot.name : r.name, ...(r.slotId ? {} : { off: true }), ...dtSnapshot(r.items) };
+    dtMarkSwap(entry);
+    dietDb.log.push(entry);
+    kcal += entry.kcal;
+    if (r.date !== dtToday) dietFreezeDay(r.date);
+  });
+  dtDate = eaten[0].date;
+  dtTab = "hoje";
+  dtOpenSlot = "";
+  if (saveDietDb({ date: dtDate, silent: true })) {
+    closeTobaModal("dtPasteSheet");
+    tobaToast(`Anotado: ${dietFormatNumber(kcal)} kcal`);
+  }
+  dtRender();
+}
+
+// Já copiou no chat? O texto entra sozinho. Só lê o que é do Ozemtoba; sem permissão, a pessoa cola
+async function dtPasteFromClipboard() {
+  try {
+    const text = await navigator.clipboard.readText();
+    const ours = text.split(/\r?\n/).some((l) => dietIsEatenHead(l.trim()) || /^\W*(toba plano|prote[ií]na\s*\||salada\s*\|)/i.test(l)) || dietParseCounts(text).length;
+    const box = dtEl("dtPasteText");
+    if (!ours || box.value.trim() || !dtEl("dtPasteSheet").classList.contains("active")) return;
+    box.value = text;
+    dtPastePreview();
+  } catch (e) { /* sem clipboard: segue no colar normal */ }
+}
+
 function dtApplyCount(entry, x) {
   if (x.kcal === null) {
     entry.pending = true;
@@ -1074,6 +1153,7 @@ function dtPastePreview() {
   dtPaste = null;
   actions.innerHTML = `<button type="button" class="btn btn-secondary" data-close>Fechar</button>`;
   if (!text.trim()) { result.innerHTML = ""; return; }
+  if (text.split(/\r?\n/).some((l) => dietIsEatenHead(l.replace(/\*\*|`/g, "").trim()))) return dtEatenPreview(text);
   const counts = dietParseCounts(text).map((x) => {
     const same = dietDb.log.filter((l) => dietCode(l).toLowerCase() === x.code);
     return { x, entry: same.find((l) => l.pending) || null, done: same.some((l) => !l.pending) };
@@ -1380,8 +1460,10 @@ tobaActions({
 
   dtCopyPending: () => dtCopy(dietPendingText(dietDb), "📋 Copiado! Cola no chat do Cloba"),
   dtCopyPlan: () => dtCopy(dietPlanText(dietDb, dtKitchen()), "📋 Plano copiado"),
-  dtOpenPaste: () => { dtEl("dtPasteText").value = ""; dtPastePreview(); openTobaModal("dtPasteSheet"); },
-  dtPastePreview,
+  dtOpenPaste: () => { dtPasteInto = {}; dtEl("dtPasteText").value = ""; dtPastePreview(); openTobaModal("dtPasteSheet"); dtPasteFromClipboard(); },
+  dtPastePreview: () => { dtPasteInto = {}; dtPastePreview(); },
+  dtPasteTo: (el) => { dtPasteInto[el.dataset.i] = el.dataset.id; dtPastePreview(); },
+  dtPasteEaten,
   dtPasteCounts: () => {
     if (!dtPaste || !dtPaste.counts) return;
     dtPaste.counts.forEach(({ id, x }) => { const entry = dtFindLog(id); if (entry) dtApplyCount(entry, x); });

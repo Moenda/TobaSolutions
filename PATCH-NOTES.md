@@ -4395,3 +4395,18 @@ Arquivos: `TobaHealth/js/relogio-dieta.js` (NOVO), `TobaHealth/css/relogio-dieta
 **Como testar:** Toba Health › Raio-X › confere o Foco e a Comida de hoje › toca nos ❔ › volta um dia no ‹ › toca em "Ver a proteína" ou em 🥩 no Tá melhorando?.
 
 **Commit sugerido:** `v2.63 - Raio-X com a comida: foco da semana, comeu x gastou, balanca x conta e cruzamentos`
+
+## v2.64 — Foto do prato vira anotação
+
+- 📸 **Manda a foto, cola o texto**: o Cloba olha o prato no chat e devolve um texto. Copia, toca em **📥 Colar prato do Cloba** no Hoje, confere e ✓ Anotar.
+- Entra na refeição certa sozinho. Se não for ela, toca em outra ou em "Fora do plano".
+- Colou de novo? Troca, não soma. E o plano da semana fica quieto.
+- 📥 Quando o celular deixa, o texto copiado já aparece colado.
+
+Arquivos: `TobaDiet/js/diet.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/css/diet.css`, `TobaDiet/TobaDiet-Index.html`, `assets/toba-common.js`, `docs/diet.md`.
+
+**Dados:** nenhuma chave nova. A comida que veio na linha entra em `foods` com `gone: true` (campo que já existia) e não aparece nas listas.
+
+**Como testar:** copia as duas linhas `COMI | hoje | 11:30 | Almoço` e `- Coxinha | 1 un | 250 kcal 9 p 25 c 13 g` › Ozemtoba › Hoje › 📥 Colar prato do Cloba › ✓ Anotar. Cola de novo e confere que o total não dobrou.
+
+**Commit sugerido:** `v2.64 - Ozemtoba: foto do prato vira texto pra colar e anotar a refeicao`
