@@ -5587,3 +5587,28 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Perfil › Amigos. Trocar entre XP do mês, Treinos e Streak, tocar na raia de alguém (ou do Cloba fantasma), abrir um app na lista e tocar em Zoar.
 
 **Commit sugerido:** `v3.24 - Amigos: corrida do mes, novidades da tropa, duelo no cabo de guerra, coroa mais perto de virar e lista que abre na hora`
+
+---
+
+## v3.25 — 👿 Boss do Sono: agora é luta de verdade
+
+**Arquivos novos/alterados:** `TobaHealth/js/boss-contas.js` (NOVO), `testes/boss-sono.test.js` (NOVO), `TobaHealth/TobaHealth-Boss.html`, `TobaHealth/js/boss-sono.js`, `TobaHealth/css/boss-sono.css`, `TobaHealth/js/health-core.js`, `TobaHealth/js/treinos-tela.js`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/health.md`
+
+1. **A hora de deitar primeiro:** ela abre a tela, bem grande, com quanto falta e a hora de largar o celular.
+2. **O golpe aparece:** abriu de manhã, o boss treme, o dano salta e os blocos de vida caem um por um. Toca nele pra ver de novo.
+3. **As 7 noites num gráfico só:** a linha é a hora de deitar. Na linha ou embaixo, a noite foi tua. Em cima, foi do boss. Toca numa noite pra ver o golpe em partes.
+4. **Ladrão da semana:** mostra qual app mais segurou teu sono naquele nível.
+5. **Teu dia até a cama:** café, treino, celular, cama e despertar num trilho só.
+6. **Escada até o trono:** um degrau por nível, com os bosses derrubados. Toca num degrau pra ver as tentativas.
+7. **A tela apaga:** meia hora antes de deitar ela fica preta e só mostra a hora. Passou da hora, manda deitar e diz se o golpe ainda vale.
+8. **O nível virou:** conta se o boss caiu ou fugiu, e qual é a hora nova.
+9. **Régua do sono:** tua média do lado do que é saudável.
+10. **Armadura em quadradinhos:** toca pra ver como equipar.
+11. **Desfazer:** trocar a meta e recomeçar ganharam Desfazer.
+12. **Consertos:** depois da meia-noite a tela contava uma noite a menos. O Recomeçar encerrava a luta antes de tu montar a nova. As linhas do treino no passo 3 saíam emboladas. Memória cheia não perde mais o que tu escolheu.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abre Toba Health › Boss do Sono. Toca no boss, numa noite do gráfico e num degrau da escada. Abre de novo meia hora antes de deitar: a tela apaga.
+
+**Commit sugerido:** `v3.25 - Boss do Sono: golpe animado, 7 noites no grafico, escada e tela que apaga`

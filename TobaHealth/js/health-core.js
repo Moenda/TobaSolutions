@@ -235,6 +235,15 @@ function saveHealthDb(options = {}) {
   return true;
 }
 
+// Muda o banco; não gravou = volta tudo como estava e devolve false
+function healthCommit(change) {
+  const before = JSON.stringify(healthDb);
+  change(healthDb);
+  if (saveHealthDb({ silent: true })) return true;
+  healthDb = JSON.parse(before);
+  return false;
+}
+
 function showHealthDbLockedMessage() {
   showPageMessage(
     "Não consegui ler os dados salvos do Toba Health, então nada novo será gravado para não apagar o original. Restaure um backup em ⚙️ → Dados & Backup → Restaurar (ou use Apagar tudo para começar do zero).",

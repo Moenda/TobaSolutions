@@ -30,15 +30,6 @@ function trainHideUndo() {
   document.getElementById("trainUndo").hidden = true;
 }
 
-// Muda o banco; não gravou = volta tudo como estava e devolve false
-function healthCommit(change) {
-  const before = JSON.stringify(healthDb);
-  change(healthDb);
-  if (saveHealthDb({ silent: true })) return true;
-  healthDb = JSON.parse(before);
-  return false;
-}
-
 /* ---------------------------------------------------------------------
  * Bora treinar: um quadradinho por treino salvo, com os músculos dele acesos
  * ------------------------------------------------------------------- */
