@@ -135,6 +135,8 @@ const WG_KINDS = {
   x_atalho: { app: "extras", title: "Atalho de app", desc: "Ícone grandão que abre o app que tu escolher", sizes: ["P"], def: "P", open: "app" },
   x_cloba: { app: "extras", title: "Papo do Cloba", desc: "Uma do Cloba por dia (muda à meia-noite)", sizes: ["M"], def: "M", open: "nada" },
   x_num: { app: "extras", title: "🔢 Número", desc: "Qualquer número de qualquer app (os do painel antigo)", sizes: ["P"], def: "P", open: "app" },
+  // v3.20: 🧭 o dia de todos os apps numa linha do tempo (dia-contas.js + portal-dia.js)
+  x_dia: { app: "extras", title: "Teu dia", desc: "A da vez em destaque e o dia inteiro no trilho: tarefa, refeição, evento e hora de deitar. Marca dali mesmo", sizes: ["M"], def: "M", open: "nada", bar: true },
   // v2.22: a barrinha de apps que era fixa lá embaixo. M = barrinha fina, G = ícone grandão com nome
   x_apps: { app: "extras", title: "Barra de apps", desc: "Os ícones dos apps: tu escolhe quais, a ordem e onde fica (até lá no topo)", sizes: ["M", "G"], def: "M", open: "nada", bar: true,
     opts: [{ k: "names", l: "Nome embaixo (na barrinha)", d: false }] },
@@ -235,11 +237,22 @@ const WG_DEFAULT = [
 // Chamado pelo getPortalViewConfig (portal-views.js)
 function wgConfigWidgets(cfg) {
   const saved = wgNormalize(cfg.widgets);
-  if (saved) return wgWithAppsBar(saved, cfg);
+  if (saved) return wgWithDia(wgWithAppsBar(saved, cfg), cfg);
   const layout = PORTAL_LAYOUTS.find((l) => l.id === cfg.layout) || PORTAL_LAYOUTS[0];
   const migrated = wgFromSlots(cfg.slots, layout.sizes.length);
   // id fixo (m0, m1...) enquanto não grava: cada leitura devolve os mesmos widgets
-  return wgWithAppsBar(wgNormalize((migrated.length ? migrated : WG_DEFAULT).map((w, i) => ({ ...w, id: `m${i}` }))), cfg);
+  return wgWithDia(wgWithAppsBar(wgNormalize((migrated.length ? migrated : WG_DEFAULT).map((w, i) => ({ ...w, id: `m${i}` }))), cfg), cfg);
+}
+
+// v3.20: mesmo esquema da barra: o 🧭 Teu dia entra uma vez no TOPO; tirou, não volta sozinho
+function wgWithDia(list, cfg) {
+  if (cfg.dayBar || list.some((w) => w.kind === "x_dia")) {
+    cfg.dayBar = 1;
+    return list;
+  }
+  if (list.length >= WG_MAX) return list;
+  cfg.dayBar = 1;
+  return wgNormalize([{ id: "dia0", kind: "x_dia", size: "M", look: "escuro", open: "nada", opts: {} }, ...list]);
 }
 
 // v2.22: a barrinha fixa virou o widget 📱 Barra de apps. Na 1ª vez ela entra no FIM
@@ -412,12 +425,12 @@ const WG_BODY = {
     if (!b) return wgEmpty("Abre o Bank e monta o mês 🏦");
     const p = ctx.bankPrivacy;
     const gross = b.grossMonthlyBudget;
-    let html = wgBig(wgMoney(b.todayAvailable, p), p ? "" : b.todayAvailable < 0 ? "red" : "") + wgSub("livre hoje");
+    let html = wgBig(wgMoney(b.todayAvailable, p), p ? "" : b.todayAvailable < 0 ? "red" : "") + wgSub(w.size === "P" ? "" : b.recoveryInMonth ? `sem gastar, volta pro azul em ${b.recoveryDays} ${b.recoveryDays === 1 ? "dia" : "dias"}` : "pra gastar até o fim do dia");
     if (o.bar && gross > 0) {
       html += wgBar((b.totalMonthlySpent / gross) * 100, (b.ritmoHoje / gross) * 100);
       if (w.size !== "P") html += `<span class="wg-row wg-sub"><span>${wgEsc(p ? "R$ ***" : `${formatCurrency(b.totalMonthlySpent)} de ${formatCurrency(gross)}`)}</span><span>dia ${ctx.now.getDate()}/${b.totalDaysInMonth}</span></span>`;
     }
-    if (o.sobra && w.size !== "P") html += `<span class="wg-accent">🎯 Sobra prevista: ${wgEsc(wgMoney(b.sobraPrevista, p))}</span>`;
+    if (o.sobra && w.size !== "P") html += `<span class="${!p && b.sobraPrevista < 0 ? "wg-sub is-hot" : "wg-accent"}">🎯 Sobra prevista: ${wgEsc(wgMoney(b.sobraPrevista, p))}</span>`;
     return html;
   },
   bank_gastos(w, ctx) {
@@ -778,7 +791,7 @@ const WG_BODY = {
     const s = ctx.racing;
     if (!s || !s.lastKml) return `<span class="wg-push"></span>${wgBig("--")}${wgSub("sem tanque ainda")}`;
     const badge = typeof racingTrendBadge === "function" ? racingTrendBadge(s.trend) : null;
-    return `<span class="wg-push"></span>${wgBig(`${formatRacingKml(s.lastKml)} km/l${badge ? ` ${badge.icon}` : ""}`)}${wgSub(s.avgKml ? `⛽ média ${formatRacingKml(s.avgKml)}` : "último tanque")}`;
+    return `<span class="wg-push"></span><span class="wg-big">${wgEsc(formatRacingKml(s.lastKml))} <small>km/l${badge ? ` ${badge.icon}` : ""}</small></span>${wgSub(s.avgKml ? `⛽ média ${formatRacingKml(s.avgKml)}` : "último tanque")}`;
   },
   rc_ult(w, ctx) {
     const t = ctx.drive && ctx.drive.last;
@@ -824,6 +837,10 @@ const WG_BODY = {
   x_cloba(w, ctx) {
     const day = Math.floor((ctx.now.getTime() - ctx.now.getTimezoneOffset() * 60000) / 86400000);
     return `<span class="wg-cloba-big"><span class="wg-cloba-face" aria-hidden="true">🤡</span><span>${wgEsc(WG_CLOBA_LINES[day % WG_CLOBA_LINES.length])}</span></span>`;
+  },
+  x_dia(w, ctx) {
+    if (ctx.mode === "edit") return wgEmpty("🧭 Teu dia");
+    return ctx.mode === "preview" ? wgEmpty("🧭 A da vez em destaque, o que vem depois e a hora de deitar, na mesma linha") : renderDia(diaRead(ctx));
   },
   x_apps(w, ctx, o) {
     const apps = wgBarApps(w, ctx).filter((x) => x.on).map((x) => x.app);
@@ -896,6 +913,7 @@ function wgRender(w, ctx, mode = "home") {
   Object.assign(opts, w.opts);
   (kind.opts || []).forEach((o) => { opts[o.k] = w.opts[o.k] !== undefined ? !!w.opts[o.k] : o.d; });
   let body;
+  ctx.mode = mode;
   try {
     body = WG_BODY[w.kind](w, ctx, opts);
   } catch (e) {
@@ -912,7 +930,7 @@ function wgRender(w, ctx, mode = "home") {
   const title = wgTitle(w, ctx);
   // v2.22: título comprido (ex.: Treinos com aproveitamento) esconde o "↗ destino" pra caber inteiro
   const head = kind.bar ? "" : `<span class="wg-head"><span class="wg-head-icon">${icon}</span><span class="wg-head-title">${wgEsc(title)}</span>${badge}${openLabel && mode !== "preview" && title.length <= 30 ? `<span class="wg-head-go">↗${size === "P" ? "" : ` ${wgEsc(openLabel.replace(/^\S+\s/, ""))}`}</span>` : ""}</span>`;
-  const cls = `wg is-${size} is-${w.look}${app.soft ? " is-soft" : ""}${kind.bar ? " is-bar" : ""}${mode === "edit" ? " is-editing" : ""}`;
+  const cls = `wg is-${size} is-${w.look}${app.soft ? " is-soft" : ""}${kind.bar ? " is-bar" : ""}${w.kind === "x_dia" ? " is-dia" : ""}${mode === "edit" ? " is-editing" : ""}`;
   const style = `--h:${app.hue}`;
   const href = wgHref(w, ctx);
   let cover = "";
@@ -939,10 +957,9 @@ function renderPortalWidgets(apps, cfg) {
   // v2.22: a barrinha fixa só aparece pra quem ainda não ganhou a 📱 Barra de apps (home lotada)
   const fixedDock = !cfg.appsBar && !cfg.widgets.some((w) => w.kind === "x_apps");
   const dock = fixedDock ? `<nav class="pv-dock" aria-label="Menu dos apps">${apps.map((app) => `<a ${portalLinkAttrs(app, "pv-dock-btn")} aria-label="Menu do ${escapeHtml(app.title)}">${app.icon}</a>`).join("")}</nav>` : "";
-  const undo = wgLastRemoved ? '<button type="button" class="wg-undo" data-click="wgUndo">↩ Desfazer</button>' : "";
   if (editing) {
     return `<div class="wg-editbar">
-        <div class="wg-editbar-head"><b>🛠️ Montando a home</b><span>${undo}<button type="button" class="wg-btn is-add" data-click="wgAddOpen">＋ Widget</button><button type="button" class="wg-btn is-done" data-click="painelEditDone">✔ Pronto</button></span></div>
+        <div class="wg-editbar-head"><b>🛠️ Montando a home</b><span><button type="button" class="wg-btn is-add" data-click="wgAddOpen">＋ Widget</button><button type="button" class="wg-btn is-done" data-click="painelEditDone">✔ Pronto</button></span></div>
         <p class="wg-hint">Toca num widget pra configurar · ⠿ arrasta pra mudar de lugar · ✕ tira da home</p>
       </div>
       ${tiles}
@@ -1056,7 +1073,7 @@ function wgRenderSheet() {
       html += sec("📐 Tamanho", `<span class="wg-pills">${kind.sizes.map((s) => `<button type="button" class="wg-pill${pill(s === w.size)}" data-click="wgSetSize" data-size="${s}">${wgSizeName(w, s)}</button>`).join("")}</span>`);
     }
     // v2.22: 📱 Barra de apps: no lugar do "Ao tocar, abre…" vem a lista dos apps (quais e a ordem)
-    if (kind.bar) {
+    if (w.kind === "x_apps") {
       const rows = wgBarApps(w, ctx);
       html += sec("📱 Apps da barra", `<p class="wg-hint">Liga e desliga cada app e muda a ordem com as setas. Cada ícone abre o menu do app.</p><span class="wg-bar-list">${rows.map((x, i) => `<span class="wg-bar-row${x.on ? "" : " is-off"}">
           <button type="button" class="wg-bar-toggle" data-click="wgBarToggle" data-card="${x.app.id}" aria-pressed="${x.on}"><span>${x.on ? "☑" : "☐"}</span><span>${x.app.icon} ${wgEsc(x.app.short)}</span></button>
@@ -1132,7 +1149,51 @@ function wgShopToggle(el, event) {
 /* ---------------------------------------------------------------------
  * ⠿ Arrastar pra mudar de lugar (modo montar)
  * ------------------------------------------------------------------- */
+let wgUndoTimer = null;
+function wgUndoBar(text) {
+  const bar = document.getElementById("wgUndo");
+  if (!bar) return;
+  clearTimeout(wgUndoTimer);
+  bar.hidden = !text;
+  bar.firstElementChild.textContent = text;
+  if (text) wgUndoTimer = setTimeout(() => { bar.hidden = true; wgLastRemoved = null; }, 7000);
+}
+
+/* v3.20: a home abre espaço enquanto arrasta (na mesma grade); perto da borda ela rola.
+ * Trocar de grade (passar por uma barra que ocupa a linha) segue marcando o alvo e troca ao soltar. */
 let wgDrag = null;
+function wgDragPaint() {
+  const d = wgDrag;
+  d.tile.style.transform = `translate(${d.cx - d.x}px, ${d.cy + window.scrollY - d.y}px) scale(1.04)`;
+}
+function wgDragSwap(over) {
+  const d = wgDrag;
+  const sibs = [...d.tile.parentElement.children].filter((el) => el !== d.tile);
+  const before = new Map(sibs.map((el) => [el, el.getBoundingClientRect()]));
+  const was = d.tile.offsetParent ? { x: d.tile.offsetLeft, y: d.tile.offsetTop } : { x: 0, y: 0 };
+  const down = d.tile.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING;
+  over.parentElement.insertBefore(d.tile, down ? over.nextSibling : over);
+  d.x += d.tile.offsetLeft - was.x;
+  d.y += d.tile.offsetTop - was.y;
+  d.moved = true;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  sibs.forEach((el) => {
+    const a = before.get(el);
+    const b = el.getBoundingClientRect();
+    if (Math.abs(a.left - b.left) + Math.abs(a.top - b.top) < 1) return;
+    el.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+  });
+}
+function wgDragScroll() {
+  if (!wgDrag) return;
+  const edge = 90;
+  const v = wgDrag.cy < edge ? wgDrag.cy - edge : wgDrag.cy > window.innerHeight - edge ? wgDrag.cy - window.innerHeight + edge : 0;
+  if (v) {
+    window.scrollBy(0, v / 7);
+    wgDragPaint();
+  }
+  requestAnimationFrame(wgDragScroll);
+}
 document.addEventListener("pointerdown", (event) => {
   const grip = event.target instanceof Element ? event.target.closest("#portalViews .wg-grip") : null;
   if (!grip) return;
@@ -1140,7 +1201,9 @@ document.addEventListener("pointerdown", (event) => {
   if (!tile) return;
   event.preventDefault();
   const r = tile.getBoundingClientRect();
-  wgDrag = { id: tile.dataset.wid, tile, x: event.clientX, y: event.clientY, w: r.width, over: null };
+  wgDrag = { id: tile.dataset.wid, tile, x: event.clientX, y: event.clientY + window.scrollY, cx: event.clientX, cy: event.clientY, over: null, last: null, moved: false };
+  tile.style.pointerEvents = "none";
+  requestAnimationFrame(wgDragScroll);
   tile.classList.add("is-dragging");
   try { grip.setPointerCapture(event.pointerId); } catch (e) { /* tudo bem */ }
   try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* sem vibrar */ }
@@ -1148,22 +1211,40 @@ document.addEventListener("pointerdown", (event) => {
 document.addEventListener("pointermove", (event) => {
   if (!wgDrag) return;
   event.preventDefault();
-  wgDrag.tile.style.transform = `translate(${event.clientX - wgDrag.x}px, ${event.clientY - wgDrag.y}px) scale(1.04)`;
-  wgDrag.tile.style.pointerEvents = "none";
+  wgDrag.cx = event.clientX;
+  wgDrag.cy = event.clientY;
+  wgDragPaint();
   const under = document.elementFromPoint(event.clientX, event.clientY);
-  const over = under && under.closest ? under.closest("#portalViews .wg") : null;
+  const hit = under && under.closest ? under.closest("#portalViews .wg") : null;
+  const over = hit && hit !== wgDrag.tile ? hit : null;
   if (wgDrag.over && wgDrag.over !== over) wgDrag.over.classList.remove("is-drop");
-  wgDrag.over = over && over !== wgDrag.tile ? over : null;
-  if (wgDrag.over) wgDrag.over.classList.add("is-drop");
+  wgDrag.over = null;
+  if (!over) wgDrag.last = null;
+  if (!over || over === wgDrag.last) return; // só troca de novo depois de sair de cima
+  const same = over.parentElement === wgDrag.tile.parentElement && over.parentElement.classList.contains("wg-grid");
+  if (same) {
+    wgDrag.last = over;
+    wgDragSwap(over);
+    wgDragPaint();
+  } else {
+    wgDrag.over = over;
+    over.classList.add("is-drop");
+  }
 }, { passive: false });
 function wgDragEnd() {
   if (!wgDrag) return;
-  const { id, over, tile } = wgDrag;
+  const { id, over, tile, moved } = wgDrag;
   wgDrag = null;
   tile.classList.remove("is-dragging");
   tile.style.transform = "";
   tile.style.pointerEvents = "";
-  if (!over) return;
+  if (!over) {
+    if (!moved) return;
+    const order = [...document.querySelectorAll("#portalViews .wg")].map((el) => el.dataset.wid);
+    const ok = wgSave((list) => list.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)));
+    wgRedraw();
+    return ok;
+  }
   over.classList.remove("is-drop");
   const to = over.dataset.wid;
   const ok = wgSave((list) => {
@@ -1257,12 +1338,13 @@ tobaActions({
       closeTobaModal("widgetModal");
     }
     wgRedraw();
-    tobaToast(`🗑️ ${wgTitle(removed)} saiu (↩ Desfazer lá em cima)`);
+    wgUndoBar(`🗑️ ${wgTitle(removed)} saiu da home`);
   },
   wgUndo: () => {
     if (!wgLastRemoved) return;
     const { w, at } = wgLastRemoved;
     wgLastRemoved = null;
+    wgUndoBar("");
     const ok = wgSave((list) => list.splice(Math.min(at, list.length), 0, w));
     if (ok) wgRedraw();
   },

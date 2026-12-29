@@ -63,7 +63,7 @@
   border-radius: 999px;
   background: var(--tp-badge, var(--tp-color));
   color: #0d1117;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 900;
   text-align: center;
   border: 2px solid var(--bg);
@@ -458,7 +458,7 @@
 }
 
 .tp-card-sub {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 

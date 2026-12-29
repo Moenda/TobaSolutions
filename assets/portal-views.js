@@ -1,11 +1,11 @@
 /* =====================================================================
- * Portal · Visões da página inicial (v2.13, ⭐ Meu painel montável na v2.14)
+ * Portal · Visões da página inicial (v2.13)
  * ---------------------------------------------------------------------
  * Escolha na ⚙️ › Painel › 🖼️ Visão do painel:
  *   cards  = os cards completos de sempre (#modulesGrid, Configurador)
  *   linha  = uma linha enxuta por app, números em chips
  *   quad   = quadradinhos, 3 por linha, 1 número cada
- *   painel = ⭐ Meu painel: molde com quadradinhos ＋ que tu monta (v2.14)
+ *   painel = ⭐ Meus widgets (portal-widgets.js)
  *
  * Os apps vêm dos próprios <a class="app-card"> do index.html (portalCards
  * do portal.js: mesma ordem e mesmo 👁️/🙈 da "Ordem dos apps"). App novo:
@@ -16,14 +16,10 @@
  *      read = os valores, só leitura do banco do app).
  *
  * Preferência: "toba_portal_view" = { view, pins, layout, slots, widgets }.
- *   v2.17: widgets = a home de widgets da visão ⭐ (ver portal-widgets.js).
- *   v2.14: o ⭐ Meu painel virou mostrador de relógio: um molde (layout)
- *   com quadradinhos e cada um guarda o que vai nele (slots[i]):
- *     "<data-id>:<key>" = número de um app (PORTAL_APP_STATS)
- *     "app:<data-id>"   = atalho de um app
- *     "x:<key>"         = extra (PORTAL_EXTRAS: relógio, compras pra aprovar)
- *     ""                = vazio (mostra o ＋)
- *   pins (v2.13) continua gravado só com os números, pra não quebrar nada.
+ *   widgets = a home da visão ⭐ (portal-widgets.js) · dayOff = 🧭 Teu dia desligado
+ *   nas outras visões · dayBar/appsBar = esses widgets já entraram uma vez.
+ *   pins, layout e slots são do painel antigo (v2.13/v2.14): seguem gravados e
+ *   só servem pra montar os widgets de quem nunca abriu a visão nova.
  * Só UI: nenhum banco de app é gravado aqui.
  * ===================================================================== */
 
@@ -41,11 +37,9 @@ const PORTAL_VIEW_DEFAULTS = {
   layout: "classico",
 };
 
-/* Moldes do ⭐ Meu painel (grade de 6 colunas no celular).
- * Tamanhos: s = pequeno (3 por linha), m = médio (2 por linha),
- *           w = comprido (linha inteira), b = grandão (linha inteira, alto) */
+/* Moldes do painel da v2.14. A tela deles saiu na v3.20: ficam só porque quem nunca
+ * abriu os ⭐ widgets ainda ganha os seus a partir dos slots (wgFromSlots). */
 const PORTAL_SLOTS_MAX = 9;
-const PORTAL_SIZE_NAMES = { s: "pequeno", m: "médio", w: "comprido", b: "grandão" };
 const PORTAL_LAYOUTS = [
   { id: "classico", icon: "▦", label: "Clássico", sizes: "mmmmmmmm" },
   { id: "destaque", icon: "🌟", label: "Destaque", sizes: "bmmssssss" },
@@ -78,14 +72,12 @@ function getPortalViewConfig() {
 function savePortalViewConfig(cfg) {
   const pins = cfg.slots.filter((v) => v && !/^(app|x):/.test(v)).slice(0, PORTAL_PINS_MAX);
   // v2.22: appsBar = 1 -> já ganhou a 📱 Barra de apps (portal-widgets.js wgWithAppsBar)
-  if (!writePortalJson(PORTAL_VIEW_KEY, { view: cfg.view, pins, layout: cfg.layout, slots: cfg.slots, widgets: cfg.widgets, ...(cfg.appsBar ? { appsBar: 1 } : {}) })) {
+  if (!writePortalJson(PORTAL_VIEW_KEY, { view: cfg.view, pins, layout: cfg.layout, slots: cfg.slots, widgets: cfg.widgets, ...(cfg.appsBar ? { appsBar: 1 } : {}), ...(cfg.dayBar ? { dayBar: 1 } : {}), ...(cfg.dayOff ? { dayOff: true } : {}) })) {
     showPageMessage("A memória do navegador encheu e a visão não foi salva.", { title: "Não salvou", icon: "💾" });
     return false;
   }
   return true;
 }
-
-const portalLayout = (cfg) => PORTAL_LAYOUTS.find((l) => l.id === cfg.layout) || PORTAL_LAYOUTS[0];
 
 /* ---------------------------------------------------------------------
  * Números de cada app (só leitura, mesmas contas dos cards completos)
@@ -381,14 +373,13 @@ function renderPortalQuad(apps, stats, pending) {
   return `<div class="pv-grid">${apps.map((app) => {
     const s = portalLineStats(app.id, stats[app.id])[0];
     const alert = app.id === "toba-bank" && pending.count ? `<span class="pv-alert is-corner">🤖${pending.count}</span>` : "";
-    const dot = app.badge === "beta" ? '<span class="pv-dot" aria-label="Beta"></span>' : "";
     const num = app.soon
       ? '<span class="pv-sq-tag">em breve</span>'
       : s
-        ? `<span class="pv-sq-num${portalTone(s.tone)}">${escapeHtml(s.value.replace(` ${s.short}`, ""))}</span><span class="pv-sq-tag">${escapeHtml(s.short)}</span>`
+        ? `<span class="pv-sq-num${portalTone(s.tone)}${/\d/.test(s.value) ? "" : " is-text"}">${escapeHtml(s.value.replace(` ${s.short}`, ""))}</span><span class="pv-sq-tag">${escapeHtml(s.short)}</span>`
         : "";
     return `<a ${portalLinkAttrs(app, "pv-sq")} aria-label="${escapeHtml(app.title)}">
-      ${alert}${dot}
+      ${alert}
       <span class="pv-sq-icon">${app.icon}</span>
       <span class="pv-sq-name">${escapeHtml(app.short)}</span>
       ${num}
@@ -397,12 +388,7 @@ function renderPortalQuad(apps, stats, pending) {
 }
 
 /* ---------------------------------------------------------------------
- * ⭐ Meu painel (v2.14): mostrador de relógio
- * Molde com quadradinhos; o vazio mostra ＋ e um toque abre a escolha.
- * ✏️ Montar (ou segurar um quadradinho) entra no modo de montar: troca o
- * molde, troca/esvazia cada quadradinho. Escolher algo que já tá em outro
- * quadradinho troca os dois de lugar. Molde menor só esconde os que
- * sobraram (voltando pro maior eles reaparecem).
+ * Extras que os widgets usam + segurar um widget pra montar
  * ------------------------------------------------------------------- */
 const PORTAL_EXTRAS = [
   {
@@ -435,191 +421,6 @@ const PORTAL_EXTRAS = [
 ];
 
 let painelEditing = false;
-let painelPickIndex = -1;
-
-// O que um quadradinho mostra (ou null = vazio / item que não existe mais)
-function portalSlotParts(slot, ctx) {
-  if (!slot) return null;
-  const cut = slot.indexOf(":");
-  const kind = slot.slice(0, cut);
-  const key = slot.slice(cut + 1);
-  if (kind === "app") {
-    const app = ctx.byId[key];
-    if (!app) return null;
-    return { app, isApp: true, emoji: app.icon, label: app.title, short: app.short, value: app.short, sub: app.soon ? "em breve" : app.desc };
-  }
-  if (kind === "x") {
-    const ex = PORTAL_EXTRAS.find((e) => e.key === key);
-    if (!ex) return null;
-    return { ...ex.read(ctx), emoji: ex.label.split(" ")[0], label: ex.label, short: ex.short, href: ex.href, extra: key };
-  }
-  const def = PORTAL_APP_STATS[kind];
-  const item = def && def.items.find((i) => i.key === key);
-  const app = ctx.byId[kind];
-  if (!item || !app) return null;
-  const v = (ctx.stats[kind] && ctx.stats[kind][key]) || { value: "--" };
-  return { app, emoji: item.label.split(" ")[0], label: item.label, short: item.short, value: v.value, tone: v.tone, sub: v.sub };
-}
-
-// Nome curto de um item pra toast e folha ("💵 Livre hoje", "📱 Bank")
-function portalSlotName(slot, ctx) {
-  const p = portalSlotParts(slot, ctx);
-  if (!p) return "";
-  return p.isApp ? `${p.emoji} Atalho do ${p.short}` : p.label;
-}
-
-function portalPainelCtx() {
-  return {
-    byId: Object.fromEntries(portalCards.map((c) => [c.id, portalAppInfo(c)])),
-    stats: portalReadAllStats(),
-    pending: portalPendingInfo(),
-  };
-}
-
-function renderPainelTileInner(p, size, ctx) {
-  const tone = portalTone(p.tone);
-  const clock = p.clock ? " pv-clock" : "";
-  const alert = p.isApp && p.app.id === "toba-bank" && ctx.pending.count ? `<span class="pv-alert is-corner">🤖${ctx.pending.count}</span>` : "";
-  if (p.isApp) {
-    return size === "s"
-      ? `${alert}<span class="pv-slot-big">${p.emoji}</span><span class="pv-slot-tag is-name">${escapeHtml(p.short)}</span>`
-      : `${alert}<span class="pv-slot-app"><span class="pv-slot-big">${p.emoji}</span><span class="pv-slot-app-text"><span class="pv-slot-value">${escapeHtml(p.label)}</span><span class="pv-slot-sub">${escapeHtml(p.sub)}</span></span></span>`;
-  }
-  if (size === "s") {
-    return `<span class="pv-slot-emoji">${p.emoji}</span>
-      <span class="pv-slot-value${tone}${clock}" data-clock="value">${escapeHtml(p.value)}</span>
-      <span class="pv-slot-tag">${escapeHtml(p.short)}</span>`;
-  }
-  const appIcon = p.app ? `<span aria-hidden="true">${p.app.icon}</span>` : "";
-  return `<span class="pv-slot-label"><span>${escapeHtml(p.label)}</span>${appIcon}</span>
-    <span class="pv-slot-value${tone}${clock}" data-clock="value">${escapeHtml(p.value)}</span>
-    ${p.sub ? `<span class="pv-slot-sub${clock}" data-clock="sub">${escapeHtml(p.sub)}</span>` : ""}`;
-}
-
-function renderPainelTile(i, size, slot, ctx) {
-  const p = portalSlotParts(slot, ctx);
-  const cls = `pv-slot is-${size}`;
-  if (!p) {
-    const tag = size === "s" ? "" : `<span class="pv-plus-tag">${painelEditing ? `quadradinho ${PORTAL_SIZE_NAMES[size]}` : "toca e escolhe"}</span>`;
-    return `<button type="button" class="${cls} is-empty" data-click="pickPainelSlot" data-slot="${i}" aria-label="Escolher o que vai no quadradinho ${i + 1}"><span class="pv-plus">＋</span>${tag}</button>`;
-  }
-  const inner = renderPainelTileInner(p, size, ctx);
-  if (painelEditing) {
-    return `<button type="button" class="${cls} is-editing" data-click="pickPainelSlot" data-slot="${i}" aria-label="Trocar o quadradinho ${i + 1}">${inner}<span class="pv-slot-pen" aria-hidden="true">✏️</span></button>`;
-  }
-  if (p.app) return `<a ${portalLinkAttrs(p.app, cls)} data-slot="${i}">${inner}</a>`;
-  if (p.href) return `<a href="${escapeHtml(p.href)}" class="${cls}" data-slot="${i}">${inner}</a>`;
-  return `<div class="${cls}" data-slot="${i}">${inner}</div>`;
-}
-
-// Miniatura do molde (as caixinhas no tamanho certo)
-function renderLayoutMini(layout) {
-  return `<span class="pv-mini">${[...layout.sizes].map((sz) => `<i class="is-${sz}"></i>`).join("")}</span>`;
-}
-
-function renderPortalPainel(apps, cfg) {
-  const ctx = portalPainelCtx();
-  const layout = portalLayout(cfg);
-  const sizes = [...layout.sizes];
-  const tiles = sizes.map((sz, i) => renderPainelTile(i, sz, cfg.slots[i], ctx)).join("");
-  const filled = sizes.filter((_, i) => portalSlotParts(cfg.slots[i], ctx)).length;
-  const hidden = cfg.slots.slice(sizes.length).filter(Boolean).length;
-  const dock = apps.map((app) => `<a ${portalLinkAttrs(app, "pv-dock-btn")} aria-label="${escapeHtml(app.title)}">${app.icon}</a>`).join("");
-
-  if (painelEditing) {
-    const layouts = PORTAL_LAYOUTS.map((l) => `
-      <button type="button" class="pv-layout" data-click="setPainelLayout" data-layout="${l.id}" aria-pressed="${l.id === layout.id}">
-        ${renderLayoutMini(l)}<span class="pv-layout-name">${l.icon} ${l.label}</span>
-      </button>`).join("");
-    return `<div class="pv-edit-bar">
-        <div class="pv-edit-head"><b>✏️ Montando o painel</b><button type="button" class="pv-done" data-click="painelEditDone">✔ Pronto</button></div>
-        <div class="pv-layouts" role="group" aria-label="Molde do painel">${layouts}</div>
-        <p class="pv-edit-hint">Toca num quadradinho pra escolher, trocar ou esvaziar. Escolher um que já tá em outro lugar troca os dois de lugar.${hidden ? ` <b>${hidden} guardado${hidden === 1 ? "" : "s"}</b> fora desse molde: volta pra um maior que eles reaparecem.` : ""}</p>
-      </div>
-      <div class="pv-slots is-editing">${tiles}</div>`;
-  }
-  const first = !filled ? '<p class="pv-edit-hint is-center">Painel vazio: toca num ＋ e escolhe o que vai em cada quadradinho 😎</p>' : "";
-  return `${first}<div class="pv-slots">${tiles}</div>
-    <nav class="pv-dock" aria-label="Atalhos dos apps">${dock}</nav>
-    <button type="button" class="pv-edit" data-click="painelEdit">✏️ Montar o painel <span>(ou segura um quadradinho)</span></button>`;
-}
-
-/* Folha "O que vai aqui?" (o ＋ ou o ✏️ de um quadradinho) */
-function renderPainelPickSheet() {
-  const box = document.getElementById("portalPinsList");
-  if (!box || painelPickIndex < 0) return;
-  const cfg = getPortalViewConfig();
-  const layout = portalLayout(cfg);
-  const i = painelPickIndex;
-  const size = layout.sizes[i] || "m";
-  const ctx = portalPainelCtx();
-  const current = cfg.slots[i];
-  const visibleSlots = layout.sizes.length;
-  document.getElementById("painelPickTitle").textContent = current ? `✏️ Quadradinho ${i + 1}` : `＋ O que vai no quadradinho ${i + 1}?`;
-  document.getElementById("painelPickText").innerHTML = current && portalSlotParts(current, ctx)
-    ? `Agora: <b>${escapeHtml(portalSlotName(current, ctx))}</b> · quadradinho ${PORTAL_SIZE_NAMES[size]}. Toca em outro pra trocar.`
-    : `Quadradinho ${PORTAL_SIZE_NAMES[size]}. Toca no que tu quer ver aqui.`;
-
-  const chip = (value, label) => {
-    const at = cfg.slots.indexOf(value);
-    const on = at === i;
-    const elsewhere = at >= 0 && !on;
-    const where = elsewhere ? `<span class="pv-pin-where">${at < visibleSlots ? `#${at + 1}` : "guardado"}</span>` : "";
-    return `<button type="button" class="chip-btn pv-pin${on ? " is-on" : ""}${elsewhere ? " is-used" : ""}" data-click="setPainelSlot" data-value="${escapeHtml(value)}" aria-pressed="${on}">${escapeHtml(label)}${where}</button>`;
-  };
-  const group = (title, chips) => `<div class="pv-pin-group"><div class="pv-pin-app">${title}</div><div class="pv-pin-chips">${chips}</div></div>`;
-
-  const extras = group("✨ Extras", PORTAL_EXTRAS.map((e) => chip(`x:${e.key}`, e.label)).join(""));
-  const shortcuts = group("📱 Atalho de app", portalCards.filter((c) => c.visible).map((c) => chip(`app:${c.id}`, `${c.icon} ${c.title.replace(/^Toba\s+/i, "")}`)).join(""));
-  const numbers = portalCards
-    .filter((c) => PORTAL_APP_STATS[c.id])
-    .map((c) => group(`${c.icon} ${escapeHtml(c.title)}`, PORTAL_APP_STATS[c.id].items.map((item) => chip(`${c.id}:${item.key}`, item.label)).join("")))
-    .join("");
-  const clear = current ? '<button type="button" class="btn btn-secondary pv-clear" data-click="setPainelSlot" data-value="">🗑️ Deixar vazio (volta o ＋)</button>' : "";
-  box.innerHTML = extras + shortcuts + numbers + clear;
-}
-
-function openPainelPick(index) {
-  const cfg = getPortalViewConfig();
-  if (!(index >= 0 && index < portalLayout(cfg).sizes.length)) return;
-  painelPickIndex = index;
-  renderPainelPickSheet();
-  openTobaModal("pinsModal");
-}
-
-function setPainelSlot(value) {
-  const i = painelPickIndex;
-  const cfg = getPortalViewConfig();
-  if (i < 0 || (value && !portalSlotOk(value))) return;
-  const ctx = portalPainelCtx();
-  const old = cfg.slots[i];
-  const at = value ? cfg.slots.indexOf(value) : -1;
-  if (at === i) {
-    closeTobaModal("pinsModal");
-    return;
-  }
-  if (at >= 0) cfg.slots[at] = old; // já tava em outro: troca os dois de lugar
-  cfg.slots[i] = value;
-  if (!savePortalViewConfig(cfg)) return;
-  painelPickIndex = -1;
-  closeTobaModal("pinsModal");
-  renderPortalViewPicker();
-  renderPortalViews();
-  if (!value) tobaToast(`🗑️ Quadradinho ${i + 1} vazio`);
-  else if (at >= 0) tobaToast(`🔄 ${portalSlotName(value, ctx)} trocou de lugar`);
-  else tobaToast(`✅ ${portalSlotName(value, ctx)} no quadradinho ${i + 1}`);
-}
-
-function setPainelLayout(id) {
-  const cfg = getPortalViewConfig();
-  const layout = PORTAL_LAYOUTS.find((l) => l.id === id);
-  if (!layout || cfg.layout === id) return;
-  cfg.layout = id;
-  if (!savePortalViewConfig(cfg)) return;
-  renderPortalViewPicker();
-  renderPortalViews();
-  tobaToast(`${layout.icon} Molde ${layout.label}`);
-}
 
 function setPainelEditing(on) {
   painelEditing = !!on;
@@ -643,7 +444,7 @@ let painelPress = null;
 let painelSkipClick = false;
 document.addEventListener("pointerdown", (event) => {
   painelSkipClick = false; // toque novo = gesto novo
-  const tile = event.target instanceof Element ? event.target.closest("#portalViews .pv-slot, #portalViews .wg") : null;
+  const tile = event.target instanceof Element ? event.target.closest("#portalViews .wg") : null;
   if (!tile || painelEditing || tile.closest(".wg-gal-preview")) return;
   clearTimeout(painelPress?.timer);
   painelPress = {
@@ -675,15 +476,33 @@ document.addEventListener("click", (event) => {
   event.stopPropagation();
 }, true);
 document.addEventListener("contextmenu", (event) => {
-  if (event.target instanceof Element && event.target.closest("#portalViews .pv-slot, #portalViews .wg")) event.preventDefault();
+  if (event.target instanceof Element && event.target.closest("#portalViews .wg")) event.preventDefault();
 });
 
+// v3.20: o que mudou de número desde o último desenho acende a borda uma vez
+function portalSnapshot(box) {
+  return new Map([...box.querySelectorAll(".wg[data-wid]:not(.is-bar), .pv-sq[data-app], .pv-row[data-app]")]
+    .filter((el) => !el.querySelector(".pv-clock"))
+    .map((el) => [el.dataset.wid || el.dataset.app, el.textContent]));
+}
+
 function renderPortalViews() {
+  const box = document.getElementById("portalViews");
+  const before = box ? portalSnapshot(box) : new Map();
+  drawPortalViews();
+  if (!before.size || painelEditing) return;
+  portalSnapshot(box).forEach((text, id) => {
+    if (before.has(id) && before.get(id) !== text) box.querySelector(`[data-wid="${CSS.escape(id)}"], [data-app="${CSS.escape(id)}"]`).classList.add("is-changed");
+  });
+}
+
+function drawPortalViews() {
   const box = document.getElementById("portalViews");
   const grid = document.getElementById("modulesGrid");
   if (!box || !grid || !portalCards.length) return;
   const cfg = getPortalViewConfig();
   const isCards = cfg.view === "cards";
+  renderPortalDay(cfg); // v3.20: 🧭 Teu dia (nos ⭐ widgets ele é um widget)
   grid.hidden = !isCards;
   box.hidden = isCards;
   box.dataset.view = cfg.view;
@@ -694,8 +513,8 @@ function renderPortalViews() {
   }
   const apps = portalCards.filter((c) => c.visible).map(portalAppInfo);
   if (cfg.view === "painel") {
-    // v2.17: widgets (portal-widgets.js); o molde de quadradinhos da v2.14 fica de reserva
-    box.innerHTML = typeof renderPortalWidgets === "function" ? renderPortalWidgets(apps, cfg) : renderPortalPainel(apps, cfg);
+    box.innerHTML = renderPortalWidgets(apps, cfg); // v2.17
+    diaAfterRender();
     return;
   }
   const stats = portalReadAllStats();
@@ -717,6 +536,11 @@ function renderPortalViewPicker() {
       <span class="pv-pick-text"><b>${v.label}</b><span>${v.desc}</span></span>
     </button>`).join("");
   const pinsBtn = document.getElementById("portalPinsMenuDesc");
+  const dayCheck = document.getElementById("chkDiaHome");
+  if (dayCheck) {
+    dayCheck.checked = !cfg.dayOff;
+    dayCheck.closest("label").hidden = cfg.view === "painel";
+  }
   if (pinsBtn) {
     const n = Array.isArray(cfg.widgets) ? cfg.widgets.length : 0;
     pinsBtn.textContent = `🧩 ${n} ${n === 1 ? "widget" : "widgets"} na home · cor de cada app, tamanho e o que abre`;
@@ -735,9 +559,6 @@ function setPortalView(view) {
 
 tobaActions({
   setPortalView: (el) => setPortalView(el.dataset.view),
-  pickPainelSlot: (el) => openPainelPick(Number(el.dataset.slot)),
-  setPainelSlot: (el) => setPainelSlot(el.dataset.value || ""),
-  setPainelLayout: (el) => setPainelLayout(el.dataset.layout),
   painelEdit: () => setPainelEditing(true),
   painelEditDone: () => {
     setPainelEditing(false);

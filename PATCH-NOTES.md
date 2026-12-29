@@ -5468,3 +5468,26 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Perfil › Meu corpo. Trocar o período, tocar em Ver a evolução, abrir o Descanso e tocar num músculo. No ano de treino, tocar num quadradinho.
 
 **Commit sugerido:** `v3.19 - Perfil: boneco novo, meu corpo com evolucao e descanso, ficha do musculo, ano de treino e proximo premio`
+
+---
+
+## v3.20 — 🧭 Teu dia na home
+
+**Arquivos novos/alterados:** `assets/dia-contas.js` (NOVO), `assets/portal-dia.js` (NOVO), `assets/portal-dia.css` (NOVO), `testes/dia.test.js` (NOVO), `index.html`, `assets/portal-views.js`, `assets/portal-widgets.js`, `assets/portal.css`, `assets/toba-player.css`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`
+
+1. **🧭 Teu dia:** a home mostra em destaque a próxima coisa do dia, de qualquer app: tarefa, rega, refeição do Ozemtoba ou evento do Calendar.
+2. **✓ Marca dali mesmo:** o botão redondo marca a tarefa ou a refeição, e a próxima sobe no lugar. Tocou errado? Toca de novo e desmarca.
+3. **🛤️ Trilho do dia:** o dia inteiro numa linha que arrasta pro lado, com o horário do trampo, o agora andando e a hora de deitar. Tocar num pino mostra o que é.
+4. **⏳ Sem hora:** o que não tem horário e as atrasadas ficam embaixo.
+5. **⭐ Meus widgets:** o Teu dia entra sozinho no topo, uma vez só. Dá pra mudar de lugar ou tirar. Nas outras visões ele liga e desliga na ⚙️ › Painel.
+6. **⠿ Arrastar widget:** os outros abrem espaço enquanto o dedo anda, e a tela rola sozinha perto da borda.
+7. **↩ Desfazer:** tirar um widget mostra o Desfazer embaixo, na hora.
+8. **✨ O que mudou acende:** com a home aberta, o quadradinho que trocou de número brilha uma vez.
+9. **Consertos:** o S de SOLUTIONS e o km/l do Consumo não ficam mais cortados, a receita do dia ganhou 2 linhas no quadradinho, sobra prevista negativa não aparece mais em verde, e as letras miúdas cresceram.
+10. **Saiu:** a bolinha azul de "novo" dos quadradinhos, que já não era novidade.
+
+**Dados:** campos novos e opcionais só na preferência da home (`dayBar` e `dayOff` em `toba_portal_view`). Nenhum banco mudou de formato.
+
+**Como testar:** abrir a home, marcar a coisa em destaque, tocar num pino do trilho. Depois ⚙️ › Montar os widgets, arrastar um pelo ⠿ e tirar outro.
+
+**Commit sugerido:** `v3.20 - Home: teu dia numa linha do tempo com tudo dos apps, arrastar widget ao vivo e desfazer`

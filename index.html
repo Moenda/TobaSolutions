@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="assets/toba-common.css" />
   <link rel="stylesheet" href="assets/toba-player.css" />
   <link rel="stylesheet" href="assets/portal.css" />
+  <link rel="stylesheet" href="assets/portal-dia.css" />
 </head>
 
 <body>
@@ -39,6 +40,9 @@
 
     <!-- App Android: compras do cartão esperando aprovação no Gastos (v1.47) -->
     <a class="portal-pending" id="portalPending" href="./TobaBank/TobaBank-Gastos.html?pending=1" hidden></a>
+
+    <!-- v3.20: 🧭 Teu dia (assets/portal-dia.js). Nos ⭐ widgets ele é o widget x_dia -->
+    <div id="portalDay" hidden></div>
 
     <!--
       Cada app é um <a class="app-card" data-id="...">. Para um app novo,
@@ -188,12 +192,13 @@
       <div class="toba-settings-label">🎛️ Painel</div>
       <div class="pv-picker-label">🖼️ Visão da página inicial</div>
       <div class="pv-picker" id="portalViewPicker" role="group" aria-label="Visão da página inicial"></div>
+      <label class="check-row dl-check"><span>🧭 Teu dia em cima dos apps</span><input type="checkbox" id="chkDiaHome" data-change="toggleDiaOff" /></label>
       <div class="toba-menu">
         <button type="button" class="toba-menu-btn" data-click="openPinsConfig">
           <span class="toba-menu-icon">⭐</span>
           <span class="toba-menu-text">
             <span class="toba-menu-title">Montar os widgets</span>
-            <span class="toba-menu-desc" id="portalPinsMenuDesc">Molde com quadradinhos ＋ que tu escolhe</span>
+            <span class="toba-menu-desc" id="portalPinsMenuDesc">Escolhe o que aparece e onde</span>
           </span>
           <span class="toba-hub-chevron">›</span>
         </button>
@@ -347,17 +352,7 @@
     </div>
   </div>
 
-  <!-- v2.14: o que vai num quadradinho do ⭐ Meu painel (o ＋ ou o ✏️ abre, portal-views.js) -->
-  <div class="toba-modal" id="pinsModal">
-    <div class="toba-sheet">
-      <div class="toba-sheet-header">
-        <h3 id="painelPickTitle">＋ O que vai aqui?</h3>
-        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
-      </div>
-      <p class="toba-sheet-text" id="painelPickText"></p>
-      <div class="pv-pin-list" id="portalPinsList"></div>
-    </div>
-  </div>
+  <div class="undo-bar" id="wgUndo" role="status" hidden><span></span><button type="button" data-click="wgUndo">Desfazer</button></div>
 
   <!-- v2.17: ⭐ Meus widgets: ＋ escolhe o app, galeria, ⚙️ config de cada widget (portal-widgets.js) -->
   <div class="toba-modal" id="widgetModal">
@@ -399,8 +394,10 @@
   <script src="assets/toba-social.js"></script>
   <script src="TobaHealth/js/hall-shared.js"></script>
   <script src="TobaRoutine/js/routine-alerts.js"></script>
+  <script src="assets/dia-contas.js"></script>
   <script src="assets/portal.js"></script>
   <script src="assets/portal-widgets.js"></script>
+  <script src="assets/portal-dia.js"></script>
   <script src="assets/portal-views.js"></script>
   <script src="assets/portal-sync.js"></script>
   <script src="assets/launcher-feed.js"></script>
