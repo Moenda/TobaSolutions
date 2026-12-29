@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../assets/toba-common.css" />
   <link rel="stylesheet" href="css/routine-base.css" />
   <link rel="stylesheet" href="css/garden.css" />
+  <link rel="stylesheet" href="css/garden-shelf.css" />
   <title>Toba Routine ⚡ Garden</title>
 </head>
 
@@ -33,13 +34,19 @@
       </div>
     </header>
 
-    <section class="card toba-hero gd-hero" id="gdHero"></section>
+    <section class="card gh" id="gdHero"></section>
     <div id="gdToday"></div>
     <div id="gdList"></div>
     <div id="gdGone"></div>
     <!-- 📚 Enciclopédia + 🩻 Raio-X 5000 (subpágina, garden-book-ui.js) -->
     <section id="gdBook" class="gd-book" hidden></section>
   </main>
+
+  <!-- ↩ Desfazer (rega, 🤚, adubo, registro apagado, saiu do jardim) -->
+  <div class="undo-bar" id="undoBar" role="status" hidden>
+    <span id="undoText"></span>
+    <button type="button" data-click="undoGarden">Desfazer</button>
+  </div>
 
   <!-- Itens só desta página dentro da ⚙️ -->
   <div id="tobaSettingsExtra" hidden>
@@ -237,7 +244,7 @@
         <h3 id="gardenCheckTitle">🤚 Conferi</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
-      <p class="gd-check-ask">Enfia o dedo uns 2 cm na terra. Como tá?</p>
+      <p class="gd-check-ask">Enfia o dedo uns 2 cm na terra. Tá como?</p>
       <div class="gd-check-row">
         <button type="button" class="gd-check-btn" data-click="gardenCheckAnswer" data-kind="wet"><b>💦</b>Úmida</button>
         <button type="button" class="gd-check-btn" data-click="gardenCheckAnswer" data-kind="dry"><b>🏜️</b>Seca</button>
@@ -255,10 +262,12 @@
       </div>
       <div class="gd-help">
         <div class="gd-help-block">
-          <p><b>💧 Caixinha d'água:</b> cada vaso tem uma barrinha de água.</p>
-          <p><b>Regou:</b> a barrinha enche.</p>
-          <p><b>Todo dia:</b> ela esvazia um pouco.</p>
-          <p><b>Esvaziou:</b> é dia de regar.</p>
+          <p><b>💧 Água no vaso:</b> o azul dentro do vaso é quanto ainda tem de água.</p>
+          <p><b>Regou:</b> o vaso enche.</p>
+          <p><b>Todo dia:</b> ele esvazia um pouco.</p>
+          <p><b>Esvaziou:</b> a planta murcha e sobe pro topo, é dia de regar.</p>
+          <p><b>📅 A semana:</b> o 💧 embaixo do dia diz quantas bebem. Toca no dia pra ver quem.</p>
+          <p><b>Regou sem querer?</b> Toca em Desfazer.</p>
         </div>
         <div class="gd-help-block">
           <p><b>☀️ O que seca mais rápido:</b> calor, sol direto, vaso pequeno e vaso de barro.</p>
@@ -297,7 +306,7 @@
           <p><b>Tipos:</b> chorume, foliar, NPK 10-10-10, NPK 4-14-8 (flor), húmus ou outro.</p>
           <p><b>💧 Foi na água:</b> chorume diluído também conta como rega.</p>
           <p><b>🍽️ Com fome:</b> passou do tempo de adubar da espécie. No inverno ela come a metade.</p>
-          <p><b>Só aviso:</b> o adubo não mexe na barrinha da água.</p>
+          <p><b>Só aviso:</b> o adubo não mexe na água do vaso.</p>
         </div>
         <div class="gd-help-block">
           <p><b>🌿 Teu jardim:</b> separado por canto da casa (cada cômodo, varanda e ar livre).</p>
@@ -369,6 +378,7 @@
   <script src="js/routine-plan.js"></script>
   <script src="js/garden-book.js"></script>
   <script src="js/garden-book-ui.js"></script>
+  <script src="js/garden-shelf.js"></script>
   <script src="js/garden.js"></script>
   <script src="../assets/launcher-feed.js"></script>
   <script src="../assets/pwa-register.js"></script>

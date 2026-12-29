@@ -54,7 +54,7 @@
  *                 ausente = não disse; banheiro úmido seca a terra mais devagar),
  *                 note, createdAt, archivedAt?, goneWhy?: "died"|"gave"|"other" (desde v2.46,
  *                 junto do archivedAt = 🪦 cemitério verde) } ],
- *     log: [ { id: "w-<ts>-<rand4>", plantId, date, at: ms, kind: "water"|"wet"|"dry", first?: true } ],
+ *     log: [ { id: "w-<ts>-<rand4>", plantId, date, at: ms, kind: "water"|"wet"|"dry", first?: true, pts?: 0-10 (v3.10) } ],
  *     feeds: [ { id: "f-<ts>-<rand4>", plantId, date, at: ms, type: "chorume"|"foliar"|"npk"|"flor"|"humus"|"outro" } ]
  *            (desde v2.51, 🧪 adubo; se foi na água da rega, o 💧 vai à parte no log),
  *     place: { lat, lng, name } | null (null = São Paulo),
@@ -239,6 +239,7 @@ function normalizeRoutineGarden(db) {
     e.kind = pick(ROUTINE_GARDEN_PICKS.log, e.kind, "water");
     e.at = Number(e.at) || new Date(`${e.date}T12:00:00`).getTime();
     if (e.first !== undefined) e.first = e.first === true;
+    if (e.pts !== undefined && !(Number.isFinite(e.pts) && e.pts >= 0 && e.pts <= 10)) delete e.pts; // v3.10: pontos da rega
   });
   // 🧪 Adubo (desde v2.51): separado do log pra não mexer na conta da rega
   g.feeds = Array.isArray(g.feeds) ? g.feeds.filter((f) => f && typeof f === "object" && f.plantId && routineIsIso(f.date)) : [];

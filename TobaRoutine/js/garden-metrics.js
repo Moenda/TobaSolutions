@@ -233,17 +233,24 @@ function gardenRainGain(plant, day) {
   return Math.min(100, day.rain * 10);
 }
 
-// Último "marco" da caixinha: rega (100%), conferi úmida/seca ou o chute inicial
-function gardenStartPoint(plant, log) {
+// Último "marco" da caixinha: rega (100%), conferi úmida/seca ou o chute inicial.
+// "Úmida" garante pelo menos meio vaso, mas não tira água: conferir no dia seguinte da rega
+// derrubava a caixinha pra metade (até a v3.08) e a planta "secava" antes da hora.
+function gardenStartPoint(plant, log, weather = gardenReadWeather()) {
   const profile = gardenProfile(plant);
+  const half = profile.dryTo + (100 - profile.dryTo) * 0.5;
   const events = log.filter((e) => String(e.plantId) === String(plant.id)).sort((a, b) => (a.at || 0) - (b.at || 0));
-  const last = events[events.length - 1];
-  if (!last) {
-    return { date: gardenIsIso(plant.createdAt) ? plant.createdAt : toIsoDate(), level: profile.dryTo + (100 - profile.dryTo) * 0.5, guess: true };
-  }
-  if (last.kind === "wet") return { date: last.date, level: profile.dryTo + (100 - profile.dryTo) * 0.5, guess: false };
-  if (last.kind === "dry") return { date: last.date, level: profile.dryTo, guess: false };
-  return { date: last.date, level: 100, guess: false };
+  if (!events.length) return { date: gardenIsIso(plant.createdAt) ? plant.createdAt : toIsoDate(), level: half, guess: true };
+  let i = events.length - 1;
+  while (i > 0 && events[i].kind === "wet") i -= 1;
+  let point = null;
+  events.slice(i).forEach((e) => {
+    let level = 100;
+    if (e.kind === "dry") level = profile.dryTo;
+    if (e.kind === "wet") level = point ? Math.max(half, gardenSimulate(plant, point, e.date, weather).level) : half;
+    point = { date: e.date, level, guess: false };
+  });
+  return point;
 }
 
 // Simula do marco até achar o dia do seco (ou o limite). Devolve o nível de hoje e o dia de regar.
@@ -253,7 +260,8 @@ function gardenSimulate(plant, start, today, weather) {
   let due = level <= profile.dryTo ? start.date : null;
   let todayLevel = start.date >= today ? level : null;
   let day = start.date;
-  for (let i = 0; i < GARDEN_SIM_MAX_DAYS; i++) {
+  const limit = tobaAddDays(start.date > today ? start.date : today, GARDEN_SIM_MAX_DAYS); // conta a partir de hoje: rega antiga também chega no nível de hoje
+  while (day < limit) {
     if (day >= today && due) break;
     day = tobaAddDays(day, 1);
     const w = gardenDayWeather(weather, day);
@@ -311,7 +319,7 @@ function gardenFeedStatus(plant, db, today = toIsoDate()) {
 function gardenPlantStatus(plant, db, today = toIsoDate(), weather = gardenReadWeather()) {
   const g = gardenOf(db);
   const profile = gardenProfile(plant);
-  const start = gardenStartPoint(plant, g.log);
+  const start = gardenStartPoint(plant, g.log, weather);
   const sim = gardenSimulate(plant, start, today, weather);
   const daysLeft = Math.round((new Date(`${sim.due}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000);
   const span = 100 - profile.dryTo;
@@ -329,29 +337,32 @@ function gardenPlantStatus(plant, db, today = toIsoDate(), weather = gardenReadW
   return { level: sim.level, fill, due: sim.due, daysLeft, late: Math.max(0, -daysLeft), state, rainMm: Math.round(rainMm), hot, guess: start.guess };
 }
 
-// Pontos de cuidado e nível (das regas no log, com a caixinha de cada momento)
-function gardenPlantCare(plant, db, weather = gardenReadWeather()) {
-  const g = gardenOf(db);
+// Pontos de uma rega no dia `date`, com o que tinha no vaso antes dela:
+// 10 na hora certa · 6 no meio · 4 atrasou feio · 1 afogou
+function gardenWaterPoints(plant, before, date, weather = gardenReadWeather()) {
   const profile = gardenProfile(plant);
-  const events = g.log.filter((e) => String(e.plantId) === String(plant.id)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const sim = gardenSimulate(plant, gardenStartPoint(plant, before, weather), date, weather);
+  const span = 100 - profile.dryTo;
+  const fill = span > 0 ? ((sim.level - profile.dryTo) / span) * 100 : 0;
+  const lateDays = Math.round((new Date(`${date}T12:00:00`) - new Date(`${sim.due}T12:00:00`)) / 86400000);
+  if (fill > 70) return 1;
+  if (lateDays > 2) return 4;
+  return fill <= 25 ? 10 : 6;
+}
+
+// Pontos de cuidado e nível. Cada rega guarda os pontos dela (log[].pts, v3.10): a previsão só vive
+// 45 dias, então recalcular o passado mudava ponto antigo e a planta podia descer de nível.
+function gardenPlantCare(plant, db, weather = gardenReadWeather()) {
+  const events = gardenOf(db).log.filter((e) => String(e.plantId) === String(plant.id)).sort((a, b) => (a.at || 0) - (b.at || 0));
   let points = 0;
   let onTime = 0;
   let waters = 0;
   events.forEach((entry, i) => {
     if (entry.kind !== "water" || entry.first) return;
     waters += 1;
-    const before = events.slice(0, i);
-    const start = gardenStartPoint(plant, before);
-    const sim = gardenSimulate(plant, start, entry.date, weather);
-    const span = 100 - profile.dryTo;
-    const fill = span > 0 ? ((sim.level - profile.dryTo) / span) * 100 : 0;
-    const lateDays = Math.round((new Date(`${entry.date}T12:00:00`) - new Date(`${sim.due}T12:00:00`)) / 86400000);
-    if (fill > 70) points += 1; // afogou: quase não conta
-    else if (lateDays > 2) points += 4; // atrasou feio
-    else if (fill <= 25) {
-      points += 10;
-      onTime += 1;
-    } else points += 6;
+    const pts = Number.isFinite(entry.pts) ? entry.pts : gardenWaterPoints(plant, events.slice(0, i), entry.date, weather);
+    points += pts;
+    if (pts >= 10) onTime += 1;
   });
   // Conferir a terra também é cuidado
   points += events.filter((e) => e.kind === "wet" || e.kind === "dry").length * 3;
@@ -361,6 +372,34 @@ function gardenPlantCare(plant, db, weather = gardenReadWeather()) {
   });
   const next = GARDEN_LEVELS.find((l) => l.min > points) || null;
   return { points, waters, onTime, level, next };
+}
+
+// Anota os pontos das regas que ainda não têm. Muda o banco recebido, não grava. Rodar 2x dá no mesmo.
+function gardenKeepPoints(db) {
+  const g = gardenOf(db);
+  if (!g.log.some((e) => e.kind === "water" && !e.first && !Number.isFinite(e.pts))) return;
+  const weather = gardenReadWeather();
+  g.plants.forEach((plant) => {
+    const events = g.log.filter((e) => String(e.plantId) === String(plant.id)).sort((a, b) => (a.at || 0) - (b.at || 0));
+    events.forEach((e, i) => {
+      if (e.kind === "water" && !e.first && !Number.isFinite(e.pts)) e.pts = gardenWaterPoints(plant, events.slice(0, i), e.date, weather);
+    });
+  });
+}
+
+// De quantos em quantos dias ela vem sendo regada (média das últimas 6 vezes). null = ainda não dá pra saber
+function gardenRhythm(plant, db) {
+  const dates = [...new Set(gardenOf(db).log.filter((e) => String(e.plantId) === String(plant.id) && e.kind === "water" && !e.first).map((e) => e.date))].sort().slice(-7);
+  if (dates.length < 3) return null;
+  return Math.max(1, Math.round((new Date(`${dates[dates.length - 1]}T12:00:00`) - new Date(`${dates[0]}T12:00:00`)) / 86400000 / (dates.length - 1)));
+}
+
+// Os próximos 7 dias: quem precisa de água em cada um (a próxima rega de cada planta)
+function gardenWeek(summary, today = toIsoDate()) {
+  return [0, 1, 2, 3, 4, 5, 6].map((i) => {
+    const date = tobaAddDays(today, i);
+    return { date, plants: summary.list.filter(({ status }) => status.state !== "rain" && (i === 0 ? status.state === "water" : status.due === date)).map((x) => x.plant) };
+  });
 }
 
 // Resumo do jardim (hub e card)
@@ -373,6 +412,7 @@ function gardenSummary(db, today = toIsoDate()) {
     water: list.filter((x) => x.status.state === "water"),
     rain: list.filter((x) => x.status.state === "rain"),
     soon: list.filter((x) => x.status.state === "soon"),
+    check: list.filter((x) => x.status.state === "check"),
     list,
   };
 }
@@ -464,7 +504,7 @@ function gardenWaterDue(db, day = toIsoDate(), at = Date.now()) {
   const weather = gardenReadWeather();
   const due = gardenActivePlants(db).filter((plant) => gardenPlantStatus(plant, db, day, weather).state === "water");
   const date = toIsoDate(new Date(at));
-  const fresh = due.map((plant, i) => ({ id: `w-${at}-${i}${Math.random().toString(36).slice(2, 6)}`, plantId: String(plant.id), date, at, kind: "water", via: "task" }));
+  const fresh = due.map((plant, i) => ({ id: `w-${at}-${i}${Math.random().toString(36).slice(2, 6)}`, plantId: String(plant.id), date, at, kind: "water", via: "task", pts: gardenWaterPoints(plant, gardenOf(db).log, date, weather) }));
   if (fresh.length) db.garden.log = [...(Array.isArray(db.garden.log) ? db.garden.log : []), ...fresh];
   return fresh.length;
 }

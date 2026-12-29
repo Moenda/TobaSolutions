@@ -9,123 +9,10 @@
   width: 100%;
 }
 
-/* Topo (anel e número: .toba-hero do toba-common.css) */
-.gd-hero {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.gd-weather {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-soft);
-  background: var(--surface-2);
+/* Linha miúda do cemitério */
+.gd-plant-meta {
+  font-size: 0.75rem;
   color: var(--muted);
-  font-size: 0.74rem;
-  cursor: pointer;
-}
-
-.gd-weather strong {
-  color: var(--text);
-  font-size: 0.8rem;
-}
-
-.gd-forecast {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-}
-
-.gd-fday {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 5px 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  font-size: 0.62rem;
-  color: var(--muted);
-}
-
-.gd-fday b {
-  font-size: 1rem;
-  font-weight: 400;
-}
-
-.gd-fday.is-rain {
-  box-shadow: inset 0 0 0 1px rgba(88, 166, 255, 0.55);
-}
-
-.gd-mm {
-  color: var(--gd-water);
-  min-height: 0.8em;
-}
-
-/* Linha da planta (.toba-row): o nível fica na quina da foto */
-.gd-plant {
-  margin-bottom: 8px;
-  cursor: pointer;
-}
-
-.gd-plant.is-water,
-.gd-plant.is-rain {
-  border-color: color-mix(in srgb, var(--rc) 55%, var(--border-soft));
-}
-
-.gd-plant-face {
-  position: relative;
-  flex: 0 0 auto;
-}
-
-.gd-plant-face .toba-row-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  font-size: 1.5rem;
-}
-
-.gd-plant-face small {
-  position: absolute;
-  right: -5px;
-  bottom: -5px;
-  font-size: 0.85rem;
-  line-height: 1;
-}
-
-.gd-plant-body {
-  gap: 3px;
-}
-
-.gd-plant-meta,
-.gd-plant-next {
-  font-size: 0.7rem;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.gd-plant.is-water .gd-plant-next {
-  color: var(--rc);
-  font-weight: 700;
-}
-
-.gd-plant-actions {
-  display: flex;
-  gap: 6px;
-  flex: 0 0 auto;
-}
-
-.gd-check {
-  border-color: var(--border);
-  background: var(--surface-3);
 }
 
 /* Barrinha de água */
@@ -143,14 +30,6 @@
   border-radius: 99px;
   background: var(--gd-water);
   transition: width 0.4s ease;
-}
-
-.gd-gauge.is-low > span {
-  background: var(--gold, #e3b341);
-}
-
-.gd-gauge.is-dry > span {
-  background: var(--red, #f85149);
 }
 
 .gd-gauge.is-xp > span {
@@ -181,7 +60,7 @@
 
 .gd-group-title {
   margin: 12px 0 6px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--muted);
   text-transform: uppercase;
@@ -206,7 +85,7 @@
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
@@ -333,7 +212,7 @@
 }
 
 .rt-segment.gd-seg5 span {
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   line-height: 1.1;
 }
 
@@ -366,7 +245,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -407,12 +286,12 @@
   padding: 3px 8px;
   border-radius: 99px;
   background: var(--surface-3);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
 .gd-note {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -539,7 +418,7 @@
 }
 
 .gd-epitaph {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text);
   opacity: 0.85;
 }
@@ -766,7 +645,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -874,7 +753,7 @@
   border-radius: 99px;
   background: rgba(13, 17, 23, 0.82);
   color: var(--gd-leaf);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -887,7 +766,7 @@
 
 .gd-tile-sci {
   padding: 0 10px;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-style: italic;
   color: var(--muted);
   white-space: nowrap;
@@ -906,7 +785,7 @@
   border-radius: 99px;
   background: var(--surface-2);
   color: var(--gd-water);
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -918,7 +797,7 @@
   padding: 12px 14px;
   border-radius: var(--radius);
   border: 1px dashed var(--border);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -940,7 +819,7 @@
 
 .gd-credit {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
   text-align: center;
 }
@@ -970,7 +849,7 @@
   gap: 2px;
   padding: 40px 14px 12px;
   background: linear-gradient(transparent, rgba(13, 17, 23, 0.92) 55%);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: rgba(255, 255, 255, 0.78);
 }
 
@@ -987,7 +866,7 @@
 
 .gd-photo-credit {
   margin-top: -6px;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   color: var(--muted);
   text-align: right;
   text-decoration: none;
@@ -1088,7 +967,7 @@
 }
 
 .gd-care-row b {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -1277,7 +1156,7 @@
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
@@ -1318,7 +1197,7 @@
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
   text-align: left;
@@ -1417,7 +1296,7 @@
 }
 
 .gd-suspect-title small {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--gd-water);
 }
@@ -1512,7 +1391,7 @@
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.15;
   text-align: center;
@@ -1581,13 +1460,13 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--muted);
   line-height: 1.35;
 }
 
 .gd-guide-pick-text small {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--gold, #e3b341);
 }
@@ -1633,7 +1512,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1696,7 +1575,7 @@
 }
 
 .gd-feed-tip {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1734,7 +1613,7 @@
 }
 
 .gd-feed-plant small {
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -1755,32 +1634,7 @@
   color: var(--muted);
 }
 
-/* 📸 Foto da planta (v2.55) + 🌿 jardim por canto da casa */
-.gd-plant-face .gd-face {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.gd-plant-face .toba-row-icon:has(.gd-face) {
-  box-shadow: 0 0 0 2px rgba(63, 185, 80, 0.55);
-}
-
-.gd-spot-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.gd-spot-title small {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
+/* 📸 Foto da planta (v2.55) */
 .gd-photo {
   position: relative;
   margin-bottom: 10px;

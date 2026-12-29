@@ -5234,3 +5234,28 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** + Abastecer, 📥 Colar do Cloba, colar dois tanques sem odômetro e anotar. Depois anotar um tanque cheio com odômetro e ver os três medidos juntos.
 
 **Commit sugerido:** `v3.09 - Combustivel: colar recibos do Cloba e tanque sem odometro`
+
+---
+
+## v3.10 — Garden: vasos de verdade, com a água dentro
+
+**Arquivos novos/alterados:** `TobaRoutine/js/garden-shelf.js` (NOVO), `TobaRoutine/css/garden-shelf.css` (NOVO), `testes/garden-vaso.test.js` (NOVO), `TobaRoutine/TobaRoutine-Garden.html`, `TobaRoutine/js/garden.js`, `TobaRoutine/js/garden-metrics.js`, `TobaRoutine/js/routine-core.js`, `TobaRoutine/css/garden.css`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/routine.md`.
+
+1. **🪴 Cada planta é um vaso:** no tamanho e no material que você cadastrou. O azul dentro dele é a água que ainda tem. Secou, a planta murcha.
+2. **💧 Quem tem sede vem pro topo**, com o 💧 e o 🤚 do lado. Com duas ou mais, aparece o "Reguei todas".
+3. **🛋️ Prateleira por cômodo:** o resto do jardim fica na prateleira do canto dele, 3 vasos por linha. Cabe bem mais planta na tela.
+4. **📅 A semana:** embaixo da previsão de cada dia aparece quantas vão beber. Toca no dia e os vasos delas acendem.
+5. **🚿 A rega acontece:** o regador inclina, a água sobe, a planta levanta e vai pra prateleira.
+6. **↩ Desfazer** na rega, no 🤚 Conferi, no adubo, no registro apagado e na planta que saiu do jardim.
+7. **📆 Últimas 4 semanas** no detalhe da planta: regas, conferidas e adubos, mais de quantos em quantos dias você rega de verdade.
+8. **🎉 Subiu de nível?** Agora ele avisa.
+9. **Conserto, 🤚 Conferi:** dizer "úmida" num vaso cheio derrubava a água pra metade, e ele pedia rega antes da hora.
+10. **Conserto, nível da planta:** a previsão antiga some depois de 45 dias e os pontos mudavam sozinhos. A planta podia até descer de nível. Agora os pontos de cada rega ficam guardados.
+11. **Conserto, memória cheia:** cadastro, lugar, aviso e registro que não couberam apareciam na tela como salvos. Agora volta tudo como estava.
+12. **Mais leve:** as fotos eram relidas inteiras pra cada planta da lista.
+
+**Dados:** cada rega ganhou um campo opcional com os pontos dela (`pts`, no registro da rega). Banco e backup antigos continuam funcionando, e nada do que já existe muda. A próxima rega de quem teve 🤚 "úmida" pode ir um pouco mais pra frente por causa do conserto 9.
+
+**Como testar:** abrir o Garden, tocar no 💧 de quem tá no topo e ver a rega. Tocar em Desfazer. Tocar num dia da semana. Abrir uma planta e olhar as últimas 4 semanas.
+
+**Commit sugerido:** `v3.10 - Garden: vasos com nivel da agua, prateleira por comodo, rega animada, desfazer e contas consertadas`
