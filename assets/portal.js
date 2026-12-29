@@ -607,6 +607,16 @@ function renderRoutineTodayList(cfg, data) {
     + (rest > 0 ? `<span class="rc-more">+ ${rest} na Rotina</span>` : "");
 }
 
+// v2.78: mesma gravação protegida dos apps (a cópia não impede salvar)
+function savePortalRoutine(data) {
+  if (!tobaStoreDb("TOBA_ROUTINE_DB", "TOBA_ROUTINE_DB_AUTO_BACKUP", JSON.stringify(data))) {
+    showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
+    return false;
+  }
+  syncRoutineAlerts(data);
+  return true;
+}
+
 // Grava só o log do TOBA_ROUTINE_DB (regra da Rotina: routineToggleDone).
 // O resto do banco volta como estava; ilegível = não grava nada.
 function toggleRoutineFromCard(el, event) {
@@ -624,6 +634,15 @@ function toggleRoutineFromCard(el, event) {
     return;
   }
   const today = toIsoDate();
+  // 💧 v2.85: a rega do Garden (não é tarefa gravada: a regra é a gardenToggleTask)
+  if (el.dataset.id === GARDEN_TASK_ID) {
+    const res = gardenToggleTask(data, today);
+    if (["done", "undone"].includes(res.result) && !savePortalRoutine(data)) return;
+    renderPortalPanels();
+    if (res.result) tobaToast(gardenTaskToast(res));
+    tobaPlayerCheck();
+    return;
+  }
   // v2.46: o widget ✅ Tarefas de hoje manda data-date nas atrasadas (vermelhas):
   // só marca se ainda for atrasada de verdade (mesma regra da Rotina), vale metade do XP
   const lateDate = routineIsIso(el.dataset.date) && el.dataset.date < today ? el.dataset.date : "";
@@ -638,12 +657,7 @@ function toggleRoutineFromCard(el, event) {
     return;
   }
   const wasDone = routineToggleDone(data, task, day, today).result === "undone"; // v2.79: mesma regra da Rotina
-  // v2.78: mesma gravação protegida dos apps (a cópia não impede salvar)
-  if (!tobaStoreDb("TOBA_ROUTINE_DB", "TOBA_ROUTINE_DB_AUTO_BACKUP", JSON.stringify(data))) {
-    showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
-    return;
-  }
-  syncRoutineAlerts(data);
+  if (!savePortalRoutine(data)) return;
   renderRoutineCard();
   // v2.17: o widget ✅ Tarefas de hoje da home marca por aqui também
   if (typeof renderPortalViews === "function") renderPortalViews();
@@ -1074,6 +1088,7 @@ document.addEventListener("DOMContentLoaded", () => {
   fillBankCardForm(getBankCardConfig());
   renderPortalPanels();
   startRoutineWatcher(readRoutineDbRaw);
+  setTimeout(() => gardenWeatherQuiet(readRoutineDbRaw(), () => { renderPortalPanels(); syncRoutineAlerts(readRoutineDbRaw()); }), 2500); // 💧 a chuva de hoje muda a rega
 });
 
 // Voltou de um app pelo "‹" (ou reabriu o PWA): o navegador pode

@@ -141,7 +141,7 @@ function renderAgendaDaySummary(agenda, today) {
     const load = calcRoutineDayLoad(routineDb, agenda.date, { now: new Date() });
     chips.push(`🆓 Livre ${routineFormatMinutes(load.free)}`);
   }
-  const all = [...agenda.timed, ...agenda.untimed].filter((i) => i.kind === "routine" || i.kind === "oneoff");
+  const all = [...agenda.timed, ...agenda.untimed].filter((i) => ["routine", "oneoff", "garden"].includes(i.kind));
   if (all.length) chips.push(`✅ ${all.filter((i) => i.done).length}/${all.length} feitas`);
   return `<div class="ag-chips">${chips.map((c) => `<span class="ag-chip">${c}</span>`).join("")}</div>`;
 }
@@ -161,12 +161,12 @@ function renderAgendaUntimedList(agenda) {
   if (!agenda.untimed.length) return "";
   const rows = agenda.untimed.map((item) => {
     const status = item.done ? "✅" : item.skipped ? "🗑️" : item.missed ? "🙈" : "";
-    const what = item.kind === "oneoff" ? "Task" : item.kind === "commute" ? "Transporte" : "Rotina";
-    const tap = item.kind === "routine" ? ` role="button" tabindex="0" data-click="openAgendaTask" data-id="${escapeHtml(item.id)}" data-date="${agenda.date}"` : "";
+    const what = item.kind === "oneoff" ? "Task" : item.kind === "commute" ? "Transporte" : item.kind === "garden" ? "Garden" : "Rotina";
+    const tap = item.kind === "routine" ? ` role="button" tabindex="0" data-click="openAgendaTask" data-id="${escapeHtml(item.id)}" data-date="${agenda.date}"` : item.kind === "garden" ? ' role="button" tabindex="0" data-click="openGarden"' : "";
     return `<div class="ag-untimed-item is-${item.kind}${item.done ? " is-done" : ""}${item.missed ? " is-missed" : ""}${tap ? " is-tappable" : ""}"${tap}>
       <span class="ag-untimed-emoji">${escapeHtml(item.emoji)}</span>
       <span class="ag-untimed-name">${escapeHtml(item.name)}</span>
-      <span class="ag-untimed-meta">${what} · ${item.minutes ? routineFormatMinutes(item.minutes) : "0 min"} ${status}</span>
+      <span class="ag-untimed-meta">${what}${item.kind === "garden" ? "" : ` · ${item.minutes ? routineFormatMinutes(item.minutes) : "0 min"}`} ${status}</span>
     </div>`;
   }).join("");
   return `<div class="card ag-untimed">
@@ -496,6 +496,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 tobaActions({
+  openGarden: () => { location.href = "TobaRoutine-Garden.html"; },
   setAgendaView,
   agendaPrev,
   agendaNext,

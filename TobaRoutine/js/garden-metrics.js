@@ -150,6 +150,7 @@ function gardenOf(db) {
     feeds: Array.isArray(g.feeds) ? g.feeds.filter((f) => f && f.plantId && gardenIsIso(f.date)) : [],
     place: g.place && Number.isFinite(Number(g.place.lat)) ? g.place : null,
     remind: g.remind && typeof g.remind === "object" ? g.remind : { on: false, time: "08:00" },
+    task: g.task !== false, // v2.85: rega nas tarefas do dia (ausente = ligada)
   };
 }
 
@@ -427,3 +428,122 @@ function gardenAlerts(db, now = Date.now(), days = 3) {
   }
   return alerts;
 }
+
+/* ---------------- 💧 A rega como tarefa do dia (v2.85) ----------------
+ * Não é tarefa gravada em `tasks`: sai da conta da caixinha, então regar no Garden risca aqui e marcar
+ * aqui rega no Garden. Aparece na Rotina, na Agenda, na home, no launcher e na notificação, sempre com
+ * o mesmo id do aviso (GARDEN_TASK_ID, no routine-metrics.js). Uma por dia, com todas as plantas dentro. Não regou = segue hoje
+ * amanhã (a planta continua com sede), por isso nunca vira "atrasada". Não dá XP (regra do Garden).
+ * Desliga na ⚙️ do Garden (`garden.task: false`). */
+const gardenIsWatered = (e, day) => e.kind === "water" && !e.first && e.date === day;
+
+// { id, emoji, name, sub, time, done, late, plants: [id] } ou null (nada pra regar nesse dia).
+// Dia futuro: só quem seca naquele dia (a de hoje ainda pode ser regada hoje).
+function gardenTask(db, day = toIsoDate(), today = toIsoDate()) {
+  const g = gardenOf(db);
+  if (!g.task || day < today) return null;
+  const plants = gardenActivePlants(db);
+  const weather = gardenReadWeather();
+  const due = plants.map((plant) => ({ plant, status: gardenPlantStatus(plant, db, day, weather) }))
+    .filter(({ status }) => status.state === "water" && (day === today || status.due === day));
+  const done = !due.length;
+  const list = done ? plants.filter((p) => g.log.some((e) => String(e.plantId) === String(p.id) && gardenIsWatered(e, day))) : due.map((x) => x.plant);
+  if (!list.length) return null;
+  const names = list.map((p) => p.name || gardenKind(p).name);
+  return {
+    id: GARDEN_TASK_ID, emoji: "💧", name: names.length === 1 ? `Regar ${names[0]}` : `Regar ${names.length} plantas`,
+    sub: names.length === 1 ? "" : names.join(", "), time: g.remind && g.remind.on === true ? g.remind.time || "" : "",
+    done, late: done ? 0 : Math.max(...due.map((x) => x.status.late)), plants: list.map((p) => String(p.id)),
+  };
+}
+
+// Rega quem estava com sede no dia `day`. Muda o banco recebido, não grava. Devolve quantas.
+// Quem já foi regada ou conferida depois disso não tem sede na conta, então não repete.
+function gardenWaterDue(db, day = toIsoDate(), at = Date.now()) {
+  if (!db.garden || typeof db.garden !== "object") return 0;
+  const weather = gardenReadWeather();
+  const due = gardenActivePlants(db).filter((plant) => gardenPlantStatus(plant, db, day, weather).state === "water");
+  const date = toIsoDate(new Date(at));
+  const fresh = due.map((plant, i) => ({ id: `w-${at}-${i}${Math.random().toString(36).slice(2, 6)}`, plantId: String(plant.id), date, at, kind: "water", via: "task" }));
+  if (fresh.length) db.garden.log = [...(Array.isArray(db.garden.log) ? db.garden.log : []), ...fresh];
+  return fresh.length;
+}
+
+// Toque na tarefa de hoje. Não grava. "done" regou · "undone" tirou as regas que vieram da tarefa ·
+// "manual" foi regada planta por planta no Garden (desfaz lá) · "" não tinha o que fazer.
+function gardenToggleTask(db, today = toIsoDate(), at = Date.now()) {
+  const task = gardenTask(db, today, today);
+  if (!task) return { result: "" };
+  if (!task.done) return { result: "done", count: gardenWaterDue(db, today, at) };
+  const keep = db.garden.log.filter((e) => !(e && gardenIsWatered(e, today) && e.via === "task"));
+  if (keep.length === db.garden.log.length) return { result: "manual" };
+  db.garden.log = keep;
+  return { result: "undone" };
+}
+
+const gardenTaskToast = ({ result, count }) => ({
+  done: `💧 ${count === 1 ? "Planta regada" : `${count} plantas regadas`}. O Garden já tá sabendo 🌿`,
+  undone: "↩ Rega desfeita, no Garden também",
+  manual: "Essa rega foi marcada no Garden. Pra desfazer, abre a planta lá 🌱",
+})[result] || "";
+
+/* ---------------- Previsão (Open-Meteo, grátis e sem chave) ----------------
+ * Morava no garden.js até a v2.84. A Rotina e a home também buscam, senão a tarefa de regar não veria a
+ * chuva de quem não abre o Garden. No máximo a cada 3 h. Devolve true se veio previsão nova. */
+const GARDEN_WEATHER_MAX_AGE = 3 * 60 * 60 * 1000;
+const GARDEN_WEATHER_KEEP_DAYS = 45;
+let gardenWeatherBusy = false;
+
+async function gardenFetchWeather(db, { force = false } = {}) {
+  if (gardenWeatherBusy) return false;
+  const place = gardenOf(db).place || GARDEN_SP;
+  const cache = gardenReadWeather();
+  const samePlace = cache && Math.abs(Number(cache.lat) - place.lat) < 0.05 && Math.abs(Number(cache.lng) - place.lng) < 0.05;
+  if (!force && samePlace && Date.now() - Number(cache.at || 0) < GARDEN_WEATHER_MAX_AGE) return false;
+  gardenWeatherBusy = true;
+  try {
+    const url = "https://api.open-meteo.com/v1/forecast"
+      + `?latitude=${place.lat.toFixed(3)}&longitude=${place.lng.toFixed(3)}`
+      + "&daily=et0_fao_evapotranspiration,precipitation_sum,temperature_2m_max,weather_code,precipitation_probability_max"
+      + "&past_days=14&forecast_days=7&timezone=auto";
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const d = data && data.daily;
+    if (!d || !Array.isArray(d.time)) throw new Error("Resposta sem previsão");
+    // Junta com o que já tinha (mesmo lugar): guarda o passado pra conta da caixinha
+    const days = samePlace && cache.days ? { ...cache.days } : {};
+    d.time.forEach((date, i) => {
+      const et0 = Number(d.et0_fao_evapotranspiration?.[i]);
+      if (!gardenIsIso(date) || !Number.isFinite(et0)) return;
+      days[date] = [
+        Math.round(et0 * 100) / 100,
+        Math.round((Number(d.precipitation_sum?.[i]) || 0) * 10) / 10,
+        Math.round(Number(d.temperature_2m_max?.[i])),
+        Number(d.weather_code?.[i]),
+        Number(d.precipitation_probability_max?.[i]),
+      ];
+    });
+    const oldest = tobaAddDays(toIsoDate(), -GARDEN_WEATHER_KEEP_DAYS);
+    Object.keys(days).forEach((date) => {
+      if (date < oldest) delete days[date];
+    });
+    try {
+      localStorage.setItem(GARDEN_WEATHER_KEY, JSON.stringify({ at: Date.now(), lat: place.lat, lng: place.lng, days }));
+    } catch (err) {
+      console.warn("Cache da previsão não coube:", err);
+    }
+    return true;
+  } finally {
+    gardenWeatherBusy = false;
+  }
+}
+
+// Home e Rotina: só com planta no jardim, calado, depois da tela pronta
+function gardenWeatherQuiet(db, onNew) {
+  if (!db || !gardenActivePlants(db).length) return;
+  gardenFetchWeather(db).then((fresh) => { if (fresh) onNew(); }).catch((err) => console.warn("Previsão do Garden não veio:", err));
+}
+
+// O routine-metrics.js carrega antes e não sabia regar: agora sabe (fila do "✅ Feito")
+if (typeof routineAbsorbNativeDone === "function") routineAbsorbNativeDone();

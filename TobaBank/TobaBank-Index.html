@@ -33,12 +33,12 @@
 
     <div class="toba-kicker">Qual vai ser hoje, magnata?</div>
     <nav class="toba-hub-list" aria-label="Módulos do Toba Bank">
-      <a class="toba-hub-card" href="TobaBank-Gastos.html" style="--hc: var(--c-verde)">
+      <a class="toba-hub-card" id="hubSpendCard" href="TobaBank-Gastos.html" style="--hc: var(--c-verde)">
         <span class="toba-hub-icon">💸</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Controle de Gastos</span>
           <span class="toba-hub-val" id="hubSpendVal" hidden></span>
-          <span class="toba-hub-desc">Orçamento do dia, parcelas e contas fixas</span>
+          <span class="toba-hub-desc" id="hubSpendDesc">Orçamento do dia, parcelas e contas fixas</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
@@ -79,6 +79,10 @@
       }
       const m = calcBankMonthSummary(db);
       tobaHubVal("hubSpendVal", m.baseDailyBudget > 0 ? (hide ? "R$ ***" : formatCurrency(m.todayAvailable)) : "", "livre hoje");
+      // v2.85: estourou = quadradinho vermelho (com o valor escondido, a cor também não entrega)
+      const broke = !hide && m.baseDailyBudget > 0 && m.todayAvailable < 0;
+      document.getElementById("hubSpendCard").style.setProperty("--hc", broke ? "var(--red)" : "var(--c-verde)");
+      document.getElementById("hubSpendDesc").textContent = broke ? "No vermelho. Segura a carteira, magnata 🫠" : "Orçamento do dia, parcelas e contas fixas";
       const funds = (db.investmentFunds || []).filter((f) => f && !f.isFinished).length;
       tobaHubVal("hubInvVal", funds || "", funds === 1 ? "ativo" : "ativos");
       const groups = (db.splitterGroups || []).filter((g) => g && !g.isFinished).length;

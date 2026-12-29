@@ -4762,3 +4762,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir o Toba duas vezes (a primeira ainda pega o jeito antigo). Depois, modo avião e passear pelos apps. Conferir se XP, nível e conquistas seguem iguais, e se puxar a home pra baixo ainda sincroniza.
 
 **Commit sugerido:** `v2.84 - Toba lisao: telas abrem na hora e conta do perfil mais leve`
+
+---
+
+## v2.85 — A rega virou tarefa
+
+**Arquivos novos/alterados:** `TobaRoutine/js/garden-metrics.js`, `TobaRoutine/js/garden.js`, `TobaRoutine/js/routine-metrics.js`, `TobaRoutine/js/routine.js`, `TobaRoutine/js/agenda.js`, `TobaRoutine/TobaRoutine-Garden.html`, `assets/portal.js`, `assets/toba-common.js`, `TobaBank/TobaBank-Index.html`, `testes/garden-tarefa.test.js` (NOVO), `docs/routine.md`.
+
+1. **💧 Regar aparece nas tarefas:** no dia em que tem planta com sede, a Rotina, a Agenda, a home e o Toba Launcher ganham a tarefa "Regar", com o nome das plantas.
+2. **Marcou num lugar, valeu nos dois:** riscar a tarefa rega as plantas no Garden. Regar no Garden risca a tarefa.
+3. **"✅ Feito" na notificação de rega agora rega:** antes só calava o aviso.
+4. **Chuva conta:** a home e a Rotina também olham a previsão. Se a chuva vai regar, a tarefa nem aparece.
+5. **Não quer?** Garden › ⚙️ › Rega nas tarefas do dia.
+6. **Toba Bank no vermelho fica vermelho:** o "livre hoje" negativo aparecia em verde na entrada do Bank.
+
+**Dados:** campo novo `garden.task` (só existe se tu mexer no botão; sem ele fica ligado) e a marquinha `via` na rega feita pela tarefa. Banco e backup antigos seguem funcionando. A rega não dá XP, como sempre foi no Garden.
+
+**Como testar:** com planta com sede, abrir a Rotina, marcar "Regar" e conferir o Garden. Desmarcar e ver a sede voltar. Regar pelo Garden e ver a tarefa riscada.
+
+**Commit sugerido:** `v2.85 - Rega do Garden vira tarefa do dia e Bank negativo em vermelho`

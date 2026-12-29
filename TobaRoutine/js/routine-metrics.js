@@ -202,6 +202,12 @@ function calcRoutinePlayer(data, today) {
   return { events, timeline, stats };
 }
 
+// 💧 A rega do Garden como tarefa do dia (v2.85, gardenTask). Página sem o garden-metrics.js = sem ela.
+const GARDEN_TASK_ID = "garden-water"; // o mesmo do aviso de rega no Android: nunca mudar
+function routineGardenTask(db, day, today = toIsoDate()) {
+  return typeof gardenTask === "function" ? gardenTask(db, day, today) : null;
+}
+
 // Resumo do dia para o portal e para a tela da rotina.
 function calcRoutineToday(data, today = toIsoDate()) {
   const db = data && typeof data === "object" ? data : {};
@@ -216,7 +222,8 @@ function calcRoutineToday(data, today = toIsoDate()) {
     overdue += tasks.filter((t) => isRoutineTaskDue(t, day)
       && routineOccurrenceStatus(t, day, doneKeys, skippedKeys, today) === "overdue").length;
   }
-  return { total: due.length, done: done.length, overdue, tasks: tasks.length };
+  const water = routineGardenTask(db, today, today); // 💧 v2.85
+  return { total: due.length + (water ? 1 : 0), done: done.length + (water && water.done ? 1 : 0), overdue, tasks: tasks.length + (water ? 1 : 0) };
 }
 
 // Tarefas que caem hoje, na ordem da tela da Rotina (horário, depois nome),
@@ -224,10 +231,10 @@ function calcRoutineToday(data, today = toIsoDate()) {
 function calcRoutineTodayList(data, today = toIsoDate()) {
   const db = data && typeof data === "object" ? data : {};
   const doneKeys = routineDoneKeys(db.log);
-  return (Array.isArray(db.tasks) ? db.tasks : [])
-    .filter((t) => t && t.id && !t.archivedAt && isRoutineTaskDue(t, today))
+  const water = routineGardenTask(db, today); // o launcher pede dia futuro: "hoje" é o de verdade
+  return [...(water ? [water] : []), ...(Array.isArray(db.tasks) ? db.tasks : []).filter((t) => t && t.id && !t.archivedAt && isRoutineTaskDue(t, today))]
     .sort((a, b) => String(a.time || "99:99").localeCompare(String(b.time || "99:99")) || String(a.name || "").localeCompare(String(b.name || "")))
-    .map((t) => ({ id: String(t.id), name: String(t.name || "Tarefa"), emoji: String(t.emoji || "✅"), time: t.time || "", difficulty: t.difficulty, done: doneKeys.has(`${t.id}|${today}`) }));
+    .map((t) => ({ id: String(t.id), name: String(t.name || "Tarefa"), emoji: String(t.emoji || "✅"), time: t.time || "", difficulty: t.difficulty, done: t === water ? water.done : doneKeys.has(`${t.id}|${today}`) }));
 }
 
 // Atrasadas que ainda dá pra fazer (mesma regra da tela da Rotina: últimos
@@ -779,6 +786,9 @@ function calcRoutineDayAgenda(db, iso, today = toIsoDate()) {
     });
   });
 
+  const water = routineGardenTask(db, iso, today); // 💧 v2.85
+  if (water) untimed.push({ kind: "garden", id: water.id, emoji: water.emoji, name: water.name, minutes: 0, done: water.done });
+
   return { date: iso, blocks, timed, untimed, allDay, wakeAt: wake ? wake.end : null, sleepAt: sleep ? sleep.start : null };
 }
 
@@ -832,16 +842,24 @@ function routineToggleDone(db, task, date, today = toIsoDate()) {
 // (gravou, já estava no log, expirou ou é evento do Calendar = "ciente").
 // Tarefa que não está no banco (ex.: nuvem ainda descendo) fica na fila.
 function routineApplyNativeDone(db, list, now = Date.now()) {
-  const result = { added: 0, ack: [], names: [] };
+  const result = { added: 0, watered: 0, ack: [], names: [] };
   if (!db || !Array.isArray(db.tasks)) return result;
   if (!Array.isArray(db.log)) db.log = [];
   const today = toIsoDate(new Date(now));
   list.forEach((item) => {
     const key = `${item.taskId}|${item.date}`;
+    // 💧 v2.85: "✅ Feito" da rega rega de verdade. Sem o garden-metrics.js nesta página, espera na fila.
+    if (String(item.taskId) === GARDEN_TASK_ID) {
+      const old = routineAddDays(item.date, ROUTINE_NATIVE_DONE_KEEP_DAYS) < today;
+      if (typeof gardenWaterDue !== "function" && !old) return;
+      result.ack.push(key);
+      if (!old) result.watered += gardenWaterDue(db, item.date, Number(item.at) || now);
+      return;
+    }
     const task = db.tasks.find((t) => t && String(t.id) === String(item.taskId));
     if (!task) {
-      // Evento do Calendar ou aviso do 🌱 Garden (v2.45, "garden-water"): o "✅ Feito" só vira ciente
-      const isEvent = String(item.taskId).startsWith("garden-") || (Array.isArray(db.events) && db.events.some((e) => e && String(e.id) === String(item.taskId)));
+      // Evento do Calendar: o "✅ Feito" só vira ciente
+      const isEvent = (Array.isArray(db.events) && db.events.some((e) => e && String(e.id) === String(item.taskId)));
       if (isEvent || routineAddDays(item.date, ROUTINE_NATIVE_DONE_KEEP_DAYS) < today) result.ack.push(key);
       return;
     }
@@ -870,7 +888,7 @@ function routineAbsorbNativeDone() {
   if (typeof routineDb !== "undefined" && typeof saveRoutineDb === "function") {
     if (!isRoutineDbLoaded) return 0;
     result = routineApplyNativeDone(routineDb, list);
-    if (result.added && !saveRoutineDb({ silent: true })) return 0;
+    if ((result.added || result.watered) && !saveRoutineDb({ silent: true })) return 0;
   } else {
     const raw = localStorage.getItem("TOBA_ROUTINE_DB");
     if (raw === null) return 0;
@@ -882,7 +900,7 @@ function routineAbsorbNativeDone() {
     }
     if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.tasks)) return 0;
     result = routineApplyNativeDone(data, list);
-    if (result.added) {
+    if (result.added || result.watered) {
       // não gravou nem sem a cópia: fica tudo na fila pra próxima (v2.78: tobaStoreDb)
       if (!tobaStoreDb("TOBA_ROUTINE_DB", "TOBA_ROUTINE_DB_AUTO_BACKUP", JSON.stringify(data))) return 0;
     }
@@ -894,7 +912,7 @@ function routineAbsorbNativeDone() {
       tobaPlayerCheck({ reason: `✅ ${result.added === 1 ? `${result.names[0]} marcada` : `${result.added} tarefas marcadas`} pela notificação` });
     }
   }
-  return result.added;
+  return result.added + result.watered;
 }
 
 // Já entra no load (antes do routine-core ler o banco e antes do portal/Perfil

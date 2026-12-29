@@ -84,6 +84,32 @@ function renderRoutineTask(task, date, { done = false, overdue = false, streak =
     </div>`;
 }
 
+// 💧 Rega do Garden (v2.85): a bolinha rega as plantas, o resto abre o Garden
+function renderRoutineWater(water, { tomorrow = false } = {}) {
+  const meta = ["🌱 Garden", water.time ? `⏰ ${water.time}` : "", water.late > 0 ? `com sede há ${water.late} ${water.late === 1 ? "dia" : "dias"}` : "", escapeHtml(water.sub)].filter(Boolean).join(" · ");
+  const body = `<div class="rt-task-body" role="button" tabindex="0" data-click="openGarden">
+        <span class="rt-task-name">${tomorrow ? "" : `<span class="rt-task-emoji">${water.emoji}</span>`}${escapeHtml(water.name)}</span>
+        <span class="rt-task-meta">${meta}</span>
+      </div>`;
+  if (tomorrow) return `<div class="rt-task is-list is-tomorrow"><span class="rt-task-emoji is-big">${water.emoji}</span>${body}</div>`;
+  return `<div class="rt-task${water.done ? " is-done" : ""}" id="rt-${water.id}-${toIsoDate()}">
+      <button type="button" class="rt-check" data-click="toggleWater" aria-pressed="${water.done}" aria-label="${water.done ? "Desfazer" : "Marcar como feita"}: ${escapeHtml(water.name)}">${water.done ? "✓" : ""}</button>
+      ${body}
+    </div>`;
+}
+
+function toggleWater() {
+  const { log } = routineDb.garden;
+  const res = gardenToggleTask(routineDb);
+  if (["done", "undone"].includes(res.result) && !saveRoutineDb({ silent: true })) {
+    routineDb.garden.log = log;
+    return;
+  }
+  if (res.result) tobaToast(gardenTaskToast(res));
+  renderRoutine();
+  tobaPlayerCheck();
+}
+
 /* ---------------------------------------------------------------------
  * Hoje
  * ------------------------------------------------------------------- */
@@ -155,18 +181,23 @@ function renderRoutineToday() {
 
   const due = sortRoutineTasks(tasks.filter((t) => isRoutineTaskDue(t, today)));
   const list = document.getElementById("rtTodayList");
-  document.getElementById("rtTodayTitle").hidden = !due.length && !tasks.length;
-  if (!tasks.length) {
+  const water = routineGardenTask(routineDb, today, today);
+  document.getElementById("rtTodayTitle").hidden = !due.length && !tasks.length && !water;
+  if (water && !due.length) {
+    list.innerHTML = renderRoutineWater(water);
+  } else if (!tasks.length) {
     list.innerHTML = tobaEmpty("🫙", "Nenhuma tarefa ainda", "Toque em + Tarefa ou veja as sugestões na aba Tarefas.");
   } else if (!due.length) {
     list.innerHTML = tobaEmpty("🏖️", "Nada agendado pra hoje", "Dia livre. Ou faça algo da lista \"Quando acontecer\".", { compact: true });
   } else {
     // Feitas vão pro fim da lista
     const ordered = [...due.filter((t) => !doneKeys.has(`${t.id}|${today}`)), ...due.filter((t) => doneKeys.has(`${t.id}|${today}`))];
-    list.innerHTML = ordered.map((task) => renderRoutineTask(task, today, {
+    const rows = ordered.map((task) => renderRoutineTask(task, today, {
       done: doneKeys.has(`${task.id}|${today}`),
       streak: calcRoutineTaskStreak(task, doneKeys, today).current,
-    })).join("");
+    }));
+    if (water) rows.splice(water.done ? rows.length : 0, 0, renderRoutineWater(water));
+    list.innerHTML = rows.join("");
   }
 
   renderRoutineOneoffsToday(today);
@@ -176,8 +207,10 @@ function renderRoutineToday() {
   const next = sortRoutineTasks(tasks.filter((t) => isRoutineTaskDue(t, tomorrow)));
   const tomorrowName = new Date(`${tomorrow}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long" });
   const nextOneoffs = routineOneoffSessionsOn(tomorrow);
-  document.getElementById("rtTomorrow").innerHTML = tasks.some(isRoutineScheduled) || nextOneoffs.length
+  const nextWater = routineGardenTask(routineDb, tomorrow, today);
+  document.getElementById("rtTomorrow").innerHTML = tasks.some(isRoutineScheduled) || nextOneoffs.length || nextWater
     ? `<div class="section-title rt-overdue-title">🌅 Amanhã <span>${tomorrowName}</span></div>
+       ${nextWater ? `<div class="rt-list">${renderRoutineWater(nextWater, { tomorrow: true })}</div>` : ""}
        ${nextOneoffs.length ? `<div class="rt-list">${nextOneoffs.map(({ oneoff, session }) => `
           <div class="rt-task is-list is-tomorrow" role="button" tabindex="0" data-click="openOneoffFromRow" data-id="${escapeHtml(oneoff.id)}">
             <span class="rt-task-emoji is-big">${escapeHtml(oneoff.emoji)}</span>
@@ -197,7 +230,7 @@ function renderRoutineToday() {
               <span class="rt-task-meta">${meta}</span>
             </div>
           </div>`;
-       }).join("")}</div>` : nextOneoffs.length ? "" : tobaEmpty("😎", "Nada agendado pra amanhã", "", { compact: true })}`
+       }).join("")}</div>` : nextOneoffs.length || nextWater ? "" : tobaEmpty("😎", "Nada agendado pra amanhã", "", { compact: true })}`
     : "";
 
   const situational = sortRoutineTasks(tasks.filter((t) => t.recurrence.type === "situational"));
@@ -696,6 +729,8 @@ tobaActions({
   newTask: () => openTaskSheet(),
   editTask: (el) => openTaskSheet(findRoutineTask(el.dataset.id)),
   toggleTask,
+  toggleWater,
+  openGarden: () => { location.href = "TobaRoutine-Garden.html"; },
   restoreSkipped,
   routineUndo: () => {
     const undo = routineUndoAction;
@@ -743,6 +778,7 @@ document.addEventListener("visibilitychange", () => {
 })();
 
 importNativeRoutineDone();
+gardenWeatherQuiet(isRoutineDbLoaded ? routineDb : null, () => { renderRoutine(); syncRoutineAlerts(routineDb); });
 showRoutineView("viewToday");
 syncRoutineAlerts(isRoutineDbLoaded ? routineDb : null);
 startRoutineWatcher(() => (isRoutineDbLoaded ? routineDb : null));

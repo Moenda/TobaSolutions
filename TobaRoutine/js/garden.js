@@ -9,8 +9,6 @@
  * - Regras puras em garden-metrics.js. Aqui também mora quem busca a
  *   previsão no Open-Meteo e grava o cache toba_garden_weather.
  * ===================================================================== */
-const GARDEN_WEATHER_MAX_AGE = 3 * 60 * 60 * 1000; // busca de novo depois de 3 h
-const GARDEN_WEATHER_KEEP_DAYS = 45;
 const GARDEN_LAST_WATER = [
   { key: "0", label: "Hoje" },
   { key: "1", label: "Ontem" },
@@ -178,7 +176,6 @@ let gardenPlantKind = "jiboia";
 let gardenDetailId = "";
 let gardenEditingId = "";
 let gardenCheckId = "";
-let gardenWeatherBusy = false;
 
 /* ---------------- Dados ---------------- */
 
@@ -206,51 +203,13 @@ function gardenPlace() {
 /* ---------------- Previsão (Open-Meteo, grátis e sem chave) ---------------- */
 
 async function gardenRefreshWeather(force = false) {
-  if (gardenWeatherBusy) return;
-  const place = gardenPlace();
-  const cache = gardenReadWeather();
-  const samePlace = cache && Math.abs(Number(cache.lat) - place.lat) < 0.05 && Math.abs(Number(cache.lng) - place.lng) < 0.05;
-  if (!force && samePlace && Date.now() - Number(cache.at || 0) < GARDEN_WEATHER_MAX_AGE) return;
-  gardenWeatherBusy = true;
   try {
-    const url = "https://api.open-meteo.com/v1/forecast"
-      + `?latitude=${place.lat.toFixed(3)}&longitude=${place.lng.toFixed(3)}`
-      + "&daily=et0_fao_evapotranspiration,precipitation_sum,temperature_2m_max,weather_code,precipitation_probability_max"
-      + "&past_days=14&forecast_days=7&timezone=auto";
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const d = data && data.daily;
-    if (!d || !Array.isArray(d.time)) throw new Error("Resposta sem previsão");
-    // Junta com o que já tinha (mesmo lugar): guarda o passado pra conta da caixinha
-    const days = samePlace && cache.days ? { ...cache.days } : {};
-    d.time.forEach((date, i) => {
-      const et0 = Number(d.et0_fao_evapotranspiration?.[i]);
-      if (!gardenIsIso(date) || !Number.isFinite(et0)) return;
-      days[date] = [
-        Math.round(et0 * 100) / 100,
-        Math.round((Number(d.precipitation_sum?.[i]) || 0) * 10) / 10,
-        Math.round(Number(d.temperature_2m_max?.[i])),
-        Number(d.weather_code?.[i]),
-        Number(d.precipitation_probability_max?.[i]),
-      ];
-    });
-    const oldest = tobaAddDays(toIsoDate(), -GARDEN_WEATHER_KEEP_DAYS);
-    Object.keys(days).forEach((date) => {
-      if (date < oldest) delete days[date];
-    });
-    try {
-      localStorage.setItem(GARDEN_WEATHER_KEY, JSON.stringify({ at: Date.now(), lat: place.lat, lng: place.lng, days }));
-    } catch (err) {
-      console.warn("Cache da previsão não coube:", err);
-    }
+    if (!(await gardenFetchWeather(routineDb, { force }))) return;
     renderGarden();
     syncRoutineAlerts(isRoutineDbLoaded ? routineDb : null);
   } catch (err) {
     console.warn("Previsão do Garden não veio:", err);
     if (force) tobaToast("Sem previsão agora 🌫️ (uso a média do mês)");
-  } finally {
-    gardenWeatherBusy = false;
   }
 }
 
@@ -351,6 +310,7 @@ function gardenSpotGroups(items) {
 }
 
 function renderGarden() {
+  renderGardenTaskPref();
   const today = toIsoDate();
   const weather = gardenReadWeather();
   const summary = gardenSummary(routineDb, today);
@@ -1064,6 +1024,24 @@ async function saveGardenRemind() {
   closeTobaModal("gardenRemind");
 }
 
+// 💧 Rega na lista de tarefas (v2.85): ligada por padrão
+function toggleGardenTaskPref() {
+  const g = gardenDb();
+  const before = g.task;
+  g.task = g.task === false;
+  if (!saveRoutineDb({ silent: true })) {
+    g.task = before;
+    return;
+  }
+  renderGardenTaskPref();
+  tobaToast(g.task ? "💧 A rega entra nas tarefas do dia" : "Rega fora das tarefas. Aqui no Garden segue igual");
+}
+
+function renderGardenTaskPref() {
+  const el = document.getElementById("gdTaskPref");
+  if (el) el.textContent = gardenDb().task === false ? "Desligada. Toca pra ligar" : "Ligada: aparece na Rotina e na home";
+}
+
 /* ---------------- Ganchos do core ---------------- */
 
 function onRoutineDataSaved() {
@@ -1115,6 +1093,7 @@ tobaActions({
   useGardenSp,
   openGardenRemind,
   saveGardenRemind,
+  toggleGardenTaskPref,
   refreshGardenWeather: () => gardenRefreshWeather(true),
 });
 
