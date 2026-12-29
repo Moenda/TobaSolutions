@@ -68,21 +68,6 @@ function switchTab(tabName) {
   }
 }
 
-// Muda o banco e grava. Não gravou? Volta tudo como estava, pra tela nunca
-// mostrar uma coisa que não foi salva. Devolve true se gravou.
-function bankCommit(change) {
-  if (!isDbLoaded) {
-    showPageMessage("O banco deste aparelho não abriu direito, então nada foi gravado.", { title: "Não salvou", icon: "🛡️" });
-    return false;
-  }
-  const before = JSON.stringify(db);
-  change();
-  if (saveDatabase()) return true;
-  db = JSON.parse(before);
-  onBankDataSaved();
-  return false;
-}
-
 // Virou o mês: o orçamento do último mês continua valendo. Fica no mês novo com
 // budgetFrom = de onde veio (pro aviso) e vai pro banco na próxima gravação.
 function inheritMonthBudget(monthKey) {
@@ -200,30 +185,7 @@ function keepBudget() {
   bankCommit(() => { delete db.months[getCurrentMonthKey()].budgetFrom; });
 }
 
-// O valor grande rola do número antigo até o novo, pra dar pra ver o gasto saindo.
-let rollFrame = 0;
-let rollShown = null;
 let walletWasBroke = null;
-
-function rollMoney(el, to) {
-  cancelAnimationFrame(rollFrame);
-  const from = rollShown === null ? 0 : rollShown;
-  if (Math.abs(to - from) < 0.005 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    rollShown = to;
-    el.textContent = formatCurrency(to);
-    return;
-  }
-  let start = 0;
-  const step = (now) => {
-    start = start || now;
-    const t = Math.min((now - start) / 520, 1);
-    rollShown = t === 1 ? to : from + (to - from) * (1 - (1 - t) ** 4);
-    el.textContent = formatCurrency(rollShown);
-    if (t < 1) rollFrame = requestAnimationFrame(step);
-  };
-  el.textContent = formatCurrency(from);
-  rollFrame = requestAnimationFrame(step);
-}
 
 function renderWallet(summary) {
   const {

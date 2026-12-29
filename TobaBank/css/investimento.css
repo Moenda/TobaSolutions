@@ -1,210 +1,487 @@
 /* Toba Bank · estilos exclusivos de Investimentos */
 
-.invest-summary-card {
-  margin-bottom: 1rem;
-  border-color: var(--border);
+/* 💼 Carteira (v3.03) */
+.inv-wallet {
+  padding: 1rem;
+  margin-bottom: 0.9rem;
 }
 
-.invest-summary-card .toba-stats {
+.inv-wallet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.inv-wallet-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.inv-link {
+  min-height: 44px;
+  margin: -12px 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inv-wallet-amount {
+  margin: 2px 0;
+  font-size: clamp(2rem, 11.2vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.inv-wallet-amount.is-long {
+  font-size: clamp(1.55rem, 8.6vw, 2.2rem);
+}
+
+.inv-wallet-line {
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.inv-wallet-line b {
+  white-space: nowrap;
+}
+
+/* Curva: linha cheia = quanto vale, tracejada = o que saiu do bolso, cor no meio = rendimento */
+.inv-curve {
+  --up: var(--green);
+  margin-top: 1rem;
+}
+
+.inv-curve.is-down {
+  --up: var(--red);
+}
+
+.inv-curve-info {
+  white-space: nowrap;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+.inv-curve-info b {
+  color: var(--text);
+}
+
+.inv-curve-plot {
+  position: relative;
+  height: 128px;
+}
+
+.inv-curve-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.inv-curve-plot polyline {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.inv-curve-out {
+  stroke: var(--up);
+}
+
+.inv-curve-plot .inv-curve-in {
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+}
+
+.inv-curve-gap {
+  fill: color-mix(in srgb, var(--up) 26%, transparent);
+}
+
+.inv-curve-plot.is-drawing svg {
+  animation: invDraw 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.inv-curve-plot.is-drawing .inv-curve-mark {
+  animation: invMarkIn 0.35s ease-out 0.65s backwards;
+}
+
+@keyframes invDraw {
+  from { clip-path: inset(-10px 100% -10px 0); }
+  to { clip-path: inset(-10px 0 -10px 0); }
+}
+
+@keyframes invMarkIn {
+  from { opacity: 0; }
+}
+
+.inv-curve-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+  pointer-events: none;
+}
+
+.inv-curve-mark::after {
+  content: "";
+  position: absolute;
+  top: var(--y, 50%);
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border: 2.5px solid var(--surface-2);
+  border-radius: 50%;
+  background: var(--text);
+  transform: translate(-6px, -50%);
+}
+
+.inv-curve-range {
+  position: absolute;
+  inset: -8px 0;
+  width: 100%;
+  height: calc(100% + 16px);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.inv-curve-range::-webkit-slider-thumb {
+  width: 4px;
+}
+
+.inv-curve-plot:has(.inv-curve-range:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+  border-radius: 6px;
+}
+
+.inv-curve-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+
+.inv-curve-key::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  margin-right: 6px;
+  border-top: 2px dashed var(--text-2);
+  vertical-align: 3px;
+}
+
+.inv-curve-tabs {
+  margin: 0.6rem 0 0;
+}
+
+.inv-curve-tabs .period-btn {
+  min-height: 36px;
+}
+
+/* As contas de baixo: nome + uma linha dizendo o que é */
+.inv-rows {
+  margin-top: 0.8rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+.inv-rows[hidden] {
+  display: none;
+}
+
+.inv-sum {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+button.inv-sum {
+  cursor: pointer;
+}
+
+.inv-sum small {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+
+.inv-sum b {
+  font-size: 0.98rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.inv-wallet-links[hidden] {
+  display: none;
+}
+
+.inv-wallet-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 0.5rem;
+}
+
+.inv-bulk-btn {
+  width: 100%;
   margin-top: 0.8rem;
 }
 
-.invest-total {
-  font-size: clamp(1.2rem, 6.4vw, 1.55rem);
-  letter-spacing: -0.03em;
+.inv-add {
+  min-height: 44px;
+  margin: -10px 0 2px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--blue);
+  font-size: 0.84rem;
+  font-weight: 700;
   white-space: nowrap;
-  overflow-wrap: normal;
-}
-
-.invest-total.is-long {
-  font-size: clamp(1rem, 5.1vw, 1.2rem);
-}
-
-.btn-open-chart {
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  border: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
   cursor: pointer;
-  transition: transform 0.2s ease;
 }
 
-.btn-open-chart:hover {
-  transform: scale(1.06);
+.inv-share {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin: 0 0 0.75rem;
 }
 
-.invest-projection-row {
-  margin-top: 0.75rem;
-  padding-top: 0.65rem;
+.inv-share[hidden] {
+  display: none;
+}
+
+.inv-share i {
+  flex: 1 1 0;
+  min-width: 4px;
+  border-radius: 3px;
+  transition: flex-grow 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.inv-share i:first-child {
+  border-radius: 6px 3px 3px 6px;
+}
+
+.inv-share i:last-child {
+  border-radius: 3px 6px 6px 3px;
+}
+
+.inv-cof-line {
+  margin: 0.1rem 0 0.7rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.inv-cof-line:empty {
+  display: none;
+}
+
+/* Linha do investimento */
+.inv-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 11px;
+  padding: 0.8rem 0.85rem;
+  margin-bottom: 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.inv-row:hover {
+  border-color: var(--border);
+}
+
+.inv-row:active {
+  border-color: var(--cc);
+}
+
+.inv-row .expense-icon {
+  grid-row: 1 / 3;
+}
+
+.inv-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.inv-row-line > :last-child {
+  margin-left: auto;
+}
+
+.inv-row-name {
+  flex: 1 1 0;
+  min-width: 90px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.inv-row-value {
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.inv-row-share {
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+
+.inv-row-gain {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.inv-row-foot {
+  grid-column: 1 / 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
+  margin-top: 7px;
+  padding-top: 7px;
   border-top: 1px solid var(--border-soft);
   font-size: 0.78rem;
-  gap: 6px;
-}
-
-.invest-projection-row .kv-row > :last-child {
-  white-space: nowrap;
-  font-weight: 700;
-}
-
-.invest-projection-row .kv-row[role="button"] {
-  cursor: pointer;
-}
-
-.inv-q {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: var(--surface-3);
-  color: var(--muted);
-  font-size: 0.62rem;
-  font-weight: 800;
-  vertical-align: 1px;
-}
-
-/* Cofrinhos */
-.cofrinhos-wrapper {
-  background: rgba(255, 123, 114, 0.05);
-  padding: 0.65rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(255, 123, 114, 0.2);
-  margin-bottom: 1rem;
-}
-
-.cofrinhos-summary {
-  background: var(--surface);
-  border: 1px solid rgba(255, 123, 114, 0.3);
-  border-radius: var(--radius);
-  padding: 0.75rem;
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-}
-
-.cofrinhos-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.cofrinhos-wrapper .section-title {
-  margin-top: 0.9rem;
-}
-
-/* Card de investimento */
-.invest-card-stats .toba-stat {
-  background: var(--surface);
-}
-
-.invest-card-projection {
-  margin-top: 0.6rem;
-  font-size: 0.74rem;
-  background: rgba(88, 166, 255, 0.08);
-  padding: 0.35rem 0.55rem;
-  border-radius: 6px;
   color: var(--text-2);
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
 }
 
-.invest-card-projection b {
-  white-space: nowrap;
+/* Acabou de mexer nesse aqui */
+.inv-row.is-fresh {
+  animation: invFresh 1.5s ease-out;
 }
 
-/* Resgatados */
-.finished-summary {
-  background: rgba(63, 185, 80, 0.08);
-  border: 1px solid rgba(63, 185, 80, 0.2);
-  border-radius: var(--radius);
-  padding: 0.85rem;
+@keyframes invFresh {
+  0%, 35% {
+    border-color: var(--cc);
+    background: color-mix(in srgb, var(--cc) 20%, var(--surface-2));
+  }
+}
+
+/* 🔄 Atualizar saldos */
+.inv-bulk-help {
+  margin-bottom: 0.4rem;
+  font-size: 0.84rem;
+  color: var(--text-2);
+}
+
+.inv-bulk-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  align-items: center;
+  gap: 3px 10px;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.inv-bulk-row label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.inv-bulk-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.inv-bulk-row .form-control {
+  height: 48px;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.inv-bulk-gain {
+  grid-column: 1 / 3;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.inv-bulk-gain:empty {
+  display: none;
+}
+
+#bulkList {
   margin-bottom: 0.9rem;
+}
+
+.inv-bulk-total {
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
   text-align: center;
 }
 
-.finished-summary-value {
-  font-size: 1.35rem;
+.inv-finish-name {
+  margin-bottom: 0.7rem;
+  font-weight: 700;
+}
+
+.inv-delete {
+  color: var(--red);
+}
+
+.hint-box.is-red {
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  border-color: color-mix(in srgb, var(--red) 36%, transparent);
+  color: color-mix(in srgb, var(--red) 70%, var(--text));
+}
+
+.inv-future-value {
+  margin-bottom: 0.3rem;
+  font-size: 1.6rem;
   font-weight: 800;
   color: var(--green);
-  margin-top: 2px;
-}
-
-/* Popup do investimento */
-.popup-stats {
-  margin-bottom: 0.8rem;
-}
-
-.invest-action-accordion {
-  background: var(--surface-2);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius);
-  margin-bottom: 0.65rem;
-  overflow: hidden;
-}
-
-.invest-action-header {
-  width: 100%;
-  padding: 0.75rem 0.9rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: none;
-  border: none;
-  color: var(--text);
-  cursor: pointer;
-  font-size: 0.86rem;
-  font-weight: 700;
-  text-align: left;
-  user-select: none;
-}
-
-.invest-action-body {
-  display: none;
-  padding: 0 0.9rem 0.9rem;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.invest-action-accordion.expanded .invest-action-body {
-  display: flex;
-}
-
-.invest-action-arrow {
-  font-size: 0.7rem;
-  color: var(--muted);
-  transition: transform 0.2s ease;
-}
-
-.invest-action-accordion.expanded .invest-action-arrow {
-  transform: rotate(180deg);
-}
-
-/* Cofrinho: só o saque, já aberto e sem cabeçalho */
-.invest-action-accordion.is-open-plain {
-  background: transparent;
-  border: none;
-}
-
-.invest-action-accordion.is-open-plain .invest-action-header {
-  display: none;
-}
-
-.invest-action-accordion.is-open-plain .invest-action-body {
-  display: flex;
-  padding: 0;
-}
-
-#popupHistoryLogsList {
-  max-height: 220px;
-  overflow-y: auto;
 }
 
 /* Gráficos */
@@ -218,9 +495,10 @@
   position: relative;
 }
 
+/* Filtro não é botão de salvar: verde cheio fica só pra ação */
 .period-btn.active {
-  background: var(--btn-green);
-  color: #fff;
+  background: color-mix(in srgb, var(--accent) 24%, var(--surface-2));
+  color: var(--text);
 }
 
 #assetColorList {
@@ -262,45 +540,15 @@
  * v1.70 · cara nova
  * ===================================================================== */
 
-/* Cards: linha de 3 números pequenos (por mês, 12 meses, IR hoje) */
-.inv-card-mini {
-  margin-top: 8px;
-  gap: 6px;
-}
-
-.inv-card-mini .toba-stat {
-  padding: 0.45rem 0.5rem;
-  min-width: 0;
-}
-
-.inv-card-mini .toba-stat-label {
-  font-size: 0.6rem;
-  white-space: nowrap;
-}
-
-.inv-card-mini .toba-stat-value {
-  font-size: 0.8rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.inv-card-mini .toba-stat-sub {
-  font-size: 0.62rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .inv-tag {
   display: inline-block;
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-2);
   background: var(--surface-3);
   border-radius: 999px;
-  padding: 1px 7px;
-  vertical-align: 2px;
+  padding: 1px 8px;
+  vertical-align: 1px;
   white-space: nowrap;
 }
 
@@ -345,8 +593,8 @@
 }
 
 .inv-done-head-sub {
-  font-size: 0.68rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  color: var(--text-2);
 }
 
 .inv-done-head-value {
@@ -364,14 +612,14 @@
   padding: 0 6px;
   border-radius: 999px;
   background: var(--surface-3);
-  color: var(--muted);
-  font-size: 0.7rem;
+  color: var(--text-2);
+  font-size: 0.75rem;
   margin-left: 4px;
 }
 
 .inv-done-acc .acc-arrow {
-  font-size: 0.7rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  color: var(--text-2);
   transition: transform 0.2s ease;
 }
 
@@ -392,9 +640,9 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--text-2);
   text-transform: uppercase;
   letter-spacing: 0.3px;
   padding: 0.7rem 0.15rem 0.35rem;
@@ -440,8 +688,8 @@
 }
 
 .inv-done-meta {
-  font-size: 0.66rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -457,25 +705,23 @@
 }
 
 .inv-done-side small {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 /* Folha do investimento */
 .inv-hero {
-  background: linear-gradient(135deg, rgba(88, 166, 255, 0.12), rgba(63, 185, 80, 0.08));
-  border: 1px solid rgba(88, 166, 255, 0.25);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
   border-radius: var(--radius-lg);
-  padding: 0.85rem 0.9rem;
+  padding: 0.9rem;
   margin-bottom: 0.8rem;
 }
 
 .inv-hero-label {
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-2);
 }
 
 .inv-hero-value {
@@ -488,7 +734,7 @@
 
 .inv-hero-tip {
   margin-top: 0.55rem;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-2);
   line-height: 1.35;
 }
@@ -499,7 +745,7 @@
 
 .inv-action-tabs .tab-btn,
 .inv-chart-tabs .tab-btn {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   padding: 8px 2px;
 }
 
@@ -517,7 +763,7 @@
 .inv-big-label {
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--text-2);
 }
 
 .inv-big-input {
@@ -544,7 +790,7 @@
 
 .inv-ir-hint {
   margin-bottom: 0.8rem;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   cursor: pointer;
 }
@@ -573,15 +819,15 @@
 
 .inv-chart-note {
   margin-top: 0.7rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.4;
-  color: var(--muted);
+  color: var(--text-2);
 }
 
 .inv-mini-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--text-2);
   margin: -0.4rem 0 0.35rem;
 }
 
@@ -603,7 +849,7 @@
 }
 
 .inv-month-stats .toba-stat-sub {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -644,8 +890,8 @@
 }
 
 .inv-month-val small {
-  font-size: 0.66rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  color: var(--text-2);
   font-weight: 700;
 }
 
@@ -657,20 +903,16 @@
 }
 
 .inv-month .kv-row.is-sub {
-  color: var(--muted);
+  color: var(--text-2);
   font-weight: 700;
 }
 
-.inv-rank-list {
-  gap: 0;
-  padding: 0.3rem 0.75rem;
-}
-
 .inv-rank-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 0.55rem 0;
+  gap: 5px 8px;
+  padding: 0.85rem 0;
   border-bottom: 1px solid var(--border-soft);
 }
 
@@ -679,60 +921,66 @@
 }
 
 .inv-rank-pos {
-  flex: 0 0 26px;
-  font-size: 1rem;
-  text-align: center;
+  grid-row: 1 / 4;
+  align-self: start;
+  font-size: 1.25rem;
   font-weight: 800;
-  color: var(--muted);
-}
-
-.inv-rank-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
+  text-align: center;
+  color: var(--text-2);
 }
 
 .inv-rank-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.84rem;
+  font-size: 0.95rem;
   font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.inv-rank-row > b {
+  font-size: 1.05rem;
   white-space: nowrap;
+}
+
+.inv-rank-row > b.is-early {
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+/* Barra inteira = bruto; o pedaço aceso = o que sobra depois do IR */
+.inv-rank-bar {
+  grid-column: 2 / 4;
+  position: relative;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--surface-3);
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.inv-rank-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--cc) 38%, transparent);
+  transform-origin: left;
+  animation: invBar 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 60ms) backwards;
+}
+
+.inv-rank-bar i.is-net {
+  background: var(--cc);
+}
+
+@keyframes invBar {
+  from { transform: scaleX(0); }
 }
 
 .inv-rank-meta {
-  font-size: 0.66rem;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.inv-rank-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex: 0 0 auto;
-  font-size: 0.88rem;
-}
-
-.inv-rank-side small {
-  font-size: 0.62rem;
-  color: var(--muted);
-  white-space: nowrap;
+  grid-column: 2 / 4;
+  font-size: 0.78rem;
+  color: var(--text-2);
 }
 
 #projectionSummaryBox {
   gap: 6px;
   font-size: 0.82rem;
-}
-
-#projectionSummaryBox .finished-summary-value {
-  margin-bottom: 0.3rem;
 }
 
 .inv-hero-top {
@@ -771,7 +1019,7 @@
 }
 
 .inv-hero-cell > span:first-child {
-  color: var(--muted);
+  color: var(--text-2);
 }
 
 .inv-hero-cell > span:last-child {
@@ -779,7 +1027,16 @@
 }
 
 .inv-hero-cell small {
-  font-size: 0.68rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  color: var(--text-2);
   font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inv-curve-plot.is-drawing svg,
+  .inv-curve-plot.is-drawing .inv-curve-mark,
+  .inv-rank-bar i,
+  .inv-row.is-fresh {
+    animation: none;
+  }
 }

@@ -5089,3 +5089,27 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir o Toba duas vezes e conferir "Patch v3.02" na ⚙️.
 
 **Commit sugerido:** `v3.02 - Reforco na chegada do patch no celular`
+
+---
+
+## v3.03 — Investimentos: curva do patrimônio e saldos de uma vez
+
+**Arquivos novos/alterados:** `TobaBank/TobaBank-Investimento.html`, `TobaBank/css/investimento.css`, `TobaBank/js/investimento.js`, `TobaBank/js/investimento-carteira.js` (NOVO), `TobaBank/js/bank-core.js`, `TobaBank/js/gastos.js`, `testes/investimentos.test.js` (NOVO), `sw.js`, `assets/toba-common.js`, `CLAUDE.md`.
+
+1. **Curva do patrimônio:** no lugar da rodela, uma linha mostra quanto a carteira vale e uma tracejada mostra o que saiu do bolso. O espaço colorido entre as duas é o rendimento. Passe o dedo pra ver qualquer dia.
+2. **🔄 Atualizar saldos:** todos os investimentos numa folha só, já dizendo quanto cada um rendeu desde a última vez. O que ficar em branco continua como estava.
+3. **Lista mais limpa:** cada investimento mostra saldo, rendimento e de quando é o saldo. A cor é a mesma na lista e nos gráficos. Os cofrinhos ficam sempre à mostra.
+4. **Prévia antes de salvar:** aporte, retirada e saldo mostram como vai ficar. Retirada maior que o saldo pede confirmação.
+5. **Encerrar sem susto:** campo vazio não encerra mais com valor zero, e quebrar um cofrinho não apaga mais o lucro que ele já deu.
+6. **Conserto, aporte no mesmo dia do saldo:** antes ele sumia da conta e parecia prejuízo. Agora soma por cima.
+7. **Conserto, porcentagem do mês:** com mais de um investimento ela aparecia maior do que era.
+8. **Conserto, Futuro:** o dinheiro que você já sacou dos cofrinhos não entra mais como se ainda estivesse lá, e o imposto estimado cobre todo o lucro.
+9. **Sem projeção maluca:** investimento com menos de 15 dias espera um pouco antes de prever 12 meses.
+10. **Memória cheia:** se não deu pra salvar, a folha fica aberta com o que você digitou.
+11. **Animações:** a curva se desenha, o valor rola, a linha que mudou acende e o ranking cresce. Quem pediu menos animação no celular não vê.
+
+**Dados:** campo novo e opcional `afterLog` em aportes e retiradas (lançado depois do saldo do mesmo dia). Bancos e backups antigos continuam funcionando. Alguns números podem mudar por causa dos consertos 7 e 8; os lançamentos são os mesmos.
+
+**Como testar:** abrir Investimentos, passar o dedo na curva, tocar em 🔄 Atualizar saldos, preencher só um e salvar. Abrir um investimento, lançar um aporte e conferir o saldo.
+
+**Commit sugerido:** `v3.03 - Investimentos: curva do patrimonio, atualizar saldos de uma vez e contas consertadas`

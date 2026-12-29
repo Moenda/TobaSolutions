@@ -152,6 +152,42 @@ function saveDatabase(options = {}) {
   return true;
 }
 
+// Muda o banco e grava. Não gravou? Volta tudo como estava, pra tela nunca
+// mostrar uma coisa que não foi salva. Devolve true se gravou.
+function bankCommit(change) {
+  if (!isDbLoaded) {
+    showPageMessage("O banco deste aparelho não abriu direito, então nada foi gravado.", { title: "Não salvou", icon: "🛡️" });
+    return false;
+  }
+  const before = JSON.stringify(db);
+  change();
+  if (saveDatabase()) return true;
+  db = JSON.parse(before);
+  onBankDataSaved();
+  return false;
+}
+
+// O valor grande rola do número antigo até o novo, pra dar pra ver o dinheiro mexendo.
+function rollMoney(el, to) {
+  cancelAnimationFrame(el.rollFrame);
+  const from = el.rollShown ?? 0;
+  if (Math.abs(to - from) < 0.005 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.rollShown = to;
+    el.textContent = formatCurrency(to);
+    return;
+  }
+  let start = 0;
+  const step = (now) => {
+    start = start || now;
+    const t = Math.min((now - start) / 520, 1);
+    el.rollShown = t === 1 ? to : from + (to - from) * (1 - (1 - t) ** 4);
+    el.textContent = formatCurrency(el.rollShown);
+    if (t < 1) el.rollFrame = requestAnimationFrame(step);
+  };
+  el.textContent = formatCurrency(from);
+  el.rollFrame = requestAnimationFrame(step);
+}
+
 function exportBankBackup() {
   tobaDownloadJson(db, `toba_bank_backup_${toIsoDate()}.json`);
 }

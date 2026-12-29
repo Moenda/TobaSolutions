@@ -2,8 +2,6 @@
  * Toba Bank · Investimentos (carteira, cofrinhos, gráficos)
  * Depende de ../assets/toba-common.js, bank-core.js e Chart.js
  * ===================================================================== */
-let cofrinhosVisible = false;
-
 let patrimonyChartInstance = null;
 
 let projectionChartInstance = null;
@@ -54,6 +52,17 @@ function principalWithdrawals(fund) {
   return (fund.withdrawals || []).filter((w) => !isIncomeWd(w));
 }
 
+/* v3.03 · Lançou aporte ou retirada no mesmo dia, DEPOIS de atualizar o saldo?
+ * O lançamento ganha afterLog e entra na conta por cima daquele saldo. Sem o
+ * campo (tudo que já existia), quem tem a mesma data já estava dentro do saldo.
+ * p = { date, isLog } é um ponto da linha do tempo. */
+function isAfterPoint(entry, p) {
+  return entry.date > p.date || (!!entry.afterLog && !!p.isLog && entry.date === p.date);
+}
+
+// Com menos dias que isso, "por mês" e "12 meses" viram chute.
+const MIN_RATE_DAYS = 15;
+
 function getFundStats(fund) {
   const deposits = fund.deposits || [];
   const withdrawals = fund.withdrawals || [];
@@ -69,18 +78,20 @@ function getFundStats(fund) {
 
   let balance = Math.max(netInvested, 0);
   let dailyRate = 0;
+  let historyDays = 0;
 
   if (lastLog) {
     const T = lastLog.date;
+    const point = { date: T, isLog: true };
     balance =
       lastLog.amount +
-      sumAmounts(deposits.filter((d) => d.date > T)) -
-      sumAmounts(withdrawals.filter((w) => w.date > T));
+      sumAmounts(deposits.filter((d) => isAfterPoint(d, point))) -
+      sumAmounts(withdrawals.filter((w) => isAfterPoint(w, point)));
 
     const flows = [
-      ...deposits.filter((d) => d.date <= T).map((d) => [d.date, d.amount]),
+      ...deposits.filter((d) => !isAfterPoint(d, point)).map((d) => [d.date, d.amount]),
       ...withdrawals
-        .filter((w) => w.date <= T)
+        .filter((w) => !isAfterPoint(w, point))
         .map((w) => [w.date, -w.amount]),
     ];
     if (flows.length > 0) {
@@ -96,7 +107,8 @@ function getFundStats(fund) {
           0,
         );
 
-      if (Math.max(...flowDays.map(([days]) => days)) >= 1) {
+      historyDays = Math.max(...flowDays.map(([days]) => days));
+      if (historyDays >= 1) {
         let lo = -0.01;
         let hi = 0.01;
         const fLo = futureValue(lo) - lastLog.amount;
@@ -116,9 +128,10 @@ function getFundStats(fund) {
   // Rendeu = o que ainda tá lá dentro + a renda que já caiu na conta.
   const profit = balance - netInvested + incomeReceived;
   const profitPct = netInvested > 0 ? (profit / netInvested) * 100 : 0;
-  const projectedProfit =
-    balance > 0 ? balance * (Math.pow(1 + dailyRate, 365) - 1) : 0;
-  const projectedPct = (Math.pow(1 + dailyRate, 365) - 1) * 100;
+  const isEarly = historyDays < MIN_RATE_DAYS;
+  const steadyRate = isEarly ? 0 : dailyRate;
+  const projectedPct = (Math.pow(1 + steadyRate, 365) - 1) * 100;
+  const projectedProfit = Math.max(balance, 0) * (projectedPct / 100);
 
   return {
     totalDeposited,
@@ -129,6 +142,9 @@ function getFundStats(fund) {
     profit,
     profitPct,
     dailyRate,
+    steadyRate,
+    isEarly,
+    lastLogDate: lastLog ? lastLog.date : null,
     projection: { profitAmount: projectedProfit, projectedPct },
   };
 }
@@ -140,8 +156,6 @@ function getFundStats(fund) {
 const MONTH_DAYS = 30.4167;
 
 const SHORT_MONTHS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-
-const FUND_COLORS = ["#58a6ff", "#3fb950", "#d29922", "#ff7b72", "#bc8cff", "#7ee787", "#ffb6c1", "#00ced1", "#f0883e", "#a5d6ff"];
 
 let currentChartTab = "past";
 
@@ -155,9 +169,10 @@ let invActionTab = null;
 
 let finishIrTouched = false;
 
-let monthlyChartInstance = null;
+// Fundo recém-mexido: a linha dele acende uma vez na lista.
+let freshFundIds = [];
 
-let rankChartInstance = null;
+let monthlyChartInstance = null;
 
 function parseIsoLocal(iso) {
   const [y, m, d] = String(iso || "").split("-").map(Number);
@@ -339,7 +354,7 @@ function getFundMonthlyPace(fund) {
     return { pct: c.monthlyPct, amount: c.monthlyAmount };
   }
   const stats = getFundStats(fund);
-  const pct = (Math.pow(1 + stats.dailyRate, MONTH_DAYS) - 1) * 100;
+  const pct = (Math.pow(1 + stats.steadyRate, MONTH_DAYS) - 1) * 100;
   return { pct, amount: Math.max(stats.balance, 0) * (pct / 100) };
 }
 
@@ -350,9 +365,14 @@ function calcMonthlyYields() {
   const monthlyData = {};
   const ensure = (mKey) => {
     if (!monthlyData[mKey]) {
-      monthlyData[mKey] = { investYield: 0, investBase: 0, cofrinhoYield: 0, cofrinhoBase: 0, details: [] };
+      monthlyData[mKey] = { investYield: 0, investBase: 0, cofrinhoYield: 0, cofrinhoBase: 0, details: [], bases: {} };
     }
     return monthlyData[mKey];
+  };
+
+  // Base do mês = soma do que cada um tinha investido (v3.03; antes valia só o maior).
+  const addBase = (m, fund, amount) => {
+    m.bases[fund.id] = Math.max(m.bases[fund.id] || 0, amount);
   };
 
   funds.forEach((fund) => {
@@ -363,39 +383,13 @@ function calcMonthlyYields() {
         const depAtTime = sumAmounts((fund.deposits || []).filter((d) => d.date <= w.date));
         const m = ensure(mKey);
         m.cofrinhoYield += w.amount;
-        m.cofrinhoBase = Math.max(m.cofrinhoBase, depAtTime);
+        addBase(m, fund, depAtTime);
         m.details.push({ fundId: String(fund.id), name: `🐷 ${fund.name}`, yieldAmount: w.amount, baseAmount: depAtTime, isCofrinho: true });
       });
       return;
     }
 
-    const points = [];
-    if (fund.deposits && fund.deposits.length > 0) {
-      const firstDate = firstDepositDate(fund);
-      points.push({
-        date: firstDate,
-        amount:
-          sumAmounts(fund.deposits.filter((d) => d.date === firstDate)) -
-          sumAmounts((fund.withdrawals || []).filter((w) => w.date === firstDate)),
-        type: "init",
-      });
-    }
-    (fund.balanceLogs || [])
-      .filter((b) => !b.isSystem)
-      .forEach((b) => points.push({ date: b.date, amount: b.amount, type: "bal" }));
-
-    points.sort((a, b) => {
-      const diff = String(a.date).localeCompare(String(b.date));
-      if (diff !== 0) return diff;
-      return a.type === "init" ? -1 : 1;
-    });
-
-    const filtered = [];
-    points.forEach((p) => {
-      if (!filtered.length || filtered[filtered.length - 1].date !== p.date) filtered.push(p);
-      else filtered[filtered.length - 1] = p;
-    });
-
+    const filtered = fundTimeline(fund);
     for (let k = 1; k < filtered.length; k++) {
       const prev = filtered[k - 1];
       const pt = filtered[k];
@@ -404,8 +398,8 @@ function calcMonthlyYields() {
       const totalDays = Math.round((endD - startD) / DAY_MS);
       if (totalDays <= 0) continue;
 
-      const deps = sumAmounts((fund.deposits || []).filter((d) => d.date > prev.date && d.date <= pt.date));
-      const wds = sumAmounts((fund.withdrawals || []).filter((w) => w.date > prev.date && w.date <= pt.date));
+      const deps = sumAmounts((fund.deposits || []).filter((d) => isAfterPoint(d, prev) && !isAfterPoint(d, pt)));
+      const wds = sumAmounts((fund.withdrawals || []).filter((w) => isAfterPoint(w, prev) && !isAfterPoint(w, pt)));
       const yieldAmount = pt.amount - (prev.amount + deps - wds);
       const totalDepAtEnd =
         sumAmounts((fund.deposits || []).filter((d) => d.date <= pt.date)) -
@@ -422,12 +416,15 @@ function calcMonthlyYields() {
         const portion = yieldAmount * (daysInSeg / totalDays);
         const m = ensure(mKey);
         m.investYield += portion;
-        m.investBase = Math.max(m.investBase, totalDepAtEnd);
+        addBase(m, fund, totalDepAtEnd);
         m.details.push({ fundId: String(fund.id), name: `📈 ${fund.name}`, yieldAmount: portion, baseAmount: totalDepAtEnd, isCofrinho: false });
         tempDate = nextMonthStart;
       }
     }
   });
+  Object.values(monthlyData).forEach((m) => funds.forEach((fund) => {
+    m[fund.isCofrinho ? "cofrinhoBase" : "investBase"] += m.bases[fund.id] || 0;
+  }));
   return monthlyData;
 }
 
@@ -446,9 +443,14 @@ function fundTimeline(fund) {
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .forEach((b) => {
       const last = points[points.length - 1];
-      if (last.date === b.date) last.amount = b.amount;
-      else if (b.date > last.date) points.push({ date: b.date, amount: b.amount });
+      if (last.date === b.date) Object.assign(last, { amount: b.amount, isLog: true });
+      else if (b.date > last.date) points.push({ date: b.date, amount: b.amount, isLog: true });
     });
+  // Resgatado: o valor bruto da saída fecha a linha (o rendimento do último trecho conta no mês).
+  if (fund.isFinished && !fund.isCofrinho && fund.closeDate && fund.closeAmount > 0) {
+    const last = points[points.length - 1];
+    if (fund.closeDate > last.date) points.push({ date: fund.closeDate, amount: fund.closeAmount, isLog: true });
+  }
   return points;
 }
 
@@ -456,8 +458,11 @@ function fundTimeline(fund) {
 function fundValueAt(fund, iso, timeline) {
   const tl = timeline || fundTimeline(fund);
   if (!tl.length || iso < tl[0].date) return null;
-  const deps = (a, b) => sumAmounts((fund.deposits || []).filter((d) => d.date > a && d.date <= b));
-  const wds = (a, b) => sumAmounts((fund.withdrawals || []).filter((w) => w.date > a && w.date <= b));
+  // Entrou menos saiu depois do ponto p e até o ponto q
+  const net = (p, q) => {
+    const inside = (x) => isAfterPoint(x, p) && !isAfterPoint(x, q);
+    return sumAmounts((fund.deposits || []).filter(inside)) - sumAmounts((fund.withdrawals || []).filter(inside));
+  };
 
   if (fund.isCofrinho) {
     const base = sumAmounts((fund.deposits || []).filter((d) => d.date <= iso));
@@ -473,9 +478,9 @@ function fundValueAt(fund, iso, timeline) {
   while (k + 1 < tl.length && tl[k + 1].date <= iso) k++;
   const p = tl[k];
   const q = tl[k + 1];
-  let value = p.amount + deps(p.date, iso) - wds(p.date, iso);
+  let value = p.amount + net(p, { date: iso });
   if (q) {
-    const segYield = q.amount - (p.amount + deps(p.date, q.date) - wds(p.date, q.date));
+    const segYield = q.amount - (p.amount + net(p, q));
     const total = daysBetween(p.date, q.date);
     if (total > 0) value += (segYield * daysBetween(p.date, iso)) / total;
   }
@@ -500,17 +505,17 @@ function addMonthsIso(iso, n) {
 }
 
 /* ---------- Gráficos: visual comum ---------- */
-function compactMoney(v) {
+// step = distância entre os risquinhos do eixo (evita "R$ 22 mil" repetido)
+function compactMoney(v, step = 1000) {
   const n = Number(v) || 0;
-  const abs = Math.abs(n);
-  if (abs >= 1000) return `R$ ${(n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: abs >= 10000 ? 0 : 1 })} mil`;
+  if (Math.abs(n) >= 1000) return `R$ ${(n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: step >= 1000 ? 0 : step >= 100 ? 1 : 2 })} mil`;
   return `R$ ${Math.round(n).toLocaleString("pt-BR")}`;
 }
 
 function baseChartOptions({ yFormat, tooltipLabel, stacked = false, indexAxis = "x", legend = false }) {
   const grid = { color: "rgba(139, 148, 158, 0.12)", drawTicks: false };
   const ticks = { color: "#8b949e", font: { size: 11 }, padding: 6 };
-  const valueAxis = { stacked, grid, border: { display: false }, ticks: { ...ticks, callback: yFormat } };
+  const valueAxis = { stacked, grid, border: { display: false }, ticks: { ...ticks, maxTicksLimit: 6, callback: (v, i, all) => yFormat(v, all.length > 1 ? Math.abs(all[1].value - all[0].value) : 1000) } };
   const catAxis = { stacked, grid: { display: false }, border: { display: false }, ticks: { ...ticks, maxRotation: 0, autoSkip: true, autoSkipPadding: 10 } };
   return {
     responsive: true,
@@ -535,6 +540,12 @@ function baseChartOptions({ yFormat, tooltipLabel, stacked = false, indexAxis = 
   };
 }
 
+// Cor do investimento em hex (o canvas do gráfico não entende var(--c-...))
+function chartFundColor(fund) {
+  const name = investFundColor(fund).slice(4, -1);
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#58a6ff";
+}
+
 function hexAlpha(hex, alpha) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
@@ -553,7 +564,7 @@ function switchChartTab(tab) {
   });
   if (tab === "past") renderPatrimonyChart(currentChartPeriod);
   else if (tab === "monthly") renderMonthlyView();
-  else if (tab === "rank") renderRankChart();
+  else if (tab === "rank") renderRankList();
   else renderProjectionChart(currentProjPeriod);
 }
 
@@ -669,12 +680,6 @@ function getFinishedNumbers(fund) {
   };
 }
 
-function reactivateFundFromPopup() {
-  const id = document.getElementById("popupFinishedIdInput").value;
-  closeTobaModal("finishedActionPopup");
-  toggleFinishFund(id);
-}
-
 async function deleteFinishedFundFromPopup() {
   const id = document.getElementById("popupFinishedIdInput").value;
   if (await deleteFund(id)) closeTobaModal("finishedActionPopup");
@@ -696,172 +701,132 @@ function applyFinishedListState() {
 
 function renderInvestmentsScreen() {
   const investContainer = document.getElementById("investmentsContainer");
-  const cofrinhosContainer = document.getElementById("cofrinhosContainer");
-  const finishedContainer = document.getElementById("finishedInvestmentsContainer");
-  if (!investContainer || !cofrinhosContainer || !finishedContainer) return;
+  if (!investContainer) return;
 
-  investContainer.innerHTML = "";
-  cofrinhosContainer.innerHTML = "";
-  finishedContainer.innerHTML = "";
-
-  const funds = db.investmentFunds || [];
-  let globalTotalBalance = 0;
-  let globalTotalDeposited = 0;
-  let globalIncomeReceived = 0;
-  let globalProjectedProfitSum = 0;
-  let globalMonthlyPace = 0;
-  let globalIrToday = 0;
-
-  let cofrinhosTotalDeposited = 0;
-  let cofrinhosWithdrawalsSum = 0;
-  let cofrinhosYieldSum = 0;
-  let cofrinhosCount = 0;
-  let cofrinhosProjectedProfitSum = 0;
-
-  const activeFunds = funds.filter((f) => !f.isFinished);
-  const finishedFunds = funds.filter((f) => f.isFinished);
-  const searchTerm = (document.getElementById("finishedSearchInput")?.value || "").toLowerCase();
-
-  const emptyInvest = tobaEmpty("🌱", "Nenhum investimento ainda", "Toque em <b>+ Investimento</b> e deixe os juros trabalharem.");
-  const emptyCofrinho = tobaEmpty("🐷", "Nenhum cofrinho ainda", "Toque no <b>+</b> ali em cima pra criar.", { compact: true });
-  let hasInvestments = false;
-  let hasCofrinhos = false;
-
+  const activeFunds = (db.investmentFunds || []).filter((f) => !f.isFinished);
+  const sums = { balance: 0, invested: 0, income: 0, pace: 0, year: 0, ir: 0, cofOut: 0, cofYear: 0 };
   activeFunds.forEach((fund) => {
+    sums.pace += getFundMonthlyPace(fund).amount;
     if (fund.isCofrinho) {
       const c = getCofrinhoNumbers(fund);
-      cofrinhosWithdrawalsSum += c.totalWithdrawn;
-      cofrinhosYieldSum += c.yieldPct;
-      cofrinhosCount++;
-      cofrinhosTotalDeposited += c.totalDeposited;
-      cofrinhosProjectedProfitSum += c.projectedProfit;
-      globalMonthlyPace += c.monthlyAmount;
-      globalTotalBalance += c.totalDeposited;
-      globalTotalDeposited += c.totalDeposited;
-      cofrinhosContainer.insertAdjacentHTML("beforeend", createCardHtml(fund));
-      hasCofrinhos = true;
+      sums.balance += c.totalDeposited;
+      sums.invested += c.totalDeposited;
+      sums.year += c.projectedProfit;
+      sums.income += c.totalWithdrawn; // saque de cofrinho é lucro no bolso
+      sums.cofOut += c.totalWithdrawn;
+      sums.cofYear += c.projectedProfit;
     } else {
       const stats = getFundStats(fund);
-      globalProjectedProfitSum += stats.projection.profitAmount;
-      globalTotalBalance += stats.balance;
-      globalTotalDeposited += stats.netInvested;
-      globalIncomeReceived += stats.incomeReceived;
-      globalMonthlyPace += getFundMonthlyPace(fund).amount;
       const est = estimateFundIr(fund);
-      globalIrToday += est.ir + est.iof;
-      investContainer.insertAdjacentHTML("beforeend", createCardHtml(fund));
-      hasInvestments = true;
+      sums.balance += stats.balance;
+      sums.invested += stats.netInvested;
+      sums.income += stats.incomeReceived;
+      sums.year += stats.projection.profitAmount;
+      sums.ir += est.ir + est.iof;
     }
   });
-  if (!hasInvestments) investContainer.innerHTML = emptyInvest;
-  if (!hasCofrinhos) cofrinhosContainer.innerHTML = emptyCofrinho;
 
-  globalProjectedProfitSum += cofrinhosProjectedProfitSum;
+  const longTerm = activeFunds.filter((f) => !f.isCofrinho);
+  const cofrinhos = activeFunds.filter((f) => f.isCofrinho);
+  investContainer.innerHTML = longTerm.map((f) => fundRowHtml(f, sums.balance)).join("")
+    || tobaEmpty("🌱", "Nenhum investimento ainda", "Toque em <b>+ Investimento</b> e deixe os juros trabalharem.");
+  document.getElementById("cofrinhosContainer").innerHTML = cofrinhos.map((f) => fundRowHtml(f, sums.balance)).join("")
+    || tobaEmpty("🐷", "Nenhum cofrinho ainda", "É a caixinha que fica quieta enquanto você só saca o lucro. Toque no <b>+</b>.", { compact: true });
+  setText("cofrinhosLine", sums.cofOut > 0
+    ? `Já botaram ${formatCurrency(sums.cofOut)} no teu bolso. Em 12 meses, uns ${formatCurrency(sums.cofYear)}.`
+    : "");
+  document.getElementById("btnBulk").hidden = !longTerm.length;
 
-  const cofrinhosAvgYield = cofrinhosCount > 0 ? cofrinhosYieldSum / cofrinhosCount : 0;
-  const cofrinhosProjectedYieldPct =
-    cofrinhosTotalDeposited > 0 ? (cofrinhosProjectedProfitSum / cofrinhosTotalDeposited) * 100 : 0;
-  const totalWEl = document.getElementById("cofrinhosTotalWithdrawalsVal");
-  const avgYEl = document.getElementById("cofrinhosAvgYieldVal");
-  const projElCof = document.getElementById("cofrinhosProjectionVal");
-  if (totalWEl && avgYEl && projElCof) {
-    totalWEl.innerText = formatCurrency(cofrinhosWithdrawalsSum);
-    avgYEl.innerText = `+${formatPct(cofrinhosAvgYield)}`;
-    projElCof.innerText = `${formatCurrency(cofrinhosProjectedProfitSum)} (+${formatPct(cofrinhosProjectedYieldPct)})`;
-  }
+  const finishedProfit = renderFinishedList();
+  renderInvestWallet(activeFunds, sums, finishedProfit);
+  freshFundIds = [];
+}
 
-  // Já resgatados: lista compacta por ano, mais recente primeiro.
-  const finishedRows = finishedFunds
+// 💼 Carteira: patrimônio, curva, fatias e as 4 contas de baixo.
+function renderInvestWallet(activeFunds, sums, finishedProfit) {
+  const hasFunds = activeFunds.length > 0;
+  // 💸 Renda e saque de cofrinho que já caíram na conta também são lucro (soma das linhas).
+  const profit = sums.balance - sums.invested + sums.income;
+  const pct = sums.invested > 0 ? (profit / sums.invested) * 100 : 0;
+
+  const totalEl = document.getElementById("invTotalBalance");
+  rollMoney(totalEl, sums.balance);
+  totalEl.classList.toggle("is-long", formatCurrency(sums.balance).length > 13);
+  document.getElementById("invHeroLine").innerHTML = hasFunds
+    ? `<b class="${profit >= 0 ? "text-green" : "text-red"}">${signedMoney(profit)} (${signedPct(pct)})</b> em cima de ${formatCurrency(sums.invested)} que você pôs`
+    : "O primeiro real é o mais difícil 🌱";
+
+  renderCurve();
+  renderShare(activeFunds, sums.balance);
+
+  const hasStory = hasFunds || Math.abs(finishedProfit) > 0.005;
+  document.getElementById("invRows").hidden = !hasStory;
+  document.getElementById("invLinks").hidden = !hasStory;
+  const money = (id, value) => {
+    const el = document.getElementById(id);
+    el.textContent = signedMoney(value);
+    el.className = value >= 0 ? "text-green" : "text-red";
+  };
+  money("invMonthlyPace", sums.pace);
+  setText("invMonthlyHint", sums.balance > 0 ? `${formatPct((sums.pace / sums.balance) * 100)} ao mês, na média` : "");
+  money("invGlobalProjection", sums.year);
+  setText("invProjectionHint", "se seguir nesse ritmo");
+  setText("invNetToday", formatCurrency(sums.balance - sums.ir));
+  setText("invNetHint", sums.ir > 0.005 ? `o Leão morde ${formatCurrency(sums.ir)}` : "sem mordida do Leão");
+  money("invTotalLifeProfit", profit + finishedProfit);
+  setText("invLifeHint", Math.abs(finishedProfit) > 0.005 ? "contando os já resgatados" : "tudo que já rendeu até aqui");
+}
+
+// 🏁 Já resgatados: lista compacta por ano, mais recente primeiro. Devolve o lucro somado.
+function renderFinishedList() {
+  const container = document.getElementById("finishedInvestmentsContainer");
+  const rows = (db.investmentFunds || [])
+    .filter((f) => f.isFinished)
     .map((fund) => ({ fund, n: getFinishedNumbers(fund) }))
     .sort((a, b) => String(b.n.end || "").localeCompare(String(a.n.end || "")));
-  const totalLiquidProfit = finishedRows.reduce((acc, r) => acc + r.n.profit, 0);
+  const profit = rows.reduce((acc, r) => acc + r.n.profit, 0);
+  document.getElementById("finishedAcc").hidden = !rows.length;
+  if (!rows.length) return 0;
 
-  if (!finishedRows.length) {
-    finishedContainer.innerHTML = tobaEmpty("🏁", "Nada resgatado ainda", "Quando finalizar um investimento, o lucro dele aparece aqui.", { compact: true });
-  } else {
-    const visible = finishedRows.filter(({ fund }) => !searchTerm || `${fund.isCofrinho ? "🐷" : "🏁"} ${fund.name}`.toLowerCase().includes(searchTerm));
-    const byYear = {};
-    visible.forEach((row) => {
-      const year = (row.n.end || "----").slice(0, 4);
-      (byYear[year] = byYear[year] || []).push(row);
-    });
-    Object.keys(byYear)
-      .sort((a, b) => b.localeCompare(a))
-      .forEach((year) => {
-        const rows = byYear[year];
-        const yearProfit = rows.reduce((acc, r) => acc + r.n.profit, 0);
-        finishedContainer.insertAdjacentHTML("beforeend", `
-          <div class="inv-year-head">
-            <span>${escapeHtml(year === "----" ? "Sem data" : year)}</span>
-            <span>${rows.length} ${rows.length === 1 ? "resgate" : "resgates"} · <b class="${yearProfit >= 0 ? "text-green" : "text-red"}">${signedMoney(yearProfit)}</b></span>
-          </div>`);
-        rows.forEach(({ fund, n }) => finishedContainer.insertAdjacentHTML("beforeend", finishedRowHtml(fund, n)));
-      });
-    if (!visible.length) finishedContainer.innerHTML = tobaEmpty("🔍", "Nada com esse nome", "", { compact: true });
-  }
-
-  const countEl = document.getElementById("finishedCount");
-  if (countEl) countEl.innerText = String(finishedRows.length);
-  if (searchTerm) finishedListOpen = true;
-  applyFinishedListState();
-
-  const profitValEl = document.getElementById("finishedTotalProfitVal");
-  if (profitValEl) {
-    profitValEl.innerText = signedMoney(totalLiquidProfit);
-    profitValEl.className = `inv-done-head-value ${totalLiquidProfit >= 0 ? "text-green" : "text-red"}`;
-  }
-
-  // 💸 Renda que já caiu na conta também é lucro (bate com o Rendeu de cada card).
-  const globalRealProfit = globalTotalBalance - globalTotalDeposited + globalIncomeReceived;
-  const globalProfitPct = globalTotalDeposited > 0 ? (globalRealProfit / globalTotalDeposited) * 100 : 0;
-  const globalProjPct = globalTotalBalance > 0 ? (globalProjectedProfitSum / globalTotalBalance) * 100 : 0;
-
-  document.getElementById("invTotalBalance").innerText = formatCurrency(globalTotalBalance);
-  document.getElementById("invTotalBalance").classList.toggle("is-long", formatCurrency(globalTotalBalance).length > 12);
-  document.getElementById("invRing").innerHTML = tobaRing({
-    parts: activeFunds.map((f) => ({ value: f.isCofrinho ? getCofrinhoNumbers(f).totalDeposited : getFundStats(f).balance, color: investFundColor(f) })),
-    top: "Rendeu", value: activeFunds.length ? `${globalRealProfit >= 0 ? "+" : ""}${globalProfitPct.toFixed(1).replace(".", ",")}%` : "--", bottom: "na carteira",
+  const search = document.getElementById("finishedSearchInput");
+  search.hidden = rows.length < 6;
+  const term = search.value.trim().toLowerCase();
+  const visible = rows.filter(({ fund }) => !term || fund.name.toLowerCase().includes(term));
+  const byYear = {};
+  visible.forEach((row) => {
+    const year = (row.n.end || "----").slice(0, 4);
+    (byYear[year] = byYear[year] || []).push(row);
   });
-  document.getElementById("invHeroLine").textContent = activeFunds.length
-    ? `em ${activeFunds.length} ${activeFunds.length === 1 ? "lugar" : "lugares"} rendendo pra tu`
-    : "O primeiro real é o mais difícil 🌱";
-  document.getElementById("invTotalDeposited").innerText = formatCurrency(globalTotalDeposited);
+  container.innerHTML = Object.keys(byYear)
+    .sort((a, b) => b.localeCompare(a))
+    .map((year) => {
+      const list = byYear[year];
+      const yearProfit = list.reduce((acc, r) => acc + r.n.profit, 0);
+      return `
+        <div class="inv-year-head">
+          <span>${escapeHtml(year === "----" ? "Sem data" : year)}</span>
+          <span>${list.length} ${list.length === 1 ? "resgate" : "resgates"}, <b class="${yearProfit >= 0 ? "text-green" : "text-red"}">${signedMoney(yearProfit)}</b></span>
+        </div>${list.map(({ fund, n }) => finishedRowHtml(fund, n)).join("")}`;
+    })
+    .join("") || tobaEmpty("🔍", "Nada com esse nome", "", { compact: true });
 
-  const profitClass = globalRealProfit >= 0 ? "text-green" : "text-red";
-  const profitEl = document.getElementById("invRealProfit");
-  profitEl.innerText = formatCurrency(globalRealProfit);
-  profitEl.className = `toba-stat-value ${profitClass}`;
-  const profitPctEl = document.getElementById("invRealProfitPct");
-  profitPctEl.innerText = `${globalRealProfit >= 0 ? "+" : ""}${formatPct(globalProfitPct)}`;
-  profitPctEl.className = `toba-stat-sub ${profitClass}`;
+  setText("finishedCount", String(rows.length));
+  if (term) finishedListOpen = true;
+  applyFinishedListState();
+  const totalEl = document.getElementById("finishedTotalProfitVal");
+  totalEl.textContent = signedMoney(profit);
+  totalEl.className = `inv-done-head-value ${profit >= 0 ? "text-green" : "text-red"}`;
+  return profit;
+}
 
-  const histProfitEl = document.getElementById("invHistoryProfit");
-  histProfitEl.innerText = formatCurrency(totalLiquidProfit);
-  histProfitEl.className = `toba-stat-value ${totalLiquidProfit >= 0 ? "text-green" : "text-red"}`;
-
-  const totalLifeProfit = globalRealProfit + totalLiquidProfit;
-  const totalLifeEl = document.getElementById("invTotalLifeProfit");
-  totalLifeEl.innerText = formatCurrency(totalLifeProfit);
-  totalLifeEl.className = `toba-stat-value ${totalLifeProfit >= 0 ? "text-blue" : "text-red"}`;
-
-  const projEl = document.getElementById("invGlobalProjection");
-  projEl.innerText = `${signedMoney(globalProjectedProfitSum)} (${signedPct(globalProjPct)})`;
-  projEl.className = globalProjectedProfitSum >= 0 ? "text-green" : "text-red";
-
-  const paceEl = document.getElementById("invMonthlyPace");
-  if (paceEl) {
-    const pacePct = globalTotalBalance > 0 ? (globalMonthlyPace / globalTotalBalance) * 100 : 0;
-    paceEl.innerText = `${signedMoney(globalMonthlyPace)} (${formatPct(pacePct)} a.m.)`;
-    paceEl.className = globalMonthlyPace >= 0 ? "text-green" : "text-red";
-  }
-  const irEl = document.getElementById("invIrToday");
-  if (irEl) irEl.innerText = `-${formatCurrency(globalIrToday)}`;
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
 }
 
 function finishedRowHtml(fund, n) {
   const cls = n.profit >= 0 ? "text-green" : "text-red";
-  const meta = [`${n.startStr.slice(0, 5)}→${n.endStr}`];
-  if (n.days) meta.push(`${n.days}d`);
+  const meta = [n.days ? `${n.days} dias, até ${n.endStr}` : `até ${n.endStr}`];
   if (fund.irExempt) meta.push("🛡️ isento");
   else if (n.ir > 0) meta.push(`IR ${formatRate(Math.round(n.irEff * 10) / 10)}`);
   return `
@@ -869,7 +834,7 @@ function finishedRowHtml(fund, n) {
       <span class="expense-icon" style="--cc:${investFundColor(fund)}" aria-hidden="true">${fund.isCofrinho ? "🐷" : "🏁"}</span>
       <span class="inv-done-main">
         <span class="inv-done-name">${escapeHtml(fund.name)}</span>
-        <span class="inv-done-meta">${meta.join(" · ")}</span>
+        <span class="inv-done-meta">${meta.join(", ")}</span>
       </span>
       <span class="inv-done-side">
         <b class="${cls}">${signedMoney(n.profit)}</b>
@@ -883,97 +848,73 @@ function formatPct(value) {
   return `${(Number(value) || 0).toFixed(2).replace(".", ",")}%`;
 }
 
-function irMiniHtml(est) {
-  if (est.exempt) return `<span class="toba-stat-value text-green">🛡️</span><span class="toba-stat-sub">Isento</span>`;
-  const sub = est.next ? `faixa ${formatRate(est.rate)}` : `${formatRate(est.rate)} (mínimo)`;
-  return `<span class="toba-stat-value text-coral">-${formatCurrency(est.ir + est.iof)}</span><span class="toba-stat-sub">${sub}</span>`;
-}
-
-// Cor do investimento: a mesma na fatia do anel e no cartão (pela ordem de criação)
+// Cor do investimento: a mesma na fatia, na linha e nos gráficos (pela ordem de criação)
 function investFundColor(fund) {
   const index = (db.investmentFunds || []).findIndex((f) => String(f.id) === String(fund.id));
   return TOBA_COLORS[(Math.max(index, 0) + 2) % TOBA_COLORS.length];
 }
 
-function createCardHtml(fund) {
-  if (fund.isCofrinho) {
-    const c = getCofrinhoNumbers(fund);
-    const irInfo = cofrinhoIrInfo(fund);
-    const irText = irInfo.exempt
-      ? "🛡️ Isento de IR"
-      : `🧾 IR ${formatRate(irInfo.rate)}${irInfo.next ? ` (${formatRate(irInfo.next.rate)} em ${irInfo.next.days}d)` : ""}`;
-    return `
-      <div class="bank-card" role="button" tabindex="0" data-click="openFund" data-id="${escapeHtml(fund.id)}">
-        <div class="bank-card-top">
-          <span class="expense-icon" style="--cc:${investFundColor(fund)}" aria-hidden="true">🐷</span>
-          <span class="bank-card-title">${escapeHtml(fund.name)}</span>
-          <span class="bank-card-side">
-            <span class="bank-card-side-label">Saldo base</span>
-            <span class="bank-card-side-value">${formatCurrency(c.totalDeposited)}</span>
-          </span>
-        </div>
-        <div class="toba-stats is-3 invest-card-stats inv-card-mini">
-          <div class="toba-stat">
-            <span class="toba-stat-label">Saques</span>
-            <span class="toba-stat-value text-green">${formatCurrency(c.totalWithdrawn)}</span>
-          </div>
-          <div class="toba-stat">
-            <span class="toba-stat-label">Lucro</span>
-            <span class="toba-stat-value text-green">+${formatPct(c.yieldPct)}</span>
-          </div>
-          <div class="toba-stat">
-            <span class="toba-stat-label">Por mês</span>
-            <span class="toba-stat-value text-blue">+${formatPct(c.monthlyPct)}</span>
-            <span class="toba-stat-sub">~${formatCurrency(c.monthlyAmount)}</span>
-          </div>
-        </div>
-        <div class="bank-card-note"><span>Desde ${c.start ? isoToBrDate(c.start) : "N/A"}</span><span>${irText}</span></div>
-      </div>`;
-  }
-
-  const stats = getFundStats(fund);
-  const proj = stats.projection;
-  const pace = getFundMonthlyPace(fund);
-  const est = estimateFundIr(fund);
-  const profitClass = stats.profit >= 0 ? "text-green" : "text-red";
-  const paceClass = pace.amount >= 0 ? "text-green" : "text-red";
-  const projClass = proj.profitAmount >= 0 ? "text-green" : "text-red";
-
-  return `
-    <div class="bank-card" role="button" tabindex="0" data-click="openFund" data-id="${escapeHtml(fund.id)}">
-      <div class="bank-card-top">
-        <span class="expense-icon" style="--cc:${investFundColor(fund)}" aria-hidden="true">${fund.irExempt ? "🛡️" : "📈"}</span>
-        <span class="bank-card-title">${escapeHtml(fund.name)} <em class="${profitClass}">${signedPct(stats.profitPct)}</em><small>Investido ${formatCurrency(stats.netInvested)}</small></span>
-        <span class="bank-card-side">
-          <span class="bank-card-side-value">${formatCurrency(stats.balance)}</span>
-          <span class="bank-card-side-label ${profitClass}">${signedMoney(stats.profit)}</span>
-        </span>
-      </div>
-      <div class="toba-stats is-3 invest-card-stats inv-card-mini">
-        <div class="toba-stat">
-          <span class="toba-stat-label">📅 Por mês</span>
-          <span class="toba-stat-value ${paceClass}">${signedMoney(pace.amount)}</span>
-          <span class="toba-stat-sub">${formatPct(pace.pct)} a.m.</span>
-        </div>
-        <div class="toba-stat">
-          <span class="toba-stat-label">🚀 12 meses</span>
-          <span class="toba-stat-value ${projClass}">${signedMoney(proj.profitAmount)}</span>
-          <span class="toba-stat-sub">${signedPct(proj.projectedPct)}</span>
-        </div>
-        <div class="toba-stat">
-          <span class="toba-stat-label">🧾 IR hoje</span>
-          ${irMiniHtml(est)}
-        </div>
-      </div>
-    </div>`;
-}
-
 /* =====================================================================
  * Folha do investimento: Saldo / Aporte / Retirar / Extrato
  * ===================================================================== */
+function findFund(id) {
+  return (db.investmentFunds || []).find((f) => String(f.id) === String(id)) || null;
+}
+
 function getPopupFund() {
-  const fundId = document.getElementById("popupFundIdInput").value;
-  return (db.investmentFunds || []).find((f) => String(f.id) === String(fundId)) || null;
+  return findFund(document.getElementById("popupFundIdInput").value);
+}
+
+// Data que ainda não chegou (ou de antes do 1º aporte) bagunça toda conta de prazo.
+function isInvestDateOk(fund, date) {
+  const first = fund ? firstDepositDate(fund) : null;
+  if (date > toIsoDate()) {
+    showPageMessage("Essa data ainda não chegou. Lança quando o dinheiro mexer de verdade.", { title: "Calma, viajante", icon: "🕰️" });
+    return false;
+  }
+  if (first && date < first) {
+    showPageMessage(`O primeiro aporte é de ${isoToBrDate(first)}. Escolha uma data daí pra frente.`, { title: "Data antes do começo", icon: "🕰️" });
+    return false;
+  }
+  return true;
+}
+
+function userLogOn(fund, date) {
+  return (fund.balanceLogs || []).find((b) => !b.isSystem && b.date === date) || null;
+}
+
+// Saldo da data: já tem um nesse dia, troca o valor. O que entrou ou saiu no dia já tá dentro dele.
+function putBalance(fund, date, amount, n = 0) {
+  if (!fund.balanceLogs) fund.balanceLogs = [];
+  const same = userLogOn(fund, date);
+  if (same) same.amount = amount;
+  else fund.balanceLogs.push({ id: (Date.now() + n).toString(), date, amount });
+  [...(fund.deposits || []), ...(fund.withdrawals || [])].forEach((x) => { if (x.date === date) delete x.afterLog; });
+}
+
+// Aporte/retirada novo. No mesmo dia de um saldo já lançado hoje, conta por cima dele.
+function newFlow(fund, date, amount) {
+  const flow = { id: Date.now().toString(), date, amount };
+  if (!fund.isCofrinho && date === toIsoDate() && userLogOn(fund, date)) flow.afterLog = true;
+  return flow;
+}
+
+// Saldo de como ficaria com o lançamento (sem gravar nada).
+function balanceWith(fund, list, flow) {
+  return getFundStats({ ...fund, [list]: [...(fund[list] || []), flow] }).balance;
+}
+
+// Quanto rendeu do ponto anterior até esse saldo, ou null se for o começo.
+function gainAtBalance(fund, date, amount) {
+  const prev = fundTimeline({ ...fund, balanceLogs: (fund.balanceLogs || []).filter((b) => b.date < date) }).filter((p) => p.date < date).pop();
+  if (!prev) return null;
+  const moved = (x) => isAfterPoint(x, prev) && x.date <= date;
+  const base = prev.amount + sumAmounts((fund.deposits || []).filter(moved)) - sumAmounts((fund.withdrawals || []).filter(moved));
+  return { gain: amount - base, base, days: Math.max(daysBetween(prev.date, date), 1), prev };
+}
+
+function gainText({ gain, days }) {
+  return `${gain >= 0 ? "🚀 Rendeu" : "📉 Caiu"} ${formatCurrency(Math.abs(gain))} em ${days} ${days === 1 ? "dia" : "dias"}`;
 }
 
 function heroCell(label, value, cls = "", sub = "") {
@@ -1002,7 +943,7 @@ function renderPopupHero(fund) {
   const pace = getFundMonthlyPace(fund);
   const est = estimateFundIr(fund);
   const cls = stats.profit >= 0 ? "text-green" : "text-red";
-  const irTxt = est.exempt ? "🛡️ Isento de IR" : `🧾 IR hoje <b class="text-coral">-${formatCurrency(est.ir + est.iof)}</b> (${formatRate(est.rate)})`;
+  const irTxt = est.exempt ? "🛡️ Isento de IR" : est.ir + est.iof < 0.005 ? `🧾 Sem lucro, sem IR (faixa de ${formatRate(est.rate)})` : `🧾 IR hoje <b class="text-coral">-${formatCurrency(est.ir + est.iof)}</b> (${formatRate(est.rate)})`;
   const incomeTxt = stats.incomeReceived > 0 ? `💸 Já caiu na conta: <b class="text-green">${formatCurrency(stats.incomeReceived)}</b><br>` : "";
   hero.innerHTML = `
     <div class="inv-hero-top">
@@ -1012,7 +953,10 @@ function renderPopupHero(fund) {
     <div class="inv-hero-grid">
       ${heroCell("Investido", formatCurrency(stats.netInvested))}
       ${heroCell("Rendeu", signedMoney(stats.profit), cls, signedPct(stats.profitPct))}
-      ${heroCell("Por mês", signedMoney(pace.amount), pace.amount >= 0 ? "text-green" : "text-red", `${formatPct(pace.pct)} a.m.`)}
+      ${stats.isEarly
+        ? heroCell("Por mês", "cedo pra dizer")
+        : heroCell("Por mês", signedMoney(pace.amount), pace.amount >= 0 ? "text-green" : "text-red", `${formatPct(pace.pct)} a.m.`)
+          + heroCell("Em 12 meses", signedMoney(stats.projection.profitAmount), stats.projection.profitAmount >= 0 ? "text-green" : "text-red", signedPct(stats.projection.projectedPct))}
     </div>
     <div class="inv-hero-tip">${incomeTxt}${irTxt}${irTipText(est, est.saving)}</div>`;
 }
@@ -1038,15 +982,17 @@ function openInvestActionPopup(fundId) {
   document.getElementById("invTabWd").innerText = isCof ? "🪙 Saque" : "🪙 Retirar";
   document.getElementById("invDepLabel").innerText = isCof ? "Quanto entrou na base?" : "Quanto você colocou?";
   document.getElementById("invWdLabel").innerText = isCof ? "Quanto de lucro você sacou?" : "Quanto saiu?";
-  const withdrawBtn = document.getElementById("popupWithdrawBtn");
-  withdrawBtn.innerText = isCof ? "💸 Efetuar saque" : "🪙 Efetuar retirada";
-  withdrawBtn.className = isCof ? "btn btn-primary" : "btn btn-outline btn-gold";
-
-  ["popupBalDate", "popupDepDate", "popupWithdrawDate"].forEach((id) => (document.getElementById(id).value = toIsoDate()));
+  ["popupBalDate", "popupDepDate", "popupWithdrawDate"].forEach((id) => {
+    const el = document.getElementById(id);
+    el.value = toIsoDate();
+    el.max = toIsoDate();
+    if (id !== "popupDepDate") el.min = firstDepositDate(fund) || "";
+  });
   ["popupBalAmount", "popupDepAmount", "popupWithdrawAmount"].forEach((id) => (document.getElementById(id).value = ""));
   document.getElementById("popupExemptCheck").checked = !!fund.irExempt;
   document.getElementById("popupIncomeRow").hidden = isCof;
   document.getElementById("popupIncomeCheck").checked = false;
+  setText("popupFinishBtn", isCof ? "🏁 Quebrar o cofrinho" : "🏁 Sacar tudo e encerrar");
 
   renderPopupHero(fund);
   renderPopupLogs(fund);
@@ -1059,6 +1005,7 @@ function switchInvAction(tab) {
   document.querySelectorAll("#popupActionTabs .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   const panels = { bal: "invPanelBal", dep: "invPanelDep", wd: "invPanelWd", log: "invPanelLog" };
   Object.entries(panels).forEach(([key, id]) => (document.getElementById(id).hidden = key !== tab));
+  document.getElementById("invMainFooter").hidden = tab === "log";
   updateInvPreview();
 }
 
@@ -1126,50 +1073,48 @@ function renderPopupLogs(fund) {
   });
 }
 
-// Prévia ao vivo de cada aba (só texto, nada é gravado).
+// Prévia ao vivo de cada aba + o texto do botão de baixo (nada é gravado).
 function updateInvPreview() {
   const fund = getPopupFund();
   if (!fund) return;
   const isCof = !!fund.isCofrinho;
+  const main = (text) => setText("invMainBtn", text);
 
   if (invActionTab === "bal" && !isCof) {
+    main("🔄 Atualizar saldo");
     const box = document.getElementById("invBalPreview");
-    const tl = fundTimeline(fund);
-    const last = tl[tl.length - 1];
-    const typed = document.getElementById("popupBalAmount").value.trim();
+    const stats = getFundStats(fund);
     const date = document.getElementById("popupBalDate").value || toIsoDate();
-    if (!last) {
-      box.innerHTML = "Lance o saldo que o banco mostra hoje. 🏦";
-      return;
+    const same = userLogOn(fund, date);
+    const lines = [stats.lastLogDate
+      ? `Último saldo que você lançou: ${shortBrDate(stats.lastLogDate)}.`
+      : "Ainda não tem saldo lançado. Olha no banco quanto tá lá hoje. 🏦"];
+    if (same) lines.push(`Esse dia já tem ${formatCurrency(same.amount)}. Salvar troca o valor.`);
+    box.className = "hint-box";
+    if (document.getElementById("popupBalAmount").value.trim()) {
+      const amount = getMoney("popupBalAmount");
+      const step = gainAtBalance(fund, date, amount);
+      if (step) {
+        box.className = `hint-box ${step.gain >= 0 ? "is-green" : "is-red"}`;
+        const pct = step.base > 0 && amount > 0 ? (Math.pow(amount / step.base, MONTH_DAYS / step.days) - 1) * 100 : 0;
+        lines.unshift(`<b>${gainText(step)}</b>${step.days >= MIN_RATE_DAYS ? `<br>Dá ${signedMoney((step.gain / step.days) * MONTH_DAYS)} por mês (${formatPct(pct)}).` : ""}`);
+      }
     }
-    const lastTxt = `Último saldo: <b>${formatCurrency(last.amount)}</b> em ${shortBrDate(last.date)}`;
-    if (!typed || date <= last.date) {
-      box.className = "hint-box";
-      box.innerHTML = `${lastTxt}.${date < last.date ? "<br>⚠️ Essa data é antes do último saldo." : ""}`;
-      return;
-    }
-    const amount = getMoney("popupBalAmount");
-    const flows =
-      sumAmounts((fund.deposits || []).filter((d) => d.date > last.date && d.date <= date)) -
-      sumAmounts((fund.withdrawals || []).filter((w) => w.date > last.date && w.date <= date));
-    const gain = amount - (last.amount + flows);
-    const days = Math.max(daysBetween(last.date, date), 1);
-    const perMonth = (gain / days) * MONTH_DAYS;
-    const base = last.amount + flows;
-    const pctMonth = base > 0 && amount > 0 ? (Math.pow(amount / base, MONTH_DAYS / days) - 1) * 100 : 0;
-    box.className = `hint-box ${gain >= 0 ? "is-green" : ""}`;
-    const pace = days >= 7 ? ` ≈ <b>${signedMoney(perMonth)}/mês</b> (${formatPct(pctMonth)} a.m.)` : "";
-    box.innerHTML = `${lastTxt}<br>${gain >= 0 ? "🚀" : "📉"} Rendeu <b>${signedMoney(gain)}</b> em ${days} ${days === 1 ? "dia" : "dias"}${pace}`;
+    box.innerHTML = lines.join("<br>");
     return;
   }
 
   if (invActionTab === "dep") {
+    main(isCof ? "➕ Pôr na base" : "➕ Lançar aporte");
     const box = document.getElementById("invDepPreview");
     const amount = getMoney("popupDepAmount");
-    const now = isCof ? sumAmounts(fund.deposits) : getFundStats(fund).netInvested;
-    const label = isCof ? "Saldo base" : "Investido";
-    let html = `${label}: <b>${formatCurrency(now)}</b>${amount > 0 ? ` → <b>${formatCurrency(now + amount)}</b>` : ""}`;
-    if (!isCof && !fund.irExempt) html += `<br><small>🧾 Aporte novo começa o prazo do IR do zero (22,5% nos primeiros 180 dias).</small>`;
+    const date = document.getElementById("popupDepDate").value || toIsoDate();
+    const now = fundBalance(fund);
+    const next = isCof ? now + amount : balanceWith(fund, "deposits", newFlow(fund, date, amount));
+    const label = isCof ? "Saldo base" : "Saldo";
+    let html = `${label}: <b>${formatCurrency(now)}</b>${amount > 0 ? ` → <b>${formatCurrency(next)}</b>` : ""}`;
+    if (!isCof && amount > 0 && next < now + amount - 0.005) html += `<br>O saldo de ${shortBrDate(getFundStats(fund).lastLogDate)} já contava com esse dinheiro, então ele não soma de novo.`;
+    if (!isCof && !fund.irExempt) html += `<br>🧾 Aporte novo começa o prazo do IR do zero.`;
     box.innerHTML = html;
     return;
   }
@@ -1178,37 +1123,43 @@ function updateInvPreview() {
     const box = document.getElementById("invWdPreview");
     const amount = getMoney("popupWithdrawAmount");
     if (isCof) {
+      main("💸 Lançar saque");
       const now = sumAmounts(fund.withdrawals);
       const irInfo = cofrinhoIrInfo(fund);
       box.className = "hint-box is-green";
-      box.innerHTML = `Lucro sacado: <b>${formatCurrency(now)}</b>${amount > 0 ? ` → <b>${formatCurrency(now + amount)}</b>` : ""}${!irInfo.exempt ? `<br><small>🧾 Faixa do IR agora: ${formatRate(irInfo.rate)} (o banco já desconta no saque).</small>` : ""}`;
+      box.innerHTML = `Lucro sacado: <b>${formatCurrency(now)}</b>${amount > 0 ? ` → <b>${formatCurrency(now + amount)}</b>` : ""}${!irInfo.exempt ? `<br>🧾 Faixa do IR agora: ${formatRate(irInfo.rate)}. O banco já desconta no saque.` : ""}`;
       return;
     }
     const stats = getFundStats(fund);
-    const isIncome = document.getElementById("popupIncomeCheck").checked;
-    const btn = document.getElementById("popupWithdrawBtn");
-    btn.innerText = isIncome ? "💸 Lançar renda" : "🪙 Efetuar retirada";
-    btn.className = isIncome ? "btn btn-primary" : "btn btn-outline btn-gold";
-    if (isIncome) {
+    if (document.getElementById("popupIncomeCheck").checked) {
+      main("💸 Lançar renda");
       box.className = "hint-box is-green";
-      box.innerHTML = `💸 Renda que já caiu: <b>${formatCurrency(stats.incomeReceived)}</b>${amount > 0 ? ` → <b>${formatCurrency(stats.incomeReceived + amount)}</b>` : ""}<br><small>Investido continua <b>${formatCurrency(stats.netInvested)}</b>. O banco já tirou o IR desse pagamento.</small>`;
+      box.innerHTML = `💸 Renda que já caiu: <b>${formatCurrency(stats.incomeReceived)}</b>${amount > 0 ? ` → <b>${formatCurrency(stats.incomeReceived + amount)}</b>` : ""}<br>O que você pôs continua em <b>${formatCurrency(stats.netInvested)}</b>. O banco já tirou o IR desse pagamento.`;
       return;
     }
-    box.className = "hint-box";
-    if (amount > stats.balance + 0.005) {
-      box.innerHTML = `⚠️ Isso é mais que o saldo (${formatCurrency(stats.balance)}).`;
-    } else {
-      box.innerHTML = `Saldo fica em <b>${formatCurrency(stats.balance - amount)}</b>.<br><small>Pra encerrar de vez, use 🏁 Finalizar.</small>`;
-    }
+    main("🪙 Lançar retirada");
+    const date = document.getElementById("popupWithdrawDate").value || toIsoDate();
+    const next = balanceWith(fund, "withdrawals", newFlow(fund, date, amount));
+    box.className = `hint-box ${amount > stats.balance + 0.005 ? "is-red" : ""}`;
+    box.innerHTML = amount > stats.balance + 0.005
+      ? `⚠️ É mais que o saldo (${formatCurrency(stats.balance)}). Rendeu desde o último? Atualize o saldo primeiro.`
+      : `Saldo: <b>${formatCurrency(stats.balance)}</b>${amount > 0 ? ` → <b>${formatCurrency(next)}</b>` : ""}`;
   }
+}
+
+function submitInvAction() {
+  if (invActionTab === "bal") return submitPopupBalance();
+  if (invActionTab === "dep") return submitPopupDeposit();
+  return submitPopupWithdraw();
 }
 
 function toggleFundExempt(el) {
   const fund = getPopupFund();
   if (!fund) return;
-  fund.irExempt = !!el.checked;
-  saveDatabase();
-  renderPopupHero(fund);
+  bankCommit(() => { fund.irExempt = !!el.checked; });
+  const saved = getPopupFund();
+  el.checked = !!saved.irExempt;
+  renderPopupHero(saved);
   updateInvPreview();
 }
 
@@ -1219,22 +1170,29 @@ function openEditFundNameModalFromPopup() {
   openEditFundNameModal(fund.id, fund.name);
 }
 
+// Grava, fecha a folha e acende a linha do fundo. Não gravou = a folha fica com o que foi digitado.
+function saveFundAction(fund, change, text) {
+  freshFundIds = [String(fund.id)];
+  if (!bankCommit(change)) return;
+  closeTobaModal("investActionPopup");
+  tobaSaved(typeof text === "function" ? text() : text);
+}
+
 function submitPopupBalance() {
   const fund = getPopupFund();
   if (!fund) return;
   const date = document.getElementById("popupBalDate").value || toIsoDate();
   // Campo vazio não é "saldo zero": sem essa trava, tocar no botão com o
   // campo em branco zerava o saldo do investimento.
-  if (!document.getElementById("popupBalAmount").value.trim())
-    return showPageMessage("Informe o saldo atual do investimento.", { title: "Faltou o saldo", icon: "✍️" });
-  const amount = getMoney("popupBalAmount");
-  if (amount >= 0) {
-    if (!fund.balanceLogs) fund.balanceLogs = [];
-    fund.balanceLogs.push({ id: Date.now().toString(), date, amount });
-    saveDatabase();
-    closeTobaModal("investActionPopup");
-    renderInvestmentsScreen();
+  if (!document.getElementById("popupBalAmount").value.trim()) {
+    showPageMessage("Informe o saldo atual do investimento.", { title: "Faltou o saldo", icon: "✍️" });
+    return;
   }
+  if (!isInvestDateOk(fund, date)) return;
+  const amount = getMoney("popupBalAmount");
+  const before = portfolioTotal();
+  const step = gainAtBalance(fund, date, amount);
+  saveFundAction(fund, () => putBalance(fund, date, amount), () => balanceSavedText(before, step ? step.gain : 0));
 }
 
 function submitPopupDeposit() {
@@ -1246,14 +1204,16 @@ function submitPopupDeposit() {
     showPageMessage("Informe o valor do aporte.", { title: "Faltou o valor", icon: "✍️" });
     return;
   }
-  if (!fund.deposits) fund.deposits = [];
-  fund.deposits.push({ id: Date.now().toString(), date, amount });
-  saveDatabase();
-  closeTobaModal("investActionPopup");
-  renderInvestmentsScreen();
+  // Aporte pode ser mais antigo que o primeiro (lançou fora de ordem); só não pode ser do futuro.
+  if (!isInvestDateOk(null, date)) return;
+  const before = portfolioTotal();
+  saveFundAction(fund, () => (fund.deposits = fund.deposits || []).push(newFlow(fund, date, amount)), () => {
+    const mark = crossedMark(before, portfolioTotal());
+    return mark ? `🎉 Passou dos ${formatCurrency(mark).replace(",00", "")}!` : `Salvo ✓ Mais ${formatCurrency(amount)} trabalhando`;
+  });
 }
 
-function submitPopupWithdraw() {
+async function submitPopupWithdraw() {
   const fund = getPopupFund();
   if (!fund) return;
   const date = document.getElementById("popupWithdrawDate").value || toIsoDate();
@@ -1262,14 +1222,18 @@ function submitPopupWithdraw() {
     showPageMessage("Informe o valor da retirada.", { title: "Faltou o valor", icon: "✍️" });
     return;
   }
-  // Nos investimentos, o saldo depois da retirada é derivado em getFundStats.
-  if (!fund.withdrawals) fund.withdrawals = [];
-  const wd = { id: Date.now().toString(), date, amount };
-  if (!fund.isCofrinho && document.getElementById("popupIncomeCheck").checked) wd.isIncome = true;
-  fund.withdrawals.push(wd);
-  saveDatabase();
-  closeTobaModal("investActionPopup");
-  renderInvestmentsScreen();
+  if (!isInvestDateOk(fund, date)) return;
+  const isIncome = !fund.isCofrinho && document.getElementById("popupIncomeCheck").checked;
+  if (!fund.isCofrinho && !isIncome && amount > getFundStats(fund).balance + 0.005) {
+    const go = await showPageMessage("Saiu mais do que o Toba acha que tem lá. Se rendeu desde o último saldo, atualize ele primeiro.", {
+      title: "Mais que o saldo", icon: "🤨", confirm: true, confirmLabel: "Lançar assim mesmo",
+    });
+    if (!go) return;
+  }
+  const flow = newFlow(fund, date, amount);
+  if (isIncome) flow.isIncome = true;
+  const text = fund.isCofrinho || isIncome ? `💸 ${formatCurrency(amount)} no bolso` : "Salvo ✓ Retirada lançada";
+  saveFundAction(fund, () => (fund.withdrawals = fund.withdrawals || []).push(flow), text);
 }
 
 // 📜 Extrato: vira uma retirada em 💸 renda (e volta). Só muda o tipo.
@@ -1277,44 +1241,37 @@ function toggleInvestIncome(fundId, logId) {
   const fund = (db.investmentFunds || []).find((f) => String(f.id) === String(fundId));
   const wd = fund && (fund.withdrawals || []).find((w) => String(w.id) === String(logId));
   if (!wd || fund.isCofrinho) return;
-  if (wd.isIncome) delete wd.isIncome;
-  else wd.isIncome = true;
-  saveDatabase();
+  const toIncome = !wd.isIncome;
+  const ok = bankCommit(() => {
+    if (toIncome) wd.isIncome = true;
+    else delete wd.isIncome;
+  });
   openInvestActionPopup(fundId);
   switchInvAction("log");
-  renderInvestmentsScreen();
-  tobaToast(wd.isIncome ? "💸 Virou renda: o Investido não cai mais" : "🪙 Voltou a ser retirada");
+  if (ok) tobaSaved(toIncome ? "💸 Virou renda: o Investido não cai mais" : "🪙 Voltou a ser retirada");
 }
 
 async function deleteInvestLogFromPopup(fundId, logId, type) {
   const fund = db.investmentFunds.find((f) => String(f.id) === String(fundId));
   if (!fund) return;
+  if (type === "aporte" && fund.deposits.length === 1) {
+    showPageMessage("É o único aporte daqui: sem ele não sobra investimento. Quer sumir com tudo? Use 🗑️ Excluir, logo embaixo.", { title: "Esse segura a casa", icon: "🏠" });
+    return;
+  }
   const confirmed = await showPageMessage("Esse lançamento sai do histórico e das contas.", {
     title: "Apagar lançamento?", icon: "🗑️", confirm: true, confirmLabel: "Apagar",
   });
-  if (confirmed) {
-    if (type === "aporte")
-      fund.deposits = fund.deposits.filter((d) => String(d.id) !== String(logId));
-    else if (type === "resgate" || type === "saque" || type === "renda")
-      fund.withdrawals = fund.withdrawals.filter((w) => String(w.id) !== String(logId));
-    else
-      fund.balanceLogs = fund.balanceLogs.filter((b) => String(b.id) !== String(logId));
-    saveDatabase();
-    openInvestActionPopup(fundId);
-    switchInvAction("log");
-    renderInvestmentsScreen();
-  }
+  if (!confirmed) return;
+  const list = type === "aporte" ? "deposits" : type === "saldo" ? "balanceLogs" : "withdrawals";
+  bankCommit(() => { fund[list] = fund[list].filter((x) => String(x.id) !== String(logId)); });
+  openInvestActionPopup(fundId);
+  switchInvAction("log");
 }
 
 function openTotalFinishFundModalFromPopup() {
   const fundId = document.getElementById("popupFundIdInput").value;
   closeTobaModal("investActionPopup");
   openFinishFundModal(fundId);
-  const rescueSelect = document.getElementById("rescueTypeSelect");
-  if (rescueSelect) {
-    rescueSelect.value = "total";
-    toggleRescueType();
-  }
 }
 
 async function deleteFundFromPopup() {
@@ -1322,15 +1279,14 @@ async function deleteFundFromPopup() {
   if (await deleteFund(fundId)) closeTobaModal("investActionPopup");
 }
 
-function toggleCofrinhosView() {
-  cofrinhosVisible = !cofrinhosVisible;
-  document.getElementById("cofrinhosWrapper").hidden = !cofrinhosVisible;
-  document.getElementById("btnToggleCofrinhos").innerText = cofrinhosVisible ? "🐷 Esconder cofrinhos" : "🐷 Ver cofrinhos";
-}
-
 function openNewFundModal(isCofrinho = false) {
   document.getElementById("fundIsCofrinhoValue").value = isCofrinho ? "true" : "false";
   document.getElementById("newFundModalTitle").innerText = isCofrinho ? "🐷 Novo cofrinho" : "📈 Novo investimento";
+  setText("fundNameLabel", isCofrinho ? "Nome do cofrinho" : "Nome do investimento");
+  setText("fundAmountLabel", isCofrinho ? "Quanto fica guardado lá?" : "Quanto você colocou?");
+  setText("fundSaveBtn", isCofrinho ? "Criar cofrinho" : "Criar investimento");
+  document.getElementById("fundNameInput").placeholder = isCofrinho ? "Ex: Caixinha do Cloba" : "Ex: CDB do Cloba";
+  document.getElementById("fundInitialDateInput").max = toIsoDate();
   document.getElementById("fundNameInput").value = "";
   document.getElementById("fundInitialAmountInput").value = "";
   document.getElementById("fundInitialDateInput").value = toIsoDate();
@@ -1356,9 +1312,9 @@ function saveFundName() {
   const newName = document.getElementById("editFundNameInput").value.trim();
   const fund = db.investmentFunds.find((f) => String(f.id) === String(fundId));
   if (fund && newName) {
-    fund.name = newName;
-    saveDatabase();
+    if (!bankCommit(() => { fund.name = newName; })) return;
     closeTobaModal("editFundNameModal");
+    openInvestActionPopup(fundId);
   }
 }
 
@@ -1377,39 +1333,21 @@ function calcFinishIrPreview(fund) {
 }
 
 function openFinishFundModal(fundId) {
-  const fund = db.investmentFunds.find((f) => String(f.id) === String(fundId));
+  const fund = findFund(fundId);
   if (!fund) return;
-
-  const stats = getFundStats(fund);
-  const realProfit = Math.max(stats.profit - stats.incomeReceived, 0);
-
   document.getElementById("finishFundIdInput").value = fund.id;
-  const profitAlert = document.getElementById("availableProfitAlert");
-  if (profitAlert) profitAlert.innerText = `Lucro disponível: ${formatCurrency(realProfit)}`;
-
-  document.getElementById("finishDateInput").value = toIsoDate();
-  document.getElementById("rescueAmountInput").value = "";
-  document.getElementById("finishGrossAmount").value = formatMoneyInput(stats.balance);
+  setText("finishTitle", fund.isCofrinho ? "🏁 Quebrar o cofrinho" : "🏁 Sacar tudo");
+  setText("finishName", fund.name);
+  setText("finishGrossLabel", fund.isCofrinho ? "Quanto saiu da base?" : "Quanto deu, antes do IR?");
+  const date = document.getElementById("finishDateInput");
+  date.value = toIsoDate();
+  date.max = toIsoDate();
+  date.min = firstDepositDate(fund) || "";
+  document.getElementById("finishGrossAmount").value = formatMoneyInput(fundBalance(fund));
   finishIrTouched = false;
-  const est = calcFinishIrPreview(fund);
-  document.getElementById("finishIrAmount").value = formatMoneyInput(est ? est.ir + est.iof : 0);
-
-  document.getElementById("rescueTypeSelect").value = "partial";
-  toggleRescueType();
-  openTobaModal("finishFundModal");
-}
-
-function toggleRescueType() {
-  const type = document.getElementById("rescueTypeSelect").value;
-  const partialBox = document.getElementById("partialRescueSection");
-  const totalBox = document.getElementById("totalRescueSection");
-  if (partialBox && totalBox) {
-    partialBox.hidden = type !== "partial";
-    totalBox.hidden = type === "partial";
-  }
-  const btn = document.getElementById("confirmRescueBtn");
-  if (btn) btn.innerText = type === "partial" ? "Confirmar retirada" : "💀 Encerrar investimento";
+  document.getElementById("finishIrAmount").value = "";
   updateFinishNetPreview();
+  openTobaModal("finishFundModal");
 }
 
 function onFinishIrInput() {
@@ -1447,47 +1385,49 @@ function updateFinishNetPreview() {
   }
   const gross = getMoney("finishGrossAmount");
   const ir = getMoney("finishIrAmount");
-  const net = Math.max(gross - ir, 0);
-  document.getElementById("finishNetPreview").innerText = `Valor líquido no bolso: ${formatCurrency(net)}`;
+  const n = fund ? getFinishedNumbers(finishedDraft(fund, gross, ir)) : null;
+  document.getElementById("finishNetPreview").innerHTML = `Cai na conta: <b>${formatCurrency(Math.max(gross - ir, 0))}</b>${n && gross > 0 ? `<br>${n.profit >= 0 ? "Lucro" : "Prejuízo"} de verdade: <b>${formatCurrency(Math.abs(n.profit))}</b> em ${n.days} ${n.days === 1 ? "dia" : "dias"}` : ""}`;
+}
+
+// O fundo de como ele fica encerrado (a mesma conta da lista de resgatados).
+function finishedDraft(fund, gross, ir) {
+  const date = document.getElementById("finishDateInput").value || toIsoDate();
+  return {
+    ...fund, isFinished: true, closeAmount: gross, closeDate: date, irAmount: ir,
+    balanceLogs: [...(fund.balanceLogs || []), { id: Date.now().toString(), date, amount: gross, isSystem: true }],
+  };
 }
 
 function confirmFinishFund() {
   const fund = getFinishFund();
-  const rescueType = document.getElementById("rescueTypeSelect").value;
-  const rescueDate = document.getElementById("finishDateInput").value || toIsoDate();
   if (!fund) return;
-
-  if (rescueType === "partial") {
-    const withdrawAmount = getMoney("rescueAmountInput");
-    if (withdrawAmount <= 0)
-      return showPageMessage("Informe um valor de resgate válido!", { title: "Faltou o valor", icon: "✍️" });
-
-    // O saldo depois da retirada é derivado em getFundStats.
-    if (!fund.withdrawals) fund.withdrawals = [];
-    fund.withdrawals.push({ id: Date.now().toString(), date: rescueDate, amount: withdrawAmount });
-    saveDatabase();
-    closeTobaModal("finishFundModal");
-  } else {
-    const finalGrossAmount = getMoney("finishGrossAmount");
-    const irAmount = getMoney("finishIrAmount");
-    fund.isFinished = true;
-    fund.closeAmount = finalGrossAmount;
-    fund.closeDate = rescueDate;
-    fund.irAmount = irAmount;
-
-    if (!fund.balanceLogs) fund.balanceLogs = [];
-    fund.balanceLogs.push({ id: Date.now().toString(), date: rescueDate, amount: finalGrossAmount, isSystem: true });
-    saveDatabase();
-    closeTobaModal("finishFundModal");
+  const gross = getMoney("finishGrossAmount");
+  const ir = getMoney("finishIrAmount");
+  // Em branco não é "saiu zero": encerrava o investimento com prejuízo total.
+  if (!document.getElementById("finishGrossAmount").value.trim()) {
+    showPageMessage("Informe quanto deu o resgate.", { title: "Faltou o valor", icon: "✍️" });
+    return;
   }
+  if (ir > gross) {
+    showPageMessage("O IR ficou maior que o resgate. Confere os dois valores.", { title: "Leão exagerado", icon: "🦁" });
+    return;
+  }
+  const done = finishedDraft(fund, gross, ir);
+  if (!isInvestDateOk(fund, done.closeDate)) return;
+  if (!bankCommit(() => Object.assign(fund, done))) return;
+  closeTobaModal("finishFundModal");
+  const { profit } = getFinishedNumbers(done);
+  tobaSaved(profit >= 0 ? `🏁 Encerrado com ${formatCurrency(profit)} de lucro` : `🏁 Encerrado, faltaram ${formatCurrency(-profit)}`);
 }
 
-function toggleFinishFund(fundId) {
-  const fund = db.investmentFunds.find((f) => String(f.id) === String(fundId));
+async function reactivateFundFromPopup() {
+  const fund = findFund(document.getElementById("popupFinishedIdInput").value);
   if (!fund) return;
-  fund.isFinished = !fund.isFinished;
-  saveDatabase();
-  renderInvestmentsScreen();
+  const go = await showPageMessage("Ele volta pra carteira com o último saldo que você lançou, e o lucro sai dos resgatados.", {
+    title: "Reativar?", icon: "🔄", confirm: true, confirmLabel: "Reativar",
+  });
+  if (!go || !bankCommit(() => { fund.isFinished = false; })) return;
+  closeTobaModal("finishedActionPopup");
 }
 
 // Devolve true se apagou (o popup só fecha depois da confirmação).
@@ -1496,10 +1436,7 @@ async function deleteFund(fundId) {
     title: "Apagar investimento?", icon: "🗑️", confirm: true, confirmLabel: "Apagar",
   });
   if (!confirmed) return false;
-  db.investmentFunds = db.investmentFunds.filter((f) => String(f.id) !== String(fundId));
-  saveDatabase();
-  renderInvestmentsScreen();
-  return true;
+  return bankCommit(() => { db.investmentFunds = db.investmentFunds.filter((f) => String(f.id) !== String(fundId)); });
 }
 
 /* =====================================================================
@@ -1547,17 +1484,20 @@ function renderPatrimonyChart(period) {
     dates.push(endOfMonthIso(d.getFullYear(), d.getMonth()));
   }
   dates.push(today);
+  // 3 meses: um ponto por semana (3 pontos só não contam história nenhuma).
+  const isWeekly = !chartAlignMode && period === "3m";
+  if (isWeekly) dates.splice(0, dates.length, ...Array.from({ length: 14 }, (_, i) => tobaAddDays(today, (i - 13) * 7)));
 
   const labels = chartAlignMode
     ? Array.from({ length: countPoints }, (_, i) => (i === 0 ? "Início" : `Mês ${i}`))
-    : dates.map((d, i) => (i === dates.length - 1 ? "Hoje" : monthLabel(d)));
+    : dates.map((d, i) => (i === dates.length - 1 ? "Hoje" : isWeekly ? shortBrDate(d).slice(0, 5) : monthLabel(d)));
 
   const datasets = [];
   const assetListEl = document.getElementById("assetColorList");
   assetListEl.innerHTML = "";
 
-  activeFunds.forEach((fund, index) => {
-    const color = FUND_COLORS[index % FUND_COLORS.length];
+  activeFunds.forEach((fund) => {
+    const color = chartFundColor(fund);
     const isCofrinho = fund.isCofrinho;
     const isDisabledInMode = isCofrinho && chartMode === "brl";
 
@@ -1608,7 +1548,7 @@ function renderPatrimonyChart(period) {
       borderWidth: 2.5,
       tension: 0.3,
       cubicInterpolationMode: "monotone",
-      pointRadius: (c) => (c.dataIndex === c.dataset.data.length - 1 || countPoints <= 6 ? 3 : 0),
+      pointRadius: (c) => (c.dataIndex === c.dataset.data.length - 1 || (countPoints <= 6 && !isWeekly) ? 3 : 0),
       pointHoverRadius: 5,
       spanGaps: false,
     });
@@ -1634,7 +1574,7 @@ function renderPatrimonyChart(period) {
     type: "line",
     data: { labels, datasets },
     options: baseChartOptions({
-      yFormat: (v) => (isPct ? `${Number(v).toLocaleString("pt-BR")}%` : compactMoney(v)),
+      yFormat: (v, step) => (isPct ? `${Number(v).toLocaleString("pt-BR")}%` : compactMoney(v, step)),
       tooltipLabel: (c) => ` ${c.dataset.label}: ${isPct ? formatPct(c.parsed.y) : formatCurrency(c.parsed.y)}`,
     }),
   });
@@ -1670,8 +1610,8 @@ function renderMonthlyView() {
   };
 
   document.getElementById("monthlyStatsBox").innerHTML = `
-    <div class="toba-stat"><span class="toba-stat-label">Este mês</span><span class="toba-stat-value ${totalOf(currentKey) >= 0 ? "text-green" : "text-red"}">${signedMoney(totalOf(currentKey))}</span><span class="toba-stat-sub">até o último saldo</span></div>
-    <div class="toba-stat"><span class="toba-stat-label">Média/mês</span><span class="toba-stat-value text-blue">${signedMoney(avg)}</span><span class="toba-stat-sub">${closedKeys.length} ${closedKeys.length === 1 ? "mês fechado" : "meses fechados"}</span></div>
+    <div class="toba-stat"><span class="toba-stat-label">Este mês</span><span class="toba-stat-value ${totalOf(currentKey) >= 0 ? "text-green" : "text-red"}">${signedMoney(totalOf(currentKey))}</span><span class="toba-stat-sub">por enquanto</span></div>
+    <div class="toba-stat"><span class="toba-stat-label">Média/mês</span><span class="toba-stat-value text-blue">${signedMoney(avg)}</span><span class="toba-stat-sub">${closedKeys.length === 1 ? "de 1 mês" : `de ${closedKeys.length} meses`}</span></div>
     <div class="toba-stat"><span class="toba-stat-label">Melhor mês</span><span class="toba-stat-value text-gold">${best ? signedMoney(totalOf(best)) : "--"}</span><span class="toba-stat-sub">${best ? label(best) : ""}</span></div>`;
 
   const chartCard = document.getElementById("monthlyChartCanvas").parentElement;
@@ -1717,7 +1657,7 @@ function renderMonthlyView() {
       options: baseChartOptions({
         stacked: true,
         legend: hasCof,
-        yFormat: (v) => compactMoney(v),
+        yFormat: compactMoney,
         tooltipLabel: (c) => ` ${c.dataset.label}: ${formatCurrency(c.parsed.y)}`,
       }),
     });
@@ -1764,66 +1704,50 @@ function renderMonthlyView() {
 
 /* 🏆 Ranking: % ao mês de cada ativo, bruto e depois do IR da faixa de hoje. */
 function getRankRows() {
-  const activeFunds = (db.investmentFunds || []).filter((f) => !f.isFinished);
-  return activeFunds
-    .map((fund, index) => {
+  return (db.investmentFunds || [])
+    .filter((f) => !f.isFinished)
+    .map((fund) => {
       const pace = getFundMonthlyPace(fund);
       const irRate = fund.isCofrinho ? cofrinhoIrInfo(fund).rate : estimateFundIr(fund).rate;
       return {
         fund,
-        color: FUND_COLORS[index % FUND_COLORS.length],
         gross: pace.pct,
         net: pace.pct > 0 ? pace.pct * (1 - irRate / 100) : pace.pct,
         amount: pace.amount,
         irRate,
+        isEarly: !fund.isCofrinho && getFundStats(fund).isEarly,
       };
     })
-    .sort((a, b) => b.net - a.net);
+    .sort((a, b) => a.isEarly - b.isEarly || b.net - a.net);
 }
 
-function renderRankChart() {
+function renderRankList() {
   const rows = getRankRows();
   const list = document.getElementById("rankList");
-  const card = document.getElementById("rankChartCard");
   if (!rows.length) {
-    card.hidden = true;
     list.innerHTML = tobaEmpty("🏆", "Ninguém na pista ainda", "Crie um investimento e volta aqui pro pódio.");
     return;
   }
   const medals = ["🥇", "🥈", "🥉"];
-  list.innerHTML = `<div class="card kv-list inv-rank-list">${rows
-    .map((r, i) => `
-      <div class="inv-rank-row">
-        <span class="inv-rank-pos">${medals[i] || `${i + 1}º`}</span>
-        <span class="inv-rank-main">
-          <span class="inv-rank-name"><span class="asset-dot" style="background-color: ${r.color}"></span>${r.fund.isCofrinho ? "🐷" : "📈"} ${escapeHtml(r.fund.name)}</span>
-          <span class="inv-rank-meta">${formatPct(r.gross)} a.m. bruto · ~${formatCurrency(r.amount)}/mês</span>
-        </span>
-        <span class="inv-rank-side"><b class="text-green">${formatPct(r.net)}</b><small>${r.irRate ? `líq. (IR ${formatRate(r.irRate)})` : "🛡️ isento"}</small></span>
-      </div>`)
-    .join("")}</div>`;
-
-  card.hidden = typeof Chart === "undefined";
-  if (card.hidden) return;
-  card.style.height = `${Math.max(180, 70 + rows.length * 46)}px`;
-  const ctx = document.getElementById("rankChartCanvas").getContext("2d");
-  if (rankChartInstance) rankChartInstance.destroy();
-  rankChartInstance = new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels: rows.map((r) => (r.fund.name.length > 16 ? `${r.fund.name.slice(0, 15)}…` : r.fund.name)),
-      datasets: [
-        { label: "Bruto", data: rows.map((r) => Number(r.gross.toFixed(3))), backgroundColor: rows.map((r) => hexAlpha(r.color, 0.35)), borderRadius: 5, borderSkipped: false, barPercentage: 0.9, categoryPercentage: 0.75 },
-        { label: "Depois do IR", data: rows.map((r) => Number(r.net.toFixed(3))), backgroundColor: rows.map((r) => r.color), borderRadius: 5, borderSkipped: false, barPercentage: 0.9, categoryPercentage: 0.75 },
-      ],
-    },
-    options: baseChartOptions({
-      indexAxis: "y",
-      legend: true,
-      yFormat: (v) => `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`,
-      tooltipLabel: (c) => ` ${c.dataset.label}: ${formatPct(c.parsed.x)} a.m.`,
-    }),
-  });
+  const top = Math.max(...rows.map((r) => r.gross), 0.0001);
+  const width = (v) => `${Math.max((v / top) * 100, 0).toFixed(1)}%`;
+  list.innerHTML = rows
+    .map((r, i) => {
+      const taxTxt = r.irRate ? `${formatPct(r.gross)} sem o IR` : "isento de IR";
+      const side = r.isEarly ? `<b class="is-early">cedo pra dizer</b>` : `<b class="${r.net >= 0 ? "text-green" : "text-red"}">${formatPct(r.net)}</b>`;
+      const meta = r.isEarly
+        ? `Precisa de uns ${MIN_RATE_DAYS} dias entre o aporte e o saldo`
+        : r.gross < 0 ? `perdendo ${formatCurrency(Math.abs(r.amount))} por mês` : `${signedMoney(r.amount)} por mês, ${taxTxt}`;
+      return `
+      <div class="inv-rank-row" style="--cc: ${investFundColor(r.fund)}; --i: ${i}">
+        <span class="inv-rank-pos">${r.isEarly ? "🌱" : medals[i] || `${i + 1}º`}</span>
+        <span class="inv-rank-name">${escapeHtml(r.fund.name)}</span>
+        ${side}
+        <span class="inv-rank-bar" aria-hidden="true"><i style="width: ${width(r.gross)}"></i><i class="is-net" style="width: ${width(r.net)}"></i></span>
+        <span class="inv-rank-meta">${meta}</span>
+      </div>`;
+    })
+    .join("");
 }
 
 /* 🔮 Futuro: juros compostos + aporte mensal opcional, com IR estimado. */
@@ -1833,17 +1757,19 @@ function renderProjectionChart(period) {
   let totalCurrentBal = 0;
   let weightedDailyRateSum = 0;
   let exemptBal = 0;
+  let taxedProfit = 0; // lucro que já tá lá dentro também paga IR na saída
   activeFunds.forEach((fund) => {
     let latestBal;
     let dailyRate = 0;
     if (fund.isCofrinho) {
       const c = getCofrinhoNumbers(fund);
-      latestBal = c.totalDeposited + c.totalWithdrawn;
+      latestBal = c.totalDeposited; // o que foi sacado já não tá lá
       dailyRate = c.totalDeposited > 0 && latestBal > 0 ? c.dailyRate : 0;
     } else {
       const stats = getFundStats(fund);
       latestBal = stats.balance;
-      dailyRate = stats.dailyRate;
+      dailyRate = stats.steadyRate;
+      if (!fund.irExempt) taxedProfit += Math.max(stats.profit - stats.incomeReceived, 0);
     }
     totalCurrentBal += latestBal;
     weightedDailyRateSum += dailyRate * latestBal;
@@ -1883,7 +1809,7 @@ function renderProjectionChart(period) {
       },
       options: baseChartOptions({
         legend: true,
-        yFormat: (v) => compactMoney(v),
+        yFormat: compactMoney,
         tooltipLabel: (c) => ` ${c.dataset.label}: ${formatCurrency(c.parsed.y)}`,
       }),
     });
@@ -1894,12 +1820,12 @@ function renderProjectionChart(period) {
   const interest = finalVal - totalCurrentBal - putIn;
   const irRate = irRateForDays(Math.round(months * MONTH_DAYS));
   const taxedShare = totalCurrentBal > 0 ? 1 - exemptBal / totalCurrentBal : 1;
-  const irEst = Math.max(interest, 0) * taxedShare * (irRate / 100);
+  const irEst = (Math.max(interest, 0) * taxedShare + taxedProfit) * (irRate / 100);
   const yearsStr = months >= 12 ? `${months / 12} ${months === 12 ? "ano" : "anos"}` : `${months} meses`;
 
   document.getElementById("projectionSummaryBox").innerHTML = `
     <div class="card-title">Daqui a ${yearsStr}</div>
-    <div class="finished-summary-value">${formatCurrency(finalVal)}</div>
+    <div class="inv-future-value">${formatCurrency(finalVal)}</div>
     <div class="kv-row"><span>Hoje</span><span>${formatCurrency(totalCurrentBal)}</span></div>
     ${putIn > 0 ? `<div class="kv-row"><span>💸 Você coloca</span><span class="text-blue">+${formatCurrency(putIn)}</span></div>` : ""}
     <div class="kv-row"><span>🚀 Juros trabalhando</span><span class="text-green">${signedMoney(interest)}</span></div>
@@ -1953,11 +1879,11 @@ function createFund() {
     irExempt: irExempt,
   };
 
-  if (!db.investmentFunds) db.investmentFunds = [];
-  db.investmentFunds.push(newFund);
-  saveDatabase();
+  if (!isInvestDateOk(null, initialDate)) return;
+  freshFundIds = [newFund.id];
+  if (!bankCommit(() => (db.investmentFunds = db.investmentFunds || []).push(newFund))) return;
   closeTobaModal("newFundModal");
-  renderInvestmentsScreen();
+  tobaSaved(isCofrinho ? "🐷 Cofrinho no ar" : "🌱 Plantado! Agora é deixar render");
 }
 
 tobaActions({
@@ -1965,12 +1891,11 @@ tobaActions({
   openFinishedFund: (el) => openFinishedActionPopup(el.dataset.id),
   newFund: () => openNewFundModal(false),
   newCofrinho: () => openNewFundModal(true),
-  toggleCofrinhosView,
   toggleFinishedList,
   openMonthlyChart,
   openPatrimonyChart,
   backToInvestments: () => switchView("investments"),
-  renderInvestmentsScreen,
+  searchFinished: renderFinishedList,
   switchChartTab: (el) => switchChartTab(el.dataset.tab),
   changeChartMode: (el) => changeChartMode(el.dataset.mode),
   toggleAlignMode,
@@ -1984,16 +1909,13 @@ tobaActions({
   toggleFundExempt,
   setNewFundExempt: (el) => setNewFundExempt(el.dataset.exempt),
   openEditFundNameModalFromPopup,
-  submitPopupBalance,
-  submitPopupDeposit,
-  submitPopupWithdraw,
+  submitInvAction,
   toggleInvestIncome: (el) => toggleInvestIncome(el.dataset.fund, el.dataset.log),
   deleteInvestLog: (el) => deleteInvestLogFromPopup(el.dataset.fund, el.dataset.log, el.dataset.type),
   openTotalFinishFundModalFromPopup,
   deleteFundFromPopup,
   reactivateFundFromPopup,
   deleteFinishedFundFromPopup,
-  toggleRescueType,
   updateFinishNetPreview,
   onFinishIrInput,
   useFinishIrPreview,

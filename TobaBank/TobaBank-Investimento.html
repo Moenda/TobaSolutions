@@ -13,7 +13,8 @@
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Toba" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <!-- async: a tela não espera a internet; o gráfico só é usado na tela 📊 Gráficos -->
+  <script async src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="../assets/toba-common.css" />
   <link rel="stylesheet" href="css/bank-base.css" />
   <link rel="stylesheet" href="css/investimento.css" />
@@ -33,80 +34,61 @@
     </header>
 
     <div class="app-view active" id="viewInvestments">
-      <div class="section-title is-first">
-        <span>💼 Sua carteira</span>
-        <span class="btn-row" style="align-items: center">
-          <button type="button" class="round-btn" data-open="mathHelpModal" aria-label="Como o cálculo funciona?">?</button>
-          <button type="button" class="history-mini-btn" data-click="openMonthlyChart">📅 Mês a mês</button>
-        </span>
-      </div>
+      <!-- 💼 Carteira: quanto vale, a curva e quanto disso é rendimento -->
+      <section class="card inv-wallet" aria-labelledby="invWalletTitle">
+        <div class="inv-wallet-top">
+          <h2 class="inv-wallet-title" id="invWalletTitle">Seu patrimônio</h2>
+          <button type="button" class="inv-link" data-open="mathHelpModal" aria-label="Como o cálculo funciona?">Como calcula?</button>
+        </div>
+        <div class="inv-wallet-amount" id="invTotalBalance">R$ 0,00</div>
+        <p class="inv-wallet-line" id="invHeroLine"></p>
 
-      <div class="card toba-hero invest-summary-card">
-        <div class="toba-hero-main">
-          <!-- Anel da carteira: uma fatia por investimento, na cor do cartão dele -->
-          <div id="invRing"></div>
-          <div class="toba-hero-side">
-            <div class="toba-hero-top">
-              <span class="toba-hero-label">Patrimônio</span>
-              <button type="button" class="btn-open-chart" data-click="openPatrimonyChart" aria-label="Abrir gráficos">📊</button>
-            </div>
-            <div class="toba-hero-big invest-total" id="invTotalBalance">R$ 0,00</div>
-            <div class="toba-hero-line" id="invHeroLine"></div>
+        <div class="inv-curve" id="invCurveBox" hidden>
+          <div class="inv-curve-info" id="invCurveInfo"></div>
+          <div class="inv-curve-plot" id="invCurvePlot">
+            <svg id="invCurveSvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <span class="inv-curve-mark" id="invCurveMark" aria-hidden="true"></span>
+            <input type="range" class="inv-curve-range" id="invCurveRange" min="0" step="1" aria-label="Ver o patrimônio de outro dia" data-input="pickCurve" />
+          </div>
+          <div class="inv-curve-foot">
+            <span id="invCurveStart"></span>
+            <span class="inv-curve-key">o que você pôs</span>
+            <span>hoje</span>
+          </div>
+          <div class="period-selector inv-curve-tabs">
+            <button type="button" class="period-btn" data-period="3m" data-click="changeCurvePeriod">3 meses</button>
+            <button type="button" class="period-btn active" data-period="1y" data-click="changeCurvePeriod">1 ano</button>
+            <button type="button" class="period-btn" data-period="all" data-click="changeCurvePeriod">Tudo</button>
           </div>
         </div>
 
-        <div class="toba-stats">
-          <div class="toba-stat">
-            <span class="toba-stat-label">Investido (ativos)</span>
-            <span class="toba-stat-value" id="invTotalDeposited">R$ 0,00</span>
-          </div>
-          <div class="toba-stat">
-            <span class="toba-stat-label">Rendendo agora</span>
-            <span class="toba-stat-value" id="invRealProfit">R$ 0,00</span>
-            <span class="toba-stat-sub" id="invRealProfitPct">+0,00%</span>
-          </div>
-          <div class="toba-stat">
-            <span class="toba-stat-label">Lucro resgatado</span>
-            <span class="toba-stat-value text-green" id="invHistoryProfit">R$ 0,00</span>
-          </div>
-          <div class="toba-stat is-highlight">
-            <span class="toba-stat-label text-blue">Ganho da vida</span>
-            <span class="toba-stat-value text-blue" id="invTotalLifeProfit">R$ 0,00</span>
-          </div>
+        <button type="button" class="btn btn-primary inv-bulk-btn" id="btnBulk" data-click="openBulkBalances" hidden>🔄 Atualizar saldos</button>
+
+        <div class="inv-rows" id="invRows">
+          <div class="inv-sum"><span>📅 Por mês<small id="invMonthlyHint"></small></span><b id="invMonthlyPace"></b></div>
+          <div class="inv-sum"><span>🚀 Em 12 meses<small id="invProjectionHint"></small></span><b id="invGlobalProjection"></b></div>
+          <button type="button" class="inv-sum" data-open="irHelpModal"><span>🧾 Se sacar tudo hoje ›<small id="invNetHint"></small></span><b id="invNetToday"></b></button>
+          <div class="inv-sum"><span>🏆 Ganho da vida<small id="invLifeHint"></small></span><b id="invTotalLifeProfit"></b></div>
         </div>
-
-        <div class="kv-list invest-projection-row">
-          <div class="kv-row"><span>📅 Ritmo por mês</span><span id="invMonthlyPace" class="text-green">+R$ 0,00</span></div>
-          <div class="kv-row"><span>🚀 Em 12 meses</span><span id="invGlobalProjection" class="text-green">+R$ 0,00 (+0,00%)</span></div>
-          <div class="kv-row" role="button" tabindex="0" data-open="irHelpModal"><span>🧾 IR se sacar tudo hoje <span class="inv-q">?</span></span><span id="invIrToday" class="text-coral">-R$ 0,00</span></div>
+        <div class="inv-wallet-links" id="invLinks">
+          <button type="button" class="btn btn-secondary" data-click="openPatrimonyChart">📊 Gráficos</button>
+          <button type="button" class="btn btn-secondary" data-click="openMonthlyChart">📅 Mês a mês</button>
         </div>
+      </section>
+
+      <div class="section-title">
+        <span>📈 Longo prazo</span>
+        <button type="button" class="inv-add" data-click="newFund">+ Investimento</button>
       </div>
-
-      <div class="btn-row" style="margin-bottom: 1.1rem">
-        <button type="button" class="btn btn-primary" data-click="newFund">+ Investimento</button>
-        <button type="button" class="btn btn-outline btn-coral" data-click="toggleCofrinhosView" id="btnToggleCofrinhos">🐷 Ver cofrinhos</button>
-      </div>
-
-      <div id="cofrinhosWrapper" class="cofrinhos-wrapper" hidden>
-        <div class="cofrinhos-summary">
-          <div class="kv-list" style="flex: 1; min-width: 0">
-            <div class="card-title">Resumo dos cofrinhos</div>
-            <div class="kv-row"><span>Saques</span><span class="text-green" id="cofrinhosTotalWithdrawalsVal">R$ 0,00</span></div>
-            <div class="kv-row"><span>Rendimento médio</span><span class="text-green" id="cofrinhosAvgYieldVal">+0,00%</span></div>
-            <div class="kv-row"><span>Projeção 12m</span><span class="text-blue" id="cofrinhosProjectionVal">R$ 0,00 (+0,00%)</span></div>
-          </div>
-          <div class="cofrinhos-actions">
-            <button type="button" class="round-btn is-primary" data-click="newCofrinho" aria-label="Novo cofrinho">+</button>
-            <button type="button" class="round-btn" data-open="cofrinhoHelpModal" aria-label="Como funciona?">?</button>
-          </div>
-        </div>
-
-        <div class="section-title" style="color: var(--coral)">🐷 Seus cofrinhos</div>
-        <div id="cofrinhosContainer"></div>
-      </div>
-
-      <div class="section-title">📈 Longo prazo</div>
+      <div class="inv-share" id="invShare" aria-hidden="true" hidden></div>
       <div id="investmentsContainer"></div>
+
+      <div class="section-title">
+        <span>🐷 Cofrinhos <button type="button" class="inv-link" data-open="cofrinhoHelpModal">Como funciona?</button></span>
+        <button type="button" class="inv-add" data-click="newCofrinho">+ Cofrinho</button>
+      </div>
+      <p class="inv-cof-line" id="cofrinhosLine"></p>
+      <div id="cofrinhosContainer"></div>
 
       <!-- Já resgatados: sanfona fechada, lista compacta por ano -->
       <div class="acc-card inv-done-acc" id="finishedAcc">
@@ -121,7 +103,7 @@
           </span>
         </button>
         <div class="inv-done-body" id="finishedBody" hidden>
-          <input type="search" id="finishedSearchInput" class="form-control" placeholder="🔍 Buscar por nome..." data-input="renderInvestmentsScreen" />
+          <input type="search" id="finishedSearchInput" class="form-control" placeholder="🔍 Buscar por nome..." aria-label="Buscar resgatado pelo nome" data-input="searchFinished" />
           <div id="finishedInvestmentsContainer"></div>
         </div>
       </div>
@@ -181,11 +163,8 @@
 
       <!-- 🏆 Ranking: quem rende mais por mês, bruto e depois do IR -->
       <div class="inv-chart-pane" id="chartRankContainer" hidden>
-        <div class="chart-card is-tall" id="rankChartCard">
-          <canvas id="rankChartCanvas"></canvas>
-        </div>
         <div id="rankList"></div>
-        <p class="inv-chart-note">Taxa por mês = o ritmo de cada um desde o começo (pro-rata). "Depois do IR" usa a faixa da tabela regressiva de hoje; isento não paga.</p>
+        <p class="inv-chart-note">Quanto cada um rende por mês, desde o começo, já sem o IR da faixa de hoje. A ponta apagada da barra é o que fica pro Leão.</p>
       </div>
 
       <!-- 🔮 Futuro -->
@@ -212,7 +191,7 @@
         <div class="card kv-list" id="projectionSummaryBox"></div>
 
         <p class="inv-chart-note" style="text-align: center">
-          * Projeção pela taxa média (pro-rata) atual de toda a carteira, com os juros compostos rasgando pra cima.
+          Conta pela taxa média de hoje, com os juros compostos rasgando pra cima. É projeção, não promessa.
         </p>
       </div>
     </div>
@@ -242,47 +221,43 @@
       <div class="inv-panel" id="invPanelBal" hidden>
         <label class="inv-big-label" for="popupBalAmount">Quanto tem lá hoje?</label>
         <input type="text" inputmode="numeric" id="popupBalAmount" class="form-control smart-money inv-big-input" placeholder="0,00" data-input="updateInvPreview" />
-        <input type="date" id="popupBalDate" class="form-control" data-change="updateInvPreview" />
+        <input type="date" id="popupBalDate" class="form-control" aria-label="Data do saldo" data-change="updateInvPreview" />
         <div class="hint-box" id="invBalPreview"></div>
-        <button type="button" class="btn btn-outline btn-blue" data-click="submitPopupBalance">🔄 Atualizar saldo</button>
       </div>
 
       <!-- ➕ Novo aporte -->
       <div class="inv-panel" id="invPanelDep" hidden>
         <label class="inv-big-label" for="popupDepAmount" id="invDepLabel">Quanto você colocou?</label>
         <input type="text" inputmode="numeric" id="popupDepAmount" class="form-control smart-money inv-big-input" placeholder="0,00" data-input="updateInvPreview" />
-        <input type="date" id="popupDepDate" class="form-control" />
+        <input type="date" id="popupDepDate" class="form-control" aria-label="Data do aporte" />
         <div class="hint-box is-green" id="invDepPreview"></div>
-        <button type="button" class="btn btn-primary" data-click="submitPopupDeposit">✅ Confirmar aporte</button>
       </div>
 
       <!-- 🪙 Retirar / sacar -->
       <div class="inv-panel" id="invPanelWd" hidden>
         <label class="inv-big-label" for="popupWithdrawAmount" id="invWdLabel">Quanto saiu?</label>
         <input type="text" inputmode="numeric" id="popupWithdrawAmount" class="form-control smart-money inv-big-input" placeholder="0,00" data-input="updateInvPreview" />
-        <input type="date" id="popupWithdrawDate" class="form-control" />
+        <input type="date" id="popupWithdrawDate" class="form-control" aria-label="Data da retirada" />
         <label class="check-row inv-exempt-row" id="popupIncomeRow" hidden>
           <input type="checkbox" id="popupIncomeCheck" data-change="updateInvPreview" />
           <span>💸 Foi renda <small class="text-muted">(juros que o investimento pagou na conta)</small></span>
         </label>
         <div class="hint-box" id="invWdPreview"></div>
-        <button type="button" class="btn btn-outline btn-gold" id="popupWithdrawBtn" data-click="submitPopupWithdraw">Efetuar retirada</button>
+        <button type="button" class="btn btn-outline btn-gold" id="popupFinishBtn" data-click="openTotalFinishFundModalFromPopup">🏁 Sacar tudo e encerrar</button>
       </div>
 
       <!-- 📜 Extrato -->
       <div class="inv-panel" id="invPanelLog" hidden>
-        <div class="log-list" id="popupHistoryLogsList"></div>
         <label class="check-row inv-exempt-row" id="popupExemptRow">
           <input type="checkbox" id="popupExemptCheck" data-change="toggleFundExempt" />
           <span>🛡️ Isento de IR <small class="text-muted">(LCI, LCA, poupança...)</small></span>
         </label>
+        <div class="log-list" id="popupHistoryLogsList"></div>
+        <button type="button" class="btn btn-outline inv-delete" data-click="deleteFundFromPopup">🗑️ Excluir com todo o histórico</button>
       </div>
 
-      <div class="toba-sheet-footer">
-        <div class="btn-row">
-          <button type="button" class="btn btn-outline btn-gold" data-click="openTotalFinishFundModalFromPopup">🏁 Finalizar</button>
-          <button type="button" class="btn btn-danger" data-click="deleteFundFromPopup">🗑️ Excluir</button>
-        </div>
+      <div class="toba-sheet-footer" id="invMainFooter">
+        <button type="button" class="btn btn-primary" id="invMainBtn" data-click="submitInvAction">🔄 Atualizar saldo</button>
       </div>
     </div>
   </div>
@@ -311,7 +286,7 @@
       <div class="toba-sheet-footer">
         <div class="btn-row">
           <button type="button" class="btn btn-outline btn-blue" data-click="reactivateFundFromPopup">🔄 Reativar</button>
-          <button type="button" class="btn btn-danger" data-click="deleteFinishedFundFromPopup">🗑️ Excluir</button>
+          <button type="button" class="btn btn-outline inv-delete" data-click="deleteFinishedFundFromPopup">🗑️ Excluir</button>
         </div>
       </div>
     </div>
@@ -386,48 +361,52 @@
   <div class="toba-modal" id="finishFundModal">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
-        <h3>🏁 Resgatar / finalizar</h3>
+        <h3 id="finishTitle">🏁 Sacar tudo</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
       <form id="finishFundForm" data-submit="confirmFinishFund">
         <input type="hidden" id="finishFundIdInput" />
 
+        <p class="inv-finish-name" id="finishName"></p>
         <div class="form-group">
-          <label for="rescueTypeSelect">Tipo de resgate</label>
-          <select id="rescueTypeSelect" class="form-control" data-change="toggleRescueType">
-            <option value="partial">🪙 Resgate parcial (lucro)</option>
-            <option value="total">💀 Resgate total (encerrar)</option>
-          </select>
+          <label for="finishGrossAmount" id="finishGrossLabel">Quanto deu, antes do IR?</label>
+          <input type="text" inputmode="numeric" id="finishGrossAmount" class="form-control smart-money inv-big-input" placeholder="0,00" data-input="updateFinishNetPreview" />
         </div>
-
+        <div class="form-group">
+          <label for="finishIrAmount">Quanto o Leão levou? (IR)</label>
+          <input type="text" inputmode="numeric" id="finishIrAmount" class="form-control smart-money" placeholder="0,00" data-input="onFinishIrInput" />
+        </div>
+        <div class="hint-box inv-ir-hint" id="finishIrHint" role="button" tabindex="0" data-click="useFinishIrPreview"></div>
         <div class="form-group">
           <label for="finishDateInput">Data do resgate</label>
           <input type="date" id="finishDateInput" class="form-control" required data-change="updateFinishNetPreview" />
         </div>
-
-        <div id="partialRescueSection">
-          <div class="hint-box" id="availableProfitAlert" style="margin-bottom: 0.8rem">Lucro disponível: R$ 0,00</div>
-          <div class="form-group">
-            <label for="rescueAmountInput">Valor a retirar (R$)</label>
-            <input type="text" inputmode="numeric" id="rescueAmountInput" class="form-control smart-money" placeholder="0,00" />
-          </div>
-        </div>
-
-        <div id="totalRescueSection" hidden>
-          <div class="form-group">
-            <label for="finishGrossAmount">Valor bruto do resgate (R$)</label>
-            <input type="text" inputmode="numeric" id="finishGrossAmount" class="form-control smart-money" placeholder="0,00" data-input="updateFinishNetPreview" />
-          </div>
-          <div class="form-group">
-            <label for="finishIrAmount">IR retido (R$)</label>
-            <input type="text" inputmode="numeric" id="finishIrAmount" class="form-control smart-money" placeholder="0,00" data-input="onFinishIrInput" />
-          </div>
-          <div class="hint-box inv-ir-hint" id="finishIrHint" role="button" tabindex="0" data-click="useFinishIrPreview"></div>
-          <div class="hint-box is-green" id="finishNetPreview">Valor líquido no bolso: R$ 0,00</div>
-        </div>
+        <div class="hint-box is-green" id="finishNetPreview"></div>
 
         <div class="toba-sheet-footer">
-          <button type="submit" class="btn btn-primary" id="confirmRescueBtn">Confirmar retirada</button>
+          <button type="submit" class="btn btn-primary">🏁 Encerrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 🔄 Atualizar saldos: todos de uma vez -->
+  <div class="toba-modal" id="bulkModal">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>🔄 Quanto tem lá hoje?</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <form id="bulkForm" data-submit="saveBulkBalances">
+        <p class="inv-bulk-help">Copia do banco. O que ficar em branco continua como está.</p>
+        <div id="bulkList"></div>
+        <div class="form-group">
+          <label for="bulkDate">Saldo de quando?</label>
+          <input type="date" id="bulkDate" class="form-control" required data-change="previewBulk" />
+        </div>
+        <div class="toba-sheet-footer">
+          <p class="inv-bulk-total" id="bulkTotal" role="status" hidden></p>
+          <button type="submit" class="btn btn-primary" id="bulkSave">Salvar saldos</button>
         </div>
       </form>
     </div>
@@ -442,7 +421,7 @@
       <form id="editFundNameForm" data-submit="saveFundName">
         <input type="hidden" id="editFundNameId" />
         <div class="form-group">
-          <label for="editFundNameInput">Novo nome do fundo/cofrinho</label>
+          <label for="editFundNameInput">Novo nome</label>
           <input type="text" id="editFundNameInput" class="form-control" required />
         </div>
         <div class="toba-sheet-footer">
@@ -461,15 +440,15 @@
       <form id="newFundForm" data-submit="createFund">
         <input type="hidden" id="fundIsCofrinhoValue" value="false" />
         <div class="form-group">
-          <label for="fundNameInput">Nome do fundo / ativo</label>
-          <input type="text" id="fundNameInput" class="form-control" placeholder="Ex: CDB 110% Sofisa, Tesouro Selic..." required />
+          <label for="fundNameInput" id="fundNameLabel">Nome do investimento</label>
+          <input type="text" id="fundNameInput" class="form-control" placeholder="Ex: CDB do Cloba" autocomplete="off" required />
         </div>
         <div class="form-group">
-          <label for="fundInitialAmountInput">Aporte inicial (R$)</label>
+          <label for="fundInitialAmountInput" id="fundAmountLabel">Quanto você colocou?</label>
           <input type="text" inputmode="numeric" id="fundInitialAmountInput" class="form-control smart-money inv-big-input" placeholder="0,00" required />
         </div>
         <div class="form-group">
-          <label for="fundInitialDateInput">Data</label>
+          <label for="fundInitialDateInput">Desde quando?</label>
           <input type="date" id="fundInitialDateInput" class="form-control" required />
         </div>
         <div class="form-group" id="fundExemptGroup">
@@ -481,7 +460,7 @@
           <input type="hidden" id="fundExemptValue" value="false" />
         </div>
         <div class="toba-sheet-footer">
-          <button type="submit" class="btn btn-primary">Criar investimento</button>
+          <button type="submit" class="btn btn-primary" id="fundSaveBtn">Criar investimento</button>
         </div>
       </form>
     </div>
@@ -491,6 +470,7 @@
   <script src="../assets/toba-cloud.js"></script>
   <script src="js/bank-core.js"></script>
   <script src="js/investimento.js"></script>
+  <script src="js/investimento-carteira.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>
 
