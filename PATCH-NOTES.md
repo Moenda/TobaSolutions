@@ -4989,3 +4989,19 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir Pesagem e tocar no peso, num quadradinho e numa pesagem do histórico. Abrir Boss do Sono e Toba Screen.
 
 **Commit sugerido:** `v2.96 - A cara do Toba no Health e no Screen: anel do peso, da meta de tela e plano do sono`
+
+---
+
+## v2.97 — Ficha do Toba pro Impeccable
+
+**Arquivos novos/alterados:** `PRODUCT.md` (NOVO), `CLAUDE.md`, `assets/toba-common.js`.
+
+1. **Ficha do Toba:** um arquivo que conta pra quem é o Toba, o que ele faz de diferente, a voz do Cloba e o que nunca pode quebrar. O Impeccable lê isso antes de mexer em qualquer tela.
+2. **Na dúvida, manda o uso diário do Rafa:** a tropa usa junto, sem mudar a prioridade das telas.
+3. **Nas telas:** não mudou nada.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir a ⚙️ e conferir o Patch v2.97.
+
+**Commit sugerido:** `v2.97 - Ficha do Toba (PRODUCT.md) pro Impeccable`

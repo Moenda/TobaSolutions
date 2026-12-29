@@ -17,6 +17,7 @@ Guia para quem (humano ou IA) for mexer neste projeto. **O ponto mais sensível 
 | 🧭 Toba Drive (`TOBA_DRIVE_DB`, 3.14) | [docs/drive.md](docs/drive.md) |
 | 📱 APK + 🚘 Android Auto (4.1) | [docs/android.md](docs/android.md) |
 | ☁️ Conta/nuvem + 🤝 amigos (4.2, 4.3) | [docs/cloud.md](docs/cloud.md) + regras em [firebase/firestore.rules](firebase/firestore.rules) |
+| 🎨 Pra quem é o Toba, voz e princípios de produto (o Impeccable lê antes de mexer em tela) | [PRODUCT.md](PRODUCT.md) |
 | Ideias guardadas pro futuro (não implementadas) | [docs/ideias-futuro.md](docs/ideias-futuro.md) |
 
 **Regra (IA):** antes de mexer num app, **leia o `docs/<app>.md` dele inteiro**, além deste arquivo. As referências "ver 3.9", "ver 4.1" etc. continuam valendo: o número da seção está no título de cada doc. Regra nova de um app vai no doc dele, no mesmo patch; regra que vale pra todos vai aqui.
