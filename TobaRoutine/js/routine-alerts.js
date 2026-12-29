@@ -188,10 +188,10 @@ function buildRoutineAlerts(data, now = Date.now()) {
 
 // Avisos dos eventos do Calendar (v1.49) dentro da mesma janela de dias
 function routineEventAlerts(db, now, done) {
-  if (typeof routineEventsOf !== "function") return [];
+  if (typeof routineUpcomingEvents !== "function") return [];
   const limit = now + (ROUTINE_ALERT_DAYS + 1) * 86400000;
   const alerts = [];
-  routineEventsOf(db).forEach((event) => {
+  routineUpcomingEvents(db, new Date(now)).forEach((event) => { // todo ano (v3.12) = a próxima vez
     if (event.remind === false || done.has(`${event.id}|${event.date}`)) return;
     const allDay = routineEventIsAllDay(event);
     const start = allDay ? null : new Date(`${event.date}T${event.time}:00`).getTime();

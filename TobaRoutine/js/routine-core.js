@@ -40,7 +40,8 @@
  *               (só com time; vazio = 1 h; antes do time = passa da meia-noite),
  *               endDate: "AAAA-MM-DD" | "" (só dia inteiro: vários dias),
  *               busy: bool (só dia inteiro: dia tomado, Task não marca),
- *               remind: bool (avisa na véspera + no dia), note, createdAt } ]
+ *               remind: bool (avisa na véspera + no dia), note, createdAt,
+ *               yearly?: true (v3.12: cai todo ano; ausente = uma vez só) } ]
  *   (desde v1.49, módulo Calendar): eventos com dia marcado, tipo cirurgia
  *   ou churrasco. Não dão XP. Ausente = [].
  *   garden (desde v2.45, módulo 🌱 Toba Garden; regras em garden-metrics.js):
@@ -188,6 +189,7 @@ function normalizeRoutineEvents(db) {
     e.busy = !e.time && e.busy === true;
     e.remind = e.remind !== false;
     e.note = String(e.note || "").slice(0, 300);
+    if (e.yearly !== true) delete e.yearly; // v3.12: ausente = uma vez só
     if (!routineIsIso(e.createdAt)) e.createdAt = toIsoDate();
   });
 }

@@ -578,6 +578,9 @@ function suggestRoutineOneoff(db, oneoff, options = {}) {
  *   seguinte até 02h).
  * - Dia inteiro (time ""): faixa do topo da Agenda; pode durar vários dias
  *   (date até endDate). busy = dia tomado: livre 0 e a Task não sugere.
+ * - yearly (v3.12, opcional): cai todo ano no mesmo dia (aniversário). O banco
+ *   guarda uma vez só; routineEventsOn e routineUpcomingEvents devolvem a vez
+ *   certa (cópia com a data daquele ano e o mesmo id).
  * Só cálculo, nada gravado. */
 const ROUTINE_EVENT_DEFAULT_MINUTES = 60;
 const ROUTINE_EVENT_REMIND_EVE = "20:00"; // aviso na véspera
@@ -588,23 +591,25 @@ const ROUTINE_EVENT_REMIND_BEFORE = 60; // com hora: aviso 1 h antes
 const ROUTINE_EVENT_GUESSES = [
   { match: /cirurgi|opera[cç][aã]o|interna[cç]/i, emoji: "🏥", busy: true },
   { match: /mudan[cç]a/i, emoji: "📦", busy: true },
-  { match: /viag|voo|aeroporto|praia|trip/i, emoji: "✈️", busy: true },
-  { match: /dentist|dente|canal|aparelho/i, emoji: "🦷" },
+  { match: /viag|viaj|\bvoo\b|aeroporto|praia|\btrip\b/i, emoji: "✈️", busy: true },
+  { match: /dentist|\bdentes?\b|\bcanal\b|aparelho/i, emoji: "🦷" },
   { match: /m[eé]dic|consulta|exame|check.?up|hospital|vacina/i, emoji: "🩺" },
   { match: /churras/i, emoji: "🍖" },
-  { match: /anivers|niver|bday/i, emoji: "🎂" },
+  { match: /anivers|\bniver|bday/i, emoji: "🎂", yearly: true },
   { match: /casament|noivad/i, emoji: "💍" },
-  { match: /milena|namor|date|jantar a dois/i, emoji: "💘" },
-  { match: /show|festival|rock/i, emoji: "🎸" },
-  { match: /barbe|cabelo|corte/i, emoji: "💈" },
-  { match: /festa|balada|rol[eê]/i, emoji: "🎉" },
+  { match: /milena|namor|\bdate\b|jantar a dois/i, emoji: "💘" },
+  { match: /\bshows?\b|festival|\brock/i, emoji: "🎸" },
+  { match: /barbe|cabelo|\bcorte\b/i, emoji: "💈" },
+  { match: /festa|balada|\brol[eê]/i, emoji: "🎉" },
   { match: /\bbar\b|cerveja|happy|chopp/i, emoji: "🍻" },
   { match: /reuni|entrevista|apresenta|evento da firma/i, emoji: "💼" },
-  { match: /\bvet|gato|killua|\bgon\b/i, emoji: "🐱" },
-  { match: /jogo|futebol|est[aá]dio|pelada/i, emoji: "⚽" },
+  { match: /\bvet|\bgatos?\b|killua|\bgon\b/i, emoji: "🐱" },
+  { match: /\bjogos?\b|futebol|est[aá]dio|pelada/i, emoji: "⚽" },
   { match: /cinema|filme/i, emoji: "🎬" },
-  { match: /prova|vestibular|concurso/i, emoji: "📝" },
+  { match: /\bprova\b|vestibular|concurso/i, emoji: "📝" },
   { match: /corrida|maratona|trilha/i, emoji: "🏃" },
+  { match: /oficina|revis[aã]o do carro|mec[aâ]nico/i, emoji: "🔧" },
+  { match: /almo[cç]o|jantar|restaurante|pizza/i, emoji: "🍽️" },
   { match: /maracujeba/i, emoji: "🥭" },
 ];
 
@@ -636,6 +641,25 @@ function routineEventSpan(event) {
   return routineSpan(event.time, event.end);
 }
 
+// Quando acaba de verdade, em ms (dia inteiro: a meia-noite depois do último dia)
+function routineEventEndAt(event) {
+  if (routineEventIsAllDay(event)) return new Date(`${routineAddDays(routineEventLastDay(event), 1)}T00:00:00`).getTime();
+  return new Date(`${event.date}T${event.time}:00`).getTime() + routineEventSpan(event) * 60000;
+}
+
+/* As vezes do evento que tocam no ano (v3.12). Sem yearly = ele mesmo. Todo ano =
+ * a do ano pedido e a do ano anterior (viagem de réveillon passa pro ano novo).
+ * 29/02 cai em 28/02 quando o ano não é bissexto. Nunca antes do dia marcado. */
+function routineEventTimes(event, year) {
+  if (event.yearly !== true) return [event];
+  const length = Math.max(0, routineDayDiff(event.date, routineEventLastDay(event)));
+  return [year - 1, year].map((y) => {
+    const leap = new Date(y, 1, 29).getMonth() === 1;
+    const date = `${y}-${event.date.slice(5) === "02-29" && !leap ? "02-28" : event.date.slice(5)}`;
+    return { ...event, date, endDate: length ? routineAddDays(date, length) : "" };
+  }).filter((time) => time.date >= event.date);
+}
+
 // "07h", "19h30"
 function routineClock(minutes) {
   const total = ((Math.round(Number(minutes) || 0) % 1440) + 1440) % 1440;
@@ -664,7 +688,7 @@ function routineDayDiff(a, b) {
 function routineEventsOn(db, iso) {
   const out = [];
   const yesterday = routineAddDays(iso, -1);
-  routineEventsOf(db).forEach((event) => {
+  routineEventsOf(db).flatMap((e) => routineEventTimes(e, Number(iso.slice(0, 4)))).forEach((event) => {
     if (routineEventIsAllDay(event)) {
       if (event.date <= iso && routineEventLastDay(event) >= iso) out.push({ event, allDay: true, start: 0, end: 1440 });
       return;
@@ -682,16 +706,17 @@ function routineEventSortKey(event) {
   return `${event.date} ${routineEventIsAllDay(event) ? "00:00" : event.time}`;
 }
 
-// Eventos que ainda não acabaram, do mais perto pro mais longe
+// Eventos que ainda não acabaram, do mais perto pro mais longe (todo ano = a próxima vez).
+// Festa que passou da meia-noite segue na lista até a hora de acabar (v3.12).
 function routineUpcomingEvents(db, now = new Date()) {
-  const today = toIsoDate(now);
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  return routineEventsOf(db).filter((event) => {
-    const last = routineEventLastDay(event);
-    if (last !== today) return last > today;
-    if (routineEventIsAllDay(event)) return true;
-    return routineTimeToMin(event.time) + routineEventSpan(event) > nowMin;
-  }).sort((a, b) => routineEventSortKey(a).localeCompare(routineEventSortKey(b)));
+  const year = now.getFullYear();
+  return routineEventsOf(db)
+    .map((event) => {
+      const times = event.yearly === true ? [...routineEventTimes(event, year), ...routineEventTimes(event, year + 1).slice(-1)] : [event];
+      return times.find((time) => routineEventEndAt(time) > now.getTime()) || (event.yearly === true && event.date > toIsoDate(now) ? event : null);
+    })
+    .filter(Boolean)
+    .sort((a, b) => routineEventSortKey(a).localeCompare(routineEventSortKey(b)));
 }
 
 // "hoje", "amanhã", "em 13 dias", "rolando" (dia inteiro de vários dias já começou)

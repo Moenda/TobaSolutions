@@ -160,12 +160,12 @@ TobaRoutine/
   TobaRoutine-Agenda.html  Agenda (desde v1.46): calendário 24 h em Dia/Semana. Abre do "Seu tempo livre" do
                            Hub (?view=day|week&date=AAAA-MM-DD) -> js/routine-metrics.js + js/routine-core.js
                            + ../TobaHealth/js/health-metrics.js + ../TobaKitchen/js/kitchen-recipes.js + ../assets/toba-player.js
-                           + js/routine-alerts.js + js/routine-plan.js + js/routine-task-sheet.js + js/routine-events.js
+                           + js/routine-alerts.js + js/routine-plan.js + js/routine-task-sheet.js + js/routine-dates.js + js/routine-events.js
                            + js/agenda.js; css/routine-base.css + css/agenda.css. Desde v1.49 grava: concluir/editar
                            rotina (visão Dia) e criar/editar evento
   TobaRoutine-Calendar.html  Calendar (desde v1.49): eventos com dia marcado (mês + próximos + já foi, ?date=)
                            -> js/routine-metrics.js + js/routine-core.js + js/routine-alerts.js + js/routine-plan.js
-                           + js/routine-events.js + js/calendar.js; css/routine-base.css + css/calendar.css
+                           + js/routine-dates.js + js/routine-events.js + js/calendar.js (v3.12: folhinha, mês com faixas); css/routine-base.css + css/calendar.css
   TobaRoutine-Garden.html  🌱 Toba Garden (desde v2.45): plantas, rega pela caixinha d'água + previsão do Open-Meteo, 🤚 Conferi, nível da planta, + Planta em 2 passos, 🪦 cemitério, 🗑️ apagar (v2.46), 📚 Enciclopédia + 🩻 Raio-X 5000 (v2.47)
                            -> js/routine-metrics.js + js/garden-metrics.js + js/routine-core.js + js/routine-alerts.js + js/routine-plan.js
                            + js/garden-book.js + js/garden-book-ui.js + js/garden-shelf.js (v3.10: a tela: vasos, topo, semana, prateleiras, rega animada) + js/garden.js; css/routine-base.css + css/garden.css + css/garden-shelf.css. Dados no garden do TOBA_ROUTINE_DB (ver docs/routine.md)
@@ -181,6 +181,7 @@ TobaRoutine/
   js/routine-plan.js       ⚙️ "Meu dia fixo" (folha) + marcar sessão de task. Em todas as páginas do Routine
   js/routine-task-sheet.js Folha da tarefa da rotina (#taskSheet, posta pelo JS) + routineToggleOccurrence (marca/desmarca
                            e grava; a regra é a routineToggleDone do routine-metrics.js). Na Rotina e na Agenda (desde v1.49); cada página define onRoutineTaskSaved()
+  js/routine-dates.js      v3.12: feriados do Brasil, lua e o leitor de "churras sábado 13h" (só conta). Antes do routine-events.js no Calendar e na Agenda
   js/routine-events.js     Folha de evento do Calendar (#eventSheet, posta pelo JS). No Calendar e na Agenda (desde v1.49)
   css/routine-base.css
 TobaKitchen/                 (desde v1.43; ver 3.11)

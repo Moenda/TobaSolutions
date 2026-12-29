@@ -5286,3 +5286,30 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir a Semana, tocar num + e pôr um rango, trocar de dia lá em cima e pôr outro. Tocar num ímã e acender outro dia. Marcar ✓ e desfazer. Tocar em 🎲.
 
 **Commit sugerido:** `v3.11 - Semana: quadro da geladeira com 7 dias, comida sem receita, sorteio, desfazer e contas consertadas`
+
+---
+
+## v3.12 — Calendar: a folhinha de parede
+
+**Arquivos novos/alterados:** `TobaRoutine/js/routine-dates.js` (NOVO), `testes/calendar.test.js` (NOVO), `TobaRoutine/TobaRoutine-Calendar.html`, `TobaRoutine/TobaRoutine-Agenda.html`, `TobaRoutine/js/calendar.js`, `TobaRoutine/js/routine-events.js`, `TobaRoutine/js/routine-metrics.js`, `TobaRoutine/js/routine-core.js`, `TobaRoutine/js/routine-alerts.js`, `TobaRoutine/css/calendar.css`, `TobaRoutine/css/routine-base.css`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/routine.md`.
+
+1. **📆 Folhinha no topo:** mostra o dia do próximo evento e quanto falta. Ao abrir, as folhas dos dias que faltam são arrancadas, uma por uma. No dia, ela conta as horas.
+2. **🗓️ O mês mais limpo:** viagem de vários dias é uma faixa só, dia tomado fica listrado, domingo e feriado em vermelho. Arrasta de lado e ele acompanha o dedo.
+3. **📍 O dia que você toca abre dentro do mês**, com os eventos, o tempo livre e o + pra marcar ali.
+4. **🎄 Feriados nacionais** no calendário, com Carnaval, Páscoa e Corpus Christi na data certa de cada ano. E a lua do dia na folhinha.
+5. **✨ Escreve do teu jeito:** "Churras sábado 13h às 18h" já vira nome, dia e hora.
+6. **🔁 Todo ano:** aniversário marcado uma vez cai sempre, com aviso.
+7. **⚠️ Choque de horário:** marcou em cima de outra coisa, a folha avisa.
+8. **📤 Mandar no grupo:** o convite sai pronto, com dia, hora e observação.
+9. **↩ Desfazer** quando apaga, no lugar da pergunta.
+10. **Conserto, festa que passa da meia-noite:** às 00h01 ela já ia pro "Já foi" com o rolê ainda acontecendo.
+11. **Conserto, viagem que muda de dia:** mudar o começo podia apagar o "até". Agora a duração vai junto.
+12. **Conserto, dia tomado:** cirurgia, viagem e mudança marcavam "dia tomado" escondido, e se perdia ao salvar. Agora já vêm como dia inteiro.
+13. **Conserto, virada do dia:** com a tela aberta depois da meia-noite, continuava mostrando ontem.
+14. **Conserto, "Já foi":** só mostrava os 30 últimos e fechava sozinho.
+
+**Dados:** o evento ganhou um campo opcional, `yearly` (todo ano). Nada do que existe muda, e backup antigo continua funcionando.
+
+**Como testar:** abrir o Calendar e ver as folhas saindo. Tocar em + Evento, escrever "Churras sábado 13h" e salvar. Tocar num dia do mês. Apagar um evento e desfazer.
+
+**Commit sugerido:** `v3.12 - Calendar: folhinha com contagem, feriados, evento de todo ano, texto que vira data, desfazer e contas consertadas`

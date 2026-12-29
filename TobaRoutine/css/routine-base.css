@@ -808,3 +808,56 @@ a.rt-notice-btn {
 #oneoffSheet .check-row {
   margin: 0.2rem 0 0.9rem;
 }
+
+/* Folha de evento (v3.12): emoji num toque, dia lido do nome, atalhos de dia */
+.ev-emoji-btn { display: grid; place-items: center; min-height: 46px; padding: 0; cursor: pointer; }
+
+.ev-read {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: -0.3rem 0 0.9rem;
+  padding: 8px 12px;
+  border: 1px dashed color-mix(in srgb, var(--rt-event) 60%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--rt-event) 10%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ev-read[hidden], .ev-share[hidden], .ev-emoji-box[hidden] { display: none; }
+.ev-read em { float: right; color: var(--rt-event); font-style: normal; font-weight: 700; }
+
+.ev-emoji-box .rt-emoji-picks { grid-template-columns: repeat(7, 1fr); margin: -0.3rem 0 8px; }
+.ev-emoji-box .rt-emoji-pick { height: 44px; font-size: 1.25rem; }
+.form-group label + .ev-days { margin-top: 0; }
+.ev-emoji-other { display: flex; align-items: center; gap: 10px; margin-bottom: 0.9rem; color: var(--muted); font-size: 0.82rem; }
+.ev-emoji-other .form-control { flex: 0 0 72px; text-align: center; }
+
+.ev-days { display: flex; gap: 6px; margin-bottom: 8px; }
+
+.ev-day {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ev-day small { color: var(--muted); font-size: 0.78rem; }
+.ev-day[aria-pressed="true"] { border-color: var(--rt-event); background: color-mix(in srgb, var(--rt-event) 18%, transparent); color: var(--text); }
+
+#eventSheet .rt-help { font-size: 0.8rem; line-height: 1.5; }
+#eventSheet .rt-help b { color: var(--gold-2); font-weight: 700; }
+#eventSheet .rt-help:empty { display: none; }
+.ev-share { margin-bottom: 0.9rem; }
+.ev-undo { bottom: calc(18px + env(safe-area-inset-bottom)); }
