@@ -4729,3 +4729,18 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** precisa do APK 4.3. Toba Routine › Toba Launcher › Ligar › escolher Toba. Marcar uma refeição, abrir o Ozemtoba e ver ela lá. Abrir o YouTube e ver o freio. Segurar o fundo e voltar pro launcher antigo.
 
 **Commit sugerido:** `v2.82 - Toba Launcher: tela inicial nativa com cartao da vez, modo noite e freio (APK 4.3)`
+
+---
+
+## v2.83 — Safety Patch do Cloba
+
+**Arquivos novos/alterados:** `assets/amigos.js`, `assets/toba-common.js`, `firebase/firestore.rules`, `firebase/README.md`, `docs/cloud.md`, `testes/amigos-seguro.test.js` (NOVO).
+
+1. **Toba dos amigos mais protegido:** o Toba confere melhor o que chega da vitrine dos amigos antes de mostrar na tela.
+2. **Pedido de amizade no tamanho certo:** a nuvem passa a recusar pedido fora do formato. Essa parte vale depois de publicar as regras no Firebase.
+
+**Dados:** Nenhuma mudança no banco. Amizades, troféus e pedidos seguem iguais.
+
+**Como testar:** Toba dos amigos › abre um amigo › 🏆 Troféus › toca num troféu que ele tem. A data tem que aparecer normal.
+
+**Commit sugerido:** `v2.83 - Safety Patch do Cloba: Toba dos amigos mais protegido`

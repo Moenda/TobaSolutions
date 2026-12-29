@@ -36,6 +36,12 @@ function amAgo(ms) {
   return d === 1 ? "ontem" : `há ${d} dias`;
 }
 
+// v2.83: o que vem da vitrine do amigo é texto de fora. Data só passa se for data.
+function amCleanDate(value) {
+  const found = typeof value === "string" ? value.match(/^\d{4}-\d{2}-\d{2}/) : null;
+  return found ? found[0] : "";
+}
+
 function amShortDate(iso) {
   if (!iso || typeof iso !== "string") return "";
   const [y, m, d] = iso.slice(0, 10).split("-");
@@ -652,7 +658,7 @@ function amCloseFriend() {
 function amHas(v, a) {
   const section = SOCIAL_CAT_SECTION[a.cat] || "base";
   if (!v.isMe && section !== "base" && !(v.show || {})[section]) return null;
-  return (v.ach || {})[a.id] || "";
+  return amCleanDate((v.ach || {})[a.id]);
 }
 
 function amTierCounts(v) {
@@ -817,7 +823,7 @@ function amOpenTrophy(el) {
       <p>${mystery ? "Segredo. Desbloqueia pra descobrir. 🤫" : escapeHtml(myDate ? a.desc : a.hint)}</p>
       <div class="am-ach-two">
         <span><b>Você</b>${myDate ? `✅ ${isoToBrDate(myDate)}` : `🔒 ${Math.floor((my.progress || 0) * 100)}%`}</span>
-        <span><b>${escapeHtml(name)}</b>${hisDate === null ? "🙈 escondeu" : hisDate ? `✅ ${isoToBrDate(hisDate)}` : "🔒 ainda não"}</span>
+        <span><b>${escapeHtml(name)}</b>${hisDate === null ? "🙈 escondeu" : hisDate ? `✅ ${escapeHtml(isoToBrDate(hisDate))}` : "🔒 ainda não"}</span>
       </div>
       ${first ? `<span class="tp-chip">${first}</span>` : ""}
     </div>`;

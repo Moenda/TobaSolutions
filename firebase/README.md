@@ -8,4 +8,4 @@ Firebase console (projeto `toba-solutions` › Firestore Database › Regras).
   Mude este arquivo **e** cole ele no console › Publicar. Sem isso a nuvem recusa.
 - Sempre os dois juntos: este arquivo tem que ser igual ao do console.
 - Histórico: v1.59 (`users/{uid}/**` só o dono), v1.61 (`usernames`, `profiles`,
-  `friends`, `requests`). Desde então sem mudança (v2.21: entrou no repo).
+  `friends`, `requests`). v2.21: entrou no repo. v2.83: `requests` só aceita `at` numérico.
