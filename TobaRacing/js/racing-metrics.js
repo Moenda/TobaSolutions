@@ -56,10 +56,12 @@ function calcRacingSegments(db) {
     if (start) {
       liters += racingNum(f.liters);
       cost += racingNum(f.total);
-      fuels.add(f.fuel || RACING_FUELS[0].key);
       if (f.missed) broken = true;
     }
-    if (!f.full) return;
+    if (!f.full) {
+      if (start) fuels.add(f.fuel || RACING_FUELS[0].key);
+      return;
+    }
     if (start && !broken) {
       const km = racingNum(f.odometer) - racingNum(start.odometer);
       if (km > 0 && liters > 0) {
@@ -73,7 +75,8 @@ function calcRacingSegments(db) {
     liters = 0;
     cost = 0;
     broken = false;
-    fuels = new Set();
+    // v3.07: o trecho queimou o que JÁ tava no tanque. O que entra no fim só mede quanto foi.
+    fuels = new Set([f.fuel || RACING_FUELS[0].key]);
   });
   return segments;
 }
@@ -85,6 +88,12 @@ function calcRacingAverage(segments) {
   return { km, liters, cost, kml: liters > 0 ? km / liters : null, costPerKm: km > 0 ? cost / km : null };
 }
 
+// v3.07: etanol só se compara com etanol (ele sempre faz menos km/l, não é culpa do pé)
+function racingSameFuel(segments, seg) {
+  const key = (s) => [...s.fuels].sort().join("+");
+  return segments.filter((s) => key(s) === key(seg));
+}
+
 /* Tudo que as telas e o card do portal mostram. referenceDate = hoje. */
 function calcRacingSummary(db, referenceDate = new Date()) {
   const data = db && typeof db === "object" ? db : {};
@@ -94,9 +103,9 @@ function calcRacingSummary(db, referenceDate = new Date()) {
   const segments = calcRacingSegments(data);
   const all = calcRacingAverage(segments);
   const last = segments[segments.length - 1] || null;
-  const before = calcRacingAverage(segments.slice(0, -1));
+  const before = calcRacingAverage(last ? racingSameFuel(segments.slice(0, -1), last) : []);
 
-  // Último tanque contra a média dos anteriores (precisa de 2 trechos)
+  // Último tanque contra a média dos anteriores com o MESMO combustível (precisa de 2 trechos)
   let trend = null;
   if (last && before.kml) {
     const diff = last.kml / before.kml - 1;
@@ -130,6 +139,7 @@ function calcRacingSummary(db, referenceDate = new Date()) {
 
   const tank = racingNum(data.car && data.car.tank);
   const lastFill = fuelings[fuelings.length - 1] || null;
+  const tankKml = (lastFill && byFuel[lastFill.fuel || RACING_FUELS[0].key]) || all.kml; // o que tá no tanque agora
   return {
     count: fuelings.length,
     segments,
@@ -150,7 +160,7 @@ function calcRacingSummary(db, referenceDate = new Date()) {
     monthLiters: inMonth.reduce((sum, f) => sum + racingNum(f.liters), 0),
     monthCount: inMonth.length,
     monthKm,
-    rangeKm: tank > 0 && all.kml ? tank * all.kml : null,
+    rangeKm: tank > 0 && tankKml ? tank * tankKml : null,
     tank: tank || null,
     byFuel,
     ethanol: gasPrice
@@ -222,8 +232,10 @@ function calcRacingPlayer(data, today) {
       const seg = step.s;
       stats.racingSegments += 1;
       stats.racingRoad = Math.max(stats.racingRoad, seg.km);
-      const before = calcRacingAverage(segments.slice(0, step.i));
-      if (before.kml && seg.kml >= before.kml * (1 + RACING_TREND_MARGIN)) stats.racingEco += 1;
+      // Régua de antes (média geral) OU a de agora (mesmo combustível): troféu ganho nunca some
+      const past = segments.slice(0, step.i);
+      const eco = [past, racingSameFuel(past, seg)].map(calcRacingAverage).some((a) => a.kml && seg.kml >= a.kml * (1 + RACING_TREND_MARGIN));
+      if (eco) stats.racingEco += 1;
     }
     return { date: step.date, stats: { ...stats } };
   });
@@ -272,9 +284,12 @@ function calcRacingMonth(db, monthKey, upTo = "") {
     liters,
     avgPrice: priceLiters > 0 ? priced.reduce((sum, f) => sum + racingNum(f.price) * racingNum(f.liters), 0) / priceLiters : null,
     kml: avg.kml,
-    costPerKm: avg.costPerKm || (km && spent ? spent / km : null),
+    // Sem tanque medido: gasto ÷ km. A 1ª parada da vida fica fora (ela pagou km que ninguém anotou)
+    costPerKm: avg.costPerKm || (km && spent ? (before.length ? spent : spent - racingNum(list[0].total)) / km || null : null),
     km,
     segments: segs.length,
+    boughtFuels: [...new Set(list.map((f) => f.fuel || RACING_FUELS[0].key))].sort().join("+"), // v3.07: mês de etanol x mês de gasolina
+    burnedFuels: [...new Set(segs.flatMap((x) => x.fuels))].sort().join("+"),
   };
 }
 
@@ -315,6 +330,50 @@ function formatRacingDays(n) {
   const v = Math.round(Number(n) * 10) / 10;
   const txt = Number.isInteger(v) ? String(v) : v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   return `${txt} ${v === 1 ? "dia" : "dias"}`;
+}
+
+/* ---------------------------------------------------------------------
+ * ✍️ Anotando (v3.07): contas da folha do abastecimento, antes de gravar.
+ * ------------------------------------------------------------------- */
+// Digitou só o final do painel ("912")? O próximo número depois do último que termina assim (43.912)
+function racingOdoGuess(typed, last) {
+  const text = String(typed || "").replace(/\D/g, "");
+  const from = Math.round(racingNum(last));
+  if (text.length < 2 || text.length >= String(from).length) return null;
+  const step = 10 ** text.length;
+  const guess = Math.floor(from / step) * step + Number(text);
+  return guess > from ? guess : guess + step;
+}
+
+// O trecho que esse abastecimento fecharia (ou null)
+function racingPreviewSegment(db, data, id = "") {
+  const key = String(id || "novo");
+  const rest = racingSortedFuelings(db).filter((f) => String(f.id) !== key);
+  return calcRacingSegments({ fuelings: [...rest, { ...data, id: key }] }).find((s) => s.toId === key) || null;
+}
+
+// Número com cara de dedo errado: só pergunta, quem decide é a pessoa
+function racingFuelingDoubts(db, data, id = "") {
+  const out = [];
+  const tank = racingNum(db && db.car && db.car.tank);
+  const seg = racingPreviewSegment(db, data, id);
+  if (tank && racingNum(data.liters) > tank * 1.1) out.push(`Entraram ${formatRacingLiters(data.liters)} L num tanque de ${tank} L.`);
+  if (seg && (seg.kml > 35 || seg.kml < 2)) out.push(`Daria ${formatRacingKml(seg.kml)} km/l (${formatRacingKm(seg.km)} km com ${formatRacingLiters(seg.liters)} L).`);
+  if (racingNum(data.price) && (data.price < 1 || data.price > 15)) out.push(`O litro sairia a ${formatRacingPrice(data.price)}.`);
+  return out;
+}
+
+/* 🌽 ou ⛽? Quanto custa rodar 100 km com cada um, nos preços da bomba (v3.07) */
+function calcFuelDuel(gasPrice, ethanolPrice, summary) {
+  const gas = racingNum(gasPrice);
+  const eta = racingNum(ethanolPrice);
+  const ratio = (summary && summary.ethanol && summary.ethanol.ratio) || RACING_ETHANOL_DEFAULT_RATIO;
+  const breakEven = gas ? gas * ratio : null;
+  if (!gas || !eta) return { ratio, breakEven, winner: "", save: null };
+  const by = (summary && summary.byFuel) || {};
+  const kml = by.gasolina || (by.etanol ? by.etanol / ratio : null);
+  const winner = eta <= breakEven ? "etanol" : "gasolina";
+  return { ratio, breakEven, winner, save: kml ? Math.abs((100 / kml) * gas - (100 / (kml * ratio)) * eta) : null };
 }
 
 /* ⛽ → 💸 (v2.94) Vale oferecer o abastecimento pro Toba Bank? Só leitura.

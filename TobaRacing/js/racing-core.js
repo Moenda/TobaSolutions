@@ -70,6 +70,15 @@ function saveRacingDb(options = {}) {
   return true;
 }
 
+// v3.07: muda e grava, ou deixa tudo como estava (memória cheia). Devolve se gravou.
+function racingCommit(change, options) {
+  const before = JSON.stringify(racingDb);
+  change();
+  if (saveRacingDb(options)) return true;
+  racingDb = JSON.parse(before);
+  return false;
+}
+
 function racingNewId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -128,12 +137,8 @@ function openCarSheet() {
 
 function saveCar() {
   const tank = parseInt(document.getElementById("carTank").value, 10);
-  racingDb.car = {
-    ...racingDb.car,
-    name: document.getElementById("carName").value.trim(),
-    tank: tank > 0 ? tank : null,
-  };
-  if (!saveRacingDb()) return;
+  const name = document.getElementById("carName").value.trim();
+  if (!racingCommit(() => { racingDb.car = { ...racingDb.car, name, tank: tank > 0 ? tank : null }; })) return;
   closeTobaModal("carSheet");
   onRacingDataReplaced();
 }
@@ -154,9 +159,12 @@ async function importRacingBackup(text) {
     showPageMessage("Esse arquivo não é um backup do Toba Racing.", { title: "Arquivo inválido", icon: "🤨" });
     return;
   }
-  racingDb = normalizeRacingDb(data);
-  isRacingDbLoaded = true;
-  saveRacingDb({ silent: true });
+  const wasLoaded = isRacingDbLoaded;
+  isRacingDbLoaded = true; // banco ilegível: restaurar é o conserto
+  if (!racingCommit(() => { racingDb = normalizeRacingDb(data); }, { silent: true })) {
+    isRacingDbLoaded = wasLoaded;
+    return;
+  }
   closeDataModal();
   onRacingDataReplaced();
   showPageMessage("Backup restaurado!", { title: "Tudo de volta", icon: "✅" });

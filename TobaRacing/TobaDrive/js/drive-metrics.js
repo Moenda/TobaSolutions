@@ -919,8 +919,11 @@ function driveFuelEstimate(racingDb, driveData, summaryFn) {
   if (typeof summaryFn !== "function") return null;
   const s = summaryFn(racingDb);
   if (!s || !s.rangeKm || !s.lastFill || !s.lastFill.full) return null;
+  // v3.07: viagem do MESMO dia conta se saiu depois de o abastecimento ter sido anotado naquele dia
+  const at = Number(s.lastFill.createdAt) || 0;
+  const noted = at && toIsoDate(new Date(at)) === s.lastFill.date;
   const used = driveSafeDb(driveData).trips
-    .filter((t) => t && typeof t.date === "string" && t.date > s.lastFill.date)
+    .filter((t) => t && typeof t.date === "string" && (t.date > s.lastFill.date || (noted && t.date === s.lastFill.date && Number(t.startedAt) > at)))
     .reduce((sum, t) => sum + (Number(t.km) || 0), 0);
   const left = Math.max(0, s.rangeKm - used);
   return { range: s.rangeKm, used, left, low: left <= Math.max(60, s.rangeKm * 0.2) };

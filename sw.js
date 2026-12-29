@@ -15,7 +15,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v109";
+const VERSION = "toba-v110";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -197,11 +197,14 @@ const PRECACHE = [
   "./TobaRacing/TobaRacing-Combustivel.html",
   "./TobaRacing/TobaRacing-Telemetria.html", // v2.42: 📡 Telemetria (Raio-X e análises saíram do hub)
   "./TobaRacing/css/racing-base.css",
+  "./TobaRacing/css/combustivel.css", // v3.07
   "./TobaRacing/js/racing-metrics.js",
   "./TobaRacing/js/racing-core.js",
   "./TobaRacing/js/racing-drive.js",
   "./TobaRacing/js/racing-stats.js",
   "./TobaRacing/js/racing-hub.js",
+  "./TobaRacing/js/combustivel-painel.js", // v3.07
+  "./TobaRacing/js/combustivel-graficos.js", // v3.07
   "./TobaRacing/js/combustivel.js",
   "./TobaTurism/TobaTurism-Index.html",
   "./TobaTurism/TobaTurism-Places.html",

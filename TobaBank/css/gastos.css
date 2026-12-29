@@ -508,53 +508,12 @@
   animation: floatingIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.floating-add[hidden],
-.undo-bar[hidden] {
+.floating-add[hidden] {
   display: none;
 }
 
 @keyframes floatingIn {
   from { transform: translate(-50%, 16px); opacity: 0; }
-}
-
-.undo-bar {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(78px + env(safe-area-inset-bottom));
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 460px;
-  margin: 0 auto;
-  padding: 6px 6px 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-3);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-  font-size: 0.86rem;
-  font-weight: 600;
-}
-
-.undo-bar span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.undo-bar button {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--blue);
-  font-size: 0.9rem;
-  font-weight: 800;
-  cursor: pointer;
 }
 
 /* Área de toque de 44 px nos botões pequenos, sem mudar o desenho */

@@ -1,0 +1,486 @@
+/* Toba Racing · ⛽ Combustível (v3.07). Só desta tela: painel do carro, 🌽 ou ⛽?, gráficos, lista e folha. */
+
+/* ---------- Painel: instrumento escuro com luz do lado do veredito ---------- */
+.fu-panel {
+  --glow: var(--racing);
+  position: relative;
+  margin-bottom: 12px;
+  padding: 12px 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--glow) 38%, var(--border));
+  border-radius: 28px 28px var(--radius-lg) var(--radius-lg);
+  background:
+    radial-gradient(62% 46% at 50% 40%, color-mix(in srgb, var(--glow) 17%, transparent), transparent),
+    #080b10;
+  text-align: center;
+}
+
+.fu-panel.is-eco { --glow: var(--green); }
+.fu-panel.is-heavy { --glow: var(--red); }
+.fu-panel.is-normal { --glow: var(--gold-2); }
+
+.fu-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+.fu-plate {
+  max-width: 70%;
+  padding-left: 6px;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Desenho de 30 px, toque de 44 */
+.fu-help {
+  position: relative;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fu-help::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.fu-dial {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.fu-zone {
+  fill: none;
+  stroke: var(--surface-3);
+  stroke-width: 7;
+}
+
+.fu-zone.is-heavy { stroke: color-mix(in srgb, var(--red) 78%, #000); }
+.fu-zone.is-normal { stroke: var(--gold-2); }
+.fu-zone.is-eco { stroke: color-mix(in srgb, var(--green) 88%, #000); }
+
+.fu-tick { stroke: var(--muted); stroke-width: 1.5; }
+.fu-tick.is-major { stroke: var(--text); stroke-width: 2.5; }
+
+.fu-tick-num {
+  fill: var(--text-2);
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.fu-best {
+  fill: var(--gold);
+  stroke: #080b10;
+  stroke-width: 3;
+}
+
+.fu-needle {
+  fill: #ff5a3c;
+  transform-box: view-box;
+  transform-origin: 160px 136px;
+  filter: drop-shadow(0 0 5px rgba(255, 90, 60, 0.55));
+}
+
+.fu-hub {
+  fill: #1b212b;
+  stroke: #39414d;
+  stroke-width: 2;
+}
+
+.fu-read {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  margin-top: -8px;
+  line-height: 1;
+}
+
+.fu-read b {
+  font-size: 2.9rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fu-read span {
+  color: var(--text-2);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.fu-verdict {
+  max-width: 34ch;
+  margin: 10px auto 0;
+  color: var(--text-2);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.fu-verdict b { color: var(--text); }
+
+.fu-start { margin-top: 12px; }
+
+.fu-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 12px;
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.fu-facts b { color: var(--text); }
+
+.fu-tank {
+  --lit: var(--racing);
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 6px 0;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  background: none;
+  color: inherit;
+  text-align: center;
+}
+
+.fu-tank.is-low { --lit: var(--red); }
+
+.fu-tank-gauge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 300px;
+  margin: 0 auto 9px;
+}
+
+.fu-tank-gauge i {
+  color: var(--text-2);
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.fu-tank-gauge i:first-child { margin-right: 3px; }
+.fu-tank-gauge i:last-child { margin-left: 3px; }
+
+.fu-tank-gauge span {
+  flex: 1;
+  height: 17px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  transform: skewX(-12deg);
+}
+
+.fu-tank-gauge .is-on { background: var(--lit); }
+
+@keyframes fuBar {
+  from { background: var(--surface-3); transform: skewX(-12deg) scaleY(0.55); }
+}
+
+.fu-tank-text { margin: 0; line-height: 1.35; }
+.fu-tank b { font-size: 0.92rem; }
+
+.fu-tank small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.77rem;
+  line-height: 1.4;
+}
+
+.fu-tank-ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fu-tank-ask > span:last-child { color: var(--racing); font-size: 1.4rem; }
+
+/* ---------- Quadradinhos ---------- */
+.fu-stats[hidden] { display: none; }
+
+.fu-stats .toba-stat-label,
+.fu-stats .toba-stat-sub,
+#fuelMonthBody .toba-stat-label,
+#fuelMonthBody .toba-stat-sub { font-size: 0.76rem; }
+
+#fuelMonthBody { margin-top: 10px; }
+#fuelMonthBody .rcx-line { font-size: 0.84rem; }
+#fuelMonthBody .rcx-line b { font-size: inherit; }
+
+.fu-more { color: var(--rc); }
+
+/* ---------- 🌽 ou ⛽? ---------- */
+.fu-duel { margin: 12px 0; padding: 14px; }
+.fu-duel[hidden] { display: none; }
+
+.fu-duel-title {
+  margin: 0 0 10px;
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.fu-duel-prices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.fu-duel-vs { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+
+.fu-duel-box {
+  padding: 8px 12px 6px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: text;
+  transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fu-duel-box span { display: block; color: var(--text-2); font-size: 0.8rem; font-weight: 700; }
+
+.fu-duel-box input {
+  width: 100%;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.45rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.fu-duel-box:focus-within { border-color: var(--text-2); }
+
+.fu-duel-box.is-winner {
+  border-color: var(--rc);
+  background: color-mix(in srgb, var(--rc) 16%, var(--surface));
+  transform: scale(1.035);
+}
+
+.fu-duel-say { margin: 12px 0 0; font-size: 0.92rem; line-height: 1.35; }
+
+.fu-duel-say small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* ---------- 🩻 Raio-X: gasto do mês abre as datas ---------- */
+#fuelXray .rcx-title { font-size: 0.95rem; letter-spacing: 0; text-transform: none; }
+#fuelXray .rcx-row { grid-template-columns: minmax(0, 1fr) auto 74px; min-height: 44px; font-size: 0.86rem; }
+#fuelXray .rcx-row-cmp small,
+#fuelXray .rcx-row-value small,
+#fuelXray .rcx-delta { font-size: 0.76rem; }
+
+#fuelXray .rcx-nav-btn,
+#fuelMonthNav .rcx-nav-btn { width: 48px; height: 44px; }
+
+.fu-month {
+  display: block;
+  width: 100%;
+  padding: 8px 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  text-align: center;
+  cursor: pointer;
+}
+
+.fu-month-value {
+  display: block;
+  color: var(--racing);
+  font-size: 2.3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.fu-month-sub { font-size: 0.84rem; font-weight: 600; }
+
+.fu-month-vs {
+  margin: 2px 0 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* ---------- 📈 Gráficos ---------- */
+.fu-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+
+.fu-tab {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fu-tab[aria-pressed="true"] {
+  border-color: var(--racing);
+  background: color-mix(in srgb, var(--racing) 18%, var(--surface));
+  color: var(--text);
+}
+
+.fu-chart-card { padding: 12px 10px 8px; }
+
+.fu-chart-read { min-height: 44px; padding: 0 4px; }
+.fu-chart-read b { display: block; font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+.fu-chart-read span { color: var(--text-2); font-size: 0.8rem; }
+
+.fu-chart { display: block; width: 100%; overflow: visible; }
+.fu-hit { cursor: pointer; }
+
+.fu-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+.fu-guide { stroke: var(--border); stroke-width: 1.5; }
+.fu-dot { stroke: var(--surface-2); stroke-width: 2; }
+.fu-dot.is-pick { stroke: var(--text); }
+.fu-bar { fill: color-mix(in srgb, var(--racing) 42%, var(--surface-2)); }
+.fu-bar.is-pick { fill: var(--racing); }
+
+.fu-chart-num,
+.fu-chart-date { fill: var(--text-2); font-size: 12.5px; font-weight: 700; text-anchor: middle; }
+
+.fu-chart-num { paint-order: stroke; stroke: var(--surface-2); stroke-width: 4; }
+.fu-chart-num.is-pick { fill: var(--text); font-weight: 800; }
+.fu-chart-date { fill: var(--muted); font-weight: 600; }
+
+.fu-chart.is-new .fu-line { animation: fuDraw 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+.fu-chart.is-new .fu-dot { animation: fuPop 0.3s calc(var(--i) * 45ms + 120ms) backwards; transform-box: fill-box; transform-origin: center; }
+.fu-chart.is-new .fu-bar { animation: fuGrow 0.5s calc(var(--i) * 35ms) cubic-bezier(0.22, 1, 0.36, 1) backwards; transform-box: fill-box; transform-origin: bottom; }
+
+@keyframes fuDraw { from { stroke-dashoffset: 1; } }
+@keyframes fuPop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes fuGrow { from { transform: scaleY(0); } }
+
+.fu-legend { display: flex; justify-content: center; gap: 16px; padding: 4px 0; color: var(--text-2); font-size: 0.8rem; }
+.fu-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; }
+
+/* ---------- 🧾 Lista ---------- */
+.fu-list-month {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 4px 0;
+  color: var(--text-2);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.fu-list-month:first-child { margin-top: 0; }
+.fu-row { min-height: 60px; }
+
+.fu-row .toba-row-name em,
+.fu-row .toba-row-sub,
+.fu-row .toba-row-num small { font-size: 0.78rem; }
+
+.fu-row .toba-row-icon.is-date small { font-size: 0.72rem; }
+.fu-row .is-tag { color: var(--gold-2); }
+.fu-gap { color: var(--muted); font-size: 0.8rem; font-weight: 600; text-align: center; }
+
+/* ---------- ✍️ Folha ---------- */
+.fu-odo { position: relative; }
+
+.fu-odo input {
+  min-height: 56px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.fu-guess {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--racing);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--racing) 22%, var(--surface));
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  animation: fuPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fu-guess[hidden] { display: none; }
+
+.fu-hint { min-height: 1.4em; margin-top: 6px; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+.fu-hint b { color: var(--text); }
+.fu-calc-hint { margin: -4px 0 12px; }
+
+.fu-types { display: flex; gap: 6px; margin-bottom: 6px; }
+
+.fu-type {
+  flex: 1 1 0;
+  min-height: 46px;
+  padding: 0 4px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fu-type[aria-pressed="true"] {
+  border-color: var(--rc);
+  background: color-mix(in srgb, var(--rc) 20%, var(--surface));
+  color: var(--text);
+}
+
+.fu-check { flex-direction: row-reverse; min-height: 48px; }
+.fu-check > span { flex: 1; }
+.fu-check small { display: block; color: var(--muted); font-size: 0.78rem; font-weight: 500; }
+
+.fu-preview { font-size: 0.95rem; text-align: center; }
+.fu-preview:not(:empty) { padding-bottom: 8px; }
+.fu-preview b { color: var(--racing); }
+
+.fu-tab:focus-visible,
+.fu-type:focus-visible,
+.fu-help:focus-visible,
+.fu-month:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }

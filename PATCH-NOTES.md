@@ -5173,3 +5173,28 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** no celular precisa do APK 4.5 (entra junto com o launcher da v3.05). No site, a aba do navegador já mostra a Clobinha.
 
 **Commit sugerido:** `v3.06 - Icone novo do Toba: Clobinha de bloco`
+
+---
+
+## v3.07 — Combustível: painel de carro de verdade
+
+**Arquivos novos/alterados:** `TobaRacing/TobaRacing-Combustivel.html`, `TobaRacing/css/combustivel.css` (NOVO), `TobaRacing/js/combustivel-painel.js` (NOVO), `TobaRacing/js/combustivel-graficos.js` (NOVO), `TobaRacing/js/combustivel.js`, `TobaRacing/js/racing-metrics.js`, `TobaRacing/js/racing-core.js`, `TobaRacing/css/racing-base.css`, `TobaRacing/TobaDrive/js/drive-metrics.js`, `TobaBank/css/gastos.css`, `assets/toba-common.css`, `assets/toba-common.js`, `testes/combustivel.test.js` (NOVO), `sw.js`, `CLAUDE.md`, `docs/racing.md`.
+
+1. **🏎️ Conta-giros:** o km/l do último tanque virou um ponteiro, com vermelho, amarelo e verde na tua média e uma bolinha dourada no recorde. Abriu a tela, ele dá aquela varrida de quando liga o carro.
+2. **⛽ Quanto sobrou no tanque:** barrinhas e os km que ainda dá pra rodar, descontando o que tu fez no Toba Drive depois de encher. É a mesma conta do aviso de reserva do Drive.
+3. **🌽 Etanol ou gasolina:** digita os dois preços da bomba e ele diz qual vale e quanto economiza a cada 100 km. Não grava nada.
+4. **Anotar mais rápido:** digita só o final do odômetro ("912") e ele oferece o número inteiro. O preço do litro sai sozinho e o km/l aparece antes de salvar.
+5. **Dedo errado:** odômetro com zero a mais ou litros que não cabem no tanque, ele pergunta antes de gravar.
+6. **Gráficos de tocar:** toca num ponto e vê os números dele. Bolinha na cor do combustível.
+7. **Lista por mês**, com o total de cada um.
+8. **Apagar tem Desfazer.**
+9. **Conserto, etanol:** trocar pra etanol dava "pé de chumbo" sem culpa do pé. Agora cada combustível tem a sua média.
+10. **Conserto, tanque trocado:** o km/l ia pro combustível que entrou, não pro que foi queimado. Isso também entortava a conta do etanol.
+11. **Conserto, edição:** mudar os litros não mexia no total. Agora a conta fecha sempre.
+12. **Conserto, memória cheia:** se não deu pra salvar, a folha fica aberta e nada muda na tela.
+
+**Dados:** Nenhuma mudança no banco. As médias por combustível podem mudar um pouco por causa dos consertos 9 e 10. Conquista já ganha não some.
+
+**Como testar:** abrir o Combustível e ver o ponteiro. Tocar em + Abastecer, digitar só os 3 últimos números do odômetro, o total e os litros. Digitar dois preços no Etanol ou gasolina. Apagar um tanque e tocar em Desfazer.
+
+**Commit sugerido:** `v3.07 - Combustivel: conta-giros, quanto sobrou no tanque, etanol ou gasolina e contas consertadas`
