@@ -772,6 +772,315 @@ button.toba-stat:active,
 }
 
 /* ---------------------------------------------------------------------
+ * 🍽️ A cara do Toba (v2.87): as peças do Hoje do Ozemtoba e do Raio-X, pra todo app.
+ *   Topo:  <section class="card toba-hero"><div class="toba-hero-main">
+ *            tobaRing({...}) <div class="toba-hero-side"> .toba-hero-top (.toba-hero-label + .toba-hero-chip)
+ *            .toba-hero-big (número <small>unidade</small>)  .toba-hero-line  tobaMeter({...}) </div></div></section>
+ *   Linha: <div class="toba-row is-done|is-now|is-late" style="--rc: var(--c-azul)">
+ *            .toba-row-icon  .toba-row-body (.toba-row-name <em>13:00</em>, .toba-row-sub)
+ *            .toba-row-num (<b>220</b><small>kcal</small>)  button.toba-go[aria-pressed]  .toba-row-tag ("agora") </div>
+ *   Cor por assunto (--c-*); por hora do dia, tobaTimeColor("13:00").
+ * O Ozemtoba e o Raio-X têm as peças deles (dt-*, wm-*) e são a referência: não mexer.
+ * ------------------------------------------------------------------- */
+.toba-hero {
+  padding: 13px 14px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, var(--surface-2)), var(--surface-2) 60%);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border-soft));
+}
+
+.toba-hero-main {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.toba-hero-side { min-width: 0; }
+
+.toba-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.toba-hero-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.toba-hero-chip {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--rc, var(--accent)) 40%, var(--border));
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--rc, var(--accent)) 14%, transparent);
+  color: color-mix(in srgb, var(--rc, var(--accent)) 82%, #fff);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.toba-hero-big {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.toba-hero-big.is-long { font-size: 1.45rem; }
+.toba-hero-big.is-text { font-size: 1.1rem; line-height: 1.25; letter-spacing: 0; }
+
+.toba-hero-big small {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.toba-hero-line {
+  margin-top: 2px;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.toba-ring { position: relative; width: 132px; height: 132px; }
+.toba-ring svg { display: block; width: 100%; height: 100%; }
+.toba-ring circle { fill: none; stroke-width: 11; }
+.toba-ring .is-track { stroke: var(--surface-3); }
+.toba-ring .is-ahead { opacity: 0.26; }
+.toba-ring line { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+
+.toba-ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.toba-ring-text b {
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.toba-ring-text b.is-long { font-size: 1.2rem; }
+
+.toba-ring-text small {
+  max-width: 88px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Barrinha com nome e número (a 🥩 Proteína do Ozemtoba) */
+.toba-meter {
+  --rc: var(--accent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 6px;
+  margin-top: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.toba-meter > b { font-size: 0.88rem; color: var(--text); white-space: nowrap; }
+.toba-meter > b small { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+
+.toba-meter-bar {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--rc) 18%, var(--surface-3));
+}
+
+.toba-meter-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--rc);
+}
+
+@media (max-width: 380px) {
+  .toba-hero-main { grid-template-columns: 122px minmax(0, 1fr); gap: 12px; }
+  .toba-ring { width: 122px; height: 122px; }
+}
+
+/* Linha: ícone na cor, nome com o detalhe colorido, número e o botão redondo */
+.toba-row {
+  --rc: var(--accent);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 10px 6px 9px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.card .toba-row,
+.app-card .toba-row { background-color: var(--surface); }
+
+button.toba-row,
+.toba-row[role="button"] { width: 100%; cursor: pointer; }
+
+/* Feito: o cartão acende na cor dele. Agora: contorno forte. Atrasado: vermelho */
+.toba-row.is-done,
+.toba-row.is-lit {
+  border-color: color-mix(in srgb, var(--rc) 34%, var(--border-soft));
+  background-image: linear-gradient(100deg, color-mix(in srgb, var(--rc) 15%, transparent), transparent 72%);
+}
+
+.toba-row.is-now {
+  border-color: var(--rc);
+  box-shadow: 0 0 0 1px var(--rc), 0 4px 16px color-mix(in srgb, var(--rc) 18%, transparent);
+}
+
+.toba-row.is-late { border-color: color-mix(in srgb, var(--red) 45%, var(--border-soft)); }
+
+.toba-row-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--rc, var(--accent)) 20%, transparent);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+/* Data no lugar do ícone: dia grande, mês embaixo */
+.toba-row-icon.is-date {
+  align-content: center;
+  font-size: 1rem;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--rc, var(--accent)) 70%, #fff);
+}
+
+.toba-row-icon.is-date small { margin-top: 2px; font-size: 0.6rem; font-weight: 700; }
+
+.toba-row-body {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.toba-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 7px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.toba-row-name em {
+  font-size: 0.76rem;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--rc);
+  white-space: nowrap;
+}
+
+.toba-row-sub {
+  font-size: 0.73rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.toba-row-num {
+  flex: 0 0 auto;
+  text-align: right;
+  line-height: 1.05;
+}
+
+.toba-row-num b {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.toba-row-num small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.toba-row-num.is-off b { color: var(--muted); }
+
+/* Montado na borda: não rouba espaço do texto */
+.toba-row-tag {
+  position: absolute;
+  top: -10px;
+  right: 58px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--rc);
+  color: var(--bg);
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.toba-go {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--rc, var(--accent)) 65%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rc, var(--accent)) 14%, transparent);
+  color: color-mix(in srgb, var(--rc, var(--accent)) 45%, transparent);
+  font-size: 1.1rem;
+  font-weight: 900;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.18s ease;
+}
+
+.toba-go.is-icon { color: var(--text); font-weight: 400; }
+.toba-go:active { transform: scale(0.92); }
+.toba-go:disabled { opacity: 0.4; }
+
+.toba-go[aria-pressed="true"] {
+  background: var(--rc, var(--accent));
+  border-color: var(--rc, var(--accent));
+  color: var(--bg);
+}
+
+/* ---------------------------------------------------------------------
  * Hub: quadradinhos dos módulos, 2 por linha, cada um com a sua cor (v2.72)
  * <a class="toba-hub-card" style="--hc: var(--c-azul)">
  *   <span class="toba-hub-icon">💸</span>

@@ -510,6 +510,58 @@ function tobaHubVal(id, value, unit = "") {
 }
 
 /* ---------------------------------------------------------------------
+ * 🍽️ A cara do Toba (v2.87): roda, barrinha e cor. O CSS e o molde da linha
+ * (.toba-row) estão no toba-common.css. Só desenho: quem chama faz a conta.
+ *   tobaRing({ parts: [{ value, color, ahead }], total, top: "Feitas", value: "1", bottom: "de 5", label })
+ *     ahead = fatia apagadinha (ainda vem); total = a volta inteira (sem ele, a soma)
+ *   tobaMeter({ name: "🥩 Proteína", value: "56", of: "de 120 g", ratio: 0.46, color })
+ * Textos vêm prontos de quem chama; nome digitado pela pessoa passa pelo escapeHtml() antes.
+ * ------------------------------------------------------------------- */
+const TOBA_COLORS = ["ouro", "verde", "azul", "laranja", "rosa", "agua", "roxo", "lima", "anil", "coral"].map((c) => `var(--c-${c})`);
+
+// A mesma cor sempre pro mesmo id (ou nome)
+function tobaColorOf(id) {
+  let sum = 0;
+  for (const ch of String(id)) sum = (sum * 31 + ch.charCodeAt(0)) % 9973;
+  return TOBA_COLORS[sum % TOBA_COLORS.length];
+}
+
+// Cor pela hora do dia, as mesmas das refeições: manhã, almoço, tarde, noite, madrugada
+function tobaTimeColor(time) {
+  if (!/^\d{2}:\d{2}/.test(time || "")) return "var(--c-agua)";
+  const hour = Number(time.slice(0, 2)) + Number(time.slice(3, 5)) / 60;
+  if (hour >= 4 && hour < 10) return "var(--c-ouro)";
+  if (hour >= 4 && hour < 14.5) return "var(--c-verde)";
+  if (hour >= 4 && hour < 18) return "var(--c-roxo)";
+  if (hour >= 4 && hour < 21) return "var(--c-azul)";
+  return "var(--c-anil)";
+}
+
+function tobaRing({ parts = [], total = 0, top = "", value = "", bottom = "", label = "" }) {
+  const R = 52;
+  const C = 2 * Math.PI * R;
+  const list = parts.filter((x) => Number(x.value) > 0);
+  const scale = Math.max(Number(total) || 0, list.reduce((sum, x) => sum + Number(x.value), 0)) || 1;
+  let at = 0;
+  const arcs = list.map((x) => {
+    const len = (Number(x.value) / scale) * C;
+    const gap = list.length > 1 ? Math.min(2.5, len * 0.4) : 0;
+    const html = `<circle cx="60" cy="60" r="${R}" style="stroke:${x.color}"${x.ahead ? ` class="is-ahead"` : ""} stroke-dasharray="${Math.max(len - gap, 0.5).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}"/>`;
+    at += len;
+    return html;
+  }).join("");
+  const text = String(value);
+  return `<div class="toba-ring" role="img" aria-label="${escapeHtml(label || [top, text, bottom].filter(Boolean).join(" "))}">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-90 60 60)"><circle cx="60" cy="60" r="${R}" class="is-track"/>${arcs}</g></svg>
+    <div class="toba-ring-text">${top ? `<small>${top}</small>` : ""}<b${text.length > 5 ? ` class="is-long"` : ""}>${text}</b>${bottom ? `<small>${bottom}</small>` : ""}</div></div>`;
+}
+
+function tobaMeter({ name, value, of = "", ratio = 0, color = "" }) {
+  const pct = Math.max(0, Math.min(1, Number(ratio) || 0)) * 100;
+  return `<div class="toba-meter"${color ? ` style="--rc:${color}"` : ""}><span>${name}</span><b>${value}${of ? ` <small>${of}</small>` : ""}</b><span class="toba-meter-bar"><i style="width:${pct.toFixed(1)}%"></i></span></div>`;
+}
+
+/* ---------------------------------------------------------------------
  * Estado vazio
  *   el.innerHTML = tobaEmpty("🧾", "Nenhum gasto ainda", "Toque em + Gasto para começar.");
  * ------------------------------------------------------------------- */
@@ -817,7 +869,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v2.86";
+const TOBA_PATCH_VERSION = "v2.87";
 
 // v2.21: faxina de chave que ninguém lê mais (só apaga, nunca é dado do usuário).
 // toba_mapbox_state = plano B do mapa clássico do Drive (v1.69), sem uso desde v1.70.

@@ -71,16 +71,27 @@ function renderTaskPage() {
   }));
   plannedSessions.sort((a, b) => a.session.date.localeCompare(b.session.date) || Boolean(a.session.doneAt) - Boolean(b.session.doneAt));
 
-  let line = "Nenhuma task. Aquela prateleira torta agradece o esquecimento 🪑";
-  if (open.length && !queue.length) line = "Tudo agendado. Agora é só aparecer no dia 😎";
-  else if (queue.length === 1) line = "1 task esperando dia. Bora perguntar pro Toba? 🔮";
-  else if (queue.length) line = `${queue.length} tasks esperando dia. A fila não anda sozinha 🐌`;
+  let line = "Aquela prateleira torta agradece o esquecimento 🪑";
+  if (open.length && !queue.length) line = "Agora é só aparecer no dia 😎";
+  else if (queue.length === 1) line = "Bora perguntar pro Toba? 🔮";
+  else if (queue.length) line = "A fila não anda sozinha 🐌";
+  // Uma fatia por task aberta, do tamanho do tempo dela; acesa = já feito
+  const parts = open.flatMap((o) => {
+    const color = tobaColorOf(o.id);
+    const done = Math.min(statuses.get(o.id).doneMin, o.minutes);
+    return [{ value: done, color }, { value: o.minutes - done, color, ahead: true }];
+  });
+  const leftMin = parts.reduce((sum, x) => sum + (x.ahead ? x.value : 0), 0);
+  const dated = open.length - queue.length;
   document.getElementById("tkHero").innerHTML = `
-    <strong class="rt-hero-line">${line}</strong>
-    <div class="toba-stats is-3">
-      <div class="toba-stat is-center"><span class="toba-stat-label">📥 Fila</span><span class="toba-stat-value">${queue.length}</span></div>
-      <div class="toba-stat is-center"><span class="toba-stat-label">📅 Com dia</span><span class="toba-stat-value">${open.length - queue.length}</span></div>
-      <div class="toba-stat is-center"><span class="toba-stat-label">✅ No mês</span><span class="toba-stat-value">${doneMonth}</span></div>
+    <div class="toba-hero-main">
+      ${tobaRing({ parts, top: "Falta", value: leftMin ? routineFormatMinutes(leftMin) : "0", bottom: open.length === 1 ? "em 1 task" : `em ${open.length} tasks` })}
+      <div class="toba-hero-side">
+        <div class="toba-hero-top"><span class="toba-hero-label">${queue.length || !open.length ? "Na fila" : "Tudo com dia"}</span><span class="toba-hero-chip" style="--rc:var(--c-verde)">✅ ${doneMonth} no mês</span></div>
+        <div class="toba-hero-big">${queue.length || !open.length ? queue.length : dated} <small>${queue.length ? "esperando dia" : (dated === 1 ? "task" : "tasks")}</small></div>
+        <div class="toba-hero-line">${line}</div>
+        ${queue.length && dated ? `<div class="toba-hero-line">📅 <b>${dated}</b> já com dia marcado</div>` : ""}
+      </div>
     </div>`;
 
   document.getElementById("tkNotice").innerHTML = routineDb.dayPlan.configured
@@ -101,11 +112,11 @@ function renderTaskPage() {
          const st = statuses.get(o.id);
          const missed = st.missed.length ? `🙈 furou ${st.missed.map((s) => oneoffDateLabel(s.date)).join(", ")}` : "";
          return `
-          <div class="rt-task is-list${missed ? " is-overdue" : ""}" role="button" tabindex="0" data-click="openOneoff" data-id="${escapeHtml(o.id)}">
-            <span class="rt-task-emoji is-big">${escapeHtml(o.emoji)}</span>
-            <div class="rt-task-body">
-              <span class="rt-task-name">${escapeHtml(o.name)}</span>
-              <span class="rt-task-meta">${[oneoffMeta(o, st), missed].filter(Boolean).join(" · ")}</span>
+          <div class="toba-row rt-task is-list${missed ? " is-late" : ""}" role="button" tabindex="0" data-click="openOneoff" data-id="${escapeHtml(o.id)}" style="--rc:${tobaColorOf(o.id)}">
+            <span class="toba-row-icon">${escapeHtml(o.emoji)}</span>
+            <div class="toba-row-body">
+              <span class="toba-row-name">${escapeHtml(o.name)}</span>
+              <span class="toba-row-sub">${[oneoffMeta(o, st), missed].filter(Boolean).join(" · ")}</span>
             </div>
             <button type="button" class="btn btn-sm btn-primary" data-click="suggestOneoff" data-id="${escapeHtml(o.id)}">🔮 Dia?</button>
           </div>`;
@@ -115,11 +126,11 @@ function renderTaskPage() {
   const done = list.filter((o) => o.doneAt).sort((a, b) => b.doneAt - a.doneAt);
   document.getElementById("tkDone").innerHTML = done.length
     ? `<details class="rt-more"><summary>✅ Feitas (${done.length})</summary><div class="rt-list">${done.map((o) => `
-        <div class="rt-task is-list is-done" role="button" tabindex="0" data-click="openOneoff" data-id="${escapeHtml(o.id)}">
-          <span class="rt-task-emoji is-big">${escapeHtml(o.emoji)}</span>
-          <div class="rt-task-body">
-            <span class="rt-task-name">${escapeHtml(o.name)}</span>
-            <span class="rt-task-meta">✅ ${oneoffDateLabel(toIsoDate(new Date(o.doneAt)))} · ⏱️ ${routineFormatMinutes(o.minutes)}</span>
+        <div class="toba-row rt-task is-list is-done" role="button" tabindex="0" data-click="openOneoff" data-id="${escapeHtml(o.id)}" style="--rc:${tobaColorOf(o.id)}">
+          <span class="toba-row-icon">${escapeHtml(o.emoji)}</span>
+          <div class="toba-row-body">
+            <span class="toba-row-name">${escapeHtml(o.name)}</span>
+            <span class="toba-row-sub">✅ ${oneoffDateLabel(toIsoDate(new Date(o.doneAt)))} · ⏱️ ${routineFormatMinutes(o.minutes)}</span>
           </div>
         </div>`).join("")}</div></details>`
     : "";
@@ -425,11 +436,11 @@ function openSuggestion(oneoff) {
         <span>${result.fits ? "Pedaço pequeno em dia de trampo, pedaço grande na folga." : `Faltou encaixar ${routineFormatMinutes(result.missing)}. Aumenta o prazo, o pedaço ou alivia o dia fixo.`}</span></div>
       ${fixedHint}
       <div class="rt-list">${sessions.map((s) => `
-        <div class="rt-task is-list">
-          <span class="rt-task-emoji is-big">${s.easyDay ? "🛋️" : "💼"}</span>
-          <div class="rt-task-body">
-            <span class="rt-task-name">${oneoffDayName(s.date, today)}</span>
-            <span class="rt-task-meta">⏱️ ${routineFormatMinutes(s.minutes)} · livre ${routineFormatMinutes(s.free)} · +${routineOneoffXp(s.minutes)} XP</span>
+        <div class="toba-row rt-task is-list">
+          <span class="toba-row-icon">${s.easyDay ? "🛋️" : "💼"}</span>
+          <div class="toba-row-body">
+            <span class="toba-row-name">${oneoffDayName(s.date, today)}</span>
+            <span class="toba-row-sub">⏱️ ${routineFormatMinutes(s.minutes)} · livre ${routineFormatMinutes(s.free)} · +${routineOneoffXp(s.minutes)} XP</span>
           </div>
         </div>`).join("")}</div>`;
     footer.innerHTML = sessions.length ? `<button type="button" class="btn btn-primary" data-click="pickSplitPlan">📅 Agendar ${sessions.length === 1 ? "esse dia" : "tudo"}</button>` : "";
@@ -450,12 +461,12 @@ function renderSuggestOption(opt, index, today, need) {
   ].filter(Boolean).join(" · ");
   const tag = !opt.fits ? `<span class="rt-tag is-red">não cabe</span>` : opt.tight ? `<span class="rt-tag is-gold">apertado</span>` : index === 0 ? `<span class="rt-tag is-green">melhor</span>` : "";
   return `
-    <div class="rt-task is-list rt-suggest-opt">
-      <span class="rt-task-emoji is-big">${opt.easyDay ? "🛋️" : "💼"}</span>
-      <div class="rt-task-body">
-        <span class="rt-task-name">${oneoffDayName(opt.date, today)} ${tag}</span>
-        <span class="rt-task-meta">🆓 ${routineFormatMinutes(opt.free)} livre${opt.fits ? ` · sobra ${routineFormatMinutes(opt.free - need)}` : ""}</span>
-        ${parts ? `<span class="rt-task-meta">${parts}</span>` : ""}
+    <div class="toba-row rt-task is-list rt-suggest-opt">
+      <span class="toba-row-icon">${opt.easyDay ? "🛋️" : "💼"}</span>
+      <div class="toba-row-body">
+        <span class="toba-row-name">${oneoffDayName(opt.date, today)} ${tag}</span>
+        <span class="toba-row-sub">🆓 ${routineFormatMinutes(opt.free)} livre${opt.fits ? ` · sobra ${routineFormatMinutes(opt.free - need)}` : ""}</span>
+        ${parts ? `<span class="toba-row-sub">${parts}</span>` : ""}
       </div>
       <button type="button" class="btn btn-sm ${index === 0 && opt.fits ? "btn-primary" : "btn-secondary"}" data-click="pickSuggestion" data-index="${index}">Esse</button>
     </div>`;

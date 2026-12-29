@@ -432,12 +432,13 @@ function renderAgendaTaskSheet() {
   document.getElementById("agendaTaskTitle").textContent = `${task.emoji} ${task.name}`;
   document.getElementById("agendaTaskBody").innerHTML = `
     <p class="toba-sheet-text">${agendaDayName(date)}, ${agendaShortDate(date)}${date === today ? " · hoje" : ""}</p>
-    <div class="rt-task${late ? " is-overdue" : ""}" id="agendaTaskRow">
-      <button type="button" class="rt-check" data-click="agendaToggleTask" aria-pressed="${done}"${canCheck ? "" : " disabled"} aria-label="${done ? "Desmarcar" : "Marcar como feita"}">${done ? "✓" : ""}</button>
-      <div class="rt-task-body">
-        <span class="rt-task-name">${done ? "Feita! 🎉" : canCheck ? "Toca na bolinha quando fizer" : "Não dá pra marcar esse dia"}</span>
-        <span class="rt-task-meta">${meta}</span>
+    <div class="toba-row rt-task${late ? " is-late" : ""}${done ? " is-done" : ""}" style="--rc:${tobaTimeColor(task.time)}" id="agendaTaskRow">
+      <span class="toba-row-icon">${escapeHtml(task.emoji)}</span>
+      <div class="toba-row-body">
+        <span class="toba-row-name">${done ? "Feita! 🎉" : canCheck ? "Toca na bolinha quando fizer" : "Não dá pra marcar esse dia"}</span>
+        <span class="toba-row-sub">${meta}</span>
       </div>
+      <button type="button" class="toba-go rt-check" data-click="agendaToggleTask" aria-pressed="${done}"${canCheck ? "" : " disabled"} aria-label="${done ? "Desmarcar" : "Marcar como feita"}">✓</button>
     </div>
     <p class="rt-help">${statusText}${done ? " · tocar na bolinha desmarca" : ""}</p>`;
 }

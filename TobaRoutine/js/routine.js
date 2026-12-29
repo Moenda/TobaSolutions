@@ -56,24 +56,26 @@ function routineTodayXp(today) {
   return calcRoutinePlayer(routineDb, today).events.filter((e) => e.date === today).reduce((sum, e) => sum + e.xp, 0);
 }
 
-function renderRoutineTask(task, date, { done = false, overdue = false, streak = 0, swipe = false } = {}) {
+// next = a próxima da fila de hoje: "agora" (até 1 h depois da hora) ou "próxima"
+function renderRoutineTask(task, date, { done = false, overdue = false, streak = 0, swipe = false, next = "" } = {}) {
   const diff = routineDifficulty(task.difficulty);
   const xp = overdue ? Math.round(diff.xp / 2) : diff.xp;
   const highlight = routineHighlight && routineHighlight.taskId === String(task.id) && routineHighlight.date === date;
   const meta = [
-    task.time ? `⏰ ${task.time}` : "",
     `${diff.icon} ${diff.name}`,
-    `+${xp} XP`,
     streak >= 2 ? `🔥 ${streak}` : "",
     !done && !routineCarriesOver(task) ? "⌛ só hoje" : "",
   ].filter(Boolean).join(" · ");
   const card = `
-    <div class="rt-task${done ? " is-done" : ""}${overdue ? " is-overdue" : ""}${highlight ? " is-highlight" : ""}" id="rt-${escapeHtml(task.id)}-${date}">
-      <button type="button" class="rt-check" data-click="toggleTask" data-id="${escapeHtml(task.id)}" data-date="${date}" aria-pressed="${done}" aria-label="${done ? "Desmarcar" : "Marcar como feita"}: ${escapeHtml(task.name)}">${done ? "✓" : ""}</button>
-      <div class="rt-task-body" role="button" tabindex="0" data-click="editTask" data-id="${escapeHtml(task.id)}">
-        <span class="rt-task-name"><span class="rt-task-emoji">${escapeHtml(task.emoji)}</span>${escapeHtml(task.name)}</span>
-        <span class="rt-task-meta">${meta}</span>
+    <div class="toba-row rt-task${done ? " is-done" : ""}${overdue ? " is-late" : ""}${next ? " is-now" : ""}${highlight ? " is-highlight" : ""}" style="--rc:${tobaTimeColor(task.time)}" id="rt-${escapeHtml(task.id)}-${date}">
+      <span class="toba-row-icon" data-click="editTask" data-id="${escapeHtml(task.id)}">${escapeHtml(task.emoji)}</span>
+      <div class="toba-row-body" role="button" tabindex="0" data-click="editTask" data-id="${escapeHtml(task.id)}">
+        <span class="toba-row-name">${escapeHtml(task.name)}${task.time ? ` <em>${task.time}</em>` : ""}</span>
+        <span class="toba-row-sub">${meta}</span>
       </div>
+      <span class="toba-row-num${done ? "" : " is-off"}"><b>+${xp}</b><small>XP</small></span>
+      <button type="button" class="toba-go rt-check" data-click="toggleTask" data-id="${escapeHtml(task.id)}" data-date="${date}" aria-pressed="${done}" aria-label="${done ? "Desmarcar" : "Marcar como feita"}: ${escapeHtml(task.name)}">✓</button>${next ? `
+      <span class="toba-row-tag">${next}</span>` : ""}
     </div>`;
   if (!swipe) return card;
   // Atrasada: deslizar pro lado = deixar pra lá (v1.47)
@@ -86,15 +88,16 @@ function renderRoutineTask(task, date, { done = false, overdue = false, streak =
 
 // 💧 Rega do Garden (v2.85): a bolinha rega as plantas, o resto abre o Garden
 function renderRoutineWater(water, { tomorrow = false } = {}) {
-  const meta = ["🌱 Garden", water.time ? `⏰ ${water.time}` : "", water.late > 0 ? `com sede há ${water.late} ${water.late === 1 ? "dia" : "dias"}` : "", escapeHtml(water.sub)].filter(Boolean).join(" · ");
-  const body = `<div class="rt-task-body" role="button" tabindex="0" data-click="openGarden">
-        <span class="rt-task-name">${tomorrow ? "" : `<span class="rt-task-emoji">${water.emoji}</span>`}${escapeHtml(water.name)}</span>
-        <span class="rt-task-meta">${meta}</span>
+  const meta = ["🌱 Garden", water.late > 0 ? `com sede há ${water.late} ${water.late === 1 ? "dia" : "dias"}` : "", escapeHtml(water.sub)].filter(Boolean).join(" · ");
+  const body = `<span class="toba-row-icon">${water.emoji}</span>
+      <div class="toba-row-body" role="button" tabindex="0" data-click="openGarden">
+        <span class="toba-row-name">${escapeHtml(water.name)}${water.time ? ` <em>${water.time}</em>` : ""}</span>
+        <span class="toba-row-sub">${meta}</span>
       </div>`;
-  if (tomorrow) return `<div class="rt-task is-list is-tomorrow"><span class="rt-task-emoji is-big">${water.emoji}</span>${body}</div>`;
-  return `<div class="rt-task${water.done ? " is-done" : ""}" id="rt-${water.id}-${toIsoDate()}">
-      <button type="button" class="rt-check" data-click="toggleWater" aria-pressed="${water.done}" aria-label="${water.done ? "Desfazer" : "Marcar como feita"}: ${escapeHtml(water.name)}">${water.done ? "✓" : ""}</button>
+  if (tomorrow) return `<div class="toba-row rt-task is-list is-tomorrow" style="--rc:var(--c-agua)">${body}</div>`;
+  return `<div class="toba-row rt-task${water.done ? " is-done" : ""}" style="--rc:var(--c-agua)" id="rt-${water.id}-${toIsoDate()}">
       ${body}
+      <button type="button" class="toba-go rt-check" data-click="toggleWater" aria-pressed="${water.done}" aria-label="${water.done ? "Desfazer" : "Marcar como feita"}: ${escapeHtml(water.name)}">✓</button>
     </div>`;
 }
 
@@ -115,21 +118,29 @@ function toggleWater() {
  * ------------------------------------------------------------------- */
 function renderRoutineHero(today) {
   const summary = calcRoutineToday(routineDb, today);
-  const ratio = summary.total ? summary.done / summary.total : 0;
   const xp = routineTodayXp(today);
-  let line = "Nada agendado pra hoje. Folga merecida (ou falta cadastrar? 👀)";
-  if (summary.total && summary.done === summary.total) line = "Tudo feito! Pode deitar no sofá com a consciência limpa 🛋️";
-  else if (summary.total && summary.done) line = `Faltam ${summary.total - summary.done}. Tá quase, campeão!`;
-  else if (summary.total) line = `${summary.total} ${summary.total === 1 ? "tarefa" : "tarefas"} pra hoje. A rotina não vai se mandar sozinha.`;
+  const left = summary.total - summary.done;
+  let line = "Folga merecida (ou falta cadastrar? 👀)";
+  if (summary.total && !left) line = "Pode deitar no sofá com a consciência limpa 🛋️";
+  else if (summary.done) line = summary.done >= left ? "Tá quase, campeão!" : "Começou. Agora é só não parar.";
+  else if (summary.total) line = "A rotina não vai se mandar sozinha.";
+  // Uma fatia por tarefa, na cor da hora dela; apagadinha = ainda falta
+  const doneKeys = routineDoneKeys(routineDb.log);
+  const parts = sortRoutineTasks(activeRoutineTasks().filter((t) => isRoutineTaskDue(t, today)))
+    .map((t) => ({ value: 1, color: tobaTimeColor(t.time), ahead: !doneKeys.has(`${t.id}|${today}`) }));
+  const extra = summary.total - parts.length; // a rega do Garden também conta
+  const extraDone = summary.done - parts.filter((x) => !x.ahead).length;
+  for (let i = 0; i < extra; i++) parts.push({ value: 1, color: "var(--c-agua)", ahead: i >= extraDone });
+  parts.sort((a, b) => Number(a.ahead) - Number(b.ahead));
   const state = typeof tobaPlayerState === "object" && tobaPlayerState ? tobaPlayerState : null;
   document.getElementById("rtHero").innerHTML = `
-    <div class="rt-hero-top">
-      <div class="rt-ring" style="--p:${Math.round(ratio * 100)}">
-        <span>${summary.done}/${summary.total}</span>
-      </div>
-      <div class="rt-hero-text">
-        <strong>${line}</strong>
-        <span>✨ +${formatPlayerNumber(xp)} XP hoje${summary.overdue ? ` · ⏰ ${summary.overdue} ${summary.overdue === 1 ? "atrasada" : "atrasadas"}` : ""}</span>
+    <div class="toba-hero-main">
+      ${tobaRing({ parts, top: summary.done === 1 ? "Feita" : "Feitas", value: summary.done, bottom: `de ${summary.total}`, label: `${summary.done} de ${summary.total} tarefas feitas hoje` })}
+      <div class="toba-hero-side">
+        <div class="toba-hero-top"><span class="toba-hero-label">${left ? (left === 1 ? "Falta" : "Faltam") : "Hoje"}</span>${summary.overdue ? `<span class="toba-hero-chip" style="--rc:var(--red)">⏰ ${summary.overdue} ${summary.overdue === 1 ? "atrasada" : "atrasadas"}</span>` : ""}</div>
+        ${left ? `<div class="toba-hero-big">${left} <small>${left === 1 ? "tarefa" : "tarefas"}</small></div>` : `<div class="toba-hero-big is-long">${summary.total ? "Tudo feito!" : "Dia livre"}</div>`}
+        <div class="toba-hero-line">${line}</div>
+        <div class="toba-hero-line">✨ <b>+${formatPlayerNumber(xp)} XP</b> hoje</div>
       </div>
     </div>
     ${state ? `<a class="rt-hero-level" href="../Toba-Perfil.html">${renderPlayerAvatar(state, "sm")}<span><strong>Nível ${state.level} · ${escapeHtml(getPlayerLook(state).title.name)}</strong><span>${formatPlayerNumber(state.into)}/${formatPlayerNumber(state.need)} XP para o nível ${state.level + 1}</span>${renderPlayerBar(state.ratio)}</span><span class="rt-chevron">›</span></a>` : ""}`;
@@ -192,9 +203,14 @@ function renderRoutineToday() {
   } else {
     // Feitas vão pro fim da lista
     const ordered = [...due.filter((t) => !doneKeys.has(`${t.id}|${today}`)), ...due.filter((t) => doneKeys.has(`${t.id}|${today}`))];
+    const now = new Date();
+    const clock = (min) => (min < 0 ? "00:00" : `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`);
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const nextTask = ordered.find((t) => t.time && t.time >= clock(nowMin - 60) && !doneKeys.has(`${t.id}|${today}`));
     const rows = ordered.map((task) => renderRoutineTask(task, today, {
       done: doneKeys.has(`${task.id}|${today}`),
       streak: calcRoutineTaskStreak(task, doneKeys, today).current,
+      next: task !== nextTask ? "" : task.time <= clock(nowMin) ? "agora" : "próxima",
     }));
     if (water) rows.splice(water.done ? rows.length : 0, 0, renderRoutineWater(water));
     list.innerHTML = rows.join("");
@@ -212,22 +228,22 @@ function renderRoutineToday() {
     ? `<div class="section-title rt-overdue-title">🌅 Amanhã <span>${tomorrowName}</span></div>
        ${nextWater ? `<div class="rt-list">${renderRoutineWater(nextWater, { tomorrow: true })}</div>` : ""}
        ${nextOneoffs.length ? `<div class="rt-list">${nextOneoffs.map(({ oneoff, session }) => `
-          <div class="rt-task is-list is-tomorrow" role="button" tabindex="0" data-click="openOneoffFromRow" data-id="${escapeHtml(oneoff.id)}">
-            <span class="rt-task-emoji is-big">${escapeHtml(oneoff.emoji)}</span>
-            <div class="rt-task-body">
-              <span class="rt-task-name">${escapeHtml(oneoff.name)}</span>
-              <span class="rt-task-meta">🛠️ Task · ⏱️ ${routineFormatMinutes(session.minutes)} · +${routineOneoffXp(session.minutes)} XP</span>
+          <div class="toba-row rt-task is-list is-tomorrow" role="button" tabindex="0" data-click="openOneoffFromRow" data-id="${escapeHtml(oneoff.id)}" style="--rc:${tobaColorOf(oneoff.id)}">
+            <span class="toba-row-icon">${escapeHtml(oneoff.emoji)}</span>
+            <div class="toba-row-body">
+              <span class="toba-row-name">${escapeHtml(oneoff.name)}</span>
+              <span class="toba-row-sub">🛠️ Task · ⏱️ ${routineFormatMinutes(session.minutes)} · +${routineOneoffXp(session.minutes)} XP</span>
             </div>
           </div>`).join("")}</div>` : ""}
        ${next.length ? `<div class="rt-list">${next.map((task) => {
          const diff = routineDifficulty(task.difficulty);
-         const meta = [task.time ? `⏰ ${task.time}` : "", `${diff.icon} ${diff.name}`, `+${diff.xp} XP`, routineCarriesOver(task) ? "" : "⌛ só no dia"].filter(Boolean).join(" · ");
+         const meta = [`${diff.icon} ${diff.name}`, `+${diff.xp} XP`, routineCarriesOver(task) ? "" : "⌛ só no dia"].filter(Boolean).join(" · ");
          return `
-          <div class="rt-task is-list is-tomorrow" role="button" tabindex="0" data-click="editTask" data-id="${escapeHtml(task.id)}">
-            <span class="rt-task-emoji is-big">${escapeHtml(task.emoji)}</span>
-            <div class="rt-task-body">
-              <span class="rt-task-name">${escapeHtml(task.name)}</span>
-              <span class="rt-task-meta">${meta}</span>
+          <div class="toba-row rt-task is-list is-tomorrow" role="button" tabindex="0" data-click="editTask" data-id="${escapeHtml(task.id)}" style="--rc:${tobaTimeColor(task.time)}">
+            <span class="toba-row-icon">${escapeHtml(task.emoji)}</span>
+            <div class="toba-row-body">
+              <span class="toba-row-name">${escapeHtml(task.name)}${task.time ? ` <em>${task.time}</em>` : ""}</span>
+              <span class="toba-row-sub">${meta}</span>
             </div>
           </div>`;
        }).join("")}</div>` : nextOneoffs.length || nextWater ? "" : tobaEmpty("😎", "Nada agendado pra amanhã", "", { compact: true })}`
@@ -240,10 +256,11 @@ function renderRoutineToday() {
          const count = routineDb.log.filter((e) => e.taskId === String(task.id) && e.date === today).length;
          const diff = routineDifficulty(task.difficulty);
          return `
-          <div class="rt-task is-situational">
-            <div class="rt-task-body" role="button" tabindex="0" data-click="editTask" data-id="${escapeHtml(task.id)}">
-              <span class="rt-task-name"><span class="rt-task-emoji">${escapeHtml(task.emoji)}</span>${escapeHtml(task.name)}</span>
-              <span class="rt-task-meta">${diff.icon} ${diff.name} · +${diff.xp} XP${count ? ` · ✅ ${count}× hoje` : ""}</span>
+          <div class="toba-row rt-task is-situational" style="--rc:${tobaColorOf(task.id)}">
+            <span class="toba-row-icon">${escapeHtml(task.emoji)}</span>
+            <div class="toba-row-body" role="button" tabindex="0" data-click="editTask" data-id="${escapeHtml(task.id)}">
+              <span class="toba-row-name">${escapeHtml(task.name)}</span>
+              <span class="toba-row-sub">${diff.icon} ${diff.name} · +${diff.xp} XP${count ? ` · ✅ ${count}× hoje` : ""}</span>
             </div>
             ${count ? `<button type="button" class="rt-undo" data-click="undoSituational" data-id="${escapeHtml(task.id)}" aria-label="Desfazer a última">↩</button>` : ""}
             <button type="button" class="btn btn-sm btn-green" data-click="doSituational" data-id="${escapeHtml(task.id)}">Fiz agora</button>
@@ -464,11 +481,11 @@ function renderRoutineTasks() {
       const diff = routineDifficulty(task.difficulty);
       const streak = calcRoutineTaskStreak(task, doneKeys, today);
       return `
-        <div class="rt-task is-list" role="button" tabindex="0" data-click="editTask" data-id="${escapeHtml(task.id)}">
-          <span class="rt-task-emoji is-big">${escapeHtml(task.emoji)}</span>
-          <div class="rt-task-body">
-            <span class="rt-task-name">${escapeHtml(task.name)}</span>
-            <span class="rt-task-meta">${describeRoutineWhen(task)} · ${diff.icon} ${diff.name}${task.time && task.nag && type !== "situational" ? " · 😈" : ""}${type !== "situational" && !routineCarriesOver(task) ? " · ⌛" : ""}</span>
+        <div class="toba-row rt-task is-list" role="button" tabindex="0" data-click="editTask" data-id="${escapeHtml(task.id)}" style="--rc:${tobaTimeColor(task.time)}">
+          <span class="toba-row-icon">${escapeHtml(task.emoji)}</span>
+          <div class="toba-row-body">
+            <span class="toba-row-name">${escapeHtml(task.name)}</span>
+            <span class="toba-row-sub">${describeRoutineWhen(task)} · ${diff.icon} ${diff.name}${task.time && task.nag && type !== "situational" ? " · 😈" : ""}${type !== "situational" && !routineCarriesOver(task) ? " · ⌛" : ""}</span>
           </div>
           ${type !== "situational" ? `<span class="rt-streak${streak.current ? " is-on" : ""}">🔥 ${streak.current}</span>` : ""}
         </div>`;
@@ -495,10 +512,10 @@ function renderRoutineHistory() {
     const scheduled = task.recurrence.type !== "situational";
     return `
       <div class="rt-stat-row">
-        <span class="rt-task-emoji is-big">${escapeHtml(task.emoji)}</span>
-        <span class="rt-task-body">
-          <span class="rt-task-name">${escapeHtml(task.name)}</span>
-          <span class="rt-task-meta">${entries.length} ${entries.length === 1 ? "vez" : "vezes"}${last ? ` · última: ${describeRoutineDay(last, today).toLowerCase()}` : " · nunca feita"}</span>
+        <span class="toba-row-icon">${escapeHtml(task.emoji)}</span>
+        <span class="toba-row-body">
+          <span class="toba-row-name">${escapeHtml(task.name)}</span>
+          <span class="toba-row-sub">${entries.length} ${entries.length === 1 ? "vez" : "vezes"}${last ? ` · última: ${describeRoutineDay(last, today).toLowerCase()}` : " · nunca feita"}</span>
         </span>
         ${scheduled ? `<span class="rt-stat-streak"><strong>🔥 ${streak.current}</strong><small>recorde ${streak.best}</small></span>` : ""}
       </div>`;
@@ -659,10 +676,10 @@ function openSuggestions() {
     return `
       <label class="rt-suggest${have ? " is-have" : ""}">
         <input type="checkbox" value="${i}"${s.on && !have ? " checked" : ""}${have ? " disabled" : ""} />
-        <span class="rt-task-emoji is-big">${s.emoji}</span>
-        <span class="rt-task-body">
-          <span class="rt-task-name">${s.name}</span>
-          <span class="rt-task-meta">${have ? "Você já tem" : `${describeRoutineWhen(s)} · ${diff.icon} ${diff.name}`}</span>
+        <span class="toba-row-icon">${s.emoji}</span>
+        <span class="toba-row-body">
+          <span class="toba-row-name">${s.name}</span>
+          <span class="toba-row-sub">${have ? "Você já tem" : `${describeRoutineWhen(s)} · ${diff.icon} ${diff.name}`}</span>
         </span>
       </label>`;
   }).join("");

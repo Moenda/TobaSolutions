@@ -236,20 +236,23 @@ function gardenGauge(fill) {
   return `<span class="gd-gauge ${tone}" aria-label="Água no vaso: ${Math.round(fill)}%"><span style="width:${Math.max(4, Math.round(fill))}%"></span></span>`;
 }
 
+// Cor pela água do vaso: azul = regar, água = a chuva rega, ouro = tá chegando, verde = tranquila
+const GARDEN_STATE_COLORS = { water: "var(--c-azul)", rain: "var(--c-agua)", check: "var(--c-ouro)", soon: "var(--c-ouro)", ok: "var(--c-verde)" };
+
 function gardenPlantCard(plant, status, care, today, showRoom = true) {
   const kind = gardenKind(plant);
   const showWater = status.state === "water" || status.state === "rain" || status.state === "soon" || status.state === "check";
-  return `<div class="card gd-plant is-${status.state}" role="button" tabindex="0" data-click="openGardenDetail" data-id="${escapeHtml(plant.id)}">
-    <span class="gd-plant-emoji">${gardenFaceHtml(plant, kind)}<small title="${escapeHtml(care.level.name)}">${care.level.emoji}</small></span>
-    <span class="gd-plant-body">
-      <strong>${escapeHtml(gardenPlantName(plant))}</strong>
+  return `<div class="toba-row gd-plant is-${status.state}${status.state === "water" ? " is-lit" : ""}" style="--rc:${GARDEN_STATE_COLORS[status.state] || "var(--c-verde)"}" role="button" tabindex="0" data-click="openGardenDetail" data-id="${escapeHtml(plant.id)}">
+    <span class="gd-plant-face"><span class="toba-row-icon">${gardenFaceHtml(plant, kind)}</span><small title="${escapeHtml(care.level.name)}">${care.level.emoji}</small></span>
+    <span class="toba-row-body gd-plant-body">
+      <strong class="toba-row-name">${escapeHtml(gardenPlantName(plant))}</strong>
       <span class="gd-plant-meta">${gardenPlantFitWarn(plant) ? "🙅 " : ""}${gardenFeedStatus(plant, routineDb, today).state === "hungry" ? "🍽️ " : ""}${showRoom && gardenRoom(plant) ? `${gardenRoom(plant).emoji} ` : ""}${plant.name ? `${escapeHtml(kind.name)} · ` : ""}${escapeHtml(care.level.name)}</span>
       ${gardenGauge(status.fill)}
       <span class="gd-plant-next">${gardenNextText(status, today)}</span>
     </span>
     <span class="gd-plant-actions">
-      ${showWater ? `<button type="button" class="gd-act is-water" data-click="waterGardenPlant" data-id="${escapeHtml(plant.id)}" aria-label="Reguei ${escapeHtml(gardenPlantName(plant))}">💧</button>` : ""}
-      <button type="button" class="gd-act" data-click="openGardenCheck" data-id="${escapeHtml(plant.id)}" aria-label="Conferi a terra">🤚</button>
+      ${showWater ? `<button type="button" class="toba-go is-icon" data-click="waterGardenPlant" data-id="${escapeHtml(plant.id)}" aria-label="Reguei ${escapeHtml(gardenPlantName(plant))}">💧</button>` : ""}
+      <button type="button" class="toba-go is-icon gd-check" data-click="openGardenCheck" data-id="${escapeHtml(plant.id)}" aria-label="Conferi a terra">🤚</button>
     </span>
   </div>`;
 }
@@ -261,26 +264,29 @@ function renderGardenHero(summary, weather, today) {
   const headline = !summary.total
     ? "Bora começar o jardim? 🌱"
     : waterN
-      ? `💧 ${waterN} pra regar hoje`
+      ? `${waterN} <small>pra regar 💧</small>`
       : summary.rain.length
-        ? "🌧️ A chuva rega por você hoje"
-        : "😎 Tudo molhadinho hoje";
+        ? "A chuva rega por você 🌧️"
+        : "Tudo molhadinho 😎";
   const sub = !summary.total
     ? "Cadastra a primeira planta no + Planta."
     : summary.soon.length
       ? `Amanhã: ${summary.soon.length} planta${summary.soon.length > 1 ? "s" : ""}.`
-      : `${summary.total} planta${summary.total > 1 ? "s" : ""} no jardim.`;
+      : waterN ? "Amanhã: folga." : "Nenhuma com sede hoje.";
   const weatherLine = t.real
     ? `${gardenWeatherEmoji(t.code)} ${Number.isFinite(t.tmax) ? `${t.tmax}°` : ""}${t.rain >= 1 ? ` · 🌧️ ${t.rain} mm` : ""}`
     : "🌫️ sem previsão";
+  // Uma fatia por planta, na cor da água dela
+  const order = ["water", "rain", "check", "soon", "ok"];
+  const parts = order.flatMap((state) => summary.list.filter((x) => x.status.state === state).map(() => ({ value: 1, color: GARDEN_STATE_COLORS[state] })));
   document.getElementById("gdHero").innerHTML = `
-    <div class="gd-hero-top">
-      <span class="gd-hero-big">🌱</span>
-      <span class="gd-hero-text">
-        <strong>${headline}</strong>
-        <span>${sub}</span>
-      </span>
-      <button type="button" class="toba-icon-btn" data-click="openGardenHelp" aria-label="Como funciona">❔</button>
+    <div class="toba-hero-main">
+      ${tobaRing({ parts, top: "🌱", value: summary.total, bottom: summary.total === 1 ? "planta" : "plantas", label: `${summary.total} plantas no jardim, ${waterN} pra regar hoje` })}
+      <div class="toba-hero-side">
+        <div class="toba-hero-top"><span class="toba-hero-label">Hoje</span><button type="button" class="toba-icon-btn" data-click="openGardenHelp" aria-label="Como funciona">❔</button></div>
+        <div class="toba-hero-big${waterN ? "" : " is-text"}">${headline}</div>
+        <div class="toba-hero-line">${sub}</div>
+      </div>
     </div>
     <button type="button" class="gd-weather" data-click="openGardenPlace" aria-label="Lugar da previsão">
       <span>📍 ${escapeHtml(place.name || "Aqui")}</span><strong>${weatherLine}</strong>

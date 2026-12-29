@@ -4804,3 +4804,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** precisa do APK 4.4, instalado por cima do antigo. Depois: Routine › Toba Launcher. Trocar a cor, ligar a tela de bloqueio, escolher 5 s e abrir um app com freio. Com o APK 4.3 a página segue funcionando com os ajustes de antes.
 
 **Commit sugerido:** `v2.86 - Launcher estilo Niagara com Boss do Sono, tela de bloqueio e botoes do Toba e do Cloba (APK 4.4)`
+
+---
+
+## v2.87 — A cara do Toba: Routine
+
+**Arquivos novos/alterados:** `CLAUDE.md`, `TobaRoutine/TobaRoutine-Calendar.html`, `TobaRoutine/TobaRoutine-Garden.html`, `TobaRoutine/TobaRoutine-Rotina.html`, `TobaRoutine/TobaRoutine-Task.html`, `TobaRoutine/css/calendar.css`, `TobaRoutine/css/garden.css`, `TobaRoutine/css/routine-base.css`, `TobaRoutine/js/agenda.js`, `TobaRoutine/js/calendar.js`, `TobaRoutine/js/garden.js`, `TobaRoutine/js/routine-plan.js`, `TobaRoutine/js/routine.js`, `TobaRoutine/js/task.js`, `assets/toba-common.css`, `assets/toba-common.js`.
+
+1. **Mesma cara do Ozemtoba:** Rotina, Task, Calendar e Garden ganharam o anel grosso no topo com o número grande do lado.
+2. **Anel que conta o dia:** na Rotina é uma fatia por tarefa, na cor da hora dela. Fez, a fatia acende.
+3. **Tarefa em linha:** ícone colorido, hora colorida, XP na direita e o botão redondo de marcar. Feita acende o cartão.
+4. **Próxima da fila:** a tarefa da vez fica com contorno e o selo "próxima".
+5. **Garden:** uma fatia por planta. Azul é sede, verde é tranquila.
+6. **Calendar:** o anel são os próximos 30 dias, com os teus eventos marcados.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir a Rotina, marcar e desmarcar uma tarefa e ver o anel mudar. Passar por Task, Calendar e Garden. Ozemtoba e Raio-X têm que estar iguais.
+
+**Commit sugerido:** `v2.87 - A cara do Toba: Rotina, Task, Calendar e Garden no estilo do Ozemtoba`

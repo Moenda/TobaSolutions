@@ -77,7 +77,7 @@ function renderDayPlanBlocks() {
             ? `<input type="text" class="form-control rt-emoji-input" data-field="emoji" maxlength="8" value="${escapeHtml(block.emoji)}" aria-label="Emoji" />
                <input type="text" class="form-control" data-field="name" maxlength="40" value="${escapeHtml(block.name)}" placeholder="Ex: Faculdade" aria-label="Nome do bloco" />
                <button type="button" class="rt-undo" data-click="dayPlanRemoveBlock" data-index="${i}" aria-label="Tirar bloco">🗑️</button>`
-            : `<span class="rt-task-emoji is-big">${escapeHtml(block.emoji)}</span><strong>${escapeHtml(block.name)}</strong>`}
+            : `<span class="toba-row-icon">${escapeHtml(block.emoji)}</span><strong>${escapeHtml(block.name)}</strong>`}
           <span class="rt-block-total" data-total></span>
         </div>
         <span class="rt-help">${ROUTINE_BLOCK_HELP[block.kind]}</span>
@@ -162,18 +162,18 @@ function renderOneoffSessionRow(oneoff, session, { showDate = false, today = toI
   const missed = !done && session.date < today;
   const meta = [
     showDate ? `📅 ${describeOneoffDay(session.date, today)}` : "",
-    `⏱️ ${routineFormatMinutes(session.minutes)}`,
-    `+${routineOneoffXp(session.minutes)} XP`,
-    oneoff.split && routineOneoffStatus(oneoff, today).doneMin ? `${routineFormatMinutes(routineOneoffStatus(oneoff, today).doneMin)} de ${routineFormatMinutes(oneoff.minutes)}` : "",
+    oneoff.split && routineOneoffStatus(oneoff, today).doneMin ? `${routineFormatMinutes(routineOneoffStatus(oneoff, today).doneMin)} de ${routineFormatMinutes(oneoff.minutes)} feitas` : "",
     missed ? "🙈 furou" : "",
   ].filter(Boolean).join(" · ");
   return `
-    <div class="rt-task is-oneoff${done ? " is-done" : ""}${missed ? " is-overdue" : ""}">
-      <button type="button" class="rt-check" data-click="toggleOneoffSession" data-id="${escapeHtml(oneoff.id)}" data-session="${escapeHtml(session.id)}" aria-pressed="${done}" aria-label="${done ? "Desmarcar" : "Marcar como feita"}: ${escapeHtml(oneoff.name)}">${done ? "✓" : ""}</button>
-      <div class="rt-task-body" role="button" tabindex="0" data-click="openOneoffFromRow" data-id="${escapeHtml(oneoff.id)}">
-        <span class="rt-task-name"><span class="rt-task-emoji">${escapeHtml(oneoff.emoji)}</span>${escapeHtml(oneoff.name)}</span>
-        <span class="rt-task-meta">${meta}</span>
+    <div class="toba-row rt-task${done ? " is-done" : ""}${missed ? " is-late" : ""}" style="--rc:${tobaColorOf(oneoff.id)}">
+      <span class="toba-row-icon">${escapeHtml(oneoff.emoji)}</span>
+      <div class="toba-row-body" role="button" tabindex="0" data-click="openOneoffFromRow" data-id="${escapeHtml(oneoff.id)}">
+        <span class="toba-row-name">${escapeHtml(oneoff.name)} <em>${routineFormatMinutes(session.minutes)}</em></span>
+        ${meta ? `<span class="toba-row-sub">${meta}</span>` : ""}
       </div>
+      <span class="toba-row-num${done ? "" : " is-off"}"><b>+${routineOneoffXp(session.minutes)}</b><small>XP</small></span>
+      <button type="button" class="toba-go rt-check" data-click="toggleOneoffSession" data-id="${escapeHtml(oneoff.id)}" data-session="${escapeHtml(session.id)}" aria-pressed="${done}" aria-label="${done ? "Desmarcar" : "Marcar como feita"}: ${escapeHtml(oneoff.name)}">✓</button>
     </div>`;
 }
 

@@ -14,17 +14,7 @@
   margin-top: 0.8rem;
 }
 
-/* Topo do Hoje */
-.rt-hero {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background:
-    radial-gradient(120% 120% at 0% 0%, rgba(227, 179, 65, 0.18), transparent 60%),
-    var(--surface-2);
-  border-color: rgba(227, 179, 65, 0.3);
-}
-
+/* Topo do Hoje (.toba-hero do toba-common) */
 .rt-hero + .card {
   margin-top: 12px;
 }
@@ -33,53 +23,11 @@
   margin-top: 10px;
 }
 
-.rt-hero-top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.rt-ring {
-  --p: 0;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  background: conic-gradient(var(--green) calc(var(--p) * 1%), var(--surface-3) 0);
-  transition: background 0.4s ease;
-}
-
-.rt-ring span {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: var(--surface-2);
-  font-weight: 900;
-  font-size: 1rem;
-}
-
-.rt-hero-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.74rem;
-  color: var(--muted);
-}
-
-.rt-hero-text strong {
-  color: var(--text);
-  font-size: 0.9rem;
-  line-height: 1.3;
-}
-
 .rt-hero-level {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--border-soft);
   color: inherit;
@@ -116,32 +64,13 @@
   gap: 6px;
 }
 
+/* A linha em si é a .toba-row do toba-common; aqui só o que é da rotina */
 .rt-task {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0.6rem 0.75rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-soft);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--rt-tone, var(--accent)) 9%, var(--surface-2)), var(--surface-2) 60%);
   transition: opacity 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
 }
 
-.rt-task.is-list {
-  cursor: pointer;
-}
-
-.rt-task.is-done {
-  opacity: 0.55;
-}
-
-.rt-task.is-done .rt-task-name {
-  text-decoration: line-through;
-}
-
-.rt-task.is-overdue {
-  --rt-tone: var(--red);
-  border-color: rgba(248, 81, 73, 0.35);
+.rt-task.is-done .toba-row-name {
+  color: var(--text-2);
 }
 
 .rt-task.is-highlight {
@@ -156,75 +85,18 @@
 
 .rt-task.is-popping {
   transform: scale(1.03);
-  border-color: var(--green);
-}
-
-.rt-check {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--rt-tone, var(--accent)) 50%, var(--border));
-  background: transparent;
-  color: #fff;
-  font-size: 1.2rem;
-  font-weight: 900;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.rt-check:hover {
-  border-color: var(--green);
-}
-
-.rt-check[aria-pressed="true"] {
-  background: var(--green);
-  border-color: var(--green);
+  border-color: var(--rc);
 }
 
 .rt-task.is-popping .rt-check {
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--rc);
+  border-color: var(--rc);
+  color: var(--bg);
   animation: rt-pop 0.35s ease;
 }
 
 @keyframes rt-pop {
   50% { transform: scale(1.3); }
-}
-
-.rt-task-body {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  cursor: pointer;
-}
-
-.rt-task-name {
-  font-weight: 700;
-  font-size: 0.9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rt-task-emoji {
-  margin-right: 6px;
-}
-
-.rt-task-emoji.is-big {
-  margin: 0;
-  font-size: 1.5rem;
-  width: 36px;
-  text-align: center;
-}
-
-.rt-task-meta {
-  font-size: 0.7rem;
-  color: var(--muted);
 }
 
 .rt-day-label {
@@ -629,11 +501,6 @@ button.rt-free-day {
   margin-top: 0.9rem;
 }
 
-.rt-hero-line {
-  font-size: 0.9rem;
-  line-height: 1.3;
-}
-
 .rt-title-hint {
   margin-left: 6px;
   font-size: 0.7rem;
@@ -711,14 +578,6 @@ button.rt-free-day {
   color: var(--red);
 }
 
-.rt-suggest-opt .rt-task-body {
-  gap: 2px;
-}
-
-.rt-task.is-oneoff {
-  border-left: 3px solid var(--gold-2);
-}
-
 a.rt-notice-btn {
   display: block;
   color: inherit;
@@ -770,7 +629,7 @@ a.rt-notice-btn {
 .rt-swipe {
   --swipe: 0;
   position: relative;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   transition: height 0.24s ease, opacity 0.24s ease, margin 0.24s ease;
 }

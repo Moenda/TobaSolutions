@@ -127,13 +127,24 @@
   white-space: nowrap;
 }
 
-.cal-event {
-  border-left: 3px solid var(--rt-event);
+.toba-row.cal-event {
+  --rc: var(--rt-event);
 }
 
 .cal-event.is-soon {
   border-color: color-mix(in srgb, var(--rt-event) 55%, transparent);
-  border-left-color: var(--rt-event);
+}
+
+.cal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.cal-ring-help {
+  display: block;
+  margin-top: 10px;
 }
 
 .cal-note {

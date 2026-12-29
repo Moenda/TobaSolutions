@@ -50,12 +50,12 @@ function renderCalendarEventRow(event, today, options = {}) {
   const past = routineEventLastDay(event) < today;
   const soon = !past && routineDayDiff(today, event.date) <= 1;
   return `
-    <div class="rt-task is-list cal-event${past ? " is-done" : ""}${soon ? " is-soon" : ""}${event.busy ? " is-busy" : ""}" role="button" tabindex="0" data-click="openRoutineEvent" data-id="${escapeHtml(event.id)}">
-      <span class="rt-task-emoji is-big">${escapeHtml(event.emoji)}</span>
-      <div class="rt-task-body">
-        <span class="rt-task-name">${escapeHtml(event.name)}</span>
-        <span class="rt-task-meta">${options.short ? escapeHtml(routineEventWhen(event)) : calendarEventMeta(event, today)}</span>
-        ${event.note ? `<span class="rt-task-meta cal-note">📝 ${escapeHtml(event.note)}</span>` : ""}
+    <div class="toba-row rt-task is-list cal-event${past ? " is-done" : ""}${soon ? " is-soon" : ""}${event.busy ? " is-busy" : ""}" role="button" tabindex="0" data-click="openRoutineEvent" data-id="${escapeHtml(event.id)}">
+      <span class="toba-row-icon">${escapeHtml(event.emoji)}</span>
+      <div class="toba-row-body">
+        <span class="toba-row-name">${escapeHtml(event.name)}</span>
+        <span class="toba-row-sub">${options.short ? escapeHtml(routineEventWhen(event)) : calendarEventMeta(event, today)}</span>
+        ${event.note ? `<span class="toba-row-sub cal-note">📝 ${escapeHtml(event.note)}</span>` : ""}
       </div>
     </div>`;
 }
@@ -76,22 +76,24 @@ function renderCalendar() {
   });
 
   const next = upcoming[0];
-  let line = "Agenda limpa. Bora marcar um churras? 🍖";
-  if (next) {
-    const countdown = routineEventCountdown(next, today);
-    line = countdown === "hoje" || countdown === "rolando agora"
-      ? `Hoje tem ${escapeHtml(next.emoji)} ${escapeHtml(next.name)}! Nunca foi sorte 🙏`
-      : `Próximo: ${escapeHtml(next.emoji)} ${escapeHtml(next.name)} ${countdown} (${calendarShortDate(next.date)})`;
-  }
   const nextDays = next ? Math.max(0, routineDayDiff(today, next.date)) : null;
+  // Os próximos 30 dias em roda: dia com evento acende, dia tomado fica vermelho
+  const parts = Array.from({ length: 30 }, (_, i) => {
+    const day = routineAddDays(today, i);
+    const has = routineEventsOn(routineDb, day).some((s) => !s.fromYesterday);
+    return { value: 1, color: busySoon.has(day) ? "var(--c-coral)" : has ? "var(--rt-event)" : "var(--surface-3)" };
+  });
   document.getElementById("calHero").innerHTML = `
-    <strong class="rt-hero-line">${line}</strong>
-    <div class="toba-stats is-3">
-      <div class="toba-stat is-center"><span class="toba-stat-label">⏳ Falta</span><span class="toba-stat-value">${nextDays === null ? "—" : nextDays === 0 ? "Hoje" : `${nextDays} d`}</span></div>
-      <div class="toba-stat is-center"><span class="toba-stat-label">🔜 Fila</span><span class="toba-stat-value">${upcoming.length}</span></div>
-      <div class="toba-stat is-center"><span class="toba-stat-label">🚫 Dias</span><span class="toba-stat-value">${busySoon.size}</span></div>
+    <div class="toba-hero-main">
+      ${tobaRing({ parts, top: nextDays ? "Faltam" : next ? "É" : "Agenda", value: nextDays === null ? "Livre" : nextDays === 0 ? "Hoje" : nextDays, bottom: nextDays ? (nextDays === 1 ? "dia" : "dias") : "", label: next ? `Próximo evento ${routineEventCountdown(next, today)}` : "Nenhum evento marcado" })}
+      <div class="toba-hero-side">
+        <div class="toba-hero-label">${next ? "Próximo" : "Agenda limpa"}</div>
+        <div class="toba-hero-big is-text">${next ? `${escapeHtml(next.emoji)} ${escapeHtml(next.name)}` : "Bora marcar um churras? 🍖"}</div>
+        ${next ? `<div class="toba-hero-line">${calendarWeekday(next.date)} ${calendarShortDate(next.date)}, ${escapeHtml(routineEventWhen(next)).toLowerCase()}</div>` : ""}
+        <div class="cal-chips"><span class="toba-hero-chip" style="--rc:var(--rt-event)">🔜 ${upcoming.length} na fila</span>${busySoon.size ? `<span class="toba-hero-chip" style="--rc:var(--c-coral)">🚫 ${busySoon.size} ${busySoon.size === 1 ? "tomado" : "tomados"}</span>` : ""}</div>
+      </div>
     </div>
-    <span class="rt-help">⏳ até o próximo · 🔜 eventos que vêm aí · 🚫 dias tomados nos próximos 30 (o Toba não marca task).</span>`;
+    <span class="rt-help cal-ring-help">Cada fatia é um dia dos próximos 30. 🚫 Dia tomado: o Toba não marca task.</span>`;
 
   renderCalendarMonth(today);
   renderCalendarDay(today);
