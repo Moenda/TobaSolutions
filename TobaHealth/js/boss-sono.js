@@ -3,7 +3,8 @@
  * Pedido do Rafa: "VAMO DERROTAR O BOSS DO SONO". Campanha que adianta a hora de
  * deitar aos poucos; o sono do ⌚ relógio e o 📱 Toba Screen dão o dano no boss.
  * Contas puras em health-metrics.js (calcSleepBoss e cia). Aqui só tela e gravação de
- *   TOBA_HEALTH_DB.sleepBoss = { v: 1, runs: [{ start, from, goal, end? }], alerts?: false, armor?: { id: 1 } }
+ *   TOBA_HEALTH_DB.sleepBoss = { v: 1, runs: [{ start, from, goal, end?, step?, wake?, need?, adj? }], alerts?: false, armor?: { id: 1 }, band? }
+ * v2.67: o começo virou 3 passos (teu sono hoje › tua meta › teu treino) e dá pra rever a meta sem largar a luta.
  * O relogio.js e o screen-core.js puxam os dados sozinhos ao abrir a página.
  * ===================================================================== */
 const BOSS_ARMOR = [
@@ -19,7 +20,15 @@ const BOSS_LINES = {
   miss: ["Essa foi do boss. Hoje tem revanche. 👊", "Tomou um combo. Acontece. Hoje a gente devolve. 😤"],
 };
 
-const bossUi = { from: null, goal: null, alerts: true, timer: null };
+const BOSS_WAKES = [300, 330, 360, 390, 420, 450, 480, 540]; // min do dia
+const BOSS_PACES = [
+  { step: 20, label: "🐢 Leve", hint: "20 min mais cedo por semana" },
+  { step: 30, label: "⚔️ Firme", hint: "30 min mais cedo por semana" },
+  { step: 40, label: "🔥 Brabo", hint: "40 min mais cedo por semana" },
+];
+
+// page: 0 = fora do passo a passo. touched = a pessoa já escolheu algo (dado novo do relógio não troca)
+const bossUi = { page: 0, touched: false, from: 0, wake: 0, need: 0, awake: 0, pace: 20, alerts: true, timer: null };
 
 const bossMin = (min) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h}h${m ? String(m).padStart(2, "0") : ""}` : `${m} min`; };
 const bossClockAt = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
@@ -31,37 +40,158 @@ function bossSave() {
   if (typeof syncRoutineAlerts === "function") syncRoutineAlerts(readRoutineDbRaw());
 }
 
-/* ---------------- Começo da campanha ---------------- */
+/* ---------------- Passo a passo: teu sono › tua meta › teu treino ---------------- */
 
-function renderBossSetup() {
-  const sug = calcSleepBossSuggest(healthDb);
-  if (bossUi.from === null) { bossUi.from = sug.from; bossUi.goal = sug.goal; }
-  const step = (key, label, hint) => `<div class="bs-step">
-      <span><strong>${label}</strong><small>${hint}</small></span>
-      <span class="bs-stepper">
-        <button type="button" class="round-btn" data-click="bossStep" data-key="${key}" data-n="-10" aria-label="10 minutos antes">−</button>
-        <b>${sleepBossClock(bossUi[key])}</b>
-        <button type="button" class="round-btn" data-click="bossStep" data-key="${key}" data-n="10" aria-label="10 minutos depois">+</button>
-      </span></div>`;
-  const levels = Math.ceil((bossUi.from - bossUi.goal) / SLEEP_BOSS_STEP);
-  return `<section class="card bs-stage">
-      ${bossSprite(SLEEP_BOSS_FINAL)}
-      <h2 class="bs-name">💀 Lich da Insônia</h2>
-      <p class="bs-lore">Ele rouba tuas horas um Short por vez. Bora tomar elas de volta, 20 minutos por nível.</p>
-    </section>
-    <section class="card">
-      ${step("from", "🕐 Hoje tu dorme", sug.measured ? `Tirado de ${sug.nights} noites do relógio` : "Chuta mais ou menos, dá pra ajustar")}
-      ${step("goal", "🏁 Quer chegar em", "Tua hora de acordar menos a meta de sono")}
-      <label class="check-row"><span>🔔 Me avisa de noite (1 h antes, 30 min antes e na hora)</span><input type="checkbox" data-change="bossSetupAlerts"${bossUi.alerts ? " checked" : ""} /></label>
-      <p class="bs-muted">${levels > 0 ? `São <strong>${levels} ${levels === 1 ? "nível" : "níveis"}</strong>. A primeira meta é deitar <strong>${sleepBossClock(Math.max(bossUi.goal, bossUi.from - SLEEP_BOSS_STEP))}</strong>.` : "Tu já dorme na hora boa. A luta aqui é defender o trono! 🛡️"}</p>
-      <button type="button" class="btn btn-primary btn-block" data-click="bossStart">⚔️ Começar a luta hoje</button>
-    </section>`;
+const bossBand = () => (healthDb.sleepBoss && healthDb.sleepBoss.band) || bossUi.band || "";
+const bossGoal = () => sleepBossGoal(bossUi.wake, bossUi.need, bossUi.awake);
+const bossDay = (iso) => isoToBrDate(iso).slice(0, 5);
+const bossHours = (min) => `${Math.floor(min / 60)}${min % 60 ? `h${String(min % 60).padStart(2, "0")}` : ""}`;
+
+function bossFill(boss) {
+  const sug = calcSleepBossSuggest(healthDb, toIsoDate(), bossBand());
+  if (!bossUi.touched) {
+    const p = boss.plan || {};
+    bossUi.from = sug.from;
+    bossUi.wake = Number(p.wake) || sug.wake;
+    bossUi.need = Number(p.need) || sug.need;
+    bossUi.pace = Number(p.step) || SLEEP_BOSS_STEP;
+  }
+  bossUi.awake = sug.awake;
+  return sug;
 }
 
-function bossStep(el) {
-  const next = bossUi[el.dataset.key] + Number(el.dataset.n);
-  if (el.dataset.key === "goal") bossUi.goal = Math.min(bossUi.from, Math.max(480, next));
-  else bossUi.from = Math.min(1080, Math.max(bossUi.goal, next));
+// Análise do sono: a mesma no passo 1 e na tela da luta
+function bossSleepHtml(sug, full) {
+  const st = sug.stats, h = sug.healthy;
+  const ask = h ? "" : `<div class="bs-verdict"><strong>🎂 Qual tua idade?</strong><p>É ela que diz quanto sono é saudável.</p>
+      <div class="bs-chips">${SLEEP_HEALTHY.map((x) => `<button type="button" class="chip-btn" data-click="bossBandPick" data-key="${x.key}">${x.label}</button>`).join("")}</div></div>`;
+  if (!st) return `<p class="bs-muted">O relógio ainda não mediu 3 noites, então não dá pra tirar média. Dorme com ele no pulso que ela aparece aqui. ⌚</p>${ask}`;
+  const min = Math.round(st.min);
+  let verdict = ask;
+  if (h) {
+    const range = `Na tua idade (${h.label}), o saudável é de <strong>${bossHours(h.lo)} a ${bossHours(h.hi)} horas</strong> por noite.`;
+    const miss = Math.round(h.lo - st.min);
+    verdict = miss > 0
+      ? `<div class="bs-verdict is-bad"><strong>🥱 Tá faltando ${bossMin(miss)} por noite</strong><p>${range}</p><p>Numa semana, são ${bossMin(miss * 7)} de sono que o boss te rouba.</p></div>`
+      : st.min > h.hi
+        ? `<div class="bs-verdict"><strong>🐻 Tu dorme mais que o normal</strong><p>${range}</p><p>Se mesmo assim vive cansado, vale contar pra um médico.</p></div>`
+        : `<div class="bs-verdict is-good"><strong>💚 Teu tempo de sono tá saudável</strong><p>${range}</p></div>`;
+  }
+  const split = full && st.work && st.off ? `<div class="kv-list">
+      <div class="kv-row"><span>💼 Dia de semana</span><strong>${bossMin(Math.round(st.work.min))}</strong></div>
+      <div class="kv-row"><span>🛋️ Sábado e domingo</span><strong>${bossMin(Math.round(st.off.min))}</strong></div></div>` : "";
+  const nights = full ? `<details class="bs-armor"><summary>👀 Ver as ${st.nights} noites da conta</summary>
+      <div class="bs-list">${st.list.map((x) => `<div><span>${"DSTQQSS"[new Date(`${x.date}T12:00:00`).getDay()]} ${bossDay(x.date)}</span><span>${sleepBossClock(x.bed)} às ${sleepBossClock(x.wake)}</span><b>${bossMin(Math.round(x.min))}</b></div>`).join("")}</div>
+      <p class="bs-muted">A data é a do dia em que acordou. Cochilo de tarde não entra. Noite sem relógio também não.</p></details>` : "";
+  return `<div class="bs-avg"><b>${bossMin(min)}</b><span>de sono por noite, na média das últimas ${st.nights} noites</span></div>
+    <div class="toba-stats is-2">
+      <div class="toba-stat is-center"><span class="toba-stat-label">😴 Pega no sono</span><span class="toba-stat-value">${sleepBossClock(st.bed)}</span></div>
+      <div class="toba-stat is-center"><span class="toba-stat-label">⏰ Acorda</span><span class="toba-stat-value">${sleepBossClock(st.wake)}</span></div>
+    </div>${verdict}${split}${nights}`;
+}
+
+function bossPageSleep(sug) {
+  return `${bossSleepHtml(sug, true)}
+    ${sug.stats ? "" : `<div class="bs-step"><span><strong>🕐 Que horas tu dorme hoje?</strong><small>Chuta mais ou menos</small></span>
+      <span class="bs-stepper">
+        <button type="button" class="round-btn" data-click="bossFrom" data-n="-10" aria-label="10 minutos antes">−</button>
+        <b>${sleepBossClock(bossUi.from)}</b>
+        <button type="button" class="round-btn" data-click="bossFrom" data-n="10" aria-label="10 minutos depois">+</button>
+      </span></div>`}
+    <p class="bs-muted">⚖️ O peso não muda quantas horas tu precisa. Mas dormir pouco anda junto com engordar, então esse treino pode dar uma força na balança também.</p>`;
+}
+
+function bossPageGoal(sug) {
+  const h = sug.healthy || SLEEP_HEALTHY[1];
+  const wakeDay = bossUi.wake - 720;
+  const wakes = [...new Set([...BOSS_WAKES, wakeDay])].sort((a, b) => a - b);
+  const needs = []; for (let m = 360; m <= Math.max(540, h.hi); m += 30) needs.push(m);
+  if (!needs.includes(bossUi.need)) needs.push(bossUi.need);
+  const chip = (on, act, v, label) => `<button type="button" class="chip-btn${on ? " is-on" : ""}" aria-pressed="${on}" data-click="${act}" data-v="${v}">${label}</button>`;
+  const goal = bossGoal(), sleep = bossUi.wake - goal - bossUi.awake;
+  return `<p class="bs-muted">Mexe em um ou nos dois. O Toba acha a hora de dormir.</p>
+    <h3 class="bs-q">⏰ Que horas tu quer acordar?</h3>
+    <div class="bs-chips">${wakes.map((m) => chip(m === wakeDay, "bossWake", m, sleepBossClock(m + 720))).join("")}
+      <label class="bs-other">Outra <input type="time" min="04:00" max="11:50" value="${sleepBossClock(bossUi.wake)}" data-change="bossWakeOther" aria-label="Outra hora de acordar" /></label></div>
+    <h3 class="bs-q">😴 Quantas horas de sono?</h3>
+    <div class="bs-chips">${needs.sort((a, b) => a - b).map((m) => chip(m === bossUi.need, "bossNeed", m, `${m >= h.lo && m <= h.hi ? "💚 " : ""}${bossMin(m)}`)).join("")}</div>
+    <p class="bs-muted">💚 é o saudável ${sug.healthy ? `pra ${h.label}` : "pra adulto"}.</p>
+    <div class="bs-verdict${sleep < h.lo ? " is-bad" : " is-good"}"><strong>🛌 Dormir às ${sleepBossClock(goal)}</strong>
+      <p>Dá ${bossMin(sleep)} de sono e tu acorda às ${sleepBossClock(bossUi.wake)}.</p>
+      ${bossUi.awake ? `<p>Já contei os ${bossUi.awake} min que tu costuma passar acordado na cama.</p>` : ""}
+      ${sleep < h.lo ? `<p>⚠️ É menos que o saudável. Se der, sobe pra ${bossMin(h.lo)}.</p>` : ""}</div>`;
+}
+
+function bossPagePlan(boss) {
+  const goal = bossGoal();
+  // luta em andamento: o boss de agora continua igual e o plano conta do próximo nível
+  const c = boss.current;
+  const fought = c && boss.weeks.some((w) => w.run === boss.run && w.measured > 0);
+  const from = fought ? c.target : bossUi.from;
+  const start = !c ? sleepBossTonight() : fought ? (c.measured ? watchMetricAddDays(c.end, 1) : c.start) : boss.run.start;
+  const plan = calcSleepBossPlan({ from, goal, wake: bossUi.wake, awake: bossUi.awake, step: bossUi.pace }, start);
+  const last = plan[plan.length - 1];
+  const pace = BOSS_PACES.find((x) => x.step === bossUi.pace) || BOSS_PACES[0];
+  const row = (icon, title, body, at) => `<div class="bs-rit"><span class="bs-rit-icon">${icon}</span><span class="bs-rit-text"><strong>${title}</strong><small>${body}</small></span><b>${at}</b></div>`;
+  return `${plan.length ? `<div class="bs-verdict is-good"><strong>🌙 ${fought ? "Próxima" : "Primeira"} meta: deitar às ${sleepBossClock(plan[0].target)}</strong>
+        <p>Em ${plan.length} ${plan.length === 1 ? "semana" : "semanas"} tu chega nas ${sleepBossClock(goal)}, dormindo ${bossMin(last.sleep)}.</p></div>
+      <h3 class="bs-q">🏃 Qual ritmo?</h3>
+      <div class="bs-chips">${BOSS_PACES.map((x) => `<button type="button" class="chip-btn${x === pace ? " is-on" : ""}" aria-pressed="${x === pace}" data-click="bossPace" data-v="${x.step}">${x.label}</button>`).join("")}</div>
+      <p class="bs-muted">${pace.hint}. Perdeu a semana? Repete o nível, sem castigo.</p>
+      <details class="bs-armor"><summary>🗺️ Ver semana por semana</summary><div class="bs-list">${plan.map((x) => `<div><span>Semana ${x.level}</span><span>deita ${sleepBossClock(x.target)}</span><b>${bossMin(x.sleep)} de sono</b></div>`).join("")}</div></details>`
+    : `<div class="bs-verdict is-good"><strong>🛡️ Tu já dorme na hora boa!</strong><p>O treino aqui é defender o trono: deitar até ${sleepBossClock(goal)} toda noite.</p></div>`}
+    <h3 class="bs-q">📋 Teu treino de todo dia</h3>
+    ${row("⏰", "Levantar", "Todo dia na mesma hora, até no sábado. Abre a janela e pega luz.", sleepBossClock(bossUi.wake))}
+    ${row("☕", "Último café", "Depois disso, só descafeinado.", sleepBossClock(Math.max(0, goal - 600)))}
+    ${row("🚴", "Treino acabado", "Corpo precisa esfriar pra dormir.", sleepBossClock(goal - 150))}
+    ${row("📵", "Celular longe da cama", "Meia hora antes de deitar.", "30 min")}
+    ${c ? "" : `<label class="check-row"><span>🔔 Me avisa de noite (1 h antes, 30 min antes e na hora)</span><input type="checkbox" data-change="bossSetupAlerts"${bossUi.alerts ? " checked" : ""} /></label>`}
+    ${fought ? `<p class="bs-muted">⚔️ Tua luta de agora continua igual. ${start > c.start ? `A meta nova entra no próximo nível, dia ${bossDay(watchMetricAddDays(start, -1))}.` : ""}</p>` : ""}`;
+}
+
+const BOSS_PAGES = ["", "😴 Teu sono hoje", "🎯 Tua meta", "🏋️ Teu treino de sono"];
+
+function renderBossWizard(boss) {
+  const page = bossUi.page || 1;
+  const sug = bossFill(boss);
+  const body = page === 1 ? bossPageSleep(sug) : page === 2 ? bossPageGoal(sug) : bossPagePlan(boss);
+  const back = page > 1 ? `<button type="button" class="btn btn-secondary" data-click="bossPage" data-v="${page - 1}">‹ Voltar</button>`
+    : boss.current ? `<button type="button" class="btn btn-secondary" data-click="bossPage" data-v="0">‹ Voltar pra luta</button>` : "";
+  const next = page < 3 ? `<button type="button" class="btn btn-primary" data-click="bossPage" data-v="${page + 1}">${page === 1 ? "Escolher minha meta ›" : "Montar meu treino ›"}</button>`
+    : boss.current ? `<button type="button" class="btn btn-primary" data-click="bossRetarget">✅ Usar essa meta</button>`
+      : `<button type="button" class="btn btn-primary" data-click="bossStart">⚔️ Começar o treino</button>`;
+  return `<section class="card">
+      <div class="bs-dots" aria-label="Passo ${page} de 3">${[1, 2, 3].map((n) => `<i class="${n <= page ? "is-on" : ""}"></i>`).join("")}</div>
+      <h2 class="bs-title">${BOSS_PAGES[page]}</h2>
+      ${body}
+      <div class="bs-nav">${back}${next}</div>
+    </section>
+    ${page === 1 && !boss.current ? `<section class="card bs-stage">${bossSprite(SLEEP_BOSS_FINAL)}<p class="bs-lore">💀 Esse aí rouba tuas horas, um Short por vez. Bora tomar elas de volta.</p></section>` : ""}`;
+}
+
+function bossPage(el) {
+  bossUi.page = Number(el.dataset.v);
+  if (!bossUi.page) bossUi.touched = false;
+  renderBoss();
+  window.scrollTo(0, 0);
+}
+
+function bossSet(key, value) {
+  bossUi[key] = value;
+  bossUi.touched = true;
+  renderBoss();
+}
+
+function bossWakeOther(el) {
+  const [h, m] = el.value.split(":").map(Number);
+  const min = h * 60 + m;
+  if (!(min >= 240 && min <= 710)) { tobaToast("⏰ Escolhe entre 04:00 e 11:50"); renderBoss(); return; }
+  bossSet("wake", min + 720);
+}
+
+function bossBandPick(el) {
+  bossUi.band = el.dataset.key;
+  if (healthDb.sleepBoss) { healthDb.sleepBoss.band = bossUi.band; saveHealthDb(); }
   renderBoss();
 }
 
@@ -69,11 +199,28 @@ function bossStart() {
   const sb = healthDb.sleepBoss && typeof healthDb.sleepBoss === "object" ? healthDb.sleepBoss : { v: 1 };
   if (!Array.isArray(sb.runs)) sb.runs = [];
   if (sb.runs.some((r) => r && !r.end)) return;
-  sb.runs.push({ start: sleepBossTonight(), from: bossUi.from, goal: bossUi.goal });
+  const goal = bossGoal();
+  sb.runs.push({ start: sleepBossTonight(), from: Math.max(goal, bossUi.from), goal, step: bossUi.pace, wake: bossUi.wake, need: bossUi.need });
   if (bossUi.alerts) delete sb.alerts; else sb.alerts = false;
+  if (bossUi.band) sb.band = bossUi.band;
   healthDb.sleepBoss = sb;
+  bossUi.page = 0;
+  bossUi.touched = false;
   bossSave();
   if (bossUi.alerts) bossAskNotify();
+  renderBoss();
+  window.scrollTo(0, 0);
+}
+
+// Meta nova com a luta rolando: nada do que já foi lutado muda
+function bossRetarget() {
+  const boss = calcSleepBoss(healthDb);
+  if (!boss.current) return;
+  const res = sleepBossRetarget(boss, { from: bossUi.from, goal: bossGoal(), step: bossUi.pace, wake: bossUi.wake, need: bossUi.need });
+  healthDb.sleepBoss.runs = healthDb.sleepBoss.runs.map((r) => (r === boss.run ? res.run : r));
+  bossUi.page = 0;
+  bossUi.touched = false;
+  bossSave();
   renderBoss();
   window.scrollTo(0, 0);
 }
@@ -122,6 +269,7 @@ function renderBossStage(boss) {
 function renderBossTonight(boss, now) {
   const items = calcSleepBossRitual(boss);
   const next = items.find((x) => x.at > now);
+  const wake = Number(boss.plan.wake) || 0;
   const left = next ? Math.round((next.at - now) / 60000) : 0;
   const rows = items.map((x) => `<div class="bs-rit${x.at <= now ? " is-past" : ""}${x === next ? " is-next" : ""}">
       <span class="bs-rit-icon">${x.icon}</span>
@@ -130,7 +278,19 @@ function renderBossTonight(boss, now) {
   return `<section class="card">
       <div class="card-title">🌙 Plano de hoje</div>
       ${rows}
+      ${wake ? `<div class="bs-rit"><span class="bs-rit-icon">⏰</span><span class="bs-rit-text"><strong>Levantar amanhã</strong><small>Abre a janela e pega luz. Acorda o corpo e ajuda na noite seguinte.</small></span><b>${sleepBossClock(wake)}</b></div>` : ""}
       ${next ? "" : `<p class="bs-now">🛌 Passou da hora! Apaga essa tela e deita. O Cloba cuida do resto. 😴</p>`}
+    </section>`;
+}
+
+function renderBossSleep(boss) {
+  const sug = calcSleepBossSuggest(healthDb, toIsoDate(), bossBand());
+  const p = boss.next || boss.plan;
+  return `<section class="card">
+      <div class="card-title">😴 Teu sono hoje</div>
+      ${bossSleepHtml(sug, false)}
+      <p class="bs-muted">${p.wake ? `🎯 Meta: dormir às <strong>${sleepBossClock(p.goal)}</strong> e acordar às <strong>${sleepBossClock(p.wake)}</strong>.${boss.next ? ` Entra no próximo nível, dia ${bossDay(watchMetricAddDays(boss.next.at, -1))}.` : ""}` : "🎯 Falta tu me dizer que horas quer acordar e quanto quer dormir. A luta continua de onde tá."}</p>
+      <button type="button" class="btn ${p.wake ? "btn-secondary" : "btn-primary"} btn-block" data-click="bossPage" data-v="1">${p.wake ? "🎯 Rever minha meta" : "🎯 Montar meu treino de sono"}</button>
     </section>`;
 }
 
@@ -163,7 +323,7 @@ function renderBossLast(boss) {
 
 function renderBossMap(boss) {
   const w = boss.current;
-  const { from, goal } = boss.run;
+  const from = Number(boss.run.from), goal = Number(boss.plan.goal);
   const held = w.defend || (w.won && w.final) ? goal : w.won ? w.target : [...boss.weeks].reverse().filter((x) => x.run === boss.run && x.won).map((x) => x.target)[0] ?? from;
   const pct = from > goal ? Math.round(((from - held) / (from - goal)) * 100) : 100;
   // média de sono: 14 noites antes da campanha x as últimas 7 dela
@@ -201,16 +361,17 @@ function renderBossOptions() {
   const on = !(healthDb.sleepBoss && healthDb.sleepBoss.alerts === false);
   return `<section class="card">
       <label class="check-row"><span>🔔 Avisos de noite</span><input type="checkbox" data-change="bossAlerts"${on ? " checked" : ""} /></label>
-      <button type="button" class="btn btn-secondary btn-block" data-click="bossRestart">🔁 Mudar os horários e recomeçar</button>
+      <button type="button" class="btn btn-secondary btn-block" data-click="bossRestart">🔁 Recomeçar do nível 1</button>
     </section>`;
 }
 
 function renderBoss() {
   const el = document.getElementById("bossBody");
   const boss = calcSleepBoss(healthDb);
-  if (!boss.current) { el.innerHTML = renderBossSetup(); return; }
-  const open = [...el.querySelectorAll("details")].map((d) => d.open);
-  el.innerHTML = renderBossStage(boss) + renderBossTonight(boss, Date.now()) + renderBossLast(boss) + renderBossMap(boss) + renderBossArmor() + renderBossOptions();
+  const view = !boss.current || bossUi.page ? `p${bossUi.page || 1}` : "luta";
+  const open = el.dataset.view === view ? [...el.querySelectorAll("details")].map((d) => d.open) : [];
+  el.dataset.view = view;
+  el.innerHTML = view !== "luta" ? renderBossWizard(boss) : renderBossStage(boss) + renderBossTonight(boss, Date.now()) + renderBossSleep(boss) + renderBossLast(boss) + renderBossMap(boss) + renderBossArmor() + renderBossOptions();
   el.querySelectorAll("details").forEach((d, i) => { d.open = Boolean(open[i]); });
 }
 
@@ -236,19 +397,27 @@ function bossAlerts(el) {
 }
 
 async function bossRestart() {
-  const ok = await showPageMessage("A campanha de agora termina aqui e tu escolhe os horários de novo. O que já ganhou (XP, troféus, bosses derrotados) continua teu.", { title: "Recomeçar?", icon: "🔁", confirm: true, confirmLabel: "Recomeçar" });
+  const ok = await showPageMessage("A campanha de agora termina aqui e tu volta pro nível 1. Pra só trocar a meta, usa o 🎯 Rever minha meta. O que já ganhou (XP, troféus, bosses derrotados) continua teu.", { title: "Recomeçar?", icon: "🔁", confirm: true, confirmLabel: "Recomeçar" });
   if (!ok) return;
   const runs = healthDb.sleepBoss.runs;
   const tonight = sleepBossTonight();
   // campanha que nem teve a 1ª noite some; as outras ficam no histórico (o XP sai delas)
   healthDb.sleepBoss.runs = runs.filter((r) => r.end || r.start < tonight).map((r) => (r.end ? r : { ...r, end: watchMetricAddDays(tonight, -1) }));
-  bossUi.from = null;
+  bossUi.page = 1;
+  bossUi.touched = false;
   bossUi.alerts = healthDb.sleepBoss.alerts !== false;
   bossSave();
   renderBoss();
 }
 
-tobaActions({ bossStep, bossStart, bossNight, bossArmor, bossAlerts, bossRestart, bossSetupAlerts: (el) => { bossUi.alerts = el.checked; } });
+tobaActions({
+  bossPage, bossRetarget, bossWakeOther, bossBandPick,
+  bossWake: (el) => bossSet("wake", Number(el.dataset.v) + 720),
+  bossNeed: (el) => bossSet("need", Number(el.dataset.v)),
+  bossPace: (el) => bossSet("pace", Number(el.dataset.v)),
+  bossFrom: (el) => bossSet("from", Math.min(1080, Math.max(480, bossUi.from + Number(el.dataset.n)))),
+  bossStart, bossNight, bossArmor, bossAlerts, bossRestart, bossSetupAlerts: (el) => { bossUi.alerts = el.checked; },
+});
 
 // relogio.js e screen-core.js avisam quando chega dado novo
 function watchPageRefresh() { renderBoss(); }
@@ -257,5 +426,5 @@ function screenOnData() { renderBoss(); }
 document.addEventListener("DOMContentLoaded", () => {
   renderBoss();
   watchAutoPull();
-  bossUi.timer = setInterval(() => { if (!document.hidden && healthDb.sleepBoss) renderBoss(); }, 60000);
+  bossUi.timer = setInterval(() => { if (!document.hidden && !bossUi.page && healthDb.sleepBoss) renderBoss(); }, 60000);
 });

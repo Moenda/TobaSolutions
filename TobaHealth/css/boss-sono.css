@@ -61,3 +61,30 @@
 }
 
 #bossBody .check-row { margin-bottom: 0.7rem; }
+
+/* v2.67: passo a passo do treino de sono */
+.bs-dots { display: flex; gap: 6px; }
+.bs-dots i { flex: 1; height: 4px; border-radius: 4px; background: var(--surface-3); }
+.bs-dots i.is-on { background: var(--green); }
+.bs-title { margin: 0.9rem 0 0.7rem; font-size: 1.15rem; }
+.bs-q { margin: 1.1rem 0 0.5rem; font-size: 0.95rem; }
+.bs-avg { display: grid; gap: 2px; margin: 0.4rem 0 0.8rem; text-align: center; }
+.bs-avg b { font-size: 2.3rem; line-height: 1.1; }
+.bs-avg span { font-size: 0.82rem; color: var(--muted); }
+#bossBody .toba-stats.is-2 { grid-template-columns: repeat(2, 1fr); }
+.bs-verdict { margin: 0.8rem 0; padding: 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 0.88rem; line-height: 1.5; }
+.bs-verdict.is-bad { border-color: var(--coral); }
+.bs-verdict.is-good { border-color: var(--green); }
+.bs-verdict > strong { font-size: 1rem; }
+.bs-verdict p { margin: 4px 0 0; color: var(--text-2); }
+.bs-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0.4rem; }
+.bs-chips .chip-btn { height: 40px; padding: 0 12px; font-size: 0.88rem; color: var(--text-2); }
+.bs-chips .chip-btn.is-on { color: var(--text); border-color: var(--green); background: rgba(63, 185, 80, 0.2); }
+.bs-other { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); }
+.bs-other input { width: auto; height: 40px; margin: 0; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.bs-list { display: grid; gap: 7px; margin-top: 0.7rem; font-size: 0.84rem; }
+.bs-list div { display: grid; grid-template-columns: 1fr 1.2fr auto; gap: 8px; }
+.bs-list span + span { color: var(--text-2); }
+.bs-nav { display: flex; gap: 8px; margin-top: 1rem; }
+.bs-nav .btn { flex: 1; margin: 0; }
+.bs-nav .btn-primary { flex: 2; }

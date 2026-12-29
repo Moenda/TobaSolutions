@@ -4434,3 +4434,21 @@ Arquivos: `TobaDiet/js/diet.js`, `TobaDiet/css/diet.css`, `assets/toba-common.js
 **Como testar:** Ozemtoba › Hoje › confere os dois botões na mesma linha e toca em cada um.
 
 **Commit sugerido:** `v2.66 - Ozemtoba: botoes do Hoje menores e lado a lado`
+
+## v2.67 — Treino de sono de verdade
+
+O 👿 Boss do Sono agora começa do jeito certo, em 3 passos:
+
+- 😴 **Teu sono hoje**: quantas horas tu dorme na média, que horas pega no sono e que horas acorda. O Toba diz se tá faltando sono e quanto é saudável pra tua idade. Dá pra abrir e conferir noite por noite.
+- 🎯 **Tua meta**: escolhe que horas quer acordar, quantas horas quer dormir, ou os dois. O Toba acha a hora de deitar.
+- 🏋️ **Teu treino**: semana por semana até chegar lá, com ritmo Leve, Firme ou Brabo, e o que fazer todo dia.
+- ⚔️ **Já tava lutando?** Nada se perde. Toca em **🎯 Montar meu treino de sono**: o boss de agora continua com a mesma vida e a meta nova entra no próximo nível.
+- Correção: acordar no meio da noite e voltar a dormir conta como uma noite só. Antes, valia só o pedaço maior e a hora de dormir podia sair mais tarde que a real. Cochilo de tarde também não entra mais.
+
+Arquivos: `TobaHealth/js/boss-sono.js`, `TobaHealth/js/health-metrics.js`, `TobaHealth/css/boss-sono.css`, `TobaHealth/TobaHealth-Boss.html`, `assets/toba-common.js`, `docs/health.md`.
+
+**Dados:** campos novos e opcionais no `sleepBoss` do Health (hora de acordar, horas de sono, ritmo e meta trocada). Luta antiga e backup antigo continuam valendo.
+
+**Como testar:** Toba Health › 👿 Boss do Sono › confere a média e as noites › 🎯 Montar meu treino de sono › escolhe a hora de acordar › ✅ Usar essa meta. A vida do boss continua igual.
+
+**Commit sugerido:** `v2.67 - Boss do Sono: media de sono, meta por hora de acordar ou horas de sono e treino por semana`
