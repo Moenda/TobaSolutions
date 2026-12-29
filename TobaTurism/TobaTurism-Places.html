@@ -62,7 +62,7 @@
         <div class="pl-under">
           <div id="listsGrid"></div>
           <section id="passport" aria-label="Passaporte" hidden></section>
-          <button type="button" class="btn btn-secondary tr-import-btn" data-click="openImport">📥 Colar lista que te mandaram</button>
+          <button type="button" class="btn btn-secondary tr-import-btn" data-click="openImport">📥 Colar lista ou convite</button>
         </div>
       </div>
     </section>
@@ -70,6 +70,7 @@
     <!-- Uma lista -->
     <section id="viewList" hidden>
       <div class="pl-hero" id="listHero"></div>
+      <div id="listDuo" class="pl-under"></div>
       <div id="listMapSlot"></div>
       <div class="pl-under">
         <div class="tr-actions" id="listActions">
@@ -98,6 +99,18 @@
       </div>
       <div id="placeCardBody"></div>
       <div class="toba-sheet-footer"><div class="btn-row" id="placeCardFoot"></div></div>
+    </div>
+  </div>
+
+  <!-- 👥 Montar junto (v3.18) -->
+  <div class="toba-modal" id="duoSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="duoTitle"></h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="duoBody"></div>
+      <div class="toba-sheet-footer" id="duoFoot"></div>
     </div>
   </div>
 
@@ -274,11 +287,11 @@
   <div class="toba-modal" id="importSheet">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
-        <h3>📥 Colar lista</h3>
+        <h3>📥 Colar lista ou convite</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
       <form data-submit="importList" autocomplete="off">
-        <p class="toba-sheet-text">Alguém te mandou uma lista pelo 📤 Mandar do Toba Places? Cola o texto inteiro aqui que ela entra no seu celular.</p>
+        <p class="toba-sheet-text">Alguém te mandou uma lista pelo 📤 Mandar do Toba Places? Cola o texto inteiro aqui que ela entra no seu celular. Convite pra montar junto também vale.</p>
         <textarea id="importText" class="form-control" rows="7" placeholder="☕ Cafés por SP · São Paulo&#10;..."></textarea>
         <div class="toba-sheet-footer">
           <button type="submit" class="btn btn-primary">📥 Trazer a lista</button>
@@ -304,6 +317,7 @@
   <script src="js/turism-core.js"></script>
   <script src="../assets/toba-maps.js"></script>
   <script src="js/places-contas.js"></script>
+  <script src="js/places-dupla.js"></script>
   <script src="js/places-map.js"></script>
   <script src="js/places-tela.js"></script>
   <script src="js/places.js"></script>

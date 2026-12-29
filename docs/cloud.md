@@ -29,3 +29,11 @@
 - **Vitrine desde v1.62:** `look.bg` (id do fundo) e `heat` (`{ grupo: 1..5 }`, mapa de calor da vida toda via `socialHeatLevels`, só com Treinos ligado). Por isso `hall-shared.js` carrega no portal, Perfil e Toba-Amigos (as 3 páginas que publicam a vitrine): sem ele a vitrine sairia sem `heat` numa página e com na outra, e subiria toda hora. Campo novo na vitrine = leitura defensiva do lado do amigo (versão antiga não tem).
 - **Abas do amigo** (v1.63): 📊 Duelo (abre nela), 🏆 Troféus, 👤 Toba dele(a). Nos troféus cada categoria mostra "N troféus" e uma barrinha de % pra cada lado (`amCatBar`). A lista passa por `amAchList()`: festa (`ss-*`) que passou e nenhum dos dois pegou fica fora da conta. O Cloba só tem as festas que tu tem.
 - **📊 Duelo por módulo** (`AM_DUEL_MODULES`): cada card junta os `SOCIAL_STATS` das `sections` dele, com o emoji do app no portal na frente. App novo com número no duelo = item em `SOCIAL_STATS` **e** a `section` num módulo de `AM_DUEL_MODULES` (senão o número não aparece).
+
+### 4.4 👥 Lista junto do Places (`TobaTurism/js/places-dupla.js`, desde v3.18)
+
+- `shared/{sid}` = `{ name, emoji, city, owner, ids, names, open, at }`; `shared/{sid}/places/{pid}` = o lugar + `people: { uid: meu carimbo }` + `gone` + `at`. `sid` = 24 letras sorteadas, é o convite.
+- Convite aberto (`open`) deixa UMA pessoa logada ler o cabeçalho e entrar; entrou, fecha. Só quem está em `ids` lê os lugares. Cada um só grava `people[uid]` dele. Tirar gente, só o dono. Até 8 pessoas.
+- **Precisa das regras novas publicadas no console.** Sem elas a tela avisa "A nuvem do Toba ainda não liberou" e nada muda no celular.
+- O que vem de lá é dado de fora: passa por `shareClean` (formato, tamanho, link só http/https) e por `escapeHtml` na tela.
+- Testado no emulador do Firebase (51 casos de regra e duas/três contas no navegador).

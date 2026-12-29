@@ -5425,3 +5425,25 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir um lugar no Places, tocar em Marcar dia, escolher sábado e salvar. Voltar no Places e ver o dia no ingresso. Marcar Fui com "Lançar no Gastos".
 
 **Commit sugerido:** `v3.17 - Places ligado no Calendar, Gastos, Raxador, previsao do tempo e widget da home`
+
+---
+
+## v3.18 — 👥 Places a dois
+
+**Arquivos novos/alterados:** `TobaTurism/js/places-dupla.js` (NOVO), `testes/dupla.test.js` (NOVO), `TobaTurism/TobaTurism-Places.html`, `TobaTurism/css/places.css`, `TobaTurism/js/places-contas.js`, `TobaTurism/js/places-tela.js`, `TobaTurism/js/places.js`, `TobaTurism/js/turism-core.js`, `firebase/firestore.rules`, `firebase/README.md`, `docs/turism.md`, `docs/cloud.md`, `CLAUDE.md`, `sw.js`, `assets/toba-common.js`
+
+1. **👥 Montar junto:** a mesma lista em mais de um celular. Um põe o lugar e aparece no outro na hora.
+2. **🛂 Carimbo de cada um:** cada pessoa marca o próprio Fui, com nota e comentário. O outro vê.
+3. **⭐ Quero muito:** uma estrela pros lugares que dá mais vontade. Eles sobem no "Bora hoje?".
+4. **💘 Deu match:** quando duas pessoas põem estrela no mesmo lugar.
+5. **📶 Sem internet:** cada um mexe à vontade e junta quando voltar. Se cada um mudou uma coisa do mesmo lugar, ficam as duas.
+6. **🔒 Só a lista escolhida:** o resto do Places continua só seu. O convite vale pra uma pessoa e vence quando ela entra.
+7. **👋 Sair:** a lista fica inteira no celular de cada um.
+
+**Dados:** campos novos e opcionais. Na lista, `share` e `gone`. No lugar, `hot`, `by`, `others` e `base`. Bancos e backups antigos continuam funcionando, e lista que não é compartilhada continua igual.
+
+**Precisa publicar as regras novas do Firestore** (`firebase/firestore.rules`) no console do Firebase. Antes disso o botão avisa que a nuvem ainda não liberou, e nada muda.
+
+**Como testar:** Tourism › Places, abrir uma lista, tocar em "Montar junto com alguém", criar o convite e mandar. A outra pessoa abre o link, ou cola o texto em 📥 Colar no Places dela.
+
+**Commit sugerido:** `v3.18 - Places a dois: lista compartilhada com convite, carimbo de cada um, quero muito e match`

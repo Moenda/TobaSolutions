@@ -56,6 +56,96 @@ service cloud.firestore {
       }
     }
 
+    // Lista junto do Toba Places (v3.18) --------------------------------
+    // O id tem 24 letras sorteadas: é ele que vai no convite. Convite aberto (open)
+    // deixa UMA pessoa ler o cabeçalho e entrar; entrou, fecha. Só quem está em ids
+    // vê os lugares. Cada um só escreve o próprio Fui, nota e comentário (people[uid]).
+    match /shared/{sid} {
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function onlyMyName(old) {
+        return request.resource.data.names.diff(old).affectedKeys().hasOnly([me()]);
+      }
+      function okList(d) {
+        return d.keys().hasOnly(['name', 'emoji', 'city', 'owner', 'ids', 'names', 'open', 'at'])
+          && d.name is string && d.name.size() <= 40
+          && d.emoji is string && d.emoji.size() <= 16
+          && d.city is string && d.city.size() <= 40
+          && d.ids is list && d.ids.size() >= 1 && d.ids.size() <= 8
+          && d.owner is string && d.owner in d.ids
+          && d.names is map && d.names.size() <= 40
+          && d.open is bool && d.at is number;
+      }
+      function myNameOk(d) {
+        return d.names[me()] is string && d.names[me()].size() >= 1 && d.names[me()].size() <= 20;
+      }
+      // Mexer no nome, emoji, cidade ou abrir convite
+      function edits() {
+        return me() in resource.data.ids
+          && !changed().hasAny(['ids', 'owner'])
+          && onlyMyName(resource.data.names) && myNameOk(request.resource.data);
+      }
+      function joins() {
+        return resource.data.open == true && !(me() in resource.data.ids)
+          && changed().hasOnly(['ids', 'names', 'open', 'at'])
+          && request.resource.data.ids == resource.data.ids.concat([me()])
+          && request.resource.data.open == false
+          && onlyMyName(resource.data.names) && myNameOk(request.resource.data);
+      }
+      function leaves() {
+        return me() in resource.data.ids
+          && changed().hasOnly(['ids', 'owner', 'open', 'at'])
+          && request.resource.data.ids == resource.data.ids.removeAll([me()])
+          && (request.resource.data.owner == resource.data.owner || resource.data.owner == me());
+      }
+      // Quem criou pode tirar gente (nunca pôr)
+      function kicks() {
+        return resource.data.owner == me() && me() in request.resource.data.ids
+          && changed().hasOnly(['ids', 'open', 'at'])
+          && resource.data.ids.hasAll(request.resource.data.ids)
+          && request.resource.data.ids.size() < resource.data.ids.size();
+      }
+
+      allow get: if signedIn() && (me() in resource.data.ids || resource.data.open == true);
+      allow list: if signedIn() && me() in resource.data.ids;
+      allow create: if signedIn() && sid.matches('^[a-z0-9]{24}$')
+        && okList(request.resource.data)
+        && request.resource.data.owner == me()
+        && request.resource.data.ids == [me()]
+        && request.resource.data.names.keys().hasOnly([me()]) && myNameOk(request.resource.data);
+      allow update: if signedIn() && okList(request.resource.data) && (edits() || joins() || leaves() || kicks());
+      allow delete: if signedIn() && resource.data.ids == [me()];
+
+      match /places/{pid} {
+        function ids() { return get(/databases/$(database)/documents/shared/$(sid)).data.ids; }
+        function textOk(v, max) { return v is string && v.size() <= max; }
+        function numOk(v) { return v == null || v is number; }
+        function mineOk(m) {
+          return m == null || (m is map
+            && m.keys().hasOnly(['hot', 'status', 'rating', 'value', 'again', 'review', 'visitedAt', 'visits'])
+            && m.status in ['want', 'been'] && m.hot is bool
+            && textOk(m.review, 500) && m.visits is list && m.visits.size() <= 200);
+        }
+        function okPlace(d) {
+          return d.keys().hasOnly(['name', 'url', 'address', 'region', 'note', 'tags', 'kind', 'lat', 'lng', 'pinBy', 'addedAt', 'by', 'people', 'gone', 'at'])
+            && d.keys().hasAll(['name', 'people', 'gone', 'at'])
+            && textOk(d.name, 80) && textOk(d.url, 500) && (d.url == '' || d.url.matches('(?i)^https?://.*'))
+            && textOk(d.address, 160) && textOk(d.region, 40) && textOk(d.note, 300)
+            && d.tags is list && d.tags.size() <= 20
+            && (d.kind == null || textOk(d.kind, 20))
+            && numOk(d.lat) && numOk(d.lng) && textOk(d.pinBy, 10) && textOk(d.by, 128)
+            && d.addedAt is number && d.at is number && d.gone is bool && d.people is map
+            && mineOk(d.people.get(me(), null));
+        }
+        allow read: if signedIn() && me() in ids();
+        allow create: if signedIn() && me() in ids() && pid.matches('^[A-Za-z0-9-]{1,40}$')
+          && okPlace(request.resource.data) && request.resource.data.people.keys().hasOnly([me()]);
+        allow update: if signedIn() && me() in ids() && okPlace(request.resource.data)
+          && request.resource.data.people.diff(resource.data.people).affectedKeys().hasOnly([me()]);
+        // Apagar de verdade só quando a última pessoa fecha a lista; antes disso é gone = true
+        allow delete: if signedIn() && ids() == [me()];
+      }
+    }
+
     // Todo o resto fechado
     match /{document=**} {
       allow read, write: if false;

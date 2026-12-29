@@ -217,7 +217,7 @@ TobaTurism/                  (desde v1.55; ver 3.13)
   TobaTurism-Places.html   Toba Places: listas (?lista=<id> abre uma) e lugares; ?title=&text=&url= = veio do Compartilhar (abre "Lugar novo" já preenchido)
                              -> js/turism-metrics.js + ../TobaHealth/js/health-metrics.js + ../TobaRoutine/js/routine-metrics.js
                                 + ../TobaKitchen/js/kitchen-recipes.js + ../TobaRacing/js/racing-metrics.js + ../assets/toba-player.js (desde v1.56)
-                                + js/turism-core.js + js/places-contas.js (v3.16: contas puras) + js/places-map.js + js/places-tela.js (v3.16: a tela: ingresso, carimbo, ficha, Fui, roteiro, sorteio) + js/places.js (formulários e abertura, sempre o último); css/places.css
+                                + js/turism-core.js + js/places-contas.js (v3.16: contas puras) + js/places-dupla.js (v3.18: 👥 lista junto pela nuvem) + js/places-map.js + js/places-tela.js (v3.16: a tela: ingresso, carimbo, ficha, Fui, roteiro, sorteio) + js/places.js (formulários e abertura, sempre o último); css/places.css
   js/places-map.js         🗺️ Mapa (Leaflet carregado na hora, pinos, busca no Nominatim, pôr pino tocando, "perto de mim") (desde v1.56)
   js/turism-metrics.js     Regras puras (resumo, link do Maps / busca, roteiro) + catálogos TURISM_TAGS e TURISM_RATINGS. Também no portal
   js/turism-core.js        Dono do TOBA_TURISM_DB + turismOpenExternal (abre o Maps; no APK vai pelo próprio WebView)
@@ -508,7 +508,7 @@ Dono: [TobaDiet/js/diet-core.js](TobaDiet/js/diet-core.js) (`dietDb`, trava `isD
 ### 4.2 ☁️ Conta e nuvem + 4.3 🤝 Toba dos amigos → **[docs/cloud.md](docs/cloud.md)**
 
 - Local primeiro: o `localStorage` é a casa dos dados; a nuvem (Firebase `toba-solutions`) é cópia por conta. Toda página carrega `toba-cloud.js` logo depois do `toba-common.js`. Banco novo de app novo = item novo em `TOBA_CLOUD_KEYS` (nunca trocar uma `key`).
-- Amigos veem só a vitrine (`profiles/{uid}`), **Bank nunca**.
+- Amigos veem só a vitrine (`profiles/{uid}`), **Bank nunca**. Lista do Places só é compartilhada com quem aceitou o convite dela (`shared/{sid}`, v3.18).
 - **Regras do Firestore = [firebase/firestore.rules](firebase/firestore.rules)** (desde v2.21 no repo; antes só no projeto do Claude). Mudou a estrutura da nuvem (toba-cloud.js / toba-social.js)? Mude esse arquivo **e** avise o Rafa pra colar no console do Firebase › Firestore › Regras › Publicar (sem isso dá "A nuvem recusou"). Ver [firebase/README.md](firebase/README.md).
 - Formato no Firestore, sincronização, versões guardadas, vitrine, pedidos e regras explicadas: docs/cloud.md.
 

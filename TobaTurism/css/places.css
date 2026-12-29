@@ -607,6 +607,232 @@ button.pl-stamp {
   display: none;
 }
 
+/* 👥 Lista junto (v3.18) */
+.pl-duo {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 6px 12px;
+  border: 1px dashed color-mix(in srgb, var(--turism) 45%, transparent);
+  border-radius: 12px;
+  background: none;
+  color: var(--text-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pl-duo i {
+  font-style: normal;
+}
+
+.pl-duo.is-on {
+  border: 0;
+  background: #101820;
+  color: var(--text);
+}
+
+.pl-faces {
+  display: flex;
+}
+
+.pl-face {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rc) 60%, #131a22);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.pl-faces .pl-face + .pl-face {
+  margin-left: -9px;
+}
+
+.pl-list .pl-faces {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.pl-people > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+}
+
+.pl-people b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pl-people span:not(.pl-face) {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.pl-people button,
+.pl-leave {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: #ff8b84;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pl-leave {
+  width: 100%;
+}
+
+.pl-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 18px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--turism) 16%, #131a22);
+  text-align: center;
+}
+
+.pl-invite i {
+  font-style: normal;
+  font-size: 2.4rem;
+  line-height: 1.2;
+}
+
+.pl-invite b {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.pl-invite span {
+  color: var(--text-2);
+  font-size: 0.88rem;
+}
+
+.pl-star {
+  min-width: 78px;
+  min-height: 64px;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: none;
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pl-star i {
+  font-style: normal;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  filter: grayscale(1) opacity(0.55);
+}
+
+.pl-star.is-on {
+  border-color: var(--c-ouro);
+  background: color-mix(in srgb, var(--c-ouro) 14%, transparent);
+  color: var(--text);
+}
+
+.pl-star.is-on i {
+  filter: none;
+  animation: plPop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.pl-ticket-facts .pl-hot {
+  flex-basis: 100%;
+  font-size: 0.82rem;
+  color: var(--c-ouro);
+}
+
+/* 💘 as duas estrelas se encontram */
+.pl-match {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+.pl-match > * {
+  grid-area: 1 / 1;
+  font-style: normal;
+  font-size: 3.4rem;
+}
+
+.pl-match i {
+  animation: plMeet 0.55s cubic-bezier(0.5, 0, 0.8, 0.5) both;
+}
+
+.pl-match i:first-child {
+  --from: -46vw;
+}
+
+.pl-match i:nth-child(2) {
+  --from: 46vw;
+}
+
+.pl-match b {
+  font-size: 6.5rem;
+  animation: plHeart 0.95s cubic-bezier(0.2, 0.9, 0.3, 1) 0.5s both;
+}
+
+@keyframes plMeet {
+  from {
+    transform: translateX(var(--from)) rotate(-60deg);
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes plHeart {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  40%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}
+
 /* Ficha */
 .pl-card-top {
   display: flex;

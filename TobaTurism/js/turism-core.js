@@ -11,6 +11,7 @@ const TURISM_BACKUP_KEY = "TOBA_TURISM_DB_AUTO_BACKUP";
 
 // Trava: fica false se o banco salvo estiver ilegível, para não sobrescrever.
 let isTurismDbLoaded = false;
+let turismRaw = null; // texto guardado que o turismDb da memória representa (v3.18: a lista junto confere antes de gravar)
 
 function createEmptyTurismDb() {
   return {
@@ -23,7 +24,10 @@ function createEmptyTurismDb() {
     //             v1.57: region: "" | texto livre até 40 (bairro/região, ex. "Pinheiros", "Zona Sul"),
     //             v1.65: review: "" | texto livre até 500 (como foi a visita; só de quem "já foi"),
     //             v3.16 (opcionais): visits: ["AAAA-MM-DD"] (outras idas; a primeira segue no visitedAt),
-    //                    pinBy: "mao" (pino posto pela pessoa: o app nunca troca sozinho) }]
+    //                    pinBy: "mao" (pino posto pela pessoa: o app nunca troca sozinho),
+    //             v3.18 (opcionais): hot: true (⭐ quero muito); só em lista junto: by (uid de quem pôs),
+    //                    others: { uid: o que a pessoa achou }, base: última cópia combinada com a nuvem }]
+    // lists[] v3.18 (opcionais): share (👥 lista junto, ver places-dupla.js) e gone: [{ id, at }] (apagados que faltam subir)
   };
 }
 
@@ -38,6 +42,8 @@ function normalizeTurismDb(db) {
     if (l.emoji === undefined) l.emoji = "📍";
     if (l.city === undefined) l.city = "";
     if (l.createdAt === undefined) l.createdAt = 0;
+    // v3.18
+    if (l.share !== undefined && !(l.share && typeof l.share === "object" && typeof l.share.id === "string" && Array.isArray(l.share.ids))) delete l.share;
   });
   out.places = Array.isArray(out.places) ? out.places.filter((p) => p && typeof p === "object" && p.id !== undefined) : [];
   out.places.forEach((p) => {
@@ -81,6 +87,7 @@ function normalizeTurismDb(db) {
 
 function loadTurismDb() {
   const raw = localStorage.getItem(TURISM_KEY);
+  turismRaw = raw;
   if (!raw) {
     isTurismDbLoaded = true;
     return createEmptyTurismDb();
@@ -104,10 +111,13 @@ function saveTurismDb(options = {}) {
   }
   // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
   // se ela não couber, o banco de verdade é gravado mesmo assim
-  if (!tobaStoreDb(TURISM_KEY, TURISM_BACKUP_KEY, JSON.stringify(turismDb))) {
+  const text = JSON.stringify(turismDb);
+  if (!tobaStoreDb(TURISM_KEY, TURISM_BACKUP_KEY, text)) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }
+  turismRaw = text;
+  if (typeof onTurismSaved === "function") onTurismSaved(); // 👥 lista junto (places-dupla.js)
   if (!options.silent) tobaSaved();
   return true;
 }
@@ -167,9 +177,11 @@ async function importTurismBackup(text) {
 }
 
 async function resetTurismData() {
-  const ok = await showPageMessage("Apaga TUDO do Toba Tourism (todas as listas e lugares). Não dá para desfazer!", { title: "Apagar tudo?", icon: "🚨", confirm: true, confirmLabel: "Apagar tudo" });
+  const shared = turismDb.lists.some((l) => l.share);
+  const ok = await showPageMessage(`Apaga TUDO do Toba Tourism (todas as listas e lugares). Não dá para desfazer!${shared ? " As listas que tu monta junto com alguém voltam da nuvem: pra largar elas, usa o Sair dentro da lista." : ""}`, { title: "Apagar tudo?", icon: "🚨", confirm: true, confirmLabel: "Apagar tudo" });
   if (!ok) return;
   localStorage.removeItem(TURISM_KEY); // só a chave deste app
+  turismRaw = null;
   turismDb = createEmptyTurismDb();
   isTurismDbLoaded = true;
   closeDataModal();

@@ -9,3 +9,4 @@ Firebase console (projeto `toba-solutions` › Firestore Database › Regras).
 - Sempre os dois juntos: este arquivo tem que ser igual ao do console.
 - Histórico: v1.59 (`users/{uid}/**` só o dono), v1.61 (`usernames`, `profiles`,
   `friends`, `requests`). v2.21: entrou no repo. v2.83: `requests` só aceita `at` numérico.
+  v3.18: `shared` (👥 lista junto do Toba Places).

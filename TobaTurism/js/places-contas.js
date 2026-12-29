@@ -195,6 +195,8 @@ function placeWaitText(addedAt, now) {
   return `há ${years} ${years === 1 ? "ano" : "anos"}`;
 }
 
+const placeOthersHot = (p) => Object.values(p.others || {}).some((m) => m && m.hot);
+
 // Todas as idas, da primeira pra última (visitedAt + "fui de novo")
 function placeVisits(p) {
   if (!p || p.status !== "been") return [];
@@ -242,6 +244,13 @@ function placesSuggestOrder(places, { me = null, day = 0, wet = false } = {}) {
   }
   if (me && places.some((p) => turismHasPin(p))) {
     return places.slice().sort((a, b) => (placeKm(a, me) ?? Infinity) - (placeKm(b, me) ?? Infinity) || (a.addedAt || 0) - (b.addedAt || 0));
+  }
+  // ⭐ Quero muito fura a fila dia sim, dia não (todo dia, se forem 3 ou mais). 💘 match primeiro.
+  const hot = places.filter((p) => p.hot);
+  if (hot.length && hot.length < places.length && (hot.length > 2 || day % 2 === 0)) {
+    const match = hot.filter((p) => placeOthersHot(p));
+    const first = match.length ? match : hot;
+    return [...placesSuggestOrder(first, { day }), ...placesSuggestOrder(places.filter((p) => !first.includes(p)), { day: 1 })];
   }
   const old = places.slice().sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
   const at = old.length ? day % old.length : 0;

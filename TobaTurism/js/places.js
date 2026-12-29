@@ -179,7 +179,7 @@ function openListSheet(list, idea = null) {
   document.getElementById("listSheetTitle").textContent = list ? "✏️ Editar lista" : "🗂️ Lista nova";
   document.getElementById("listId").value = list ? list.id : "";
   document.getElementById("listName").value = list ? list.name : idea ? idea.name : "";
-  document.getElementById("deleteListBtn").hidden = !list;
+  document.getElementById("deleteListBtn").hidden = !list || Boolean(list.share); // lista junto: primeiro sai dela (👥)
   placesState.listForm = {
     emoji: list ? list.emoji : idea ? idea.emoji : "📍",
     city: list ? String(list.city || "") : placesState.city || TURISM_DEFAULT_CITY,
@@ -363,7 +363,9 @@ function renderPlaceForm() {
     .join("");
   // Escolher a lista: quando há mais de uma, ou quando veio do Compartilhar do Maps
   const lists = [...turismDb.lists].sort((a, b) => listActivity(b) - listActivity(a));
-  document.getElementById("placeListBox").hidden = !(lists.length > 1 || f.fromShare || !lists.length);
+  const editing = turismFindPlace(document.getElementById("placeId").value);
+  const stuck = Boolean(editing && turismFindList(editing.listId)?.share); // lugar de lista junto não muda de lista
+  document.getElementById("placeListBox").hidden = stuck || !(lists.length > 1 || f.fromShare || !lists.length);
   document.getElementById("placeListChips").innerHTML = lists.length
     ? lists.map((l) => chipHtml({ label: `${escapeHtml(l.emoji)} ${escapeHtml(l.name)}`, on: f.listId === l.id, action: "pickPlaceList", data: { id: l.id } })).join("")
     : `<span class="tr-hint">Vai entrar numa lista nova: 📍 Quero conhecer</span>`;
@@ -575,6 +577,7 @@ async function savePlace() {
     if (old) {
       Object.assign(place, fields, { listId: home });
       if (!been) delete place.visits;
+      else delete place.hot;
       const coords = turismCoordsFromUrl(place.url);
       // Link ou endereço mudou: o pino antigo pode estar errado, procura de novo. Pino posto na mão fica,
       // a não ser que o link novo traga a coordenada.
@@ -624,8 +627,14 @@ function editPlace(el) {
 function deletePlace() {
   const p = turismFindPlace(document.getElementById("placeId").value);
   if (!p) return;
+  const home = turismFindList(p.listId);
+  if (home?.share && shareOthersBeen(p)) {
+    showPageMessage("Alguém da lista já carimbou esse lugar, então ele fica. Assim ninguém perde a visita.", { title: "Esse tem carimbo", icon: "🛂" });
+    return;
+  }
   if (!turismCommit(() => {
     turismDb.places = turismDb.places.filter((x) => x.id !== p.id);
+    if (home?.share) home.gone = [...(home.gone || []).filter((g) => g.id !== p.id), { id: p.id, at: Date.now() }];
   })) return;
   closeTobaModal("placeSheet");
   renderAll();
@@ -673,6 +682,12 @@ function openImport() {
 }
 
 function importList() {
+  const invite = shareInviteId(document.getElementById("importText").value);
+  if (invite) {
+    closeTobaModal("importSheet");
+    openInvite(invite);
+    return;
+  }
   const parsed = turismParseListText(document.getElementById("importText").value);
   if (!parsed.places.length) {
     showPageMessage("Não achei nenhum lugar nesse texto. Ele precisa vir do 📤 Mandar do Toba Places (com as linhas 📌 e ✅).", { title: "Hmm 🤔", icon: "📥" });
@@ -809,7 +824,11 @@ window.addEventListener("pageshow", (event) => {
   // Compartilhar do Google Maps direto pro Toba (app instalado pelo Chrome: share_target do manifest;
   // APK 2.1+: o MainActivity recebe o ACTION_SEND e abre esta página com os mesmos ?title=&text=)
   const shared = [params.get("title"), params.get("text"), params.get("url")].filter(Boolean).join("\n");
-  if (shared.trim()) {
+  // v3.18: convite de lista junto, pelo link ou pelo Compartilhar do WhatsApp
+  const invite = shareInviteId(window.location.search) || shareInviteId(shared);
+  if (invite) {
+    openInvite(invite);
+  } else if (shared.trim()) {
     try {
       const url = new URL(window.location.href);
       ["title", "text", "url"].forEach((k) => url.searchParams.delete(k));
@@ -819,4 +838,5 @@ window.addEventListener("pageshow", (event) => {
     }
     openPlaceSheet(null, turismParseShared(shared));
   }
+  shareStart();
 })();

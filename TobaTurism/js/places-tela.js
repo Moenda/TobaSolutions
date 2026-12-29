@@ -69,6 +69,12 @@ function undoPlaces() {
 // Devolve um lugar exatamente como era antes (ou põe de volta, se foi apagado)
 function putPlaceBack(copy) {
   const i = turismDb.places.findIndex((p) => p.id === copy.id);
+  // Lista junto: o que chegou da nuvem nesse meio tempo continua valendo, e o apagado desmarca
+  ["base", "others"].forEach((k) => {
+    if (i >= 0 && turismDb.places[i][k]) copy[k] = turismDb.places[i][k];
+  });
+  const home = turismFindList(copy.listId);
+  if (home?.gone) home.gone = home.gone.filter((g) => g.id !== copy.id);
   if (i >= 0) turismDb.places[i] = copy;
   else turismDb.places.push(copy);
 }
@@ -248,6 +254,7 @@ function renderLists() {
       <span class="pl-list-icon" aria-hidden="true">${escapeHtml(list.emoji)}</span>
       <b class="pl-list-name">${escapeHtml(list.name)}</b>
       <span class="pl-list-sub">${s.want ? `<b>${s.want}</b> pra ir` : s.total ? "Zerou! 🏆" : "vazia, bora encher"}${s.been ? ` · ${s.been} ✅` : ""}</span>
+      ${list.share ? `<span class="pl-faces" role="img" aria-label="Lista junto com mais gente">${sharePeople(list).slice(0, 4).map((uid) => shareFace(list, uid)).join("")}</span>` : ""}
     </div>`;
   }).join("")}</div>`);
 }
@@ -305,6 +312,9 @@ function placeTicketHtml(p, { big = false, showList = false } = {}) {
   const wait = placeWaitText(p.addedAt, Date.now());
   const tags = p.tags.map((k) => turismTag(k)).filter(Boolean);
   const id = escapeHtml(p.id);
+  const been = Object.entries(p.others || {}).filter(([, m]) => m.status === "been");
+  const hotNames = shareHotOthers(p).map((uid) => shareName(list, uid));
+  const star = shareIsMatch(p) ? `💘 Deu match${big ? ` com ${hotNames.join(" e ")}` : ""}` : p.hot ? "⭐ Quero muito" : hotNames.length ? `⭐ ${hotNames.join(" e ")} quer muito` : "";
   return `<article class="pl-ticket${big ? " is-big" : ""}" data-place="${id}" style="--rc:${kind ? tobaColorOf(kind.key) : "var(--turism)"}">
     <div class="pl-ticket-body" role="button" tabindex="0" data-click="openPlace" data-id="${id}">
       <span class="pl-ticket-icon" aria-hidden="true">${kind ? kind.icon : "📌"}</span>
@@ -312,7 +322,7 @@ function placeTicketHtml(p, { big = false, showList = false } = {}) {
         <b class="pl-ticket-name">${escapeHtml(p.name)}</b>
         ${where ? `<span class="pl-ticket-where">${escapeHtml(where)}</span>` : ""}
         ${p.note ? `<span class="pl-ticket-note">📝 ${escapeHtml(p.note)}</span>` : ""}
-        <span class="pl-ticket-facts">${placesPlan[p.id] ? `<b class="pl-when">📅 ${placePlanText(placesPlan[p.id], toIsoDate())}</b>` : ""}${km ? `<b>📍 ${km}</b>` : ""}${showList && list ? `<span>${escapeHtml(list.emoji)} ${escapeHtml(list.name)}</span>` : ""}${tags.map((t) => `<span>${t.icon} ${t.label}</span>`).join("")}${wait ? `<span>⏳ ${wait}</span>` : ""}</span>
+        <span class="pl-ticket-facts">${star ? `<b class="pl-hot">${escapeHtml(star)}</b>` : ""}${been.map(([uid, m]) => `<b>🛂 ${escapeHtml(shareName(list, uid))} já foi ${turismRating(m.rating)?.icon || ""}</b>`).join("")}${placesPlan[p.id] ? `<b class="pl-when">📅 ${placePlanText(placesPlan[p.id], toIsoDate())}</b>` : ""}${km ? `<b>📍 ${km}</b>` : ""}${showList && list ? `<span>${escapeHtml(list.emoji)} ${escapeHtml(list.name)}</span>` : ""}${tags.map((t) => `<span>${t.icon} ${t.label}</span>`).join("")}${wait ? `<span>⏳ ${wait}</span>` : ""}</span>
       </span>
     </div>
     <div class="pl-stub">
@@ -349,6 +359,7 @@ function placeVisitedHtml(p, { showList = false } = {}) {
     <span class="pl-visited-text">
       <b>${escapeHtml(p.name)}</b>
       ${verdict.length ? verdict.map((v) => `<span>${v}</span>`).join("") : "<span>Sem nota ainda</span>"}
+      ${Object.entries(p.others || {}).filter(([, m]) => m.status === "been").map(([uid, m]) => `<span><b>${escapeHtml(shareName(list, uid))}:</b> ${placeVerdict(m)[0] || "foi também"}</span>`).join("")}
       ${p.review ? `<q>${escapeHtml(p.review)}</q>` : p.note ? `<span>📝 ${escapeHtml(p.note)}</span>` : ""}
       <small>${[p.region && `🏘️ ${escapeHtml(p.region)}`, placeKmText(placeKm(p, placesHere())), showList && list && `${escapeHtml(list.emoji)} ${escapeHtml(list.name)}`].filter(Boolean).join(" · ")}</small>
     </span>
@@ -372,6 +383,7 @@ function renderListView(list) {
       <span>${[list.city && `🏙️ ${escapeHtml(list.city)}`, s.been && `✅ já fui em ${s.been}`].filter(Boolean).join(" · ")}</span>
     </span>
     <button type="button" class="tr-hero-edit" data-click="editCurrentList" aria-label="Editar lista">✏️</button>`;
+  document.getElementById("listDuo").innerHTML = shareStripHtml(list);
 
   document.getElementById("listActions").hidden = !s.total;
   document.getElementById("filterTabs").hidden = !s.total;
@@ -458,12 +470,17 @@ function openPlace(el) {
     <div class="pl-card-top" style="--rc:${kind ? tobaColorOf(kind.key) : "var(--turism)"}">
       ${been ? placeStampHtml(p) : `<span class="pl-ticket-icon" aria-hidden="true">${kind ? kind.icon : "📌"}</span>`}
       <span class="pl-card-what"><b>${kind ? kind.label : been ? "Já fui" : "Quero ir"}</b><span>${escapeHtml(list?.emoji || "")} ${escapeHtml(list?.name || "")}</span>${placeKm(p, placesHere()) !== null ? `<span>📍 a ${placeKmText(placeKm(p, placesHere()))}</span>` : ""}</span>
+      ${been ? "" : `<button type="button" class="pl-star${p.hot ? " is-on" : ""}" aria-pressed="${Boolean(p.hot)}" data-click="toggleHot" data-id="${id}"><i>⭐</i>Quero muito</button>`}
     </div>
     <ul class="pl-facts">
       ${placesPlan[p.id] ? line("📅", `<b>Marcado: ${placePlanText(placesPlan[p.id], toIsoDate())}</b>`) : ""}
       ${line("🏘️", escapeHtml(p.region))}
       ${line("📍", escapeHtml(p.address))}
       ${line("📝", escapeHtml(p.note))}
+      ${p.by && list?.share && p.by !== list.share.me ? line("🎟️", `Quem pôs: ${escapeHtml(shareName(list, p.by))}`) : ""}
+      ${Object.entries(p.others || {}).map(([uid, m]) => (m.status === "been"
+    ? line("🛂", `<b>${escapeHtml(shareName(list, uid))}</b> foi${placeLastVisit(m) ? ` em ${isoToBrDate(placeLastVisit(m))}` : ""}${placeVerdict(m).length ? `<br>${placeVerdict(m).join("<br>")}` : ""}${m.review ? `<br>"${escapeHtml(m.review)}"` : ""}`)
+    : m.hot ? line(p.hot ? "💘" : "⭐", `<b>${escapeHtml(shareName(list, uid))}</b> quer muito ir${p.hot ? ". Deu match!" : ""}`) : "")).join("")}
       ${line("💡", p.tags.map((k) => turismTag(k)).filter(Boolean).map((t) => t.label).join(", "))}
       ${been ? line("🏅", placeVerdict(p).join("<br>")) : ""}
       ${been ? line("✍️", escapeHtml(p.review)) : ""}
@@ -547,7 +564,17 @@ function renderRate() {
   const other = r.date !== today && r.date !== yesterday;
   document.getElementById("rateDayChips").innerHTML = chipHtml({ label: "Hoje", on: r.date === today, action: "pickRateDay", data: { date: today } })
     + chipHtml({ label: "Ontem", on: r.date === yesterday, action: "pickRateDay", data: { date: yesterday } })
+    + rateTogetherChips(r, today, yesterday)
     + chipHtml({ label: other ? `📅 ${isoToBrDate(r.date)}` : "📅 Outro dia", on: other, action: "pickRateDay", data: { date: "" } });
+}
+
+// Alguém da lista já foi: um toque pra pôr o mesmo dia
+function rateTogetherChips(r, today, yesterday) {
+  const p = turismFindPlace(r.id);
+  const list = turismFindList(p?.listId);
+  const seen = new Set([today, yesterday]);
+  return Object.entries(p?.others || {}).map(([uid, m]) => [uid, placeLastVisit(m)]).filter(([, d]) => d && !seen.has(d) && seen.add(d))
+    .map(([uid, d]) => chipHtml({ label: `👥 Com ${escapeHtml(shareName(list, uid))}, ${d.slice(8)}/${d.slice(5, 7)}`, on: r.date === d, action: "pickRateDay", data: { date: d } })).join("");
 }
 
 function pickRateDay(el) {
@@ -591,6 +618,7 @@ function saveRate() {
     } else {
       p.status = "been";
       p.visitedAt = r.date;
+      delete p.hot;
     }
     p.rating = r.rating;
     p.value = r.value;
