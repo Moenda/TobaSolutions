@@ -127,6 +127,18 @@ function getMoney(id) {
   return parseFloat(val) || 0;
 }
 
+// Texto do Cloba (Pesagem e Combustível): data escrita -> "AAAA-MM-DD". Sem ano = a última vez que esse dia passou. Futuro ou dia que não existe = ""
+function tobaPasteDay(col, today) {
+  if (/^hoje$/i.test(col)) return today;
+  if (/^ontem$/i.test(col)) return tobaAddDays(today, -1);
+  const m = col.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?$/);
+  if (!m) return "";
+  const thisYear = Number(today.slice(0, 4));
+  const years = m[3] ? [Number(m[3].length === 2 ? `20${m[3]}` : m[3])] : [thisYear, thisYear - 1];
+  const days = years.map((y) => `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`);
+  return days.find((d) => d <= today && !isNaN(new Date(`${d}T12:00:00`)) && toIsoDate(new Date(`${d}T12:00:00`)) === d) || "";
+}
+
 function parseTobaDecimal(valStr) {
   if (!valStr) return null;
   const parsed = parseFloat(valStr.toString().replace(",", "."));
@@ -899,7 +911,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v3.08";
+const TOBA_PATCH_VERSION = "v3.09";
 
 // v2.21: faxina de chave que ninguém lê mais (só apaga, nunca é dado do usuário).
 // toba_mapbox_state = plano B do mapa clássico do Drive (v1.69), sem uso desde v1.70.

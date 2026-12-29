@@ -5215,3 +5215,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir o Gastos e olhar a barra do mês. Lançar um gasto grande e ver o listrado esticar.
 
 **Commit sugerido:** `v3.08 - Gastos: listrado da previsao na barra do mes e texto do cofre`
+
+---
+
+## v3.09 — Combustível: tanque esquecido não é mais problema
+
+**Arquivos novos/alterados:** `TobaRacing/js/combustivel-colar.js` (NOVO), `TobaRacing/js/combustivel.js`, `TobaRacing/js/combustivel-painel.js`, `TobaRacing/js/combustivel-graficos.js`, `TobaRacing/js/racing-metrics.js`, `TobaRacing/js/racing-stats.js`, `TobaRacing/TobaRacing-Combustivel.html`, `TobaRacing/css/combustivel.css`, `TobaHealth/js/pesagem-colar.js`, `assets/toba-common.js`, `testes/combustivel.test.js`, `sw.js`, `CLAUDE.md`, `docs/racing.md`.
+
+1. **📥 Colar do Cloba:** manda os recibos do posto no chat, copia o texto que o Cloba devolver e cola no + Abastecer. Vários tanques de uma vez, com prévia. Colar de novo não duplica.
+2. **📍 Sem odômetro também vale:** o tanque entra no gasto, nos litros e no ritmo. Os km aparecem estimados, marcados com ~.
+3. **🔗 Medidos juntos:** o próximo tanque cheio com odômetro dá o km/l de verdade de todos os que ficaram sem. A média não estraga.
+4. **Achou o odômetro depois?** Abre o tanque e põe. Os outros palpites se acertam sozinhos.
+5. **Sem trapaça:** km estimado não vira recorde nem conquista.
+6. **Digitar só o final do odômetro** agora acerta mesmo com vários tanques sem anotar no meio.
+
+**Dados:** o odômetro do abastecimento agora pode ficar vazio. O palpite não é gravado. Bancos e backups antigos continuam iguais.
+
+**Como testar:** + Abastecer, 📥 Colar do Cloba, colar dois tanques sem odômetro e anotar. Depois anotar um tanque cheio com odômetro e ver os três medidos juntos.
+
+**Commit sugerido:** `v3.09 - Combustivel: colar recibos do Cloba e tanque sem odometro`

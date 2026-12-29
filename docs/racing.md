@@ -13,7 +13,7 @@ Arquivos: [TobaRacing/js/racing-core.js](../TobaRacing/js/racing-core.js) (dono 
   version: 1,
   car: { name: "", tank: number|null },   // apelido e litros do tanque (⚙️ "🚗 Meu carro"); tank dá a autonomia
   fuelings: [ {
-    id: "f-<ts>-<rand4>", date: "AAAA-MM-DD", odometer: number /* km do painel */,
+    id: "f-<ts>-<rand4>", date: "AAAA-MM-DD", odometer: number|null /* km do painel; null = anotado sem ele (v3.09) */,
     liters: number, price: number|null /* R$/l, até 3 casas */, total: number|null /* R$ */,
     fuel: "gasolina"|"etanol"|"diesel" /* key de RACING_FUELS */, full: bool /* encheu o tanque */,
     missed: bool /* teve abastecimento antes deste que não foi anotado */, note: string, createdAt: ms
@@ -51,3 +51,10 @@ Arquivos: [TobaRacing/js/racing-core.js](../TobaRacing/js/racing-core.js) (dono 
   - **Folha**: `racingOdoGuess` (digitou só "912"), `racingPreviewSegment` (km/l antes de salvar) e `racingFuelingDoubts` (número estranho só pergunta). Data no futuro é recusada. Gravar = `racingCommit` (volta atrás se não couber). Apagar tem Desfazer (`.undo-bar`, agora no toba-common.css).
   - **Gráficos** (`combustivel-graficos.js`): um desenho só pros três (`FUEL_CHARTS`); tocar num ponto mostra os números em cima.
   - Testes: `testes/combustivel.test.js`.
+- **📍 Tanque sem odômetro (v3.09)**: `odometer: null` no banco. O palpite **nunca é gravado**.
+  - `racingOrderedFuelings` põe ele no lugar pela data. `racingSortedFuelings` (a que as telas usam) devolve uma **cópia** com `odoEst: true` e o odômetro estimado: km entre dois odômetros de verdade repartidos por litros x km/l do combustível; sem o próximo ainda, a média do carro. Pra gravar, sempre buscar o original em `racingDb.fuelings` pelo id.
+  - **km/l:** ele não abre nem fecha trecho, só soma os litros. O próximo cheio com odômetro mede todos juntos (`segments[].tanks`), e esse número é real. Km/l de um tanque estimado sozinho não existe.
+  - **Conquistas:** estimado não dá km (`racingKm`), e trecho com `tanks > 1` não vale pro "um tanque só com 500 km" (`racingRoad`).
+  - **Validação:** só contra odômetro de verdade (`racingNeighbors`, `racingOdoClash`). O palpite de quem digita "912" parte do estimado (`expect`).
+  - **Mês:** `kmEst` = uma ponta é estimada: a tela mostra `~` e o custo por km não usa esses km.
+- **📥 Colar do Cloba (v3.09)**: `combustivel-colar.js`, sempre depois do combustivel.js. Texto `TANQUE | dd/mm/aaaa` com uma linha por dado (Combustível, Litros, Total, Preço, Odômetro, Encheu, Obs); só data e litros são obrigatórios. `fuelPastePlan`: mesma data e mesmos litros = já anotado (não duplica; só completa o odômetro que faltava). Não oferece o Toba Bank. A data colada é lida por `tobaPasteDay` (toba-common), a mesma da Pesagem.

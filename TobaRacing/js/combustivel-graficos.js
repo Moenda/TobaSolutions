@@ -16,7 +16,7 @@ const FUEL_CHARTS = {
     read: (v) => `${formatRacingKml(v)} km/l`,
     points: (s) => s.segments.map((x) => ({
       v: x.kml, date: isoToBrDate(x.date).slice(0, 5), color: fuelColor(x.fuels[0]), fuel: x.fuels.length > 1 ? "mistura" : x.fuels[0],
-      sub: `Tanque de ${isoToBrDate(x.date)}, ${formatRacingKm(x.km)} km`,
+      sub: `${x.tanks > 1 ? `${x.tanks} tanques juntos até` : "Tanque de"} ${isoToBrDate(x.date)}, ${formatRacingKm(x.km)} km`,
     })),
   },
   spent: {

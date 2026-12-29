@@ -33,33 +33,105 @@ function racingIsIso(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
 }
 
-// Abastecimentos válidos em ordem de odômetro (empate: data, depois quem foi criado antes)
+// Abastecimentos válidos em ordem de odômetro (empate: data, depois quem foi criado antes).
+// v3.09: quem não tem odômetro entra pela data, depois do último daquele dia ou de antes.
+function racingOrderedFuelings(db) {
+  const list = (db && Array.isArray(db.fuelings) ? db.fuelings : []).filter((f) => f && racingIsIso(f.date) && racingNum(f.liters) > 0);
+  const byAge = (a, b) => String(a.date).localeCompare(String(b.date)) || racingNum(a.createdAt) - racingNum(b.createdAt);
+  const out = list.filter((f) => racingNum(f.odometer) > 0).sort((a, b) => racingNum(a.odometer) - racingNum(b.odometer) || byAge(a, b));
+  list.filter((f) => !(racingNum(f.odometer) > 0)).sort(byAge).forEach((f) => {
+    let at = out.length;
+    while (at > 0 && out[at - 1].date > f.date) at -= 1;
+    out.splice(at, 0, f);
+  });
+  return out;
+}
+
+/* A lista que as telas usam. Tanque sem odômetro (v3.09) sai como CÓPIA com odoEst: true e um odômetro
+ * estimado: os km entre dois odômetros de verdade divididos pelos litros de cada tanque (e pelo km/l do
+ * combustível). Sem o próximo ainda, usa a tua média. O palpite nunca é gravado: chegou um número de
+ * verdade, ele se acerta sozinho. */
 function racingSortedFuelings(db) {
-  const list = db && Array.isArray(db.fuelings) ? db.fuelings : [];
-  return list
-    .filter((f) => f && racingIsIso(f.date) && racingNum(f.odometer) > 0 && racingNum(f.liters) > 0)
-    .slice()
-    .sort((a, b) => racingNum(a.odometer) - racingNum(b.odometer)
-      || String(a.date).localeCompare(String(b.date))
-      || racingNum(a.createdAt) - racingNum(b.createdAt));
+  const list = racingOrderedFuelings(db);
+  const real = (f) => racingNum(f.odometer) > 0;
+  if (list.every(real)) return list;
+  const segments = racingSegmentsOf(list);
+  const all = calcRacingAverage(segments).kml;
+  const fuelOf = (f) => f.fuel || RACING_FUELS[0].key;
+  const kml = (f) => calcRacingAverage(segments.filter((s) => s.fuels.length === 1 && s.fuels[0] === fuelOf(f))).kml || all;
+  // km que o tanque i pagou (o que entrou nele foi o que queimou desde o anterior)
+  const leg = (i) => racingNum(list[i].liters) * (kml(list[Math.max(0, i - 1)]) || 0);
+  const out = list.slice();
+  const put = (i, km) => { out[i] = { ...list[i], odometer: Math.round(km), odoEst: true }; };
+  const anchors = list.map((f, i) => (real(f) ? i : -1)).filter((i) => i >= 0);
+  if (!anchors.length) {
+    list.forEach((f, i) => put(i, 0));
+    return out;
+  }
+  let km = racingNum(list[anchors[0]].odometer);
+  for (let i = anchors[0] - 1; i >= 0; i -= 1) {
+    km = Math.max(1, km - leg(i + 1));
+    put(i, km);
+  }
+  anchors.forEach((a, n) => {
+    const b = anchors[n + 1];
+    const end = b === undefined ? list.length : b;
+    const from = racingNum(list[a].odometer);
+    const weight = (i) => (all ? leg(i) : racingNum(list[i].liters));
+    let total = 0;
+    for (let i = a + 1; i <= end && i < list.length; i += 1) total += weight(i);
+    const scale = b === undefined ? (all ? 1 : 0) : (racingNum(list[b].odometer) - from) / total;
+    let run = 0;
+    for (let i = a + 1; i < end; i += 1) {
+      run += weight(i);
+      put(i, from + run * scale);
+    }
+  });
+  return out;
+}
+
+// Vizinhos com odômetro DE VERDADE (estimado não serve pra dizer que alguém errou)
+function racingNeighbors(db, odometer, ignoreId = "") {
+  const others = racingOrderedFuelings(db).filter((f) => racingNum(f.odometer) > 0 && String(f.id) !== String(ignoreId));
+  return {
+    prev: [...others].reverse().find((f) => racingNum(f.odometer) < odometer) || null,
+    next: others.find((f) => racingNum(f.odometer) > odometer) || null,
+    same: others.find((f) => racingNum(f.odometer) === odometer) || null,
+    last: others[others.length - 1] || null,
+  };
+}
+
+// O abastecimento que desmente esse odômetro nessa data (ou null)
+function racingOdoClash(db, data, ignoreId = "") {
+  if (!racingNum(data.odometer)) return null;
+  const { prev, next, same } = racingNeighbors(db, racingNum(data.odometer), ignoreId);
+  return same || (prev && prev.date > data.date ? prev : next && next.date < data.date ? next : null);
 }
 
 // Trechos medidos (tanque cheio → tanque cheio). Cada um termina num abastecimento (toId).
+// Tanque sem odômetro (v3.09) não fecha nem abre trecho, mas os litros dele entram: o próximo odômetro
+// de verdade mede todos juntos (tanks = quantos).
 function calcRacingSegments(db) {
+  return racingSegmentsOf(racingOrderedFuelings(db));
+}
+
+function racingSegmentsOf(list) {
   const segments = [];
   let start = null;
   let liters = 0;
   let cost = 0;
   let broken = false;
   let fuels = new Set();
-  racingSortedFuelings(db).forEach((f) => {
+  let tanks = 1;
+  list.forEach((f) => {
     if (start) {
       liters += racingNum(f.liters);
       cost += racingNum(f.total);
       if (f.missed) broken = true;
     }
-    if (!f.full) {
+    if (!f.full || !(racingNum(f.odometer) > 0)) {
       if (start) fuels.add(f.fuel || RACING_FUELS[0].key);
+      if (f.full) tanks += 1;
       return;
     }
     if (start && !broken) {
@@ -67,7 +139,7 @@ function calcRacingSegments(db) {
       if (km > 0 && liters > 0) {
         segments.push({
           fromId: String(start.id), toId: String(f.id), startDate: start.date, date: f.date,
-          km, liters, cost, kml: km / liters, costPerKm: cost / km, fuels: [...fuels],
+          km, liters, cost, kml: km / liters, costPerKm: cost / km, fuels: [...fuels], tanks,
         });
       }
     }
@@ -75,6 +147,7 @@ function calcRacingSegments(db) {
     liters = 0;
     cost = 0;
     broken = false;
+    tanks = 1;
     // v3.07: o trecho queimou o que JÁ tava no tanque. O que entra no fim só mede quanto foi.
     fuels = new Set([f.fuel || RACING_FUELS[0].key]);
   });
@@ -139,6 +212,7 @@ function calcRacingSummary(db, referenceDate = new Date()) {
 
   const tank = racingNum(data.car && data.car.tank);
   const lastFill = fuelings[fuelings.length - 1] || null;
+  const lastReal = fuelings.map((f) => !f.odoEst).lastIndexOf(true);
   const tankKml = (lastFill && byFuel[lastFill.fuel || RACING_FUELS[0].key]) || all.kml; // o que tá no tanque agora
   return {
     count: fuelings.length,
@@ -152,6 +226,7 @@ function calcRacingSummary(db, referenceDate = new Date()) {
     trend,
     lastOdometer: lastOdo,
     lastFill,
+    waitingOdo: fuelings.length - 1 - lastReal, // v3.09: tanques sem odômetro esperando o próximo cheio
     lastFillDaysAgo: lastFill
       ? Math.round((new Date(`${today}T12:00:00`) - new Date(`${lastFill.date}T12:00:00`)) / 86400000)
       : null,
@@ -220,10 +295,12 @@ function calcRacingPlayer(data, today) {
     if (step.f) {
       const f = step.f;
       stats.racingFuelings += 1;
-      const odo = racingNum(f.odometer);
-      if (firstOdo === null) firstOdo = odo;
-      maxOdo = Math.max(maxOdo, odo);
-      stats.racingKm = Math.max(0, maxOdo - firstOdo);
+      if (!f.odoEst) { // odômetro estimado não dá km de troféu
+        const odo = racingNum(f.odometer);
+        if (firstOdo === null) firstOdo = odo;
+        maxOdo = Math.max(maxOdo, odo);
+        stats.racingKm = Math.max(0, maxOdo - firstOdo);
+      }
       if (f.fuel === "etanol") stats.racingEthanol += 1;
       types.add(f.fuel || RACING_FUELS[0].key);
       stats.racingFuelTypes = types.size;
@@ -231,7 +308,7 @@ function calcRacingPlayer(data, today) {
     } else {
       const seg = step.s;
       stats.racingSegments += 1;
-      stats.racingRoad = Math.max(stats.racingRoad, seg.km);
+      if (seg.tanks === 1) stats.racingRoad = Math.max(stats.racingRoad, seg.km); // "um tanque só"
       // Régua de antes (média geral) OU a de agora (mesmo combustível): troféu ganho nunca some
       const past = segments.slice(0, step.i);
       const eco = [past, racingSameFuel(past, seg)].map(calcRacingAverage).some((a) => a.kml && seg.kml >= a.kml * (1 + RACING_TREND_MARGIN));
@@ -272,9 +349,12 @@ function calcRacingMonth(db, monthKey, upTo = "") {
   // km do mês pelo odômetro: maior do mês − último antes do mês (sem anterior, o primeiro do mês)
   const before = all.filter((f) => f.date < `${monthKey}-01`);
   let km = null;
+  let kmEst = false; // v3.09: uma das pontas é odômetro estimado
   if (list.length) {
-    const base = before.length ? racingNum(before[before.length - 1].odometer) : racingNum(list[0].odometer);
-    km = Math.max(0, Math.max(...list.map((f) => racingNum(f.odometer))) - base) || null;
+    const from = before.length ? before[before.length - 1] : list[0];
+    const to = list.reduce((a, f) => (racingNum(f.odometer) >= racingNum(a.odometer) ? f : a));
+    km = Math.max(0, racingNum(to.odometer) - racingNum(from.odometer)) || null;
+    kmEst = !!km && !!(from.odoEst || to.odoEst);
   }
   return {
     month: monthKey,
@@ -285,8 +365,9 @@ function calcRacingMonth(db, monthKey, upTo = "") {
     avgPrice: priceLiters > 0 ? priced.reduce((sum, f) => sum + racingNum(f.price) * racingNum(f.liters), 0) / priceLiters : null,
     kml: avg.kml,
     // Sem tanque medido: gasto ÷ km. A 1ª parada da vida fica fora (ela pagou km que ninguém anotou)
-    costPerKm: avg.costPerKm || (km && spent ? (before.length ? spent : spent - racingNum(list[0].total)) / km || null : null),
+    costPerKm: avg.costPerKm || (km && spent && !kmEst ? (before.length ? spent : spent - racingNum(list[0].total)) / km || null : null),
     km,
+    kmEst,
     segments: segs.length,
     boughtFuels: [...new Set(list.map((f) => f.fuel || RACING_FUELS[0].key))].sort().join("+"), // v3.07: mês de etanol x mês de gasolina
     burnedFuels: [...new Set(segs.flatMap((x) => x.fuels))].sort().join("+"),
@@ -335,14 +416,16 @@ function formatRacingDays(n) {
 /* ---------------------------------------------------------------------
  * ✍️ Anotando (v3.07): contas da folha do abastecimento, antes de gravar.
  * ------------------------------------------------------------------- */
-// Digitou só o final do painel ("912")? O próximo número depois do último que termina assim (43.912)
-function racingOdoGuess(typed, last) {
+// Digitou só o final do painel ("912")? O próximo número depois do último que termina assim (43.912).
+// expect (v3.09) = onde o painel deve estar, se passou tanque sem odômetro no meio: vale o mais perto dele
+function racingOdoGuess(typed, last, expect = 0) {
   const text = String(typed || "").replace(/\D/g, "");
   const from = Math.round(racingNum(last));
   if (text.length < 2 || text.length >= String(from).length) return null;
   const step = 10 ** text.length;
   const guess = Math.floor(from / step) * step + Number(text);
-  return guess > from ? guess : guess + step;
+  const first = guess > from ? guess : guess + step;
+  return first + Math.max(0, Math.round((racingNum(expect) - first) / step)) * step;
 }
 
 // O trecho que esse abastecimento fecharia (ou null)

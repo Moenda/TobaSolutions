@@ -53,8 +53,9 @@ function renderFuelStats(s) {
       <span class="toba-stat-sub">${sub}</span>
     </div>`;
   const best = s.segments.find((x) => x.kml === s.bestKml);
+  const tanks = s.segments.reduce((sum, x) => sum + x.tanks, 0);
   box.innerHTML = (s.avgKml
-    ? tile("azul", "📊 Média", `${formatRacingKml(s.avgKml)} <small>km/l</small>`, `em ${s.segments.length} ${s.segments.length === 1 ? "tanque" : "tanques"}`)
+    ? tile("azul", "📊 Média", `${formatRacingKml(s.avgKml)} <small>km/l</small>`, `em ${tanks} ${tanks === 1 ? "tanque" : "tanques"}`)
       + tile("ouro", "🏆 Recorde", `${formatRacingKml(s.bestKml)} <small>km/l</small>`, `em ${isoToBrDate(best.date)}`)
       + tile("verde", "🛣️ Custo por km", s.costPerKm ? formatCurrency(s.costPerKm) : "--", s.costPerKm ? `${formatCurrency(s.costPerKm * 100)} em 100 km` : "anota o total pago")
     : "")
@@ -136,7 +137,7 @@ function renderFuelXray(s) {
         ${row("💲", "Preço médio", c.avgPrice ? formatRacingPrice(c.avgPrice) : "--", p.avgPrice ? formatRacingPrice(p.avgPrice) : "--", fuelDeltaChip(c.avgPrice, p.avgPrice, buy))}
         ${row("🏁", "km/l", c.kml ? formatRacingKml(c.kml) : "--", p.kml ? formatRacingKml(p.kml) : "--", fuelDeltaChip(c.kml, p.kml, burn))}
         ${row("💸", "Por km", c.costPerKm ? formatCurrency(c.costPerKm) : "--", p.costPerKm ? formatCurrency(p.costPerKm) : "--", fuelDeltaChip(c.costPerKm, p.costPerKm, buy))}
-        ${row("🛣️", "Rodou", c.km ? `${formatRacingKm(c.km)} <small>km</small>` : "--", p.km ? `${formatRacingKm(p.km)} km` : "--", fuelDeltaChip(c.km, p.km, ""))}
+        ${row("🛣️", "Rodou", c.km ? `${c.kmEst ? "~" : ""}${formatRacingKm(c.km)} <small>km</small>` : "--", p.km ? `${p.kmEst ? "~" : ""}${formatRacingKm(p.km)} km` : "--", fuelDeltaChip(c.km, p.km, ""))}
       </div>
       <div class="rcx-cloba"><span class="rcx-cloba-face">🤡</span><span>${escapeHtml(fuelXrayLine(c, p, isNow))}</span></div>
     </section>`;
@@ -170,13 +171,13 @@ function fuelRowHtml(f, seg, s, action, under) {
   const fuel = racingFuel(f.fuel);
   // Verde/vermelho contra a média do MESMO combustível
   const avg = seg ? calcRacingAverage(racingSameFuel(s.segments, seg)).kml : null;
-  const tags = [f.full ? "" : "não encheu", f.missed ? "🙈 pulou um antes" : ""].filter(Boolean);
+  const tags = [f.full ? "" : "não encheu", f.missed ? "🙈 pulou um antes" : "", seg && seg.tanks > 1 ? `🔗 ${seg.tanks} tanques juntos` : ""].filter(Boolean);
   return `
-    <div class="toba-row fu-row" style="--rc:${fuelColor(fuel.key)}" role="button" tabindex="0" data-click="${action}" data-id="${escapeHtml(f.id)}">
+    <div class="toba-row fu-row" style="--rc:${fuelColor(fuel.key)}" ${action ? `role="button" tabindex="0" data-click="${action}" data-id="${escapeHtml(f.id)}"` : ""}>
       <span class="toba-row-icon is-date" title="${fuel.name}">${f.date.slice(8, 10)}<small>${under}</small></span>
       <span class="toba-row-body">
         <span class="toba-row-name">${fuel.icon} ${formatRacingLiters(f.liters)} L <em>${formatRacingPrice(f.price)}</em></span>
-        <span class="toba-row-sub">${formatRacingKm(f.odometer)} km no painel</span>
+        <span class="toba-row-sub">${!f.odoEst ? `${formatRacingKm(f.odometer)} km no painel` : s.avgKml && f.odometer ? `~${formatRacingKm(f.odometer)} km, estimado` : "sem odômetro"}</span>
         ${tags.length ? `<span class="toba-row-sub is-tag">${tags.join(", ")}</span>` : ""}
         ${f.note ? `<span class="toba-row-sub">📝 ${escapeHtml(f.note)}</span>` : ""}
       </span>
@@ -264,15 +265,6 @@ function renderFuelTypeChips(selected) {
     <button type="button" class="fu-type" style="--rc:${fuelColor(f.key)}" data-click="pickFuelType" data-fuel="${f.key}" aria-pressed="${f.key === selected}">${f.icon} ${f.name}</button>`).join("");
 }
 
-// Odômetro do abastecimento anterior/seguinte (pra avisar e validar)
-function fuelNeighbors(odometer, ignoreId) {
-  const others = racingSortedFuelings(racingDb).filter((f) => String(f.id) !== String(ignoreId));
-  const prev = [...others].reverse().find((f) => racingNum(f.odometer) < odometer) || null;
-  const next = others.find((f) => racingNum(f.odometer) > odometer) || null;
-  const same = others.find((f) => racingNum(f.odometer) === odometer) || null;
-  return { prev, next, same, last: others[others.length - 1] || null };
-}
-
 function openFuelSheet(fueling = null) {
   const last = racingSortedFuelings(racingDb).pop();
   const f = fueling || {};
@@ -293,6 +285,7 @@ function openFuelSheet(fueling = null) {
   fuelInput("fuelMissed").checked = !!f.missed;
   fuelInput("fuelNote").value = f.note || "";
   fuelInput("deleteFuelBtn").hidden = !fueling;
+  fuelInput("fuelPasteOpen").hidden = !!fueling;
   updateFuelHints();
   openTobaModal("fuelSheet");
 }
@@ -341,7 +334,7 @@ function readFuelForm() {
   if (!price && total && liters) price = Math.round((total / liters) * 1000) / 1000;
   return {
     date: fuelInput("fuelDate").value || toIsoDate(),
-    odometer: parseInt(fuelInput("fuelOdometer").value, 10) || 0,
+    odometer: parseInt(fuelInput("fuelOdometer").value, 10) || null,
     liters,
     price: price || null,
     total: total || null,
@@ -357,8 +350,11 @@ function readFuelForm() {
 function updateFuelHints() {
   const id = fuelInput("fuelId").value;
   const data = readFuelForm();
-  const { prev, last } = fuelNeighbors(data.odometer || Infinity, id);
-  const guess = !id && last ? racingOdoGuess(fuelInput("fuelOdometer").value, last.odometer) : null;
+  const { prev, last } = racingNeighbors(racingDb, data.odometer || Infinity, id);
+  const newest = racingSortedFuelings(racingDb).pop();
+  // Tem tanque sem odômetro no fim? O painel já andou: o palpite parte do estimado mais um tanque
+  const expect = newest && newest.odoEst ? newest.odometer + racingNum(newest.liters) * (calcRacingSummary(racingDb).avgKml || 0) : 0;
+  const guess = !id && last ? racingOdoGuess(fuelInput("fuelOdometer").value, last.odometer, expect) : null;
   const chip = fuelInput("fuelOdoGuess");
   chip.hidden = !guess;
   if (guess) {
@@ -372,7 +368,7 @@ function updateFuelHints() {
       ? `Rodou <b>${formatRacingKm(data.odometer - racingNum(ref.odometer))} km</b> desde ${isoToBrDate(ref.date).slice(0, 5)}`
       : `Último anotado: <b>${formatRacingKm(ref.odometer)} km</b>`;
   const seg = data.odometer && data.liters && !guess ? racingPreviewSegment(racingDb, data, id) : null;
-  fuelInput("fuelPreview").innerHTML = seg ? `🏁 Esse tanque dá <b>${formatRacingKml(seg.kml)} km/l</b>` : "";
+  fuelInput("fuelPreview").innerHTML = seg ? `🏁 ${seg.tanks > 1 ? `Os ${seg.tanks} juntos dão` : "Esse tanque dá"} <b>${formatRacingKml(seg.kml)} km/l</b>` : "";
 }
 
 function useOdoGuess(el) {
@@ -385,12 +381,14 @@ async function saveFueling() {
   const id = fuelInput("fuelId").value;
   const data = readFuelForm();
   const stop = (text, title, icon) => showPageMessage(text, { title, icon });
-  if (!data.odometer) return stop("Anota o odômetro, os km totais do painel. É dele que sai o km/l!", "Faltou o odômetro", "📍");
   if (!data.liters) return stop("Quantos litros entraram? Tá na bomba ou no cupom. Com o total e o preço o Toba também descobre.", "Faltaram os litros", "⛽");
   if (data.date > toIsoDate()) return stop("Essa data ainda não chegou. Confere?", "Voltou do futuro?", "🕰️");
-  const { prev, next, same } = fuelNeighbors(data.odometer, id);
-  if (same) return stop(`Já tem um abastecimento com ${formatRacingKm(data.odometer)} km (${isoToBrDate(same.date)}). Confere o odômetro?`, "Odômetro repetido", "📍");
-  const ref = prev && prev.date > data.date ? prev : next && next.date < data.date ? next : null;
+  const old = racingDb.fuelings.find((f) => String(f.id) === String(id));
+  // v3.09: esqueceu de olhar o painel? Dá pra anotar assim mesmo
+  if (!data.odometer && !(old && !racingNum(old.odometer))
+    && !(await showPageMessage("Sem ele esse tanque não ganha km/l só dele, mas os litros entram na conta do próximo tanque cheio com odômetro. Se der pra olhar o painel, é melhor.", { title: "Faltou o odômetro", icon: "📍", confirm: true, danger: false, confirmLabel: "Salvar sem ele", cancelLabel: "Vou olhar" }))) return;
+  const ref = racingOdoClash(racingDb, data, id);
+  if (ref && racingNum(ref.odometer) === data.odometer) return stop(`Já tem um abastecimento com ${formatRacingKm(data.odometer)} km (${isoToBrDate(ref.date)}). Confere o odômetro?`, "Odômetro repetido", "📍");
   if (ref) return stop(`O odômetro não bate com a data: em ${isoToBrDate(ref.date)} o carro marcava ${formatRacingKm(ref.odometer)} km. Confere a data ou os km?`, "Viagem no tempo?", "🕰️");
   const doubts = racingFuelingDoubts(racingDb, data, id);
   if (doubts.length && !(await showPageMessage(`${doubts.join(" ")} É isso mesmo?`, { title: "Confere pra mim?", icon: "🤨", confirm: true, danger: false, confirmLabel: "É isso", cancelLabel: "Corrigir" }))) return;

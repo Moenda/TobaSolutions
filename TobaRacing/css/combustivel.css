@@ -484,3 +484,23 @@
 .fu-type:focus-visible,
 .fu-help:focus-visible,
 .fu-month:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* ---------- ⏳ Tanque sem odômetro e 📥 Colar do Cloba (v3.09) ---------- */
+.fu-waiting {
+  max-width: 36ch;
+  margin: 10px auto 0;
+  color: var(--text-2);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.fu-waiting b { color: var(--gold-2); }
+.fu-paste-open { width: 100%; margin-bottom: 14px; }
+.fu-paste-open[hidden] { display: none; }
+.fu-paste-text { margin-top: 10px; font-size: 0.82rem; }
+#fuelPasteResult .toba-list { margin-top: 10px; }
+
+.fu-paste-say { margin: 10px 0 0; color: var(--text-2); font-size: 0.82rem; line-height: 1.5; }
+.fu-paste-say.is-warn { color: var(--coral); }
+.fu-paste-row.is-same { opacity: 0.6; }

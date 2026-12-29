@@ -100,6 +100,7 @@ function renderFuelPanel(s) {
     ${dial.svg}
     <div class="fu-read">${seg ? `<b>${formatRacingKml(seg.kml)}</b><span>km/l</span>` : "<b>--</b><span>km/l</span>"}</div>
     ${fuelVerdict(s, seg, badge)}
+    ${seg && s.waitingOdo ? `<p class="fu-waiting"><b>⏳ ${s.waitingOdo === 1 ? "1 tanque" : `${s.waitingOdo} tanques`} sem odômetro.</b> Enche o próximo até a bomba desarmar e anota o painel: sai o km/l de verdade dos ${s.waitingOdo + 1} juntos.</p>` : ""}
     ${s.count ? fuelTankHtml(s) : ""}`;
   swingNeedle(dial.angle);
   fillTank();
@@ -116,7 +117,7 @@ function fuelVerdict(s, seg, badge) {
       ? say("🚦 Aquecendo os pneus.", "Largada anotada! No próximo tanque cheio sai o teu primeiro km/l.")
       : say("🚦 Falta um tanque cheio.", "Enche até a bomba desarmar e marca \"Encheu o tanque\". É dali que a conta começa.");
   }
-  const facts = `<div class="fu-facts"><span><b>${formatRacingKm(seg.km)}</b> km</span><span>com <b>${formatRacingLiters(seg.liters)}</b> L</span><span>de ${isoToBrDate(seg.startDate).slice(0, 5)} a ${isoToBrDate(seg.date).slice(0, 5)}</span></div>`;
+  const facts = `<div class="fu-facts"><span><b>${formatRacingKm(seg.km)}</b> km</span><span>com <b>${formatRacingLiters(seg.liters)}</b> L</span>${seg.tanks > 1 ? `<span><b>${seg.tanks}</b> tanques juntos</span>` : ""}<span>de ${isoToBrDate(seg.startDate).slice(0, 5)} a ${isoToBrDate(seg.date).slice(0, 5)}</span></div>`;
   const fuel = seg.fuels.length === 1 ? racingFuel(seg.fuels[0]).name.toLowerCase() : "mistura";
   if (!badge) {
     return say("🏎️ Primeira volta!", s.segments.length > 1 ? `Primeiro tanque medido de ${fuel}. No próximo o Toba já compara.` : "Com mais um tanque cheio o Toba já compara com a tua média.") + facts;

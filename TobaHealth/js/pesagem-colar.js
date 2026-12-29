@@ -40,18 +40,6 @@ function weighPasteNumber(text) {
   return Number.isFinite(value) ? value : null;
 }
 
-// Data escrita -> "AAAA-MM-DD". Sem ano = a última vez que esse dia passou. Futuro ou dia que não existe = ""
-function weighPasteDay(col, today) {
-  if (/^hoje$/i.test(col)) return today;
-  if (/^ontem$/i.test(col)) return tobaAddDays(today, -1);
-  const m = col.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?$/);
-  if (!m) return "";
-  const thisYear = Number(today.slice(0, 4));
-  const years = m[3] ? [Number(m[3].length === 2 ? `20${m[3]}` : m[3])] : [thisYear, thisYear - 1];
-  const days = years.map((y) => `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`);
-  return days.find((d) => d <= today && !isNaN(new Date(`${d}T12:00:00`)) && toIsoDate(new Date(`${d}T12:00:00`)) === d) || "";
-}
-
 // now = "AAAA-MM-DDTHH:MM"
 function weighParsePaste(text, now) {
   const today = now.slice(0, 10);
@@ -69,7 +57,7 @@ function weighParsePaste(text, now) {
           current.time = `${hour[1].padStart(2, "0")}:${hour[2] || "00"}`;
           return;
         }
-        const day = weighPasteDay(col, today);
+        const day = tobaPasteDay(col, today);
         if (day) current.day = day;
         else { errors.push(`Não entendi a data "${col}"`); current.bad = true; }
       });

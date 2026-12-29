@@ -278,8 +278,9 @@ function calcRacingCostPerKm(racingDb, today = new Date()) {
   const s = calcRacingSummary(racingDb, today);
   if (s.costPerKm) return { value: s.costPerKm, from: "tanques", kml: s.avgKml };
   const months = calcRacingMonths(racingDb, 3, today);
-  const spent = months.reduce((a, m) => a + m.spent, 0);
-  const km = months.reduce((a, m) => a + (m.km || 0), 0);
+  const known = months.filter((m) => !m.kmEst); // km estimado não vira custo (v3.09)
+  const spent = known.reduce((a, m) => a + m.spent, 0);
+  const km = known.reduce((a, m) => a + (m.km || 0), 0);
   return spent > 0 && km > 0 ? { value: spent / km, from: "odômetro", kml: null } : null;
 }
 

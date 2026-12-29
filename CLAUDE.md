@@ -199,7 +199,7 @@ TobaRacing/                  (desde v1.51; ver 3.12)
   TobaRacing-Combustivel.html  Abastecimentos + km/l (painel do carro, etanol x gasolina, Raio-X, gráficos); css/racing-base.css + css/combustivel.css
                              -> js/racing-metrics.js + ../TobaHealth/js/health-metrics.js + ../TobaRoutine/js/routine-metrics.js
                                 + ../TobaKitchen/js/kitchen-recipes.js + ../TobaTurism/js/turism-metrics.js + ../assets/toba-player.js (desde v1.56)
-                                + js/racing-core.js + js/combustivel-painel.js (v3.07: conta-giros, tanque, 🌽 ou ⛽?) + js/combustivel-graficos.js (v3.07) + js/combustivel.js (sempre o último)
+                                + js/racing-core.js + js/combustivel-painel.js (v3.07: conta-giros, tanque, 🌽 ou ⛽?) + js/combustivel-graficos.js (v3.07) + js/combustivel.js + js/combustivel-colar.js (v3.09: 📥 texto do Cloba, sempre o último)
   js/racing-metrics.js     Regras puras do km/l (trechos de tanque cheio a cheio, resumo). Também no portal
   js/racing-core.js        Dono do TOBA_RACING_DB + ⚙️ "🚗 Meu carro" (apelido e litros do tanque)
   css/racing-base.css

@@ -67,6 +67,7 @@
         <h3 id="fuelSheetTitle">⛽ Abastecimento</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
+      <button type="button" class="btn btn-secondary fu-paste-open" id="fuelPasteOpen" data-click="openFuelPaste">📥 Colar do Cloba, sem digitar</button>
       <form data-submit="saveFueling">
         <input type="hidden" id="fuelId" />
         <div class="form-group">
@@ -120,6 +121,25 @@
     </div>
   </div>
 
+  <!-- 📥 Recibo do posto que virou texto no chat (v3.09) -->
+  <div class="toba-modal" id="fuelPasteSheet" data-backdrop="static">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>📥 Colar do Cloba</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="toba-sheet-text">Manda os recibos do posto pro Cloba no chat, copia o texto que ele devolver e cola aqui. Pode ser um monte de uma vez. Nada é gravado antes de tu conferir.</p>
+      <textarea id="fuelPasteText" class="form-control fu-paste-text" rows="6" data-input="fuelPastePreview" aria-label="Texto do Cloba" placeholder="TANQUE | 10/06/2026&#10;- Combustível | gasolina&#10;- Litros | 40,00&#10;- Total | 240,00"></textarea>
+      <div id="fuelPasteResult" aria-live="polite"></div>
+      <div class="toba-sheet-footer">
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-grow-1" data-close>Fechar</button>
+          <button type="button" class="btn btn-primary btn-grow-2" id="fuelPasteSave" data-click="saveFuelPaste" hidden>✓ Anotar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- v2.40: 📅 Gasto no mês (datas das paradas e o ritmo) -->
   <div class="toba-modal" id="fuelMonthSheet">
     <div class="toba-sheet">
@@ -169,6 +189,7 @@
         <p class="rcx-help-line"><b>De tanque cheio a tanque cheio</b>: enche e anota, roda normal, enche de novo e anota. Os km rodados divididos pelos litros que entraram dão o teu km/l.</p>
         <p class="rcx-help-line"><b>Abasteceu só um pouco?</b> Anota do mesmo jeito e desmarca "Encheu o tanque".</p>
         <p class="rcx-help-line"><b>Esqueceu de anotar um?</b> Marca "Pulei um antes deste" no próximo. Aquele trecho sai da conta e não estraga a média.</p>
+        <p class="rcx-help-line"><b>Tem o recibo, mas não o odômetro?</b> Anota sem ele. O Toba estima os km, marcados com ~, e o próximo tanque cheio com odômetro mede todos juntos.</p>
         <p class="rcx-help-line"><b>🟢 Pé leve</b>: o último tanque foi pelo menos 3% melhor que a tua média.</p>
         <p class="rcx-help-line"><b>🔴 Pé de chumbo</b>: foi pelo menos 3% pior.</p>
         <p class="rcx-help-line"><b>Etanol e gasolina</b>: cada um tem a sua média, porque o etanol sempre faz menos km por litro.</p>
@@ -195,6 +216,7 @@
   <script src="js/combustivel-painel.js"></script>
   <script src="js/combustivel-graficos.js"></script>
   <script src="js/combustivel.js"></script>
+  <script src="js/combustivel-colar.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>
 
