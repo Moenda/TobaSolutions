@@ -36,6 +36,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.BaseAdapter;
@@ -73,6 +74,7 @@ import java.util.Map;
  */
 public class HomeActivity extends Activity {
     private static final int WHITE = 0xFFEFF7F3, SOFT = 0xB3FFFFFF, GREEN = 0xFF36C98F, PURPLE = 0xFF6B5ACD;
+    private static final android.animation.TimeInterpolator SOFT_STOP = new android.view.animation.DecelerateInterpolator(2f);
     private static final int MAX_BOOTS = 3;
     static final int TIME_NOTIF = 3010;
 
@@ -359,6 +361,8 @@ public class HomeActivity extends Activity {
         placeDock();
 
         home.removeAllViews();
+        boolean clean = !night && cfg.optBoolean("clean");
+        if (clean) home.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 0.45f)); // respiro em cima
         TextView big = text(home, t.format(DateTimeFormatter.ofPattern("HH:mm")), 0, WHITE);
         big.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 78);
         big.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
@@ -371,7 +375,7 @@ public class HomeActivity extends Activity {
         infoLine(data, today, now);
 
         if (night) nightCard(data);
-        else if (cfg.optBoolean("card", true) || pending != null) dayCard(data, today);
+        else if (shows("card") || pending != null) dayCard(data, today);
         String song = media.title();
 
         LinearLayout list = new LinearLayout(this);
@@ -380,6 +384,11 @@ public class HomeActivity extends Activity {
         lp.topMargin = dp(18);
         lp.rightMargin = dp(clobaRoom()); // o Cloba flutua do lado das últimas linhas
         home.addView(list, lp);
+        if (clean) { // a lista ocupa só o que precisa e a sobra vira respiro
+            lp.height = -2;
+            lp.weight = 0;
+            home.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
+        }
         int rowDp = song.isEmpty() ? 58 : 52;
         int slept = 0;
         for (LauncherApp a : apps) if (drains(a)) slept++;
@@ -412,7 +421,7 @@ public class HomeActivity extends Activity {
             b.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1));
             tobaTile(f);
             b.setOnClickListener(v -> showPut());
-        } else if (cfg.optBoolean("foot", true) || cfg.optBoolean("toba", true)) {
+        } else if (shows("foot") || shows("toba")) {
             footer(data, today);
         }
     }
@@ -447,6 +456,11 @@ public class HomeActivity extends Activity {
         openToba("TobaHealth/TobaHealth-Despertador.html");
     }
 
+    // 🧹 Tela limpa: só relógio, apps e o Cloba. O que tava ligado volta quando ela desliga
+    private boolean shows(String key) {
+        return !cfg.optBoolean("clean") && cfg.optBoolean(key, true);
+    }
+
     private int clobaRoom() {
         return cfg.optBoolean("cloba", true) ? 20 + CLOBA_DP + 10 - 48 : 0;
     }
@@ -455,7 +469,7 @@ public class HomeActivity extends Activity {
         LinearLayout m = new LinearLayout(this);
         m.setGravity(Gravity.CENTER_VERTICAL);
         m.setPadding(dp(16), 0, dp(4), 0);
-        m.setBackground(touch(night ? 0x99080814 : 0xB3041414, 18));
+        m.setBackground(glass(18));
         home.addView(m, new LinearLayout.LayoutParams(-1, dp(46)));
         margin(m, 0, 4, clobaRoom(), 16);
         TextView t = new TextView(this);
@@ -494,7 +508,7 @@ public class HomeActivity extends Activity {
     private static final int CLOBA_DP = 72;
 
     private void placeDock() {
-        int bottom = Math.min(bottomInset, dp(48)) + dp(16) + dp(night ? 58 : cfg.optBoolean("foot", true) || cfg.optBoolean("toba", true) ? 72 : 0);
+        int bottom = Math.min(bottomInset, dp(48)) + dp(16) + dp(night ? 58 : shows("foot") || shows("toba") ? 72 : 0);
         boolean on = cfg.optBoolean("cloba", true);
         dock.setPadding(0, 0, dp(20), bottom + dp(16));
         letters.setPadding(0, topInset + dp(150), 0, bottom + dp(on ? CLOBA_DP + 28 : 14));
@@ -565,9 +579,9 @@ public class HomeActivity extends Activity {
     }
 
     private void tobaTile(LinearLayout f) {
-        if (!cfg.optBoolean("toba", true)) return;
+        if (!shows("toba")) return;
         FrameLayout b = new FrameLayout(this);
-        b.setBackground(touch(night ? 0x99080814 : 0xB3041414, 18));
+        b.setBackground(glass(18));
         b.setContentDescription("Atalhos do Toba");
         b.setOnClickListener(v -> showQuick());
         b.setOnLongClickListener(v -> {
@@ -608,7 +622,7 @@ public class HomeActivity extends Activity {
         c.setGravity(Gravity.CENTER_VERTICAL);
         c.setPadding(dp(18), dp(15), dp(16), dp(15));
         c.setMinimumHeight(dp(92));
-        c.setBackground(touch(night ? 0x99080814 : 0xB3071A1A, 26));
+        c.setBackground(glass(26));
         home.addView(c, new LinearLayout.LayoutParams(-1, -2));
         return c;
     }
@@ -696,7 +710,7 @@ public class HomeActivity extends Activity {
     private void footer(JSONObject data, String today) {
         LinearLayout f = bottomRow(72);
         JSONArray slots = cfg.optJSONArray("slots");
-        if (cfg.optBoolean("foot", true) && slots != null) {
+        if (shows("foot") && slots != null) {
             for (int i = 0; i < slots.length(); i++) tile(f, data, today, slots, i);
         }
         tobaTile(f);
@@ -730,7 +744,7 @@ public class HomeActivity extends Activity {
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(touch(0xB3041414, 18));
+        t.setBackground(glass(18));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
         if (f.getChildCount() > 0) lp.leftMargin = dp(8);
         f.addView(t, lp);
@@ -829,6 +843,32 @@ public class HomeActivity extends Activity {
         dock.setVisibility(View.GONE);
         // o que está atrás não aparece por baixo do vidro escuro
         home.setVisibility(kind.equals("menu") ? View.VISIBLE : View.INVISIBLE);
+        overlay.animate().cancel();
+        overlay.setAlpha(1);
+        settle();
+        if (!kind.equals("apps") && !kind.equals("menu")) return;
+        overlay.setAlpha(0);
+        overlay.animate().alpha(1).setDuration(170);
+    }
+
+    // Para a volta da home no ponto final, se outra camada abriu no meio dela
+    private void settle() {
+        scene.clear(0);
+        for (View v : new View[] {home, dock}) {
+            v.animate().cancel();
+            v.setAlpha(1);
+            v.setTranslationX(0);
+        }
+    }
+
+    // Fechou a lista: a home volta deslizando de onde saiu
+    private void comeBack() {
+        home.setAlpha(0);
+        home.setTranslationX(-dp(24));
+        home.animate().alpha(1).translationX(0).setDuration(230).setInterpolator(SOFT_STOP);
+        dock.setAlpha(0);
+        dock.animate().alpha(1).setDuration(230);
+        scene.clear(230);
     }
 
     private void closeOverlay() {
@@ -836,6 +876,7 @@ public class HomeActivity extends Activity {
         InputMethodManager im = getSystemService(InputMethodManager.class);
         if (im != null) im.hideSoftInputFromWindow(root.getWindowToken(), 0);
         brakeRun++;
+        boolean apps = overlayKind.equals("apps");
         appList = null;
         overlay.removeAllViews();
         overlay.setVisibility(View.GONE);
@@ -845,6 +886,7 @@ public class HomeActivity extends Activity {
         dock.setVisibility(View.VISIBLE);
         brightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
         render();
+        if (apps && resumed) comeBack();
     }
 
     private void brightness(float v) {
@@ -882,6 +924,8 @@ public class HomeActivity extends Activity {
             col.addView(lv, new LinearLayout.LayoutParams(-1, 0, 1));
             appList = new AppList(lv);
             lv.setAdapter(appList);
+            if (letter != 0) appList.jump(letter);
+            appList.enter();
             q.addTextChangedListener(new TextWatcher() {
                 @Override
                 public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -906,10 +950,12 @@ public class HomeActivity extends Activity {
                 q.postDelayed(() -> {
                     InputMethodManager im = getSystemService(InputMethodManager.class);
                     if (im != null) im.showSoftInput(q, 0);
-                }, 120);
+                }, 260);
             }
+        } else if (letter != 0 && appList != null) {
+            appList.jump(letter);
+            appList.spotlight(letter);
         }
-        if (letter != 0 && appList != null) appList.jump(letter);
     }
 
     private final class AppList extends BaseAdapter {
@@ -964,10 +1010,66 @@ public class HomeActivity extends Activity {
             for (int i = 0; i < rows.size(); i++) {
                 Object r = rows.get(i);
                 if (r instanceof String && (letter == '*' ? ((String) r).startsWith("💤") : r.equals(String.valueOf(letter)))) {
-                    lv.setSelection(i);
+                    int room = Math.max(0, lv.getHeight() - dp(240));
+                    lv.setSelectionFromTop(i, letter == '*' ? 0 : Math.max(0, Math.min(room, Math.round(letters.finger) - topInset - lv.getTop() - dp(40))));
                     return;
                 }
             }
+        }
+
+        private boolean dim; // dedo nas letras: só a letra da vez fica acesa
+
+        // Depois que a lista se arrumou e antes de aparecer
+        private void onceDrawn(Runnable run) {
+            lv.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                @Override
+                public boolean onPreDraw() {
+                    lv.getViewTreeObserver().removeOnPreDrawListener(this);
+                    run.run();
+                    return true;
+                }
+            });
+            lv.invalidate();
+        }
+
+        // Os apps entram em cascata, vindo das letras. Os perto do dedo chegam primeiro
+        void enter() {
+            onceDrawn(() -> {
+                float from = letters.finger - topInset - lv.getTop();
+                for (int i = 0; i < lv.getChildCount(); i++) {
+                    View v = lv.getChildAt(i);
+                    float far = Math.abs(v.getTop() + v.getHeight() / 2f - from) / dp(58);
+                    v.setAlpha(0);
+                    v.setTranslationX(dp(56));
+                    v.animate().alpha(1).translationX(0).setStartDelay(Math.min(240, Math.round(far * 26))).setDuration(300).setInterpolator(SOFT_STOP);
+                }
+            });
+        }
+
+        // Dedo andando nas letras: o grupo da vez dá um pulinho e o resto apaga
+        void spotlight(char letter) {
+            dim = true;
+            onceDrawn(() -> {
+                boolean on = false;
+                for (int i = 0; i < lv.getChildCount(); i++) {
+                    int at = lv.getFirstVisiblePosition() + i;
+                    if (at >= rows.size()) return;
+                    Object r = rows.get(at);
+                    on = r instanceof String ? r.equals(String.valueOf(letter)) : on || i == 0 && ((LauncherApp) r).letter == letter;
+                    View v = lv.getChildAt(i);
+                    v.animate().cancel();
+                    v.setTranslationX(on ? dp(20) : 0);
+                    v.setAlpha(on ? 0.4f : dim ? 0.28f : 1);
+                    if (on) v.animate().alpha(1).translationX(0).setStartDelay(0).setDuration(200).setInterpolator(SOFT_STOP);
+                }
+            });
+        }
+
+        // Soltou o dedo: acende tudo de novo
+        void calm() {
+            if (!dim) return;
+            dim = false;
+            for (int i = 0; i < lv.getChildCount(); i++) lv.getChildAt(i).animate().alpha(1).translationX(0).setStartDelay(0).setDuration(220);
         }
 
         @Override
@@ -1176,6 +1278,15 @@ public class HomeActivity extends Activity {
     private void showHomeMenu() {
         LinearLayout box = menu("📱 Toba Launcher");
         option(box, "🔎 Todos os apps", () -> showApps((char) 0, true));
+        boolean clean = cfg.optBoolean("clean");
+        option(box, clean ? "🧩 Trazer os quadrados de volta" : "🧹 Deixar a tela limpa", () -> {
+            try {
+                LauncherStore.saveCfg(this, new JSONObject().put("clean", !clean));
+            } catch (JSONException ignored) {
+                // chave fixa
+            }
+            render();
+        });
         option(box, "⚙️ Ajustes do launcher", () -> openToba("TobaRoutine/TobaRoutine-Launcher.html"));
         option(box, "↩️ Voltar pro launcher antigo", () -> open(new Intent(Settings.ACTION_HOME_SETTINGS)));
     }
@@ -1191,6 +1302,13 @@ public class HomeActivity extends Activity {
         g.setColor(color);
         g.setCornerRadius(dp(radius));
         return g;
+    }
+
+    // Vidro: deixa a cena aparecer atrás e tem um fio claro na borda, pra não sumir no escuro
+    private Drawable glass(int radius) {
+        GradientDrawable g = shape(night ? 0x8C0C0C1C : 0x8C06191A, radius);
+        g.setStroke(Math.max(1, dp(1)), 0x30FFFFFF);
+        return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), g, shape(WHITE, radius));
     }
 
     private Drawable touch(int color, int radius) {
@@ -1362,6 +1480,7 @@ public class HomeActivity extends Activity {
             int act = e.getActionMasked();
             if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
                 waveTo(0);
+                if (appList != null) appList.calm();
                 return true;
             }
             float y = (e.getY() - top()) / step();

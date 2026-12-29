@@ -73,11 +73,14 @@ function launcherFixesHtml(s) {
 // Ajustes novos precisam do APK 4.4; no 4.3 aparece só o que ele entende
 const launcherIs44 = () => typeof TOBA_NATIVE.launcherApps === "function";
 
+// Do APK 4.6 em diante: 🍄 Cogumelos e a tela limpa
+const launcherIs46 = () => "clean" in launcherState.cfg;
+
 const LAUNCHER_PALS = [["floresta", "Floresta"], ["aurora", "Aurora"], ["oceano", "Oceano"], ["brasa", "Brasa"]];
 
 const LAUNCHER_COLORS = {
   lock: "var(--c-roxo)", gray: "var(--muted)", favs: "var(--c-ouro)", hidden: "var(--c-azul)", byUse: "var(--c-verde)", drain: "var(--c-coral)",
-  card: "var(--c-coral)", foot: "var(--c-verde)", alarm: "var(--c-ouro)", events: "var(--c-azul)", media: "var(--c-rosa)", badges: "var(--c-verde)", toba: "var(--c-roxo)", cloba: "var(--c-coral)",
+  clean: "var(--c-azul)", card: "var(--c-coral)", foot: "var(--c-verde)", alarm: "var(--c-ouro)", events: "var(--c-azul)", media: "var(--c-rosa)", badges: "var(--c-verde)", toba: "var(--c-roxo)", cloba: "var(--c-coral)",
 };
 
 const launcherSwitch = (key, icon, title, body, on = launcherState.cfg[key]) => `
@@ -106,7 +109,7 @@ function launcherNightHtml(cfg) {
 function launcherLookHtml(cfg) {
   const mine = cfg.bg === "meu";
   return `<section class="card"><div class="card-title">🎨 Visual</div>
-    <div class="ln-pals">${LAUNCHER_PALS.map(([id, name]) => `<button type="button" class="ln-pal ln-pal-${id}${!mine && cfg.pal === id ? " is-on" : ""}" aria-pressed="${!mine && cfg.pal === id}" data-click="launcherPal" data-v="${id}"><span>${name}</span></button>`).join("")}
+    <div class="ln-pals">${[...(launcherIs46() ? [["cogumelos", "🍄 Cogumelos"]] : []), ...LAUNCHER_PALS].map(([id, name]) => `<button type="button" class="ln-pal ln-pal-${id}${!mine && cfg.pal === id ? " is-on" : ""}" aria-pressed="${!mine && cfg.pal === id}" data-click="launcherPal" data-v="${id}"><span>${name}</span></button>`).join("")}
       <button type="button" class="ln-pal ln-pal-meu${mine ? " is-on" : ""}" aria-pressed="${mine}" data-click="launcherPal" data-v="meu"><span>🖼️ Meu papel de parede</span></button></div>
     ${mine ? `<p class="ln-gap">Fica o papel de parede do teu celular, com um véu escuro pra ler bem.</p>` : launcherSwitch("lock", "🔒", "Tela de bloqueio junto", "Mesma cena, mudando com a hora.")}
     ${launcherSwitch("gray", "🩶", "Ícones sem cor", "Colorido chama o dedo. Cinza não.")}</section>`;
@@ -121,14 +124,15 @@ function launcherMoreHtml(cfg) {
       ${launcherLink("hidden", "🙈", "Escondidos", "Somem da lista. A busca ainda acha.", apps.filter((a) => a.hidden).length)}
       ${launcherSwitch("byUse", "🔝", "Mais usados primeiro", "Em cada letra, o que tu mais abre vem antes.")}</section>
     <section class="card"><div class="card-title">🏠 O que aparece</div>
-      ${launcherSwitch("card", "🍴", "Cartão da vez", "A refeição ou tarefa da hora.")}
-      ${launcherSwitch("foot", "📌", "Quadrados de baixo", launcherState.tiles ? "Os três são teus: escolhe aqui." : "Tarefas, plantas e Boss da Dieta.")}
-      ${cfg.foot && launcherState.tiles ? launcherSlotsHtml(cfg) : ""}
+      ${launcherIs46() ? launcherSwitch("clean", "🧹", "Tela limpa", "De dia, só relógio, apps e o Cloba.") : ""}
+      ${cfg.clean ? "" : `${launcherSwitch("card", "🍴", "Cartão da vez", "A refeição ou tarefa da hora.")}`}
+      ${cfg.clean ? "" : `${launcherSwitch("foot", "📌", "Quadrados de baixo", launcherState.tiles ? "Os três são teus: escolhe aqui." : "Tarefas, plantas e Boss da Dieta.")}
+      ${cfg.foot && launcherState.tiles ? launcherSlotsHtml(cfg) : ""}`}
       ${launcherSwitch("alarm", "⏰", "Despertador", "A hora do Tobarme embaixo do relógio.")}
       ${launcherSwitch("events", "📅", "Próximo evento", "O que vem no Toba Calendar.")}
       ${launcherSwitch("media", "🎵", "Música tocando", "Pausa e pula sem abrir o app.")}
       ${launcherSwitch("badges", "💬", "Mensagens novas", "Quantas tem, do lado do app.")}
-      ${launcherSwitch("toba", "🏰", "Botão do Toba", "Mais atalhos, no fim da fileira de baixo.")}
+      ${cfg.clean ? "" : launcherSwitch("toba", "🏰", "Botão do Toba", "Mais atalhos, no fim da fileira de baixo.")}
       ${launcherSwitch("cloba", "🤖", "Botão do Cloba", "Um toque e a gente conversa.")}</section>`;
 }
 

@@ -56,7 +56,7 @@ final class LauncherLock {
             int light = LauncherLogic.light(now, bed, wake);
             String key = cfg.optString("pal") + light + "x" + size.x + "x" + size.y;
             if (key.equals(had)) return;
-            Bitmap b = HomeScene.paint(size.x, size.y, HomeScene.palette(cfg.optString("pal"), light));
+            Bitmap b = HomeScene.scene(c, size.x, size.y, cfg.optString("pal"), light);
             wm.setBitmap(b, null, false, WallpaperManager.FLAG_LOCK);
             b.recycle();
             LauncherStore.prefs(c).edit().putString(KEY, key).commit();

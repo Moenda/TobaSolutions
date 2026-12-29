@@ -5636,3 +5636,20 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abre o Toba Drive num horário em que tu costuma sair. Toca no cartão grande, olha a linha do caminho e dá Partiu. Na chegada, vê a corrida.
 
 **Commit sugerido:** `v3.26 - Toba Drive: destino de sempre, caminho numa linha, manobra maior e corrida na chegada`
+
+---
+
+## v3.27 — Launcher: floresta de cogumelos, lista animada e tela limpa
+
+**Arquivos novos/alterados:** `TobaAndroid/app/src/main/assets/cena-cogumelos.webp` (NOVO), `TobaAndroid/arte/cena-cogumelos.js` (NOVO), `icons/cena-cogumelos.webp` (NOVO), `TobaAndroid/app/auto/br/com/toba/app/HomeActivity.java`, `HomeScene.java`, `LauncherLogic.java`, `LauncherLock.java`, `TobaAndroid/app/build.gradle` (APK 4.6), `TobaRoutine/js/launcher.js`, `TobaRoutine/css/launcher.css`, `sw.js`, `assets/toba-common.js`, `docs/android.md`
+
+1. **Cena nova, 🍄 Cogumelos:** floresta escura, com névoa, um cogumelo gigante com a luz acesa e o Gon e o Killua de costas olhando. Muda com a hora: rosada de manhã, verde de dia, laranja no fim da tarde e azul de noite.
+2. **Lista de apps com vida:** tocou na letra, os apps entram deslizando em cascata, na altura do teu dedo. Andando pelas letras, só o grupo da vez fica aceso. Fechou, a tela inicial volta deslizando.
+3. **Atalhos do Toba mais leves:** o cartão da próxima coisa e os quadrados viraram vidro. A floresta aparece atrás deles.
+4. **🧹 Tela limpa, se tu quiser:** deixa só relógio, apps e o Cloba. Começa desligada. Liga segurando o fundo da tela ou nos ajustes, e tudo volta quando desliga.
+
+**Dados:** Nenhuma mudança no banco. Os ajustes do launcher ficam só no celular.
+
+**Como testar:** precisa do APK 4.6. Em Routine › Toba Launcher, toca em 🍄 Cogumelos. Na tela inicial, toca numa letra e anda com o dedo pelas outras.
+
+**Commit sugerido:** `v3.27 - Launcher: floresta de cogumelos, lista animada, tela limpa e APK 4.6`

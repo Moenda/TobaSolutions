@@ -1,16 +1,21 @@
 package br.com.toba.app;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.view.View;
 
+import java.io.InputStream;
 import java.util.Random;
 
 /**
@@ -45,6 +50,14 @@ final class HomeScene extends View {
             {0xFF2A0F1E, 0xFFC2452E, 0x99FF9A4A, 0xFFFFBE7A, 0xFF7A2A2A, 0xFF44181F, 0xFF180810},
             {0xFF080304, 0xFF2A1212, 0x66B08A78, 0xFFB49A8C, 0xFF1F0E0F, 0xFF130809, 0xFF080304},
     };
+    // v3.27 (APK 4.6): 🍄 o desenho mora em assets, em tons de cinza; a hora entra multiplicando estas cores (alto, meio, pé)
+    static final String MUSHROOMS = "cogumelos";
+    private static final int[][] MUSH = {
+            {0xFF7F86C8, 0xFFFFB79A, 0xFF7A6EA6},
+            {0xFF46AAAA, 0xFF69E1AA, 0xFF3C8CBE},
+            {0xFF7A5CB4, 0xFFFF9C74, 0xFF5A5AA8},
+            {0xFF2C4272, 0xFF4F8C94, 0xFF28406E},
+    };
     private int light = -1;
     private String pal = "";
     private boolean mine; // papel de parede da pessoa atrás: aqui só o véu escuro
@@ -54,6 +67,29 @@ final class HomeScene extends View {
 
     HomeScene(Context c) {
         super(c);
+    }
+
+    private ValueAnimator veil;
+    private int dark; // véu preto da volta da lista, 0 a 255
+
+    // Clareia a cena aos poucos (0 = já). Véu em vez de transparência: atrás dela tá o papel de parede do celular
+    void clear(int ms) {
+        if (veil != null) veil.cancel();
+        dark = 0;
+        invalidate();
+        if (ms == 0) return;
+        veil = ValueAnimator.ofInt(190, 0).setDuration(ms);
+        veil.addUpdateListener(a -> {
+            dark = (int) a.getAnimatedValue();
+            invalidate();
+        });
+        veil.start();
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        drawScene(canvas);
+        if (dark > 0) canvas.drawColor(dark << 24);
     }
 
     static int lightAt(int hour, boolean night) {
@@ -75,17 +111,48 @@ final class HomeScene extends View {
         invalidate();
     }
 
-    @Override
-    protected void onDraw(Canvas canvas) {
+    private void drawScene(Canvas canvas) {
         if (getWidth() == 0 || getHeight() == 0) return;
         if (mine) {
             canvas.drawColor(light == NIGHT ? 0xB8000006 : 0x66000000);
             return;
         }
-        int w = Math.max(1, getWidth() / 2), h = Math.max(1, getHeight() / 2);
-        if (cache == null || cache.getWidth() != w || cache.getHeight() != h) cache = paint(w, h, palette(pal, light));
+        // a cena simples aguenta meia resolução; o traço fino dos cogumelos não
+        float k = pal.equals(MUSHROOMS) ? Math.min(1f, 1080f / getWidth()) : 0.5f;
+        int w = Math.max(1, Math.round(getWidth() * k)), h = Math.max(1, Math.round(getHeight() * k));
+        if (cache == null || cache.getWidth() != w || cache.getHeight() != h) cache = scene(getContext(), w, h, pal, light);
         dst.set(0, 0, getWidth(), getHeight());
         canvas.drawBitmap(cache, null, dst, paint);
+    }
+
+    static Bitmap scene(Context c, int w, int h, String pal, int light) {
+        if (pal.equals(MUSHROOMS)) {
+            try (InputStream in = c.getAssets().open("cena-cogumelos.webp")) {
+                Bitmap art = BitmapFactory.decodeStream(in);
+                if (art != null) return tint(art, w, h, MUSH[Math.max(0, light)]);
+            } catch (Exception | OutOfMemoryError e) {
+                android.util.Log.w("Toba", "Cena dos cogumelos não abriu", e); // cai na floresta
+            }
+        }
+        return paint(w, h, palette(pal, light));
+    }
+
+    private static Bitmap tint(Bitmap art, int w, int h, int[] color) {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+        float k = Math.max(w / (float) art.getWidth(), h / (float) art.getHeight()); // enche a tela sem esticar
+        float x = (w - art.getWidth() * k) / 2, y = h - art.getHeight() * k;
+        c.save();
+        c.translate(x, y);
+        c.scale(k, k);
+        c.drawBitmap(art, 0, 0, p);
+        c.restore();
+        art.recycle();
+        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
+        p.setShader(new LinearGradient(0, 0, 0, h, color, new float[] {0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, p);
+        return b;
     }
 
     static Bitmap paint(int w, int h, int[] pal) {
