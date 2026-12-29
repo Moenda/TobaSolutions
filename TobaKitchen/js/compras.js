@@ -41,19 +41,40 @@ function isItemChecked(item, checked) {
 /* ---------------------------------------------------------------------
  * Lista
  * ------------------------------------------------------------------- */
-function shopRow(item, checked, countable) {
+function shopRow(item, checked, countable, aisle = null) {
   const isChecked = isItemChecked(item, checked);
-  const sub = item.extra ? "🧺 escolhido" : item.recipes.join(", ");
+  const sub = item.extra ? "" : item.recipes.join(", ");
   return `
-    <label class="kt-shop-item${isChecked ? " is-checked" : ""}${item.extra ? " is-extra" : ""}">
+    <label class="toba-row kt-shop-item${isChecked ? " is-checked is-done" : ""}" style="--rc:${aisle ? aisle.color : "var(--muted)"}">
       <input type="checkbox" data-change="toggleShopItem" data-key="${escapeHtml(item.key)}"${item.extra ? ' data-extra="1"' : ""}${isChecked ? " checked" : ""}${countable ? "" : ' data-home="1"'} />
+      <span class="toba-row-icon">${item.info.emoji}</span>
       <span class="kt-shop-text">
-        <span class="kt-shop-name">${item.info.emoji} ${escapeHtml(item.info.name)}${item.optional ? ' <span class="text-muted">(opcional)</span>' : ""}</span>
-        <span class="kt-shop-for">${escapeHtml(sub)}</span>
+        <span class="kt-shop-name">${escapeHtml(item.info.name)}${item.optional ? ' <span class="text-muted">(opcional)</span>' : ""}</span>
+        ${sub ? `<span class="kt-shop-for">${escapeHtml(sub)}</span>` : ""}
       </span>
       ${item.amountText ? `<span class="kt-shop-qty">${escapeHtml(item.amountText)}</span>` : ""}
       ${item.extra ? `<button type="button" class="kt-shop-del" data-click="removeExtra" data-id="${escapeHtml(item.key)}" aria-label="Tirar ${escapeHtml(item.info.name)} da lista">✕</button>` : ""}
     </label>`;
+}
+
+// 🍩 Uma fatia por seção do mercado; apagadinha = ainda falta pegar
+function renderShopHero(shop, buyItems, got, checked) {
+  const hero = document.getElementById("shopHero");
+  hero.hidden = !buyItems.length;
+  if (!buyItems.length) return;
+  const slices = (ahead) => shop.buy.map((g) => ({ value: g.items.filter((i) => isItemChecked(i, checked) !== ahead).length, color: g.color, ahead }));
+  const left = buyItems.length - got;
+  const fromRecipes = buyItems.length - shop.extras;
+  hero.innerHTML = `
+    <div class="toba-hero-main">
+      ${tobaRing({ parts: [...slices(false), ...slices(true)], top: "Peguei", value: got, bottom: `de ${buyItems.length}`, label: `${got} de ${buyItems.length} itens no carrinho` })}
+      <div class="toba-hero-side">
+        <div class="toba-hero-top"><span class="toba-hero-label">${left ? "Falta pegar" : "Carrinho cheio"}</span></div>
+        <div class="toba-hero-big${left ? "" : " is-text"}">${left ? `${left} <small>${left === 1 ? "item" : "itens"}</small>` : "Bora pro caixa! 🛒"}</div>
+        <div class="toba-hero-line">🍳 ${fromRecipes} das receitas</div>
+        <div class="toba-hero-line">🧺 ${shop.extras} ${shop.extras === 1 ? "escolhido" : "escolhidos"}</div>
+      </div>
+    </div>`;
 }
 
 function renderShopping() {
@@ -62,13 +83,8 @@ function renderShopping() {
   const checked = shoppingChecked();
   const buyItems = shop.buy.flatMap((g) => g.items);
   const got = buyItems.filter((i) => isItemChecked(i, checked)).length;
-  const fromRecipes = buyItems.length - shop.extras;
   document.getElementById("shopWeekLabel").textContent = `${shopWeekLabel(shopMonday)}${shopMonday === thisWeek ? " · esta semana" : ""}`;
-  document.getElementById("shopSummary").textContent = buyItems.length
-    ? `🍳 ${fromRecipes} das receitas · 🧺 ${shop.extras} ${shop.extras === 1 ? "escolhido" : "escolhidos"}`
-    : "";
-  document.getElementById("shopProgress").textContent = buyItems.length ? `🛒 ${got}/${buyItems.length}` : "";
-  document.getElementById("shopFill").style.width = buyItems.length ? `${Math.round((got / buyItems.length) * 100)}%` : "0%";
+  renderShopHero(shop, buyItems, got, checked);
 
   let html = "";
   if (!buyItems.length && !shop.home.length && !shop.staples.length) {
@@ -80,13 +96,13 @@ function renderShopping() {
   shop.buy.forEach((group) => {
     const left = group.items.filter((i) => !isItemChecked(i, checked)).length;
     html += `<div class="section-title">${group.icon} ${group.name} <span class="text-muted kt-small">${left ? `${left} pra pegar` : "tudo no carrinho ✅"}</span></div>`
-      + `<div class="card kt-shop-group">${group.items.map((i) => shopRow(i, checked, true)).join("")}</div>`;
+      + `<div class="kt-shop-group">${group.items.map((i) => shopRow(i, checked, true, group)).join("")}</div>`;
   });
   if (shop.home.length) {
-    html += `<div class="section-title">🏠 Já tem em casa <span class="text-muted kt-small">marcado no 🧺</span></div><div class="card kt-shop-group">${shop.home.map((i) => shopRow(i, checked, false)).join("")}</div>`;
+    html += `<div class="section-title">🏠 Já tem em casa <span class="text-muted kt-small">marcado no 🧺</span></div><div class="kt-shop-group">${shop.home.map((i) => shopRow(i, checked, false)).join("")}</div>`;
   }
   if (shop.staples.length) {
-    html += `<div class="section-title">🧂 Básicos <span class="text-muted kt-small">confere se tem</span></div><div class="card kt-shop-group">${shop.staples.map((i) => shopRow(i, checked, false)).join("")}</div>`;
+    html += `<div class="section-title">🧂 Básicos <span class="text-muted kt-small">confere se tem</span></div><div class="kt-shop-group">${shop.staples.map((i) => shopRow(i, checked, false)).join("")}</div>`;
   }
   document.getElementById("shopList").innerHTML = html;
 

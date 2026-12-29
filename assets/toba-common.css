@@ -1012,6 +1012,12 @@ button.toba-row,
   color: var(--text-2);
 }
 
+.toba-row-sub em {
+  font-style: normal;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--rc) 85%, #fff);
+}
+
 .toba-row-num {
   flex: 0 0 auto;
   text-align: right;

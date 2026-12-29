@@ -11,11 +11,11 @@
 
 // A key é gravada em plan[].meal: não renomeie.
 const KITCHEN_MEALS = [
-  { key: "cafe", icon: "☕", name: "Café da manhã", short: "Café" },
-  { key: "almoco", icon: "🍛", name: "Almoço", short: "Almoço" },
-  { key: "lanche", icon: "🥪", name: "Lanche da tarde", short: "Lanche" },
-  { key: "janta", icon: "🌙", name: "Janta", short: "Janta" },
-  { key: "sobremesa", icon: "🍰", name: "Sobremesa", short: "Doce" },
+  { key: "cafe", color: "var(--c-ouro)", icon: "☕", name: "Café da manhã", short: "Café" },
+  { key: "almoco", color: "var(--c-verde)", icon: "🍛", name: "Almoço", short: "Almoço" },
+  { key: "lanche", color: "var(--c-roxo)", icon: "🥪", name: "Lanche da tarde", short: "Lanche" },
+  { key: "janta", color: "var(--c-azul)", icon: "🌙", name: "Janta", short: "Janta" },
+  { key: "sobremesa", color: "var(--c-rosa)", icon: "🍰", name: "Sobremesa", short: "Doce" },
 ];
 
 // Seções do mercado (ordem da lista de compras)
@@ -23,18 +23,18 @@ const KITCHEN_MEALS = [
 // a ordem aqui é só a ordem na tela. v1.53: padaria, bebidas e as de fora
 // da cozinha (limpeza, higiene, pets, outros) pros itens avulsos.
 const KITCHEN_AISLES = [
-  { key: "horti", icon: "🥬", name: "Hortifruti" },
-  { key: "acougue", icon: "🥩", name: "Açougue" },
-  { key: "frios", icon: "🧀", name: "Frios e laticínios", short: "Frios" },
-  { key: "padaria", icon: "🥖", name: "Padaria" },
-  { key: "mercearia", icon: "🥫", name: "Mercearia" },
-  { key: "bebidas", icon: "🥤", name: "Bebidas" },
-  { key: "temperos", icon: "🧂", name: "Temperos" },
-  { key: "chas", icon: "🍵", name: "Chás e ervas", short: "Chás" }, // v1.96
-  { key: "limpeza", icon: "🧽", name: "Limpeza" },
-  { key: "higiene", icon: "🧴", name: "Higiene" },
-  { key: "pet", icon: "🐾", name: "Pets" },
-  { key: "outros", icon: "📦", name: "Outros" },
+  { key: "horti", color: "var(--c-verde)", icon: "🥬", name: "Hortifruti" },
+  { key: "acougue", color: "var(--c-coral)", icon: "🥩", name: "Açougue" },
+  { key: "frios", color: "var(--c-ouro)", icon: "🧀", name: "Frios e laticínios", short: "Frios" },
+  { key: "padaria", color: "var(--c-laranja)", icon: "🥖", name: "Padaria" },
+  { key: "mercearia", color: "var(--c-anil)", icon: "🥫", name: "Mercearia" },
+  { key: "bebidas", color: "var(--c-azul)", icon: "🥤", name: "Bebidas" },
+  { key: "temperos", color: "var(--c-lima)", icon: "🧂", name: "Temperos" },
+  { key: "chas", color: "var(--c-agua)", icon: "🍵", name: "Chás e ervas", short: "Chás" }, // v1.96
+  { key: "limpeza", color: "var(--c-azul)", icon: "🧽", name: "Limpeza" },
+  { key: "higiene", color: "var(--c-roxo)", icon: "🧴", name: "Higiene" },
+  { key: "pet", color: "var(--c-rosa)", icon: "🐾", name: "Pets" },
+  { key: "outros", color: "var(--muted)", icon: "📦", name: "Outros" },
 ];
 
 // staple: básico de casa (sal, óleo...). Não conta como "falta" na busca e

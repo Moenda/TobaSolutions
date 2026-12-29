@@ -49,7 +49,7 @@ function renderBookMeals() {
 
 function recipeMetaLine(recipe) {
   const author = kitchenAuthor(recipe);
-  return `⏱️ ${routineLikeMinutes(recipe.minutes)} · 🔥 ${recipe.kcal} kcal · 🍽️ ${recipe.servings} · ${author.emoji}`;
+  return `⏱️ ${routineLikeMinutes(recipe.minutes)} · 🍽️ ${recipe.servings} · ${author.emoji}`;
 }
 
 // 90 -> "1h30", 45 -> "45 min", 1.5 -> "1,5 min" (o Kitchen não carrega o routine-metrics)
@@ -63,14 +63,21 @@ function routineLikeMinutes(minutes) {
 function recipeCard(recipe, extra = "") {
   const count = kitchenCookedCount(kitchenDb, recipe.id);
   return `
-    <div class="toba-list-item kt-recipe" role="button" tabindex="0" data-click="openRecipe" data-id="${recipe.id}">
-      <span class="kt-recipe-emoji">${recipe.emoji}</span>
-      <span class="kt-recipe-text">
-        <span class="kt-recipe-name">${escapeHtml(recipe.name)}</span>
-        <span class="kt-recipe-meta">${extra || recipeMetaLine(recipe)}</span>
+    <div class="toba-row kt-recipe" style="--rc:${recipeColor(recipe)}" role="button" tabindex="0" data-click="openRecipe" data-id="${recipe.id}">
+      <span class="toba-row-icon">${recipe.emoji}</span>
+      <span class="toba-row-body">
+        <span class="toba-row-name">${escapeHtml(recipe.name)}</span>
+        <span class="toba-row-sub">${extra || recipeMetaLine(recipe)}${count && !extra ? ` · <em title="Vezes que você fez">feita ${count}×</em>` : ""}</span>
       </span>
-      ${count ? `<span class="kt-count" title="Vezes que você fez">${count}×</span>` : '<span class="toba-hub-chevron">›</span>'}
+      ${recipe.kcal ? `<span class="toba-row-num"><b>${recipe.kcal}</b><small>kcal</small></span>` : '<span class="toba-hub-chevron">›</span>'}
     </div>`;
+}
+
+// Cor da refeição da receita (a do chip aberto, se ela for dele)
+function recipeColor(recipe) {
+  const meals = recipe.meals || [];
+  const meal = kitchenMeal(meals.includes(bookMeal) ? bookMeal : meals[0]);
+  return meal ? meal.color : "var(--c-ouro)";
 }
 
 function renderBook() {

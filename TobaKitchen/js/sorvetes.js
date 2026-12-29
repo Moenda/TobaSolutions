@@ -58,27 +58,22 @@ function iceMacrosOf(recipe) {
   return kitchenIcePintMacros(kitchenDb, recipe, kitchenDb.iceSize);
 }
 
-function iceMetaLine(recipe) {
-  const m = iceMacrosOf(recipe);
-  const prog = kitchenIceProgram(recipe.program);
-  return `🔥 ${iceKcal(m.kcal)} kcal · 💪 ${iceG(m.p)} g prot · ${prog.icon} ${prog.short || prog.name}`;
-}
-
 /* ---------------------------------------------------------------------
  * Livro com o chip 🍦 Sorvetes
  * ------------------------------------------------------------------- */
 function iceCard(recipe) {
   const count = kitchenIceEatenOf(kitchenDb, recipe.id).length;
   const frozen = kitchenIceFreezerOf(kitchenDb).filter((p) => String(p.iceId) === String(recipe.id)).length;
-  const badge = count ? `<span class="kt-count" title="Potes comidos">${count}×</span>` : '<span class="toba-hub-chevron">›</span>';
+  const m = iceMacrosOf(recipe);
+  const prog = kitchenIceProgram(recipe.program);
   return `
-    <div class="toba-list-item kt-recipe" role="button" tabindex="0" data-click="openIce" data-id="${escapeHtml(recipe.id)}">
-      <span class="kt-recipe-emoji">${escapeHtml(recipe.emoji || "🍦")}</span>
-      <span class="kt-recipe-text">
-        <span class="kt-recipe-name">${escapeHtml(recipe.name || "Pote sem nome")}${frozen ? ' <span class="kt-ice-frozen-dot" title="No freezer">🧊</span>' : ""}</span>
-        <span class="kt-recipe-meta">${iceMetaLine(recipe)}</span>
+    <div class="toba-row kt-recipe" style="--rc:${tobaColorOf(recipe.id)}" role="button" tabindex="0" data-click="openIce" data-id="${escapeHtml(recipe.id)}">
+      <span class="toba-row-icon">${escapeHtml(recipe.emoji || "🍦")}</span>
+      <span class="toba-row-body">
+        <span class="toba-row-name">${escapeHtml(recipe.name || "Pote sem nome")}${frozen ? ' <span class="kt-ice-frozen-dot" title="No freezer">🧊</span>' : ""}</span>
+        <span class="toba-row-sub">💪 ${iceG(m.p)} g prot · ${prog.icon} ${prog.short || prog.name}${count ? ` · <em title="Potes comidos">comi ${count}×</em>` : ""}</span>
       </span>
-      ${badge}
+      <span class="toba-row-num"><b>${iceKcal(m.kcal)}</b><small>kcal</small></span>
     </div>`;
 }
 
@@ -115,11 +110,11 @@ function iceFreezerHtml() {
       const ready = new Date(Number(pint.frozenAt) + KITCHEN_ICE_FREEZE_MS);
       const size = kitchenIceSize(pint.size);
       return `
-      <div class="toba-list-item kt-ice-pint${left ? "" : " is-ready"}">
-        <span class="kt-recipe-emoji">${escapeHtml(recipe ? recipe.emoji : "🍦")}</span>
-        <span class="kt-recipe-text" role="button" tabindex="0" data-click="openIce" data-id="${escapeHtml(pint.iceId)}">
-          <span class="kt-recipe-name">${escapeHtml(recipe ? recipe.name : "Pote apagado")}</span>
-          <span class="kt-recipe-meta">${iceLeftText(left)} · ${left ? `${ready.toLocaleDateString("pt-BR", { weekday: "short" })} ${ready.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · ` : ""}${size.icon} ${size.short}</span>
+      <div class="toba-row kt-ice-pint${left ? "" : " is-lit"}" style="--rc:${left ? "var(--c-azul)" : "var(--c-verde)"}">
+        <span class="toba-row-icon">${escapeHtml(recipe ? recipe.emoji : "🍦")}</span>
+        <span class="toba-row-body" role="button" tabindex="0" data-click="openIce" data-id="${escapeHtml(pint.iceId)}">
+          <span class="toba-row-name">${escapeHtml(recipe ? recipe.name : "Pote apagado")}</span>
+          <span class="toba-row-sub">${iceLeftText(left)} · ${left ? `${ready.toLocaleDateString("pt-BR", { weekday: "short" })} ${ready.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · ` : ""}${size.icon} ${size.short}</span>
         </span>
         <span class="kt-ice-pint-actions">
           <button type="button" class="chip-btn kt-chip${left ? "" : " is-on"}" data-click="iceEatPint" data-id="${escapeHtml(pint.id)}">🍦 Comi</button>

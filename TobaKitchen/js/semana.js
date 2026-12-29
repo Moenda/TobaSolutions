@@ -48,15 +48,20 @@ function renderWeek() {
   const daysWithFood = new Set(plan.map((p) => p.date));
   const kcal = [...daysWithFood].reduce((sum, day) => sum + kitchenDayKcal(kitchenDb, day), 0);
   const done = plan.filter(planEntryDone).length;
-  const tile = (label, value, sub) => `
-    <div class="toba-stat">
-      <span class="toba-stat-label">${label}</span>
-      <span class="toba-stat-value">${value}</span>
-      <span class="toba-stat-sub">${sub}</span>
+  // Uma fatia por receita, na cor da refeição; apagadinha = ainda não fez
+  const parts = [...plan].sort((a, b) => Number(planEntryDone(b)) - Number(planEntryDone(a)) || a.date.localeCompare(b.date) || mealOrder(a.meal) - mealOrder(b.meal))
+    .map((p) => ({ value: 1, color: (kitchenMeal(p.meal) || KITCHEN_MEALS[1]).color, ahead: !planEntryDone(p) }));
+  const free = 7 - daysWithFood.size;
+  document.getElementById("weekStats").innerHTML = `
+    <div class="toba-hero-main">
+      ${tobaRing({ parts, top: done === 1 ? "Feita" : "Feitas", value: done, bottom: `de ${plan.length}`, label: `${done} de ${plan.length} receitas da semana feitas` })}
+      <div class="toba-hero-side">
+        <div class="toba-hero-top"><span class="toba-hero-label">Por dia</span></div>
+        <div class="toba-hero-big${daysWithFood.size ? "" : " is-text"}">${daysWithFood.size ? `${Math.round(kcal / daysWithFood.size)} <small>kcal</small>` : "Nada programado"}</div>
+        <div class="toba-hero-line">${plan.length ? "Contando 1 porção de cada." : "Toca num ➕ e escolhe o rango."}</div>
+        ${plan.length && free ? `<div class="toba-hero-line">🍽️ <b>${free}</b> ${free === 1 ? "dia livre" : "dias livres"}</div>` : ""}
+      </div>
     </div>`;
-  document.getElementById("weekStats").innerHTML =
-    tile("🍽️ Receitas", `<span class="text-coral">${plan.length}</span>`, plan.length ? `${done} já feitas` : "nada programado")
-    + tile("🔥 Por dia", daysWithFood.size ? `${Math.round(kcal / daysWithFood.size)} kcal` : "--", "1 porção de cada");
   const shopBtn = document.getElementById("shopBtn");
   shopBtn.hidden = !plan.length && !kitchenExtrasOf(kitchenDb).length;
   shopBtn.textContent = `🛒 Lista de compras (${pending} pra pegar)`;
@@ -74,13 +79,13 @@ function renderWeek() {
       const meal = kitchenMeal(entry.meal);
       const isDone = planEntryDone(entry);
       return `
-        <div class="kt-plan-item${isDone ? " is-done" : ""}" role="button" tabindex="0" data-click="openEntry" data-id="${escapeHtml(entry.id)}">
-          <span class="kt-plan-emoji">${recipe.emoji}</span>
-          <span class="kt-plan-text">
-            <span class="kt-plan-name">${escapeHtml(recipe.name)}</span>
-            <span class="kt-plan-meta">${meal ? `${meal.icon} ${meal.short} · ` : ""}${entry.servings} ${Number(entry.servings) === 1 ? "porção" : "porções"}</span>
+        <div class="toba-row${isDone ? " is-done" : ""}" style="--rc:${(meal || KITCHEN_MEALS[1]).color}" role="button" tabindex="0" data-click="openEntry" data-id="${escapeHtml(entry.id)}">
+          <span class="toba-row-icon">${recipe.emoji}</span>
+          <span class="toba-row-body">
+            <span class="toba-row-name">${escapeHtml(recipe.name)}</span>
+            <span class="toba-row-sub">${isDone ? "✅ " : ""}${meal ? `${meal.short} · ` : ""}${entry.servings} ${Number(entry.servings) === 1 ? "porção" : "porções"}</span>
           </span>
-          <span>${isDone ? "✅" : "›"}</span>
+          ${recipe.kcal ? `<span class="toba-row-num"><b>${recipe.kcal}</b><small>kcal</small></span>` : '<span class="toba-hub-chevron">›</span>'}
         </div>`;
     }).join("");
     return `
@@ -154,11 +159,11 @@ function renderPicker() {
       const picked = dayPlan.filter((p) => p.recipeId === r.id).sort((a, b) => mealOrder(a.meal) - mealOrder(b.meal));
       const meals = [...new Set(picked.map((p) => kitchenMeal(p.meal)).filter(Boolean).map((m) => `${m.icon} ${m.short}`))].join(" + ");
       return `
-      <div class="toba-list-item kt-recipe${picked.length ? " is-picked" : ""}" role="button" tabindex="0" data-click="addEntry" data-id="${r.id}" aria-pressed="${picked.length > 0}">
-        <span class="kt-recipe-emoji">${r.emoji}</span>
-        <span class="kt-recipe-text">
-          <span class="kt-recipe-name">${escapeHtml(r.name)}</span>
-          <span class="kt-recipe-meta">${picked.length ? `<span class="kt-picked-tag">✓ no dia${meals ? `: ${meals}` : ""}${picked.length > 1 ? ` (${picked.length}×)` : ""}</span>` : `⏱️ ${r.minutes} min · 🔥 ${r.kcal} kcal · 🍽️ ${r.servings}`}</span>
+      <div class="toba-row kt-recipe${picked.length ? " is-picked" : ""}" style="--rc:${(kitchenMeal(pickerMeal && r.meals.includes(pickerMeal) ? pickerMeal : r.meals[0]) || KITCHEN_MEALS[1]).color}" role="button" tabindex="0" data-click="addEntry" data-id="${r.id}" aria-pressed="${picked.length > 0}">
+        <span class="toba-row-icon">${r.emoji}</span>
+        <span class="toba-row-body">
+          <span class="toba-row-name">${escapeHtml(r.name)}</span>
+          <span class="toba-row-sub">${picked.length ? `<span class="kt-picked-tag">✓ no dia${meals ? `: ${meals}` : ""}${picked.length > 1 ? ` (${picked.length}×)` : ""}</span>` : `⏱️ ${r.minutes} min · 🔥 ${r.kcal} kcal · 🍽️ ${r.servings}`}</span>
         </span>
         <span class="toba-hub-chevron">${picked.length ? "✓" : "＋"}</span>
       </div>`;

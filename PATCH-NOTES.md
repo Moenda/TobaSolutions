@@ -4918,3 +4918,20 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Rotina › toca numa tarefa de treino › 🤖 Marcar sozinha › Quando eu treinar › Salvar. Registra um treino e volta na Rotina ou na home.
 
 **Commit sugerido:** `v2.92 - Tarefa da rotina que se marca sozinha`
+
+---
+
+## v2.93 — A cara do Toba: Kitchen
+
+**Arquivos novos/alterados:** `TobaKitchen/TobaKitchen-Compras.html`, `TobaKitchen/TobaKitchen-Semana.html`, `TobaKitchen/css/kitchen-base.css`, `TobaKitchen/js/chas.js`, `TobaKitchen/js/compras.js`, `TobaKitchen/js/kitchen-recipes.js`, `TobaKitchen/js/receitas.js`, `TobaKitchen/js/semana.js`, `TobaKitchen/js/sorvetes.js`, `assets/toba-common.css`, `assets/toba-common.js`.
+
+1. **Semana com anel:** uma fatia por receita, na cor da refeição. Fez, ela acende. Do lado, as kcal por dia.
+2. **Lista de compras com anel:** cada seção do mercado tem a sua cor, o anel vai acendendo e do lado aparece quanto falta pegar.
+3. **Marcar com o dedão:** a caixinha virou o botão redondo no fim da linha, igual ao da dieta. Vale na lista e no Puxar da dieta.
+4. **Receitas, chás e sorvetes em linha:** ícone na cor, kcal grande na direita e quantas vezes tu já fez.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir a Semana, marcar uma receita como feita e ver o anel. Na Lista de compras, marcar e desmarcar um item e tirar outro no ✕. Passar pelos chips de Chás e Sorvetes.
+
+**Commit sugerido:** `v2.93 - A cara do Toba no Kitchen: aneis da semana e das compras, linhas novas`

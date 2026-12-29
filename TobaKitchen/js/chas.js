@@ -33,14 +33,14 @@ function teaBar(tea, big = false) {
 function teaCard(tea) {
   const count = kitchenTeaBrewsOf(kitchenDb, tea.id).length;
   return `
-    <div class="toba-list-item kt-recipe" role="button" tabindex="0" data-click="openTea" data-id="${escapeHtml(tea.id)}">
-      <span class="kt-recipe-emoji">${escapeHtml(tea.emoji || "🍵")}</span>
-      <span class="kt-recipe-text">
-        <span class="kt-recipe-name">${escapeHtml(tea.name || "Blend sem nome")}</span>
-        <span class="kt-recipe-meta">${escapeHtml(kitchenTeaPartsText(tea)) || "sem ervas ainda"}</span>
+    <div class="toba-row kt-recipe" style="--rc:${tobaColorOf(tea.id)}" role="button" tabindex="0" data-click="openTea" data-id="${escapeHtml(tea.id)}">
+      <span class="toba-row-icon">${escapeHtml(tea.emoji || "🍵")}</span>
+      <span class="toba-row-body">
+        <span class="toba-row-name">${escapeHtml(tea.name || "Blend sem nome")}</span>
+        <span class="toba-row-sub">${escapeHtml(kitchenTeaPartsText(tea)) || "sem ervas ainda"}</span>
         ${teaBar(tea)}
       </span>
-      ${count ? `<span class="kt-count" title="Xícaras tomadas">${count}×</span>` : '<span class="toba-hub-chevron">›</span>'}
+      ${count ? `<span class="toba-row-num" title="Xícaras tomadas"><b>${count}×</b></span>` : '<span class="toba-hub-chevron">›</span>'}
     </div>`;
 }
 
@@ -49,14 +49,14 @@ function teaIdeaCard(idea) {
   const purpose = kitchenTeaPurpose(idea.purpose);
   const count = kitchenTeaBrewsOf(kitchenDb, `i-${idea.id}`).length;
   return `
-    <div class="toba-list-item kt-recipe" role="button" tabindex="0" data-click="openTea" data-id="i-${idea.id}">
-      <span class="kt-recipe-emoji">${idea.emoji}</span>
-      <span class="kt-recipe-text">
-        <span class="kt-recipe-name">${escapeHtml(idea.name)}</span>
-        <span class="kt-recipe-meta">${purpose ? `${purpose.icon} ${purpose.name} · ` : ""}${author.emoji} ${author.name}</span>
+    <div class="toba-row kt-recipe" style="--rc:${tobaColorOf(idea.id)}" role="button" tabindex="0" data-click="openTea" data-id="i-${idea.id}">
+      <span class="toba-row-icon">${idea.emoji}</span>
+      <span class="toba-row-body">
+        <span class="toba-row-name">${escapeHtml(idea.name)}</span>
+        <span class="toba-row-sub">${purpose ? `${purpose.icon} ${purpose.name} · ` : ""}${author.emoji} ${author.name}</span>
         ${teaBar(idea)}
       </span>
-      ${count ? `<span class="kt-count" title="Xícaras tomadas">${count}×</span>` : '<span class="toba-hub-chevron">›</span>'}
+      ${count ? `<span class="toba-row-num" title="Xícaras tomadas"><b>${count}×</b></span>` : '<span class="toba-hub-chevron">›</span>'}
     </div>`;
 }
 
