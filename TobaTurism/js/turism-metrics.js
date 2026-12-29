@@ -141,7 +141,7 @@ function calcTurismSummary(db) {
     been: been.length,
     top: been.filter((p) => p.rating === "top").length,
     cities,
-    beenThisMonth: been.filter((p) => String(p.visitedAt || "").slice(0, 7) === monthKey).length,
+    beenThisMonth: been.filter((p) => [p.visitedAt, ...(Array.isArray(p.visits) ? p.visits : [])].some((d) => String(d || "").slice(0, 7) === monthKey)).length,
   };
 }
 

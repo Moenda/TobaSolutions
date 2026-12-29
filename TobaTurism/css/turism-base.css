@@ -26,7 +26,7 @@
   padding: 1px 6px;
   border-radius: 6px;
   border: 1px solid var(--border);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.8px;
   color: var(--muted);
@@ -84,74 +84,6 @@
   color: var(--muted);
 }
 
-/* Tela das listas */
-.tr-list-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.tr-list-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0.85rem 0.9rem;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 12%, var(--surface-2)), var(--surface-2) 65%);
-  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border-soft));
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  transition: border-color 0.2s ease, transform 0.2s ease;
-}
-
-.tr-list-card:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-}
-
-.tr-list-emoji {
-  flex: 0 0 46px;
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  font-size: 1.5rem;
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-  border-radius: 14px;
-}
-
-.tr-list-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.tr-list-name {
-  font-weight: 800;
-  font-size: 0.98rem;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tr-list-meta {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-.tr-track {
-  display: block;
-  height: 5px;
-  margin-top: 4px;
-}
-
-.tr-fill {
-  display: block;
-  background: var(--accent);
-}
-
 .tr-import-btn {
   width: 100%;
   margin-top: 14px;
@@ -159,57 +91,7 @@
 
 .tr-empty-ideas {
   justify-content: center;
-  margin-top: -0.4rem;
-}
-
-/* Uma lista */
-.tr-list-hero {
-  margin-bottom: 10px;
-}
-
-.tr-actions {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.tr-action {
-  justify-content: center;
-  height: 36px;
-  padding: 0 4px;
-  color: var(--text-2);
-}
-
-.tr-place {
-  align-items: flex-start;
-  padding: 9px 10px 9px 9px;
-}
-
-.tr-place-main {
-  gap: 2px;
-  cursor: pointer;
-}
-
-.tr-place-main .toba-row-sub {
-  overflow-wrap: anywhere;
-}
-
-.tr-place-main .toba-row-sub b {
-  color: color-mix(in srgb, var(--rc) 80%, #fff);
-}
-
-/* v1.65: "Como foi a visita?" de quem já foi */
-.tr-place-review {
-  font-size: 0.78rem;
-  font-style: italic;
-  color: var(--text);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  margin-top: 0.8rem;
 }
 
 .tr-review-group {
@@ -226,10 +108,6 @@
   color: var(--muted);
 }
 
-.tr-pop-review {
-  font-style: italic;
-}
-
 /* v1.57: bairro/região */
 .tr-region-group {
   margin-bottom: 0.4rem;
@@ -238,40 +116,6 @@
 .tr-route-name small {
   color: var(--muted);
   font-size: 0.72rem;
-}
-
-.tr-place-tags {
-  margin-top: 3px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.tr-mini-tag {
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  color: var(--text-2);
-  white-space: nowrap;
-}
-
-.tr-place-rating {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--gold-2);
-}
-
-.tr-place-side {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 0 0 auto;
-}
-
-.tr-go-map {
-  --rc: var(--c-azul);
 }
 
 .tr-btn-go,
@@ -356,22 +200,6 @@
   transform: scale(0.96);
 }
 
-.tr-rate-btn.is-top:hover {
-  border-color: var(--coral);
-}
-
-.tr-rate-btn.is-bom:hover {
-  border-color: var(--green);
-}
-
-.tr-rate-btn.is-ok:hover {
-  border-color: var(--gold);
-}
-
-.tr-rate-btn.is-nem:hover {
-  border-color: var(--muted);
-}
-
 .tr-rate-icon {
   font-size: 1.8rem;
   line-height: 1;
@@ -432,16 +260,6 @@
 }
 
 /* ---------------- v1.56 ---------------- */
-.tr-chip.is-kind.is-on {
-  border-color: var(--gold-2);
-  background: rgba(227, 179, 65, 0.14);
-}
-
-.tr-mini-tag.is-kind {
-  background: rgba(45, 212, 191, 0.14);
-  color: var(--turism);
-}
-
 .tr-kind-tabs {
   margin-bottom: 0.6rem;
 }
@@ -455,16 +273,6 @@
   background: var(--surface);
   font-size: 1rem;
   cursor: pointer;
-}
-
-.tr-action.is-map {
-  color: var(--turism);
-  border-color: rgba(45, 212, 191, 0.5);
-}
-
-.tr-calendar-btn {
-  width: 100%;
-  margin: 0 0 0.9rem;
 }
 
 .tr-pin-row {
@@ -484,11 +292,6 @@
 
 .tr-rate-body .tr-rate-grid {
   margin-bottom: 0.9rem;
-}
-
-.tr-rate-btn.is-on {
-  border-color: var(--turism);
-  background: rgba(45, 212, 191, 0.14);
 }
 
 /* Mapa */
@@ -593,30 +396,6 @@
 .tr-pin > i {
   font-style: normal;
   transform: rotate(45deg);
-}
-
-.tr-pop {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.8rem;
-  color: #0d1117;
-}
-
-.tr-pop b {
-  font-size: 0.9rem;
-}
-
-.tr-pop-btns {
-  display: flex;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.tr-pop-btns .chip-btn {
-  color: #0d1117;
-  background: #f0f6fc;
-  border-color: #d0d7de;
 }
 
 .tr-map .leaflet-control-attribution {

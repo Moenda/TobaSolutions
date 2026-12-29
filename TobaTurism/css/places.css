@@ -1,0 +1,874 @@
+/* Toba Places (v3.16): ingresso = quero ir, carimbo = já fui. Chips, folhas e pinos em turism-base.css. */
+html,
+body {
+  overflow-x: clip;
+}
+
+.tr-chip {
+  height: 44px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+.tr-map-placing .chip-btn,
+.tr-pin-row .chip-btn,
+.pl-route-top .chip-btn {
+  height: 44px;
+}
+
+.pl-title,
+.pl-bora-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.pl-bora-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: 4px;
+}
+
+.pl-bora-head h2:first-child:not(.pl-title) {
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+}
+
+.pl-count {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* 🔎 */
+.pl-find {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.pl-find > span {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.9rem;
+}
+
+.pl-find .form-control {
+  height: 46px;
+  margin: 0;
+  padding-left: 40px;
+  padding-right: 46px;
+}
+
+.pl-find input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.pl-find-clear {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.pl-find-clear[hidden],
+.pl-find[hidden] {
+  display: none;
+}
+
+/* 🎟️ Ingresso: corpo, picote e canhoto. A mordida de cima e de baixo é a máscara. */
+.pl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pl-ticket {
+  --stub: 66px;
+  --tk: color-mix(in srgb, var(--rc) 17%, #131a22);
+  position: relative;
+  display: flex;
+  min-height: 104px;
+}
+
+.pl-ticket-body,
+.pl-stub {
+  background: var(--tk);
+  border-radius: 14px;
+  -webkit-mask: radial-gradient(circle 8px at var(--bite) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at var(--bite) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 8px at var(--bite) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at var(--bite) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+}
+
+.pl-ticket-body {
+  --bite: 100%;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 11px;
+  padding: 13px 12px 13px 13px;
+  cursor: pointer;
+}
+
+.pl-ticket-icon {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 1.45rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--rc) 26%, transparent);
+}
+
+.pl-ticket-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pl-ticket-name {
+  display: block;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.pl-ticket-where {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--rc) 72%, #fff);
+}
+
+.pl-ticket-note {
+  font-size: 0.82rem;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.pl-ticket-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: auto;
+  padding-top: 3px;
+  font-size: 0.75rem;
+  color: #a6b0bb;
+}
+
+.pl-ticket-facts b {
+  color: var(--text);
+}
+
+.pl-stub {
+  --bite: 0;
+  flex: 0 0 var(--stub);
+  display: flex;
+  flex-direction: column;
+  border-left: 2px dashed color-mix(in srgb, var(--rc) 55%, var(--bg));
+}
+
+.pl-stub button {
+  flex: 1;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pl-stub button:active {
+  background: color-mix(in srgb, var(--rc) 22%, transparent);
+}
+
+.pl-stub i {
+  font-style: normal;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.pl-stub .is-fui {
+  color: color-mix(in srgb, var(--rc) 72%, #fff);
+}
+
+.pl-ticket.is-big {
+  --stub: 78px;
+  --tk: color-mix(in srgb, var(--rc) 25%, #131a22);
+  min-height: 138px;
+}
+
+.is-big .pl-ticket-icon {
+  flex-basis: 56px;
+  width: 56px;
+  height: 56px;
+  font-size: 1.9rem;
+}
+
+.is-big .pl-ticket-name {
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.is-big .pl-stub button {
+  font-size: 0.88rem;
+}
+
+.is-big .pl-stub i {
+  font-size: 1.3rem;
+}
+
+.pl-dice {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pl-moods {
+  margin: 10px 0 12px;
+}
+
+/* 🎲 os nomes giram */
+.pl-reel,
+.pl-reel > span {
+  display: block;
+}
+
+.pl-reel > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.is-spinning .pl-ticket-where,
+.is-spinning .pl-ticket-note,
+.is-spinning .pl-ticket-facts {
+  opacity: 0;
+}
+
+.is-picked .pl-ticket-where,
+.is-picked .pl-ticket-note,
+.is-picked .pl-ticket-facts {
+  animation: plShow 0.3s ease both;
+}
+
+.is-picked .pl-ticket-icon {
+  animation: plPop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* 🗺️ */
+.pl-map {
+  margin-bottom: 14px;
+}
+
+.pl-map-frame {
+  position: relative;
+}
+
+.pl-map .tr-map {
+  height: 148px;
+  min-height: 0;
+  border-radius: 14px;
+}
+
+.pl-map.is-big .tr-map {
+  height: calc(100dvh - 270px);
+  min-height: 320px;
+  animation: plGrow 0.28s ease-out;
+}
+
+.pl-map-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+}
+
+.pl-map-open[hidden] {
+  display: none;
+}
+
+.pl-map-open span {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(13, 17, 23, 0.88);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.pl-map:not(.is-big) .tr-pin {
+  width: 26px;
+  height: 26px;
+  font-size: 0.8rem;
+}
+
+.tr-pin.is-new {
+  animation: plPin 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.is-big-map .pl-under,
+.is-big-map .pl-hero,
+.is-big-map .pl-find,
+.is-big-map .pl-bora {
+  display: none;
+}
+
+.tr-chip.is-find {
+  flex: 1 0 100%;
+  justify-content: center;
+  border-color: var(--turism);
+}
+
+/* 🗂️ Listas */
+#listsGrid {
+  margin-bottom: 18px;
+}
+
+.pl-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.pl-list {
+  position: relative;
+  min-height: 104px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--rc) 14%, #131a22);
+  cursor: pointer;
+}
+
+.pl-list-icon {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.pl-list-name {
+  margin-top: auto;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.pl-list-sub {
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+
+.pl-list-sub b {
+  color: color-mix(in srgb, var(--rc) 72%, #fff);
+}
+
+/* 🛂 Passaporte */
+.pl-passport {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 8px;
+  padding: 14px 8px;
+  border-radius: 14px;
+  background: #101820;
+}
+
+.pl-stamp {
+  justify-self: center;
+  width: 96px;
+  height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 7px;
+  border: 2px solid var(--sc);
+  border-radius: 10px;
+  outline: 1px solid color-mix(in srgb, var(--sc) 55%, transparent);
+  outline-offset: -6px;
+  background: color-mix(in srgb, var(--sc) 9%, transparent);
+  color: color-mix(in srgb, var(--sc) 80%, #fff);
+  text-align: center;
+  transform: rotate(var(--tilt));
+}
+
+button.pl-stamp {
+  cursor: pointer;
+  font: inherit;
+}
+
+.pl-stamp.is-round {
+  border-radius: 50%;
+}
+
+.pl-stamp-icon {
+  font-style: normal;
+  font-size: 1.05rem;
+  line-height: 1.1;
+}
+
+.pl-stamp-name {
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.12;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pl-stamp-date {
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-stamp-mark {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #101820;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.pl-more {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: var(--turism);
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pl-visited {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 12px 14px 14px;
+  border-radius: 14px;
+  background: #101820;
+  cursor: pointer;
+}
+
+.pl-visited > .pl-stamp {
+  flex: 0 0 96px;
+}
+
+.pl-visited-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+
+.pl-visited-text > b {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.pl-visited-text q {
+  color: var(--text);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pl-visited-text small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.pl-visited-text small:empty {
+  display: none;
+}
+
+/* Uma lista */
+.pl-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.pl-hero-text > b {
+  display: block;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--rc) 72%, #fff);
+}
+
+.pl-hero-text small {
+  font-size: 1rem;
+}
+
+.pl-hero-text > span {
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+
+.tr-hero-edit {
+  width: 44px;
+  height: 44px;
+}
+
+.tr-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tr-action,
+.pl-doors button {
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tr-action i,
+.pl-doors i {
+  font-style: normal;
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.tr-actions[hidden],
+#filterTabs[hidden] {
+  display: none;
+}
+
+/* Ficha */
+.pl-card-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.pl-card-top .pl-stamp {
+  position: relative;
+}
+
+.pl-card-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.pl-card-what b {
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.pl-facts {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.pl-facts li {
+  display: flex;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pl-facts i {
+  flex: 0 0 22px;
+  font-style: normal;
+}
+
+.pl-doors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#placeCardFoot {
+  display: grid;
+  grid-template-columns: 1fr 1.7fr;
+}
+
+/* Tipo: um campo que abre os quadradinhos */
+.pl-kind-btn {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 0.9rem;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pl-kind-btn::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+
+.pl-kind-btn i,
+.pl-kind i {
+  font-style: normal;
+  font-size: 1.25rem;
+}
+
+.pl-kinds {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 0.9rem;
+}
+
+.pl-kind {
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 1px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.pl-kind.is-on {
+  border-color: var(--turism);
+  background: rgba(45, 212, 191, 0.18);
+}
+
+.tr-rate-btn.is-on {
+  border-color: var(--sc);
+  background: color-mix(in srgb, var(--sc) 18%, transparent);
+}
+
+/* 🧭 Roteiro: as paradas ligadas pela linha */
+.pl-route-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.84rem;
+  color: var(--text-2);
+}
+
+.pl-route-line {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tr-route-item {
+  position: relative;
+  min-height: 50px;
+}
+
+.pl-route-line .tr-route-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 22.5px;
+  top: calc(50% + 12px);
+  height: calc(100% - 17px);
+  border-left: 2px dashed var(--turism);
+}
+
+.tr-route-name {
+  flex: 1;
+}
+
+.tr-route-name small {
+  display: block;
+  font-size: 0.76rem;
+}
+
+.tr-route-leg {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--turism);
+}
+
+.pl-undo {
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
+
+/* ✅ Fui: o canhoto rasga e o carimbo bate */
+.pl-slam {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  width: 94px;
+  height: 94px;
+  margin: -47px 0 0 -70px;
+  pointer-events: none;
+  animation: plSlam 0.42s cubic-bezier(0.5, 0, 0.9, 0.5) 0.12s both;
+}
+
+.pl-slam .pl-stamp {
+  position: relative;
+  background: color-mix(in srgb, var(--sc) 26%, #101820);
+}
+
+.pl-ticket.is-torn .pl-stub {
+  animation: plTear 0.7s cubic-bezier(0.4, 0, 0.8, 0.6) 0.5s both;
+}
+
+.pl-ticket.is-torn .pl-ticket-body,
+.pl-visited.is-torn {
+  animation: plThud 0.22s ease 0.52s;
+}
+
+.pl-ticket.is-new {
+  animation: plPrint 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes plSlam {
+  from {
+    opacity: 0;
+    transform: scale(2.6) rotate(-16deg);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes plTear {
+  to {
+    opacity: 0;
+    transform: translate(26px, 74px) rotate(24deg);
+  }
+}
+
+@keyframes plThud {
+  40% {
+    transform: translateY(3px) scale(0.985);
+  }
+}
+
+@keyframes plPrint {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-18px);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes plPin {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) rotate(-45deg);
+  }
+}
+
+@keyframes plGrow {
+  from {
+    height: 148px;
+    min-height: 0;
+  }
+}
+
+@keyframes plShow {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes plPop {
+  from {
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-map.is-big .tr-map,
+  .pl-ticket.is-new,
+  .tr-pin.is-new,
+  .is-picked * {
+    animation: none !important;
+  }
+}

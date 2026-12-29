@@ -5385,3 +5385,25 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** tocar em + Task, escrever "Pintar o quarto 3h até sexta", salvar, trocar o dia no quadro e encaixar. Tocar num dia do quadro. Marcar uma task como feita.
 
 **Commit sugerido:** `v3.15 - Task: quadro dos proximos dias com pecas, folha de encaixar, texto que vira tempo e prazo, feriado, desfazer e contas consertadas`
+
+---
+
+## v3.16 — 🎟️ Places novo: ingresso, carimbo e "Bora hoje?"
+
+**Arquivos novos/alterados:** `TobaTurism/js/places-contas.js` (NOVO), `TobaTurism/js/places-tela.js` (NOVO), `TobaTurism/css/places.css` (NOVO), `testes/places.test.js` (NOVO), `TobaTurism/TobaTurism-Places.html`, `TobaTurism/TobaTurism-Index.html`, `TobaTurism/js/places.js`, `TobaTurism/js/places-map.js`, `TobaTurism/js/turism-core.js`, `TobaTurism/js/turism-metrics.js`, `TobaTurism/css/turism-base.css`, `sw.js`, `assets/toba-common.js`, `docs/turism.md`, `CLAUDE.md`
+
+1. **Bora hoje?:** a tela abre com um lugar sugerido. 📍 Perto de mim mostra o mais pertinho, os botões filtram (comer, passear, date, barato...) e o 🎲 gira os nomes até parar num.
+2. **Ingresso e carimbo:** lugar pra ir virou ingresso, com "Ir" e "Fui" no canhoto. Marcou "Fui"? O canhoto rasga e o carimbo bate. Tudo que você já visitou fica no 🛂 Passaporte, e a cor do carimbo é a nota.
+3. **Mapa logo de cara:** um mapa pequeno com todos os lugares, de todas as listas. Toca e ele cresce.
+4. **Busca:** acha um lugar em qualquer lista pelo nome, bairro, tipo ou anotação.
+5. **Fui de novo:** dá pra carimbar outra visita e escolher o dia (hoje, ontem ou outro).
+6. **Ficha do lugar:** tocar num lugar mostra tudo dele, com atalho pro Maps, Toba Drive, Calendar e editar.
+7. **Roteiro esperto:** já começa com os lugares mais juntos, mostra a distância entre eles e arruma a melhor ordem.
+8. **Desfazer:** no Fui, no apagar, no pino e no "voltou pra quero ir".
+9. **Consertos:** o 🔎 Achar não apaga mais o pino que você pôs na mão; o sorteio respeita todos os filtros; busca sem internet não marca mais "não achei"; memória cheia não cria lugar fantasma; tocar em "Quero ir" sem querer não perde a nota; lugar repetido avisa também quando está em outra lista; o hub do Tourism atualiza os números ao voltar.
+
+**Dados:** dois campos novos e opcionais em cada lugar: `visits` (outras idas) e `pinBy` (pino posto na mão). Bancos e backups antigos continuam funcionando.
+
+**Como testar:** Tourism › Places. Gira o 🎲, toca em Fui num ingresso e depois em Desfazer, toca no mapa pequeno, busca um bairro e abre um Roteiro.
+
+**Commit sugerido:** `v3.16 - Places: ingresso e carimbo, sugestao do dia, mapa no comeco, busca, fui de novo, roteiro por distancia, desfazer e pinos protegidos`

@@ -21,7 +21,9 @@ function createEmptyTurismDb() {
     //             v1.56: kind: key de TURISM_KINDS|null, value: key de TURISM_VALUES|null, again: "sim"|"nao"|null,
     //                    lat/lng: number|null (pino do 🗺️ Mapa), geoMiss: bool (busca automática não achou),
     //             v1.57: region: "" | texto livre até 40 (bairro/região, ex. "Pinheiros", "Zona Sul"),
-    //             v1.65: review: "" | texto livre até 500 (como foi a visita; só de quem "já foi") }]
+    //             v1.65: review: "" | texto livre até 500 (como foi a visita; só de quem "já foi"),
+    //             v3.16 (opcionais): visits: ["AAAA-MM-DD"] (outras idas; a primeira segue no visitedAt),
+    //                    pinBy: "mao" (pino posto pela pessoa: o app nunca troca sozinho) }]
   };
 }
 
@@ -66,6 +68,8 @@ function normalizeTurismDb(db) {
     p.region = p.region === undefined || p.region === null ? "" : String(p.region).slice(0, 40);
     // v1.65
     p.review = p.review === undefined || p.review === null ? "" : String(p.review).slice(0, 500);
+    // v3.16: só existe em quem voltou no lugar
+    if (p.visits !== undefined && !Array.isArray(p.visits)) delete p.visits;
     // Sem pino mas o link comprido do Maps tem a coordenada: usa ela (só em memória até a próxima gravação)
     if (p.lat === null) {
       const coords = turismCoordsFromUrl(p.url);
@@ -108,6 +112,15 @@ function saveTurismDb(options = {}) {
   return true;
 }
 
+// Muda e grava. Não gravou? Volta tudo como estava e devolve false (a folha fica aberta).
+function turismCommit(change, options = { silent: true }) {
+  const before = JSON.stringify(turismDb);
+  change();
+  if (saveTurismDb(options)) return true;
+  turismDb = normalizeTurismDb(JSON.parse(before));
+  return false;
+}
+
 function turismNewId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -139,9 +152,15 @@ async function importTurismBackup(text) {
     showPageMessage("Esse arquivo não é um backup do Toba Tourism.", { title: "Arquivo inválido", icon: "🤨" });
     return;
   }
+  const before = turismDb;
+  const wasLoaded = isTurismDbLoaded;
   turismDb = normalizeTurismDb(data);
   isTurismDbLoaded = true;
-  saveTurismDb({ silent: true });
+  if (!saveTurismDb({ silent: true })) {
+    turismDb = before;
+    isTurismDbLoaded = wasLoaded;
+    return; // já avisou que não coube
+  }
   closeDataModal();
   onTurismDataReplaced();
   showPageMessage("Backup restaurado!", { title: "Tudo de volta", icon: "✅" });

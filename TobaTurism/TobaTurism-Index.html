@@ -90,7 +90,9 @@
       soonTravel: () => showPageMessage("✈️ Toba Travel vai ter roteiro de viagem, checklist da mala e os gastos da trip. Em breve!", { title: "Em breve", icon: "🚧" }),
     });
     window.addEventListener("pageshow", (event) => {
-      if (event.persisted) renderTurismHub();
+      if (!event.persisted) return;
+      turismDb = loadTurismDb(); // voltou do Places: relê, senão mostra o número velho
+      renderTurismHub();
     });
     renderTurismHub();
   </script>

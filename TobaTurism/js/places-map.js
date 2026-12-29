@@ -19,7 +19,11 @@
  *   pino a mais de 80 km dela aparece como "🌍 longe" (🔎 Achar procura de novo).
  * - Bairro/região (v1.57): se o lugar não tem, vem junto da busca automática
  *   (addressdetails) ou de uma busca reversa quando a pessoa põe o pino na mão.
- * - Usa funções de places.js só dentro de funções (places.js carrega depois).
+ * - v3.16: o mapa é um só (#mapPane) e tem dois tamanhos: pequeno (parado, abre
+ *   num toque) no começo da tela e da lista, e grande (placesState.mode "map").
+ *   Pino posto na mão (pinBy "mao") nunca é trocado; pino longe só sai quando a
+ *   busca acha outro; sem internet a busca para e não marca "não achou".
+ * - Usa funções de places.js e places-tela.js só dentro de funções (carregam depois).
  * ===================================================================== */
 const TURISM_LEAFLET_CSS = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";
 const TURISM_LEAFLET_JS = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
@@ -75,113 +79,162 @@ function loadTurismLeaflet() {
   return placesMap.promise;
 }
 
+// Desenha o mapa da tela atual. list = null: todas as listas (na cidade escolhida).
 function renderPlacesMap(list) {
-  const missing = turismMissingPins(list);
-  const anchor = turismListAnchor(list);
-  // Centro da cidade ainda não buscado: busca (1 vez) e redesenha pra marcar pino longe
-  if (list.city && !(turismNorm(list.city) in placesMap.cities) && navigator.onLine !== false && !placesMap.cityBusy) {
-    placesMap.cityBusy = true;
-    turismCityCenter(list.city).then((c) => {
-      placesMap.cityBusy = false;
-      if (c && placesState.mode === "map" && placesState.listId === list.id) renderAll();
-    });
+  const pane = document.getElementById("mapPane");
+  const big = placesState.mode === "map";
+  const scope = placesInScope();
+  const pins = scope.filter((p) => turismHasPin(p));
+  pane.hidden = !big && (!pins.length || placesMap.failed);
+  pane.classList.toggle("is-big", big);
+  if (pane.hidden) return;
+
+  // Centro das cidades ainda não buscado: busca (1 vez) e redesenha pra marcar pino longe
+  if (big && !placesMap.cityBusy && navigator.onLine !== false) {
+    const cities = [...new Set((list ? [list] : turismDb.lists).map((l) => String(l.city || "").trim()).filter((c) => c && !(turismNorm(c) in placesMap.cities)))];
+    if (cities.length) {
+      placesMap.cityBusy = true;
+      (async () => {
+        for (const c of cities) if (!(await turismCityCenter(c))) break;
+      })().finally(() => {
+        placesMap.cityBusy = false;
+        if (placesState.mode === "map" && cities.every((c) => turismNorm(c) in placesMap.cities)) renderAll();
+      });
+    }
   }
+  if (!big) placesMap.placingId = null;
   const placing = placesMap.placingId ? turismFindPlace(placesMap.placingId) : null;
   if (!placing) placesMap.placingId = null;
+  const missing = turismMissingPins(scope);
 
-  document.getElementById("mapBar").innerHTML = placing
+  const open = document.getElementById("mapOpenBtn");
+  open.hidden = big;
+  open.setAttribute("aria-label", `Abrir o mapa com ${pins.length} ${pins.length === 1 ? "lugar" : "lugares"}`);
+  document.getElementById("mapOpenText").textContent = `🗺️ ${pins.length} no mapa`;
+  document.getElementById("mapExtras").hidden = !big;
+  document.getElementById("mapBar").innerHTML = !big ? "" : placing
     ? `<div class="tr-map-placing"><span>👆 Toca no mapa onde fica <b>${escapeHtml(placing.name)}</b></span><button type="button" class="chip-btn" data-click="cancelPinPlacing">Cancelar</button></div>`
-    : `<button type="button" class="chip-btn tr-chip" data-click="mapLocate">📍 Perto de mim</button>
-       ${missing.length ? `<button type="button" class="chip-btn tr-chip" data-click="mapFindAll">🔎 Achar ${missing.length} ${missing.length === 1 ? "pino" : "pinos"}</button>` : ""}
+    : `<button type="button" class="chip-btn tr-chip" data-click="closeMap">✕ Fechar</button>
+       <button type="button" class="chip-btn tr-chip" data-click="mapLocate">📍 Cadê eu?</button>
        <button type="button" class="chip-btn tr-chip tr-map-help" data-click="mapToggleStyle" aria-label="Trocar mapa claro/escuro">${turismMapStyle() === "dark" ? "☀️" : "🌙"}</button>
-       <button type="button" class="chip-btn tr-chip tr-map-help" data-click="mapHelp" aria-label="Como o mapa acha os lugares">❔</button>`;
-
-  document.getElementById("mapMissing").innerHTML = missing.length && !placing
-    ? `<div class="tr-label">❔ Sem pino ou 🌍 longe da cidade (toca pra pôr no mapa)</div>
-       <div class="tr-chips is-wrap">${missing.map((p) => chipHtml({ label: `${turismKind(p.kind)?.icon || (p.status === "been" ? "✅" : "📌")} ${escapeHtml(p.name)}${turismFarPin(p, anchor) ? " 🌍 longe" : p.geoMiss ? " ❓" : ""}`, action: "mapPinPlace", data: { id: p.id } })).join("")}</div>`
+       <button type="button" class="chip-btn tr-chip tr-map-help" data-click="mapHelp" aria-label="Como o mapa acha os lugares">❔</button>
+       ${missing.length ? `<button type="button" class="chip-btn tr-chip is-find" data-click="mapFindAll">🔎 Achar ${missing.length} ${missing.length === 1 ? "pino" : "pinos"}</button>` : ""}`;
+  document.getElementById("mapMissing").innerHTML = big && missing.length && !placing
+    ? `<div class="tr-label">Fora do mapa: toca num e mostra onde fica</div>
+       <div class="tr-chips is-wrap">${missing.map((p) => chipHtml({ label: `${turismKind(p.kind)?.icon || (p.status === "been" ? "✅" : "📌")} ${escapeHtml(p.name)}${turismHasPin(p) ? " 🌍 longe" : p.geoMiss ? " ❓" : ""}`, action: "mapPinPlace", data: { id: p.id } })).join("")}</div>`
     : "";
 
   loadTurismLeaflet()
-    .then(() => drawPlacesMap(list))
+    .then(() => {
+      placesMap.failed = false;
+      drawPlacesMap();
+    })
     .catch(() => {
-      document.getElementById("placesMap").innerHTML = tobaEmpty("📡", "Mapa sem internet", "O mapa precisa de internet pra carregar. As listas funcionam normal offline.", { compact: true });
+      if (placesState.mode === "map") {
+        document.getElementById("placesMap").innerHTML = tobaEmpty("📡", "Mapa sem internet", "O mapa precisa de internet pra carregar. As listas funcionam normal offline.", { compact: true });
+        return;
+      }
+      placesMap.failed = true; // sem mapa pequeno; o resto da tela segue
+      pane.hidden = true;
     });
 }
 
-function drawPlacesMap(list) {
+function drawPlacesMap() {
   const box = document.getElementById("placesMap");
   if (document.getElementById("mapPane").hidden) return;
+  const big = placesState.mode === "map";
   if (!placesMap.map) {
     box.innerHTML = "";
-    placesMap.map = L.map(box, { zoomControl: true, attributionControl: true }).setView([TURISM_MAP_DEFAULT.lat, TURISM_MAP_DEFAULT.lng], TURISM_MAP_DEFAULT.zoom);
+    placesMap.map = L.map(box, { zoomControl: false, attributionControl: true }).setView([TURISM_MAP_DEFAULT.lat, TURISM_MAP_DEFAULT.lng], TURISM_MAP_DEFAULT.zoom);
+    placesMap.zoom = L.control.zoom({ zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" });
     placesMap.tiles = tobaBaseTiles(placesMap.map, turismMapStyle(), { cartoKey: TURISM_CARTO_KEY });
     placesMap.layer = L.layerGroup().addTo(placesMap.map);
     placesMap.map.on("click", onPlacesMapClick);
-    // Botões dentro do balão do pino (o Leaflet segura o clique; liga na mão)
-    placesMap.map.on("popupopen", (ev) => {
-      ev.popup.getElement().querySelectorAll("[data-pop]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.preventDefault();
-          placesMap.map.closePopup();
-          runTobaAction(btn.dataset.pop, btn, e);
-        });
-      });
-    });
   }
-  setTimeout(() => placesMap.map && placesMap.map.invalidateSize(), 60);
+  const map = placesMap.map;
   box.classList.toggle("is-placing", Boolean(placesMap.placingId));
   box.classList.toggle("is-dark", turismMapStyle() === "dark");
 
+  // Pequeno = parado (não rouba a rolagem); grande = mexe à vontade
+  let wait = 60;
+  if (placesMap.big !== big) {
+    if (big && !placesCalm()) wait = 320; // espera o mapa terminar de crescer
+    placesMap.big = big;
+    placesMap.fitFor = "";
+    ["dragging", "touchZoom", "doubleClickZoom", "scrollWheelZoom", "boxZoom", "keyboard"].forEach((h) => map[h] && map[h][big ? "enable" : "disable"]());
+    if (big) placesMap.zoom.addTo(map);
+    else placesMap.zoom.remove();
+    box.inert = !big;
+  }
+
+  const scope = placesInScope();
+  const pins = scope.filter((p) => turismHasPin(p));
+  let near = pins.filter((p) => !turismFarPin(p)); // enquadra sem o pino perdido
+  if (!big && near.length > 2) {
+    // Pequeno: uma viagem em outra cidade não espreme o resto; fica onde tem mais lugar
+    const mid = { lat: turismMedian(near.map((p) => p.lat)), lng: turismMedian(near.map((p) => p.lng)) };
+    const core = near.filter((p) => turismKm(mid, p) <= 40);
+    if (core.length > near.length / 2) near = core;
+  }
+  const firstDraw = !placesMap.seen;
+  placesMap.seen = placesMap.seen || new Set();
   placesMap.layer.clearLayers();
-  const pins = placesOfList(list.id).filter((p) => turismHasPin(p));
-  const anchor = turismListAnchor(list);
-  const near = pins.filter((p) => !turismFarPin(p, anchor)); // enquadra sem o pino perdido
   pins.forEach((p) => {
     const kind = turismKind(p.kind);
     const been = p.status === "been";
+    const fresh = !firstDraw && !placesMap.seen.has(p.id);
+    placesMap.seen.add(p.id);
     const icon = L.divIcon({
       className: "tr-pin-wrap",
-      html: `<span class="tr-pin${been ? " is-been" : ""}"><i>${kind ? kind.icon : been ? "✅" : "📌"}</i></span>`,
-      iconSize: [34, 34],
-      iconAnchor: [17, 34],
-      popupAnchor: [0, -30],
+      html: `<span class="tr-pin${been ? " is-been" : ""}${fresh ? " is-new" : ""}"><i>${kind ? kind.icon : been ? "✅" : "📌"}</i></span>`,
+      iconSize: big ? [34, 34] : [26, 26],
+      iconAnchor: big ? [17, 34] : [13, 26],
     });
-    const verdict = been ? placeVerdict(p) : [];
-    const html = `<div class="tr-pop">
-      <b>${escapeHtml(p.name)}</b>
-      ${kind ? `<span>${kind.icon} ${kind.label}</span>` : ""}
-      ${p.region ? `<span>🏘️ ${escapeHtml(p.region)}</span>` : ""}
-      ${p.note ? `<span>📝 ${escapeHtml(p.note)}</span>` : ""}
-      ${verdict.length ? `<span>${verdict.join(" · ")}</span>` : ""}
-      ${been && p.review ? `<span class="tr-pop-review">✍️ ${escapeHtml(p.review)}</span>` : ""}
-      <div class="tr-pop-btns">
-        <button type="button" class="chip-btn" data-pop="openPlaceMaps" data-id="${escapeHtml(p.id)}">🗺️ Maps</button>
-        ${been ? "" : `<button type="button" class="chip-btn" data-pop="openRate" data-id="${escapeHtml(p.id)}">✅ Fui</button>`}
-        <button type="button" class="chip-btn" data-pop="editPlace" data-id="${escapeHtml(p.id)}">✏️</button>
-      </div>
-    </div>`;
-    L.marker([p.lat, p.lng], { icon, title: p.name }).bindPopup(html, { maxWidth: 240 }).addTo(placesMap.layer);
+    L.marker([p.lat, p.lng], { icon, title: p.name, alt: p.name, keyboard: big })
+      .on("click", (ev) => {
+        if (placesMap.placingId) onPlacesMapClick(ev); // pondo pino em cima de outro lugar também vale
+        else openPlace({ dataset: { id: p.id } });
+      })
+      .addTo(placesMap.layer);
   });
+  drawPlacesMe();
 
-  // Enquadra os pinos quando muda a lista ou a quantidade de pinos
-  const fitKey = `${list.id}:${pins.length}:${near.length}`;
-  if (placesMap.fitFor !== fitKey && !placesMap.placingId) {
+  // Enquadra quando muda o que o mapa mostra (ou o tamanho dele)
+  const fitKey = `${big}:${near.map((p) => `${p.id}${p.lat}`).join()}`;
+  clearTimeout(placesMap.fitTimer);
+  placesMap.fitTimer = setTimeout(() => {
+    map.invalidateSize({ pan: false });
+    if (placesMap.fitFor === fitKey || placesMap.placingId) return;
     placesMap.fitFor = fitKey;
-    if (near.length === 1) placesMap.map.setView([near[0].lat, near[0].lng], 15);
-    else if (near.length > 1) placesMap.map.fitBounds(L.latLngBounds(near.map((p) => [p.lat, p.lng])), { padding: [36, 36], maxZoom: 15 });
-    else if (anchor) placesMap.map.setView([anchor.lat, anchor.lng], 12);
-  }
+    const anchor = turismListAnchor(turismFindList(placesState.listId));
+    const animate = big && !placesCalm();
+    if (near.length === 1) map.setView([near[0].lat, near[0].lng], big ? 15 : 14, { animate });
+    else if (near.length > 1) map.fitBounds(L.latLngBounds(near.map((p) => [p.lat, p.lng])), { paddingTopLeft: big ? [36, 48] : [24, 34], paddingBottomRight: big ? [36, 36] : [24, 14], maxZoom: 15, animate });
+    else if (anchor) map.setView([anchor.lat, anchor.lng], 12, { animate });
+  }, wait);
+}
+
+// Bolinha azul: tu
+function drawPlacesMe() {
+  const me = placesHere();
+  if (placesMap.me) placesMap.me.remove();
+  placesMap.me = me ? L.circleMarker([me.lat, me.lng], { radius: 8, color: "#fff", weight: 2, fillColor: "#58a6ff", fillOpacity: 1, interactive: false }).addTo(placesMap.map) : null;
 }
 
 function onPlacesMapClick(ev) {
   const p = placesMap.placingId ? turismFindPlace(placesMap.placingId) : null;
   if (!p) return;
-  p.lat = Math.round(ev.latlng.lat * 1e6) / 1e6;
-  p.lng = Math.round(ev.latlng.lng * 1e6) / 1e6;
-  p.geoMiss = false;
+  const copy = JSON.parse(JSON.stringify(p));
+  if (!turismCommit(() => {
+    p.lat = Math.round(ev.latlng.lat * 1e6) / 1e6;
+    p.lng = Math.round(ev.latlng.lng * 1e6) / 1e6;
+    p.geoMiss = false;
+    p.pinBy = "mao"; // foi a pessoa que pôs: a busca nunca mais troca
+  })) return;
   placesMap.placingId = null;
-  if (!saveTurismDb({ silent: true })) return;
-  tobaToast(`📍 Pino do ${p.name} no lugar!`.slice(0, 60));
+  placesMap.queue = placesMap.queue.filter((x) => x !== p.id);
+  placesMap.seen?.delete(p.id); // o pino cai no lugar
+  offerPlacesUndo(`📍 Pino do ${p.name} no lugar`, () => putPlaceBack(copy));
   placesMap.fitFor = ""; // reenquadra
   renderAll();
   if (!p.region) turismRegionFromPin(p.id);
@@ -195,8 +248,9 @@ async function turismRegionFromPin(id) {
     const region = turismRegionFromOsm((await turismNominatim(`${TURISM_REVERSE_URL}&lat=${p.lat}&lon=${p.lng}`))?.address);
     const fresh = turismFindPlace(id);
     if (!region || !fresh || fresh.region) return;
-    fresh.region = region;
-    if (saveTurismDb({ silent: true })) {
+    if (turismCommit(() => {
+      fresh.region = region;
+    })) {
       tobaToast(`🏘️ ${fresh.name}: ${region}`.slice(0, 60));
       renderAll();
     }
@@ -212,6 +266,7 @@ function turismRegionFromOsm(addr) {
 }
 
 function startPinPlacing(id) {
+  hidePlacesUndo();
   placesMap.placingId = String(id);
   tobaToast("👆 Toca no mapa onde fica");
   renderAll();
@@ -227,20 +282,13 @@ function cancelPinPlacing() {
 }
 
 function mapLocate() {
-  if (!navigator.geolocation) {
-    showPageMessage("Esse navegador não deixa pegar a localização.", { title: "Sem GPS", icon: "📡" });
-    return;
-  }
-  tobaToast("📡 Procurando você...");
-  navigator.geolocation.getCurrentPosition((pos) => {
+  tobaToast("📡 Procurando tu...");
+  placesLocate((me) => {
+    placesState.hint = me; // só mostra: quem muda a ordem é o 📍 Perto de mim
     if (!placesMap.map || !window.L) return;
-    const ll = [pos.coords.latitude, pos.coords.longitude];
-    if (placesMap.me) placesMap.me.setLatLng(ll);
-    else placesMap.me = L.circleMarker(ll, { radius: 8, color: "#fff", weight: 2, fillColor: "#58a6ff", fillOpacity: 1 }).addTo(placesMap.map);
-    placesMap.map.setView(ll, 15);
-  }, () => {
-    showPageMessage("Não deu pra pegar sua localização. Confere se o GPS tá ligado e se o Toba tem permissão.", { title: "Cadê você?", icon: "📍" });
-  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+    drawPlacesMe();
+    placesMap.map.setView([me.lat, me.lng], 15);
+  });
 }
 
 /* ---------------------------------------------------------------------
@@ -248,7 +296,6 @@ function mapLocate() {
  * v1.58: a busca fica presa perto da cidade da lista (ou dos outros pinos).
  * Antes "Café X, São Paulo" achava a freguesia "São Paulo" de Lisboa 🇵🇹.
  * ------------------------------------------------------------------- */
-const TURISM_NEAR_KM = 80; // pino a mais disso da cidade da lista = suspeito
 const TURISM_BOX_DEG = 0.6; // caixa de busca em volta da cidade (~65 km)
 
 function turismGeocodeQueries(p) {
@@ -283,20 +330,6 @@ async function turismGeocodeQuery(q, box, extra = "") {
   return Number.isFinite(lat) && Number.isFinite(lng) && hit ? { lat, lng, region: turismRegionFromOsm(hit.address) } : null;
 }
 
-function turismKm(a, b) {
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLng = (b.lng - a.lng) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h));
-}
-
-function turismMedian(nums) {
-  const s = nums.slice().sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-
 // Centro da cidade da lista (busca 1 vez por cidade e guarda na memória)
 async function turismCityCenter(city) {
   const key = turismNorm(city);
@@ -321,9 +354,12 @@ function turismListAnchor(list) {
   return { lat: turismMedian(pins.map((p) => p.lat)), lng: turismMedian(pins.map((p) => p.lng)) };
 }
 
-// Pino que foi parar longe da cidade da lista (ex.: Portugal numa lista de SP)
-function turismFarPin(p, anchor) {
-  return Boolean(anchor && turismHasPin(p) && turismKm(anchor, p) > TURISM_NEAR_KM);
+// Pino da busca que foi parar longe da cidade da lista (ex.: Portugal numa lista de SP).
+// Posto na mão ou vindo do link do Maps é de confiança: longe ou não, fica.
+function turismFarPin(p) {
+  if (!turismHasPin(p) || p.pinBy === "mao" || turismCoordsFromUrl(p.url)) return false;
+  const anchor = turismListAnchor(turismFindList(p.listId));
+  return Boolean(anchor && turismKm(anchor, p) > PLACES_FAR_KM);
 }
 
 // Põe na fila (sem repetir) e roda uma de cada vez
@@ -336,10 +372,11 @@ function turismGeocodeOne(place) {
 async function runTurismGeocodeQueue() {
   if (placesMap.busy) return;
   placesMap.busy = true;
-  while (placesMap.queue.length) {
+  let offline = false;
+  while (placesMap.queue.length && !offline) {
     const id = placesMap.queue.shift();
     const p = turismFindPlace(id);
-    if (!p || turismHasPin(p)) continue;
+    if (!p || (turismHasPin(p) && !turismFarPin(p))) continue;
     const list = turismFindList(p.listId);
     if (list?.city) await turismCityCenter(list.city);
     const anchor = turismListAnchor(list);
@@ -349,28 +386,32 @@ async function runTurismGeocodeQueue() {
       try {
         coords = await turismGeocodeQuery(q, box);
       } catch (err) {
-        coords = null;
+        offline = true; // caiu a internet (ou a busca recusou): isso não é "não achei"
+        break;
       }
-      if (coords && anchor && turismKm(anchor, coords) > TURISM_NEAR_KM) coords = null;
+      if (coords && anchor && turismKm(anchor, coords) > PLACES_FAR_KM) coords = null;
       if (coords) break;
     }
-    const fresh = turismFindPlace(id); // o banco pode ter sido trocado no meio
-    if (!fresh || turismHasPin(fresh)) continue;
+    if (offline) break;
+    const fresh = turismFindPlace(id); // o banco pode ter mudado no meio
+    if (!fresh || (turismHasPin(fresh) && !turismFarPin(fresh))) continue;
     placesMap.tried += 1;
-    if (coords) {
-      fresh.lat = coords.lat;
-      fresh.lng = coords.lng;
-      fresh.geoMiss = false;
+    const saved = turismCommit(() => {
+      if (!coords) {
+        fresh.geoMiss = true; // pino longe continua onde tava até achar outro
+        return;
+      }
+      Object.assign(fresh, { lat: coords.lat, lng: coords.lng, geoMiss: false });
       if (!fresh.region && coords.region) fresh.region = coords.region;
-      placesMap.found += 1;
-    } else {
-      fresh.geoMiss = true;
-    }
-    saveTurismDb({ silent: true });
-    if (placesState.listId === fresh.listId) renderAll();
+    });
+    if (!saved) break;
+    if (coords) placesMap.found += 1;
+    if (!placesState.listId || placesState.listId === fresh.listId) renderKeepScroll("#filterChips", renderAll);
   }
+  if (offline) placesMap.queue = [];
   placesMap.busy = false;
-  if (placesMap.tried > 1) {
+  if (offline && placesState.mode === "map") tobaToast("📡 A busca caiu. Tenta de novo daqui a pouco");
+  else if (placesMap.tried > 1) {
     const { found, tried } = placesMap;
     tobaToast(found === tried ? `🔎 Achei os ${tried} pinos!` : `🔎 Achei ${found} de ${tried}. O resto: toca e põe no mapa 👆`);
   }
@@ -379,9 +420,8 @@ async function runTurismGeocodeQueue() {
 }
 
 // Sem pino ou com pino longe da cidade (esses voltam pra busca no 🔎 Achar)
-function turismMissingPins(list) {
-  const anchor = turismListAnchor(list);
-  return placesOfList(list.id).filter((p) => !turismHasPin(p) || turismFarPin(p, anchor));
+function turismMissingPins(places) {
+  return places.filter((p) => !turismHasPin(p) || turismFarPin(p));
 }
 
 function mapFindAll() {
@@ -389,20 +429,11 @@ function mapFindAll() {
     showPageMessage("Precisa de internet pra procurar os lugares no mapa.", { title: "Sem internet", icon: "📡" });
     return;
   }
-  const missing = turismMissingPins(turismFindList(placesState.listId));
+  const missing = turismMissingPins(placesInScope());
   if (!missing.length) return;
   missing.forEach((p) => {
-    if (turismHasPin(p)) {
-      // pino longe: apaga e procura de novo, agora presa na cidade
-      p.lat = null;
-      p.lng = null;
-    }
-    p.geoMiss = false;
     if (!placesMap.queue.includes(p.id)) placesMap.queue.push(p.id);
   });
-  saveTurismDb({ silent: true });
-  placesMap.fitFor = "";
-  renderAll();
   tobaToast(`🔎 Procurando ${missing.length} ${missing.length === 1 ? "lugar" : "lugares"}... (1 por segundo)`);
   runTurismGeocodeQueue();
 }
@@ -423,14 +454,14 @@ function mapToggleStyle() {
 
 function mapHelp() {
   const list = turismFindList(placesState.listId);
-  const city = list?.city ? `"${list.city}"` : "da lista";
+  const city = list?.city ? `de ${list.city}` : "da lista";
   showPageMessage([
-    "📌 Link comprido do Maps (o do PC, com @-23,5... no meio): o pino já vem certinho.",
-    `🔗 Link curto (maps.app.goo.gl, do "Copiar link"): não tem endereço dentro, e o Google não deixa site nenhum abrir pra ler. Aí o Toba procura o nome perto da cidade ${city} (uns 65 km em volta).`,
+    "🔗 Link comprido do Maps (o do PC, com @-23,5... no meio): o pino já vem certinho.",
+    `🔗 Link curto (maps.app.goo.gl, do "Copiar link"): não tem endereço dentro, e o Google não deixa site nenhum abrir pra ler. Aí o Toba procura o nome perto ${list?.city ? city : `da cidade ${city}`} (uns 65 km em volta).`,
     "📤 No Maps, Compartilhar › Toba: vem nome + endereço, a busca acerta muito mais.",
     "🏘️ Anotar o bairro também ajuda a busca.",
     "❔ Sem pino: a busca não achou. Toca no nome embaixo do mapa e depois no lugar certo.",
-    "🌍 Longe: pino a mais de 80 km da cidade da lista. Toca em 🔎 Achar que ele procura de novo.",
+    "🌍 Longe: pino a mais de 80 km da cidade da lista. Toca em 🔎 Achar que ele procura de novo. O que tu pôs na mão ele não troca.",
     "✏️ Pino no lugar errado? Abre o lugar › 📍 Ajustar no mapa.",
   ].join("\n\n"), { title: "Como o mapa acha os lugares", icon: "🗺️" });
 }

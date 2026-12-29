@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../assets/toba-common.css" />
   <link rel="stylesheet" href="../assets/toba-player.css" />
   <link rel="stylesheet" href="css/turism-base.css" />
+  <link rel="stylesheet" href="css/places.css" />
   <title>Toba Tourism | Toba Places</title>
 </head>
 
@@ -33,41 +34,83 @@
       </div>
     </header>
 
-    <!-- Todas as listas -->
+    <!-- Início: Bora hoje?, mapa, listas e passaporte -->
     <section id="viewLists">
-      <div class="tr-chips" id="cityChips"></div>
-      <div class="tr-list-grid" id="listsGrid"></div>
-      <button type="button" class="btn btn-secondary tr-import-btn" data-click="openImport">📥 Colar lista que te mandaram</button>
+      <div class="pl-find" id="findBox" hidden>
+        <span aria-hidden="true">🔎</span>
+        <input type="search" id="placesFind" class="form-control" data-input="onPlacesFind" placeholder="Achar em todas as listas" aria-label="Achar um lugar em qualquer lista" autocomplete="off" enterkeyhint="search" />
+        <button type="button" class="pl-find-clear" id="findClear" data-click="clearPlacesFind" aria-label="Limpar busca" hidden>✕</button>
+      </div>
+      <div id="findResults" hidden></div>
+      <div id="homeBody">
+        <div class="tr-chips" id="cityChips"></div>
+        <section class="pl-bora" id="suggestBox" aria-label="Bora hoje?" hidden></section>
+        <div id="homeMapSlot">
+          <!-- 🗺️ Mapa (Leaflet, carregado na hora). Um só: a tela muda ele de lugar (renderAll) -->
+          <div class="pl-map" id="mapPane" hidden>
+            <div class="tr-map-bar" id="mapBar"></div>
+            <div class="pl-map-frame">
+              <div class="tr-map" id="placesMap"></div>
+              <button type="button" class="pl-map-open" id="mapOpenBtn" data-click="toggleMode"><span id="mapOpenText"></span></button>
+            </div>
+            <div id="mapExtras" hidden>
+              <div class="tr-map-legend"><span><i class="tr-dot is-want"></i>quero ir</span><span><i class="tr-dot is-been"></i>já fui</span><span><i class="tr-dot is-me"></i>tu</span></div>
+              <div id="mapMissing"></div>
+            </div>
+          </div>
+        </div>
+        <div class="pl-under">
+          <div id="listsGrid"></div>
+          <section id="passport" aria-label="Passaporte" hidden></section>
+          <button type="button" class="btn btn-secondary tr-import-btn" data-click="openImport">📥 Colar lista que te mandaram</button>
+        </div>
+      </div>
     </section>
 
     <!-- Uma lista -->
     <section id="viewList" hidden>
-      <div class="card toba-hero tr-list-hero" id="listHero"></div>
-      <div class="tr-actions">
-        <button type="button" class="chip-btn tr-action is-map" id="modeBtn" data-click="toggleMode">🗺️ Mapa</button>
-        <button type="button" class="chip-btn tr-action" data-click="openRoute">🧭 Roteiro</button>
-        <button type="button" class="chip-btn tr-action" data-click="drawPlace">🎲 Sorteia</button>
-        <button type="button" class="chip-btn tr-action" data-click="shareList">📤 Mandar</button>
-      </div>
-      <div id="listPane">
-        <div class="tab-nav">
-          <button type="button" class="tab-btn" data-click="setPlaceFilter" data-filter="want" id="filterWant">📌 Quero ir</button>
-          <button type="button" class="tab-btn" data-click="setPlaceFilter" data-filter="been" id="filterBeen">✅ Já fui</button>
+      <div class="pl-hero" id="listHero"></div>
+      <div id="listMapSlot"></div>
+      <div class="pl-under">
+        <div class="tr-actions" id="listActions">
+          <button type="button" class="tr-action" data-click="openRoute"><i>🧭</i>Roteiro</button>
+          <button type="button" class="tr-action" data-click="drawPlace"><i>🎲</i>Sorteia</button>
+          <button type="button" class="tr-action" data-click="toggleMode"><i>🗺️</i>Mapa</button>
+          <button type="button" class="tr-action" data-click="shareList"><i>📤</i>Mandar</button>
+        </div>
+        <div class="tab-nav" id="filterTabs">
+          <button type="button" class="tab-btn" data-click="setPlaceFilter" data-filter="want" id="filterWant">🎟️ Quero ir</button>
+          <button type="button" class="tab-btn" data-click="setPlaceFilter" data-filter="been" id="filterBeen">🛂 Já fui</button>
           <button type="button" class="tab-btn" data-click="setPlaceFilter" data-filter="all" id="filterAll">Todos</button>
         </div>
-        <div class="tr-chips" id="kindFilterChips"></div>
-        <div class="tr-chips" id="regionFilterChips"></div>
-        <div class="tr-chips" id="tagFilterChips"></div>
-        <div class="toba-list" id="placesList"></div>
-      </div>
-      <!-- 🗺️ Mapa (OpenStreetMap via Leaflet, carregado só quando abre) -->
-      <div id="mapPane" hidden>
-        <div class="tr-map-bar" id="mapBar"></div>
-        <div class="tr-map" id="placesMap"></div>
-        <div class="tr-map-legend"><span><i class="tr-dot is-want"></i>quero ir</span><span><i class="tr-dot is-been"></i>já fui</span><span><i class="tr-dot is-me"></i>você</span></div>
-        <div id="mapMissing"></div>
+        <div class="tr-chips" id="filterChips"></div>
+        <div class="pl-stack" id="placesList"></div>
       </div>
     </section>
+  </div>
+
+  <!-- Ficha do lugar -->
+  <div class="toba-modal" id="placeCard">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="placeCardTitle"></h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="placeCardBody"></div>
+      <div class="toba-sheet-footer"><div class="btn-row" id="placeCardFoot"></div></div>
+    </div>
+  </div>
+
+  <!-- 🎲 Sorteio -->
+  <div class="toba-modal" id="drawSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="drawLine"></h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="drawBox"></div>
+      <div class="toba-sheet-footer"><button type="button" class="btn btn-secondary" data-click="drawPlace">🎲 Outro</button></div>
+    </div>
   </div>
 
   <!-- Lista nova / editar lista -->
@@ -79,8 +122,10 @@
       </div>
       <form data-submit="saveList" autocomplete="off">
         <input type="hidden" id="listId" />
-        <div class="tr-label">Ideias rápidas</div>
-        <div class="tr-chips is-wrap" id="listIdeaChips"></div>
+        <div id="listIdeasBox">
+          <div class="tr-label">Ideias rápidas</div>
+          <div class="tr-chips is-wrap" id="listIdeaChips"></div>
+        </div>
         <div class="tr-name-row">
           <button type="button" class="tr-emoji-big" id="listEmojiBtn" data-click="cycleListEmoji" aria-label="Trocar emoji">📍</button>
           <input type="text" id="listName" class="form-control" maxlength="40" placeholder="Ex: Cafés por SP" />
@@ -111,24 +156,23 @@
         <input type="hidden" id="placeId" />
         <div class="tr-paste-box" id="pasteBox">
           <button type="button" class="btn tr-btn-paste" id="pasteBtn" data-click="pasteFromMaps">📋 Colar do Maps</button>
-          <textarea id="placePaste" class="form-control tr-paste" rows="2" data-input="parsePasteField" placeholder="Cola aqui o que o Google Maps mandou. Com Compartilhar › Toba vem nome, endereço e link 🪄"></textarea>
+          <textarea id="placePaste" class="form-control tr-paste" rows="1" data-input="parsePasteField" aria-label="Texto do Google Maps" placeholder="ou segura aqui e cola"></textarea>
         </div>
         <div class="form-group">
           <label for="placeName">Nome do lugar *</label>
           <input type="text" id="placeName" class="form-control" maxlength="80" placeholder="Ex: Café do Japa" />
         </div>
-        <div class="form-group">
-          <label for="placeUrl">Link do Maps</label>
-          <input type="url" id="placeUrl" class="form-control" maxlength="500" placeholder="https://maps.app.goo.gl/..." />
-        </div>
         <div class="form-group tr-region-group">
           <label for="placeRegion">🏘️ Bairro / região</label>
           <input type="text" id="placeRegion" class="form-control" maxlength="40" data-input="renderRegionChips" placeholder="Ex: Pinheiros, Centro, Zona Sul" />
         </div>
-        <div class="tr-chips is-wrap" id="placeRegionChips"></div>
-        <div class="tr-label">Tipo do lugar</div>
-        <div class="tab-nav tr-kind-tabs" id="placeKindGroups"></div>
-        <div class="tr-chips is-wrap" id="placeKindChips"></div>
+        <div class="tr-chips" id="placeRegionChips"></div>
+        <div class="tr-label" id="placeKindLabel">Tipo do lugar</div>
+        <button type="button" class="pl-kind-btn" id="placeKindBtn" data-click="toggleKinds" aria-controls="placeKindBox" aria-describedby="placeKindLabel"></button>
+        <div id="placeKindBox" hidden>
+          <div class="tab-nav tr-kind-tabs" id="placeKindGroups"></div>
+          <div class="pl-kinds" id="placeKindChips"></div>
+        </div>
         <div class="tr-label">Por que entrou na lista?</div>
         <div class="tr-chips is-wrap" id="placeTagChips"></div>
         <div class="form-group">
@@ -138,6 +182,10 @@
         <div class="tr-label">Status</div>
         <div class="tr-chips" id="placeStatusChips"></div>
         <div id="placeRatingBox" hidden>
+          <div class="form-group">
+            <label for="placeVisited">🗓️ Quando foi?</label>
+            <input type="date" id="placeVisited" class="form-control" />
+          </div>
           <div class="tr-label">E aí, como foi?</div>
           <div class="tr-chips is-wrap" id="placeRatingChips"></div>
           <div class="tr-label">💰 Custo-benefício</div>
@@ -158,11 +206,14 @@
           <span id="placePinText"></span>
           <button type="button" class="chip-btn" data-click="pinFromSheet">📍 Ajustar no mapa</button>
         </div>
+        <div class="form-group">
+          <label for="placeUrl">Link do Maps</label>
+          <input type="url" id="placeUrl" class="form-control" maxlength="500" placeholder="https://maps.app.goo.gl/..." />
+        </div>
         <div class="form-group" id="placeAddressBox" hidden>
           <label for="placeAddress">Endereço</label>
           <input type="text" id="placeAddress" class="form-control" maxlength="160" />
         </div>
-        <button type="button" class="btn btn-secondary tr-calendar-btn" id="placeCalendarBtn" data-click="placeToCalendar" hidden>📅 Marcar o dia no Calendar</button>
         <div class="toba-sheet-footer">
           <div class="btn-row">
             <button type="button" class="btn btn-danger btn-grow-1" id="deletePlaceBtn" data-click="deletePlace" hidden>🗑️ Apagar</button>
@@ -182,6 +233,9 @@
       </div>
       <div class="tr-rate-body">
         <div class="tr-rate-grid" id="rateGrid"></div>
+        <div class="tr-label">🗓️ Quando?</div>
+        <div class="tr-chips is-wrap" id="rateDayChips"></div>
+        <div class="form-group" id="rateDateBox" hidden><input type="date" id="rateDate" class="form-control" data-change="onRateDate" aria-label="Dia da visita" /></div>
         <div class="tr-label">💰 Custo-benefício</div>
         <div class="tr-chips is-wrap" id="rateValueChips"></div>
         <div class="tr-label">🔁 E voltaria?</div>
@@ -193,7 +247,7 @@
         <div class="tr-chips is-wrap tr-review-chips" id="rateReviewChips"></div>
       </div>
       <div class="toba-sheet-footer">
-        <button type="button" class="btn btn-primary" data-click="saveRate">✅ Fui! Riscar da lista</button>
+        <button type="button" class="btn btn-primary" data-click="saveRate">🛂 Carimbar</button>
       </div>
     </div>
   </div>
@@ -205,7 +259,8 @@
         <h3>🧭 Roteiro no Maps</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
-      <p class="toba-sheet-text">Toca na ordem que quer ir (até 10). O Google Maps monta o caminho saindo de onde você está.</p>
+      <p class="toba-sheet-text">Já escolhi os mais juntinhos. Toca pra tirar ou pôr parada (até 10). O Maps sai de onde tu tá.</p>
+      <div class="pl-route-top"><span id="routeKm" role="status"></span><button type="button" class="chip-btn" id="routeSortBtn" data-click="sortRoute">🪄 Melhor ordem</button></div>
       <div class="tr-route-list" id="routeList"></div>
       <div class="toba-sheet-footer">
         <button type="button" class="btn btn-primary" id="routeGoBtn" data-click="goRoute">🗺️ Abrir no Maps</button>
@@ -230,6 +285,8 @@
     </div>
   </div>
 
+  <div class="undo-bar pl-undo" id="plUndo" role="status" hidden><span id="plUndoText"></span><button type="button" data-click="undoPlaces">Desfazer</button></div>
+
   <div id="tobaSettingsExtra" hidden></div>
 
   <script src="../assets/toba-common.js"></script>
@@ -244,7 +301,9 @@
   <script src="../assets/toba-player.js"></script>
   <script src="js/turism-core.js"></script>
   <script src="../assets/toba-maps.js"></script>
+  <script src="js/places-contas.js"></script>
   <script src="js/places-map.js"></script>
+  <script src="js/places-tela.js"></script>
   <script src="js/places.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>
