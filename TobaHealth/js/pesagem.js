@@ -1282,6 +1282,7 @@ function openAddWeighModal() {
   document.getElementById("editingWeighId").value = "";
   document.getElementById("btnSaveWeigh").textContent = "Salvar pesagem 🚀";
   document.getElementById("btnDeleteWeigh").hidden = true;
+  document.getElementById("btnPasteWeigh").hidden = false;
   const now = new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
   document.getElementById("wDate").value = now.toISOString().slice(0, 16);
@@ -1297,6 +1298,7 @@ function openEditWeighModal(weighId) {
   document.getElementById("editingWeighId").value = entry.id;
   document.getElementById("btnSaveWeigh").textContent = "Salvar 💾";
   document.getElementById("btnDeleteWeigh").hidden = false;
+  document.getElementById("btnPasteWeigh").hidden = true;
   document.getElementById("wDate").value = entry.date;
   setupWeightField(entry.weight);
   renderDynamicFields(entry);

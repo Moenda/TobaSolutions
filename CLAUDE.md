@@ -126,7 +126,7 @@ TobaBank/
   css/bank-base.css + 1 css por módulo
 TobaHealth/
   TobaHealth-Index.html    Hub do Health (carrega o health-core só para a ⚙️/backup)
-  TobaHealth-Pesagem.html    -> js/health-core.js + js/pesagem.js
+  TobaHealth-Pesagem.html    -> js/health-core.js + js/pesagem.js + js/pesagem-colar.js (v2.99: 📥 texto do Cloba, sempre depois do pesagem.js)
   TobaHealth-Relogio.html    -> js/health-core.js + js/relogio.js + js/relogio-samsung.js + js/relogio-analise.js (🔬 análise de cada quadrado, v1.90) + js/relogio-dia.js (📆 visão do dia, v1.95) + js/relogio-recordes.js (🏆 Hall dos Recordes, v1.96) + js/relogio-balanca.js (⚖️ balança e basal da balança, v1.95) + js/relogio-menu.js (🎛️ menu de quadradinhos, v2.69, sempre o último) (🩻 Raio-X, era "⌚ Relógio" até v1.88; Health Connect pelo APK 2.2+, 📥 histórico do Samsung desde v1.89)
   TobaHealth-Boss.html       v2.58: 👿 Boss do Sono (campanha da hora de deitar) -> js/health-core.js + health-metrics.js (contas calcSleepBoss) + relogio.js + screen-core.js (puxam sozinhos) + ../assets/rpg-art.js + routine-metrics/garden-metrics/routine-alerts (reagendar os avisos) + js/boss-sono.js + css/boss-sono.css
   TobaHealth-Despertador.html v2.68: ⏰ Despertador com desafio (só ajustes, em abas desde v2.90; quem toca é o APK, Wake*.java) -> js/health-core.js + health-metrics.js (só leitura: hora do Boss do Sono) + js/despertador.js + css/despertador.css. Não grava no banco: a configuração mora no APK

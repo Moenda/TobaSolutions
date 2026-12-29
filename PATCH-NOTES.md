@@ -5020,3 +5020,21 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir a ⚙️ e conferir o Patch v2.98.
 
 **Commit sugerido:** `v2.98 - Cada Toba com a sua cara: Ozemtoba e Raio-X viram regua de capricho, nao molde`
+
+---
+
+## v2.99 — Pesagem por texto
+
+**Arquivos novos/alterados:** `TobaHealth/js/pesagem-colar.js` (NOVO), `testes/pesagem-colar.test.js` (NOVO), `TobaHealth/TobaHealth-Pesagem.html`, `TobaHealth/css/pesagem.css`, `TobaHealth/js/pesagem.js`, `TobaHealth/js/health-core.js`, `assets/toba-common.js`, `docs/health.md`, `CLAUDE.md`, `sw.js`.
+
+1. **📥 Colar do Cloba:** manda o print da balança no chat, copia o texto que voltar e cola na Pesagem. Acabou digitar número por número.
+2. **Entra sozinho:** se o texto já estiver copiado, ele aparece colado quando a folha abre (se o celular deixar).
+3. **Confere antes de gravar:** a prévia mostra cada número e quanto mudou da pesagem anterior.
+4. **Sem pesagem repetida:** se aquela já existe, ele completa em vez de criar outra. Dá pra escolher.
+5. **Número estranho não entra:** um peso ou uma gordura impossível vira aviso.
+
+**Dados:** Nenhuma mudança no formato do banco. As pesagens coladas são iguais às digitadas.
+
+**Como testar:** Pesagem › 📥 Colar do Cloba, colar o texto, conferir e tocar em ✓ Anotar. Colar o mesmo texto de novo: não pode duplicar.
+
+**Commit sugerido:** `v2.99 - Pesagem por texto: cola o que o Cloba leu do print da balanca, com previa e sem repetir`

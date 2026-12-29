@@ -666,3 +666,69 @@
 .section-title:has(+ #historyList:empty) {
   display: none;
 }
+
+/* 📥 Colar do Cloba (v2.99) */
+.weigh-paste-open {
+  width: 100%;
+  margin-bottom: 0.9rem;
+}
+
+#viewPesagem > .weigh-paste-open {
+  margin-top: 0.9rem;
+}
+
+.weigh-paste-text {
+  font-size: 0.82rem;
+  margin-top: 0.7rem;
+}
+
+.weigh-paste-card {
+  margin-top: 10px;
+}
+
+.weigh-paste-card .toba-stats {
+  margin-top: 10px;
+}
+
+/* Sobrou 1 número na última linha: ele ocupa a linha toda, igual no topo da tela */
+.weigh-paste-card .toba-stat:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
+}
+
+.weigh-paste-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.weigh-paste-top small,
+.weigh-paste-hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.weigh-paste-hint {
+  line-height: 1.5;
+  margin: 0.6rem 0 0;
+}
+
+.weigh-paste-error {
+  color: var(--coral);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin: 0.5rem 0 0;
+}
+
+.weigh-paste-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.weigh-paste-chips .compare-chip {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+}

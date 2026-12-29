@@ -38,6 +38,8 @@
         <div class="toba-stats is-3" id="metricsGrid" hidden></div>
       </div>
 
+      <button type="button" class="btn btn-secondary weigh-paste-open" data-click="openWeighPaste">📥 Colar do Cloba</button>
+
       <div class="section-title">📜 Histórico</div>
       <div id="historyList" class="toba-list"></div>
     </div>
@@ -130,6 +132,7 @@
       </div>
       <form data-submit="saveWeighIn">
         <input type="hidden" id="editingWeighId" value="" />
+        <button type="button" class="btn btn-secondary weigh-paste-open" id="btnPasteWeigh" data-click="openWeighPaste">📥 Colar do Cloba, sem digitar</button>
 
         <div class="grid-2">
           <div class="form-group">
@@ -151,6 +154,25 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 📥 Print da balança que virou texto no chat (v2.99) -->
+  <div class="toba-modal" id="weighPasteModal" data-backdrop="static">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>📥 Colar do Cloba</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="toba-sheet-text">Manda o print da balança pro Cloba no chat, copia o texto que ele devolver e cola aqui. Nada é gravado antes de tu conferir.</p>
+      <textarea id="weighPasteText" class="form-control weigh-paste-text" rows="6" data-input="weighPastePreview" aria-label="Texto do Cloba" placeholder="PESAGEM | 29/12/2026 | 07:30&#10;- Peso | 82,50 kg&#10;- Gordura | 18,5 %"></textarea>
+      <div id="weighPasteResult" aria-live="polite"></div>
+      <div class="toba-sheet-footer">
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-grow-1" data-close>Fechar</button>
+          <button type="button" class="btn btn-primary btn-grow-2" id="weighPasteSave" data-click="saveWeighPaste" hidden>✓ Anotar</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -216,6 +238,7 @@
   <script src="../assets/toba-cloud.js"></script>
   <script src="js/health-core.js"></script>
   <script src="js/pesagem.js"></script>
+  <script src="js/pesagem-colar.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>
 

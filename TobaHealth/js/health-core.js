@@ -215,12 +215,13 @@ function saveCorruptHealthCopy(raw) {
 
 let healthDb = loadHealthDb();
 
+// Devolve true se gravou (v2.99).
 // options.silent (v2.08): grava sem o "Salvo ✓" (leitura calada do 📱 Toba Screen)
 function saveHealthDb(options = {}) {
   if (!isHealthDbLoaded) {
     console.warn("Gravação bloqueada: o banco do Toba Health não foi lido com segurança.");
     showHealthDbLockedMessage();
-    return;
+    return false;
   }
 
   // O backup é melhor esforço: se ele falhar (por exemplo, por quota),
@@ -228,9 +229,10 @@ function saveHealthDb(options = {}) {
   // (toba-common) também tira a cópia se nem o banco couber.
   if (!tobaStoreDb(HEALTH_KEY, HEALTH_BACKUP_KEY, JSON.stringify(healthDb))) {
     showPageMessage("Não consegui salvar os dados neste aparelho. Exporte um backup e libere espaço no navegador.", { title: "Não salvou", icon: "💥" });
-    return;
+    return false;
   }
   if (!options || !options.silent) tobaSaved();
+  return true;
 }
 
 function showHealthDbLockedMessage() {
