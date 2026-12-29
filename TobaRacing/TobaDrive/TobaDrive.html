@@ -40,18 +40,24 @@
     </div>
     <!-- v2.39: carro navegando = cartão 🚘 (o mapa NÃO abre mais sozinho), drive-tools.js -->
     <div id="carBox" hidden></div>
-    <div class="dv-gps" id="gpsStatus"></div>
     <div class="dv-fuel" id="fuelBanner" hidden></div>
-    <div id="reportsBox" hidden></div>
+    <!-- v3.26: pra onde tu costuma ir nessa hora -->
+    <div id="usualBox" hidden></div>
 
     <form class="dv-search" data-submit="searchSubmit" autocomplete="off">
       <input type="search" id="driveQuery" class="form-control" placeholder="Pra onde, piloto?" enterkeyhint="search" />
       <button type="submit" class="btn btn-primary dv-search-btn" aria-label="Buscar">🔎</button>
     </form>
+    <div class="dv-gps" id="gpsStatus"></div>
     <div id="searchResults"></div>
+    <div class="btn-row dv-quick">
+      <button type="button" class="btn btn-outline btn-grow-1" data-click="chooseOnMap">🗺️ No mapa</button>
+      <button type="button" class="btn btn-outline btn-grow-1" data-click="findFuel">⛽ Posto perto</button>
+    </div>
+    <div id="reportsBox" hidden></div>
 
     <div class="section-title">⭐ Favoritos</div>
-    <div class="dv-chips is-wrap" id="favChips"></div>
+    <div class="dv-favtiles" id="favTiles"></div>
 
     <div class="section-title" id="placesTitle">📌 Do Toba Places</div>
     <div class="dv-pl-grid" id="placesLists"></div>
@@ -59,13 +65,11 @@
     <div class="section-title dv-title-row"><span>🕘 Recentes</span><button type="button" class="chip-btn dv-mini" id="clearRecentBtn" data-click="clearRecent" hidden>🧹 Limpar</button></div>
     <div class="toba-list" id="recentList"></div>
 
-    <div class="btn-row dv-quick">
-      <button type="button" class="btn btn-outline btn-grow-1" data-click="chooseOnMap">🗺️ No mapa</button>
-      <button type="button" class="btn btn-outline btn-grow-1" data-click="findFuel">⛽ Posto perto</button>
-    </div>
     <!-- v2.39: 🎨, ✏ limites, 📸 radares e 📍 marcados no carro num lugar só (era só o 🎨 Personalizar) -->
     <button type="button" class="btn btn-outline dv-full dv-tools-open" id="styleOpenBtn" data-click="openToolsSheet">🛠️ Correções e Customizações</button>
   </div>
+
+  <div class="undo-bar dv-undo" id="driveUndoBar" role="status" hidden><span></span><button type="button" data-click="driveUndo">Desfazer</button></div>
 
   <!-- 2. Mapa: escolher tocando / prévia da rota / navegando -->
   <div class="dv-route" id="routeView" hidden>
@@ -84,17 +88,17 @@
       <span class="dv-speedo-dial"><b id="speedoValue">0</b><small>km/h</small></span>
       <span class="dv-speedo-limit" id="speedoLimit" hidden>--</span>
     </div>
-    <div class="dv-ghost" id="ghostChip" hidden></div>
 
     <!-- Faixa da próxima manobra (navegando) -->
     <div class="dv-banner" id="navBanner" hidden>
-      <span class="dv-banner-icon" id="navIcon">⬆️</span>
+      <span class="dv-banner-icon" id="navIcon" aria-hidden="true"></span>
       <span class="dv-banner-main">
         <span class="dv-banner-dist" id="navDist">--</span>
         <span class="dv-banner-text" id="navText">Bora</span>
       </span>
     </div>
     <div class="dv-then" id="navThen" hidden></div>
+    <div class="dv-ghost" id="ghostChip" hidden></div>
     <!-- 🤡 balão do Cloba: lá em cima, embaixo da manobra (v1.73; depois do navThen pro CSS saber se ele está aberto) -->
     <div class="dv-bubble" id="clobaBubble" hidden></div>
     <!-- 3D (inclinado) ⇄ 2D (de cima), v1.73 -->
@@ -111,9 +115,11 @@
     <div class="dv-panel" id="navPanel" hidden>
       <div class="dv-panel-stats">
         <span class="dv-ps"><b id="navEta">--:--</b><small>chegada</small></span>
-        <span class="dv-ps"><b id="navLeft">--</b><small id="navLeftSub">faltam</small></span>
-        <span class="dv-ps"><b id="navSpeed">0</b><small>km/h</small></span>
+        <span class="dv-ps"><b id="navTime">--</b><small>faltam</small></span>
+        <span class="dv-ps"><b id="navLeft">--</b><small>até lá</small></span>
       </div>
+      <!-- v3.26: o caminho numa linha, com o carro andando, onde trava e os radares -->
+      <div class="dv-road" id="navRoad" aria-hidden="true"></div>
       <div class="dv-panel-btns">
         <button type="button" class="dv-round" id="voiceBtn" data-click="toggleVoice" aria-label="Voz">🔊</button>
         <button type="button" class="dv-round" data-click="toggleTraffic" aria-label="Trânsito no mapa">🚦</button>
@@ -335,7 +341,7 @@
   <div class="toba-modal" id="outSheet">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
-        <h3>↗️ Ir por outro app</h3>
+        <h3>↗️ Outro app ou avisar</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
       <p class="dv-hint">Abre o mesmo destino já navegando. Pra quem prefere o Maps ou o Waze. No carro, o Toba Drive já abre sozinho no Android Auto 🚘.</p>
@@ -343,12 +349,14 @@
         <button type="button" class="btn btn-outline" data-click="openGoogleMaps">🗺️ Google Maps</button>
         <button type="button" class="btn btn-outline" data-click="openWaze">🚙 Waze</button>
       </div>
+      <button type="button" class="btn btn-outline dv-full" data-click="tellArrival">💬 Avisar que tô chegando</button>
     </div>
   </div>
 
   <script src="../../assets/toba-common.js"></script>
   <script src="../../assets/toba-cloud.js"></script>
   <script src="js/drive-metrics.js"></script>
+  <script src="js/drive-contas.js"></script>
   <script src="../../TobaHealth/js/health-metrics.js"></script>
   <script src="../../TobaRoutine/js/routine-metrics.js"></script>
   <script src="../../TobaKitchen/js/kitchen-recipes.js"></script>
@@ -362,6 +370,7 @@
   <script src="js/drive-route.js"></script>
   <script src="js/drive-models.js"></script>
   <script src="js/drive-map.js"></script>
+  <script src="js/drive-tela.js"></script>
   <script src="js/drive.js"></script>
   <script src="js/drive-fixmap.js"></script>
   <script src="js/drive-tools.js"></script>

@@ -164,6 +164,7 @@ function onFix(p) {
   drawCar();
   if (nav.mode === "nav") navTick();
   // v1.83: popup do Places aberto e chegou o 1º GPS -> mostra as distâncias
+  if (!prev && nav.mode === "pick") renderPick(); // v3.26: as distâncias só apareciam reabrindo a tela
   if (!prev && document.getElementById("placesSheet")?.classList.contains("active")) renderPlacesSheet();
 }
 
@@ -225,11 +226,8 @@ function renderPick() {
   if (typeof renderFuelBanner === "function") renderFuelBanner();
   if (typeof renderCarBox === "function") renderCarBox(); // v2.39: 🚘 carro navegando + 🛠️ (drive-tools.js)
   renderReports(); // v2.14: 📍 marcados no Android Auto
-  // ⭐ Favoritos
-  const favs = driveDb.favorites;
-  document.getElementById("favChips").innerHTML = favs.length
-    ? favs.map((f) => chip(`${escapeHtml(f.emoji)} ${escapeHtml(f.name)}`, "goFav", { id: f.id })).join("")
-    : `<span class="dv-hint">Escolhe um destino e toca em ⭐ pra deixar aqui (🏠 Casa, 💼 Trampo...).</span>`;
+  renderUsual(); // v3.26: pra onde tu costuma ir nessa hora (drive-tela.js)
+  renderFavTiles();
 
   // 📌 Toba Places (v1.83): um card por lista; tocar abre o popup com os lugares
   const t = readTurismForDrive();
@@ -367,12 +365,37 @@ function goPlace(el) {
   searchSubmit();
 }
 
-async function clearRecent() {
-  const ok = await showPageMessage("Limpa a lista de destinos recentes? Favoritos e viagens ficam.", { title: "Limpar recentes?", icon: "🧹", confirm: true, confirmLabel: "Limpar" });
-  if (!ok) return;
+function clearRecent() {
+  const before = driveDb.recent;
   driveDb.recent = [];
-  saveDriveDb();
+  const ok = saveDriveDb({ silent: true });
   renderPick();
+  if (ok) driveUndoBar("🧹 Recentes limpos", { recent: before }, renderPick);
+}
+
+// v3.26: apagou? dá pra desfazer por uns segundos (no lugar do "tem certeza?").
+// keys = { lista do driveDb: como ela estava }
+function driveUndoBar(text, keys, after) {
+  const bar = document.getElementById("driveUndoBar");
+  bar.querySelector("span").textContent = text;
+  bar.hidden = false;
+  clearTimeout(nav.undoTimer);
+  nav.undo = { keys, after };
+  nav.undoTimer = setTimeout(() => {
+    bar.hidden = true;
+    nav.undo = null;
+  }, 7000);
+}
+
+function driveUndo() {
+  const u = nav.undo;
+  nav.undo = null;
+  clearTimeout(nav.undoTimer);
+  document.getElementById("driveUndoBar").hidden = true;
+  if (!u) return;
+  Object.assign(driveDb, u.keys);
+  saveDriveDb({ silent: true });
+  u.after();
 }
 
 /* ---------------------------------------------------------------------
@@ -464,7 +487,7 @@ function navSnap() {
 }
 
 // v2.13: segundos até chegar: tempo da TomTom de cada trecho que falta (+ trânsito de agora)
-// × 🧠 Fator Rafa (quanto tu costuma levar a mais que a TomTom; driveEtaFactor)
+// × 🧠 teu ritmo (quanto tu costuma levar a mais que a TomTom; driveEtaFactor)
 function navTimeLeft(r, along) {
   return driveRouteTimeLeft(r, along) * driveEtaFactorNow().f;
 }
@@ -491,11 +514,23 @@ function drawRoute() {
   }
 }
 
+// v3.26: altura da faixa de cima e do painel de baixo em variáveis CSS: velocímetro, botões,
+// fantasma e balão encostam nelas (eram números fixos e se atropelavam)
+function driveLayout() {
+  driveMapLiftControls();
+  const view = document.getElementById("routeView");
+  const h = (id) => (document.getElementById(id).hidden ? 0 : document.getElementById(id).offsetHeight);
+  view.style.setProperty("--dv-ban", `${h("navBanner")}px`);
+  view.style.setProperty("--dv-pan", `${h("navPanel")}px`);
+}
+
+window.addEventListener("resize", () => driveLayout());
+
 function fitRoute() {
   if (!nav.map) return;
   const pts = nav.route ? nav.route.coords : [];
   if (pts.length > 1) {
-    nav.map.fit(pts, { top: 80, left: 30, right: 30, bottom: 230 });
+    nav.map.fit(pts, { top: 80, left: 30, right: 30, bottom: Math.min(document.getElementById("previewCard").offsetHeight + 30, Math.round(window.innerHeight * 0.68)) });
   } else if (nav.dest) {
     nav.map.setView([nav.dest.lat, nav.dest.lng], 16);
   }
@@ -596,7 +631,6 @@ function renderStyleSheet() {
  * mesmo limite do TomTom em volta, até 400 m), aqui e no Android Auto (ponte autoTuning).
  * ------------------------------------------------------------------- */
 const DRIVE_LIMIT_CHOICES = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
-const DRIVE_LIMIT_FIX_MAX = 300;
 
 function limitHereInfo() {
   const r = nav.route;
@@ -646,13 +680,14 @@ function openLimitSheet() {
 }
 
 function limitFixChanged() {
-  saveDriveDb({ silent: true }); // também manda pro carro (tobaShareDriveTuning)
+  if (!saveDriveDb({ silent: true })) return false; // também manda pro carro (tobaShareDriveTuning)
   renderFixesMenuDesc(); // v2.16
   if (nav.route && typeof gameApplyLimits === "function") {
     gameApplyLimits(nav.route);
     game.limRoute = null; // placa troca na hora, sem esperar firmar
   }
   closeTobaModal("limitSheet");
+  return true;
 }
 
 // v2.38: o número abre o mapinha (drive-fixmap.js) com o trecho já traçado pela rota, do
@@ -677,8 +712,7 @@ function clearLimitFix() {
   const info = nav.limitInfo;
   if (!info?.fix) return;
   driveDb.limitFixes = (driveDb.limitFixes || []).filter((x) => x.id !== info.fix.id);
-  limitFixChanged();
-  tobaToast("↩️ Voltou o limite do mapa");
+  if (limitFixChanged()) tobaToast("↩️ Voltou o limite do mapa");
 }
 
 /* ---------------------------------------------------------------------
@@ -725,7 +759,7 @@ function radarSheetHtml() {
 }
 
 function radarFixChanged(msg) {
-  saveDriveDb({ silent: true });
+  if (!saveDriveDb({ silent: true })) return;
   renderFixesMenuDesc(); // v2.16
   if (typeof gameRefreshRadars === "function") gameRefreshRadars();
   closeTobaModal("limitSheet");
@@ -752,7 +786,7 @@ function pickRadarAdd(el) {
       street: info.street,
       at: Date.now(),
     },
-  ].slice(-DRIVE_LIMIT_FIX_MAX);
+  ];
   radarFixChanged(both ? "⇄ Anotado: radar nos dois sentidos" : "📸 Anotado: tem radar aqui");
 }
 
@@ -777,7 +811,7 @@ function pickRadarDel() {
         street: nav.limitInfo?.street || "",
         at: Date.now(),
       },
-    ].slice(-DRIVE_LIMIT_FIX_MAX);
+    ];
   }
   radarFixChanged("🚫 Anotado: esse radar não existe");
 }
@@ -1034,7 +1068,7 @@ function openReport(el) {
 function reportDone(msg) {
   driveDb.reports = (driveDb.reports || []).filter((x) => x.at !== nav.reportAt);
   driveDb.reportSkip = [...(driveDb.reportSkip || []), nav.reportAt].slice(-100); // não volta do carro
-  saveDriveDb({ silent: true }); // também manda pro carro (tobaShareDriveTuning)
+  if (!saveDriveDb({ silent: true })) return; // também manda pro carro (tobaShareDriveTuning)
   renderFixesMenuDesc(); // v2.16
   if (typeof gameRefreshRadars === "function") gameRefreshRadars();
   if (nav.route && typeof gameApplyLimits === "function") {
@@ -1056,7 +1090,7 @@ function reportLimit(el) {
   if (!r || !kmh) return;
   if (reportPlanChanges()) {
     reportPlanApply(r);
-    saveDriveDb({ silent: true });
+    if (!saveDriveDb({ silent: true })) return;
     if (typeof gameRefreshRadars === "function") gameRefreshRadars();
   }
   nav.repPlan = null;
@@ -1226,7 +1260,7 @@ function reportPlanApply(r) {
     addFix(a.lat, a.lng, a.dir, r.limit > 0 && driveDist([r.lat, r.lng], [a.lat, a.lng]) < 60 ? r.limit : 0, now + 2 + k);
     cnt.add += 1;
   });
-  driveDb.radarFixes = list.slice(-DRIVE_LIMIT_FIX_MAX);
+  driveDb.radarFixes = list;
   return cnt;
 }
 
@@ -1340,7 +1374,10 @@ function openFixesSheet() {
 }
 
 function fixesChanged(msg) {
-  saveDriveDb({ silent: true }); // também manda pro carro (tobaShareDriveTuning)
+  if (!saveDriveDb({ silent: true })) { // também manda pro carro (tobaShareDriveTuning)
+    renderFixesSheet();
+    return false;
+  }
   if (nav.route && typeof gameApplyLimits === "function") {
     gameApplyLimits(nav.route);
     if (typeof game === "object" && game) game.limRoute = null;
@@ -1349,6 +1386,7 @@ function fixesChanged(msg) {
   renderFixesSheet();
   setTimeout(drawFixesMap, 50);
   if (msg) tobaToast(msg);
+  return true;
 }
 
 function editLimitFix(el) {
@@ -1368,9 +1406,10 @@ function setLimitFixKmh(el) {
 
 function delFix(el) {
   const key = el.dataset.kind === "lim" ? "limitFixes" : "radarFixes";
-  driveDb[key] = (driveDb[key] || []).filter((x) => x.id !== el.dataset.id);
+  const before = driveDb[key] || [];
+  driveDb[key] = before.filter((x) => x.id !== el.dataset.id);
   if (nav.fixEdit === el.dataset.id) nav.fixEdit = null;
-  fixesChanged("🗑️ Apagada");
+  if (fixesChanged("")) driveUndoBar("🗑️ Correção apagada", { [key]: before }, () => fixesChanged(""));
 }
 
 async function clearAllFixes(el) {
@@ -1584,18 +1623,18 @@ async function setDestination(dest) {
   }
   nav.loading = false;
   drawRoute();
-  fitRoute();
   renderRoute();
+  fitRoute(); // depois do cartão pronto: a rota cabe no que sobrou de mapa
 }
 
 // Linha do "fim da viagem": previsto x feito (DANDANDAN MAX TOBASTEN = 10%+ antes)
 function doneTimeLine(r) {
   if (!r.arrived || r.ahead === null || r.ahead === undefined) return "";
   const pct = Math.round(Math.abs(r.ahead) * 100);
-  const plan = `previsto ${driveFormatDuration(r.etaS)}, fez em ${driveFormatDuration(r.s)}`;
-  if (r.ahead >= 1 - DRIVE_TOBASTEN_RATIO) return `<div class="dv-tobasten"><b>⚡ DANDANDAN MAX TOBASTEN!</b><span>${pct}% antes do previsto · ${plan}</span></div>`;
-  if (Math.abs(r.ahead) <= DRIVE_SWISS_MARGIN) return `<div class="dv-timeline">⏱️ Relógio suíço: ${plan}</div>`;
-  return `<div class="dv-timeline">${r.ahead > 0 ? `🏁 ${pct}% antes` : `🐢 ${pct}% depois`} do previsto · ${plan}</div>`;
+  // v3.26: os tempos já estão nas raias da corrida logo acima
+  if (r.ahead >= 1 - DRIVE_TOBASTEN_RATIO) return `<div class="dv-tobasten"><b>⚡ DANDANDAN MAX TOBASTEN!</b><span>${pct}% antes do previsto</span></div>`;
+  if (Math.abs(r.ahead) <= DRIVE_SWISS_MARGIN) return `<div class="dv-timeline">⏱️ Relógio suíço: na hora certinha</div>`;
+  return `<div class="dv-timeline">${r.ahead > 0 ? `🏁 ${pct}% antes` : `🐢 ${pct}% depois`} do previsto</div>`;
 }
 
 function retryRoute() {
@@ -1615,7 +1654,7 @@ function renderRoute() {
   renderStyleBtn();
   document.getElementById("voiceBtn").textContent = readDrivePrefs().voice ? "🔊" : "🔇";
   renderTrafficBtn();
-  requestAnimationFrame(driveMapLiftControls); // logo do Mapbox sempre à vista, acima do card
+  requestAnimationFrame(driveLayout); // logo do Mapbox sempre à vista, acima do card
   const isNav = nav.mode === "nav";
   banner.hidden = !isNav;
   panel.hidden = !isNav;
@@ -1633,21 +1672,7 @@ function renderRoute() {
     top.textContent = "🏁 Fim da viagem";
     card.hidden = false;
     const r = nav.result || {};
-    card.innerHTML = `
-      <div class="dv-card-title">${r.arrived ? "🏁 Chegou, piloto!" : "🛑 Navegação encerrada"}</div>
-      <div class="dv-card-sub">${escapeHtml(nav.dest?.name || "")}</div>
-      <div class="toba-stats dv-stats">
-        <div class="toba-stat"><span class="toba-stat-label">🛣️ Rodou</span><span class="toba-stat-value">${driveFormatKm(r.m || 0)} km</span></div>
-        <div class="toba-stat"><span class="toba-stat-label">⏱️ Tempo</span><span class="toba-stat-value">${driveFormatDuration(r.s || 0)}</span></div>
-      </div>
-      ${doneTimeLine(r)}
-      ${gameDoneExtra(r)}
-      ${r.arrived ? `<div class="dv-quote">Nunca foi sorte, Cloba. Nunca foi sorte. 🙏</div>` : ""}
-      <div class="btn-row">
-        <button type="button" class="btn btn-outline btn-grow-1" data-click="favOpen">${isFavorite(nav.dest) ? "⭐ Favorito" : "☆ Favoritar"}</button>
-        <button type="button" class="btn btn-outline btn-grow-1" data-click="shareTrip">📤 Tropa</button>
-        <button type="button" class="btn btn-primary btn-grow-2" data-click="routeBack">Novo destino</button>
-      </div>`;
+    card.innerHTML = driveDoneCard(r);
     return;
   }
   if (isNav) {
@@ -1664,21 +1689,7 @@ function renderRoute() {
   if (nav.loading) {
     body = `<div class="dv-hint">🧭 ${nav.pos ? "Montando a rota..." : "Esperando o GPS achar tu..."}</div>`;
   } else if (nav.route) {
-    const r = nav.route;
-    // v2.13: 🧠 Fator Rafa (o etaS gravado no Partiu continua o da TomTom, pras conquistas)
-    const fx = driveEtaFactorNow();
-    const secs = r.duration * fx.f;
-    const pct = Math.round((fx.f - 1) * 100);
-    const fxLine = pct
-      ? `<div class="dv-source dv-eta-fx">🧠 Fator Rafa: a TomTom diz ${driveFormatDuration(r.duration)}, mas tu costuma levar ${pct > 0 ? `${pct}% a mais` : `${-pct}% a menos`} (${fx.n} viagens)</div>`
-      : "";
-    body = `
-      <div class="toba-stats dv-stats">
-        <div class="toba-stat"><span class="toba-stat-label">🛣️ Distância</span><span class="toba-stat-value">${driveFormatKm(r.distance)} km</span></div>
-        <div class="toba-stat"><span class="toba-stat-label">⏱️ Tempo</span><span class="toba-stat-value">${driveFormatDuration(secs)}</span></div>
-        <div class="toba-stat"><span class="toba-stat-label">🏁 Chega</span><span class="toba-stat-value">${driveFormatClock(Date.now() + secs * 1000)}</span></div>
-      </div>
-      <div class="dv-source${r.provider === "tomtom" && r.trafficDelay >= 300 ? " is-late" : ""}">${routeSourceLine(r)}</div>${fxLine}`;
+    body = drivePreviewBody(nav.route);
   } else {
     body = `<div class="dv-error">😵 ${escapeHtml(nav.routeError || "Sem rota.")}</div>`;
   }
@@ -1694,9 +1705,10 @@ function renderRoute() {
     <div class="btn-row">
       <button type="button" class="btn btn-outline btn-grow-1" data-click="openOut">↗️ Maps</button>
       ${nav.route
-        ? `<button type="button" class="btn btn-primary btn-grow-2 dv-go" data-click="startNav">🚀 Partiu</button>`
+        ? `<button type="button" class="btn btn-outline btn-grow-1" data-click="tellArrival">💬 Avisar</button>`
         : nav.loading ? "" : `<button type="button" class="btn btn-primary btn-grow-2" data-click="retryRoute">🔄 Tentar de novo</button>`}
-    </div>`;
+    </div>
+    ${nav.route ? `<button type="button" class="btn btn-primary dv-go" data-click="startNav">🚀 Partiu</button>` : ""}`;
 }
 
 /* ---------------------------------------------------------------------
@@ -1802,9 +1814,17 @@ function navTick() {
 function renderNav(next, left, total) {
   const r = nav.route;
   const step = next?.step;
-  document.getElementById("navIcon").textContent = nav.rerouting ? "🔄" : step?.icon || "⬆️";
+  const icon = document.getElementById("navIcon");
+  const type = nav.rerouting ? "reroute" : step?.type || "straight";
+  if (icon.dataset.type !== type) {
+    icon.dataset.type = type;
+    icon.innerHTML = nav.rerouting ? "🔄" : driveArrowSvg(type);
+  }
+  // a barrinha da faixa enche nos últimos 500 m até a manobra
+  const near = next && !nav.rerouting ? Math.max(0, Math.min(1, 1 - next.dist / 500)) : 0;
+  document.getElementById("navBanner").style.setProperty("--near", String(Math.round(near * 1000) / 1000));
   document.getElementById("navDist").textContent = nav.rerouting ? "Recalculando..." : next ? driveFormatDist(next.dist) : "--";
-  document.getElementById("navText").textContent = nav.rerouting ? "Segura que o Cloba tá refazendo a rota" : step?.text || "Siga em frente";
+  document.getElementById("navText").textContent = nav.rerouting ? "Segura que o Cloba tá refazendo a rota" : step?.type === "arrive" ? `Teu destino: ${nav.dest?.name || "logo ali"}` : step?.text || "Siga em frente";
   if (nav.rerouting) {
     document.getElementById("navThen").hidden = true;
     return;
@@ -1814,13 +1834,14 @@ function renderNav(next, left, total) {
   const gap = after ? (r.cum[after.idx] || 0) - (r.cum[step.idx] || 0) : Infinity;
   const then = document.getElementById("navThen");
   then.hidden = !(after && gap < 250);
-  if (!then.hidden) then.innerHTML = `Depois: <b>${after.icon}</b> ${escapeHtml(after.text)}`;
+  if (!then.hidden) then.innerHTML = `Depois ${driveArrowSvg(after.type)} <b>${escapeHtml(after.type === "arrive" ? "tu chega" : after.street || after.text)}</b>`;
   const secs = navTimeLeft(r, nav.along); // v2.13: era regra de três pela distância
   document.getElementById("navEta").textContent = driveFormatClock(Date.now() + secs * 1000);
   document.getElementById("navLeft").textContent = left >= 1000 ? `${driveFormatKm(left)} km` : driveFormatDist(left);
-  document.getElementById("navLeftSub").textContent = `faltam · ${driveFormatDuration(secs)}`;
-  document.getElementById("navSpeed").textContent = String(Math.round((nav.pos?.speed || 0) * 3.6));
+  document.getElementById("navTime").textContent = driveFormatDuration(secs);
+  renderNavRoad();
   renderArriveBtn(left);
+  driveLayout();
 }
 
 // v1.73: 🏁 Cheguei (estacionou na rua do lado) aparece faltando até DRIVE_ARRIVE_BTN_M;
@@ -1831,6 +1852,7 @@ function renderArriveBtn(left) {
   const end = document.getElementById("endBtn");
   if (!btn || !end || btn.hidden === !near) return;
   btn.hidden = !near;
+  document.getElementById("navPanel").classList.toggle("is-near", near); // some 🚦 e 🎨: o ✕ caía fora da tela
   end.classList.toggle("is-compact", near);
   end.textContent = near ? "✕" : "✕ Encerrar";
   end.setAttribute("aria-label", "Encerrar sem chegar");
@@ -1946,20 +1968,23 @@ async function checkTraffic(total) {
 function finishTrip(arrived) {
   const trip = nav.trip;
   nav.trip = null;
-  clearActiveTrip();
   driveKeepAwake(false);
   driveNativeKeepAlive(false);
   // v1.78: parou aqui (✕ Encerrar)? o carro para junto. Chegou: o carro chega sozinho.
   if (!arrived && !nav.autoQuiet) driveAutoShare(null);
-  if (!trip) return { arrived, m: 0, s: 0 };
+  if (!trip) {
+    clearActiveTrip();
+    return { arrived, m: 0, s: 0 };
+  }
   const s = (Date.now() - trip.startedAt) / 1000;
   nav.trip = trip; // gameTripExtras lê daqui
   const extras = gameTripExtras(arrived, s);
   nav.trip = null;
   let tripId = "";
+  let waiting = false;
   // Viagem de mentirinha (abriu e fechou parado) não entra no histórico
   if (arrived || trip.m >= 300) {
-    const saved = driveAddTrip({
+    const row = {
       date: toIsoDate(new Date(trip.startedAt)),
       startedAt: trip.startedAt,
       endedAt: Date.now(),
@@ -1970,17 +1995,23 @@ function finishTrip(arrived) {
       arrived: Boolean(arrived),
       etaS: trip.etaS || 0,
       ...extras,
-    });
-    tripId = saved?.id || driveDb.trips[driveDb.trips.length - 1]?.id || ""; // v2.03: pode ter grudado na anterior
+    };
+    const saved = driveAddTrip(row); // v2.03: pode ter grudado na anterior
+    tripId = saved?.id || "";
+    // v3.26: não coube? a viagem espera na DRIVE_ACTIVE_KEY e entra na próxima vez que abrir
+    waiting = !saved;
+    if (waiting) keepDoneTrip(row);
     // Perfil confere as conquistas dv-* na hora (toba-player.js nesta página)
     if (typeof tobaPlayerCheck === "function") tobaPlayerCheck({ reason: "drive" });
   }
+  if (!waiting) clearActiveTrip();
   const ahead = arrived ? driveTripAhead({ etaS: trip.etaS, startedAt: trip.startedAt, endedAt: Date.now() }) : null;
   const placeId = extras.placeId || "";
   return {
-    arrived, m: trip.m, s, etaS: trip.etaS || 0, ahead, tripId,
+    arrived, m: trip.m, s, etaS: trip.etaS || 0, ahead, tripId, waiting,
     avgKmh: s > 60 ? Math.round((trip.m / 1000) / (s / 3600)) : 0,
     maxKmh: extras.maxKmh || 0,
+    radars: extras.radars || 0,
     path: trip.path || [],
     ghost: arrived ? game.ghost : null,
     placeId,
@@ -2029,6 +2060,7 @@ function arrive() {
   nav.result = finishTrip(true);
   const name = nav.dest?.name && nav.dest.name !== "Ponto no mapa" ? ` em ${nav.dest.name}` : "";
   const joke = driveArriveJoke();
+  nav.result.joke = joke;
   driveSpeak(`Você chegou${name}. ${joke}`);
   if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
   setMode("done").then(() => fitRoute());
@@ -2086,9 +2118,10 @@ function renderFavEmojis() {
 function favOpen() {
   if (!nav.dest) return;
   const fav = isFavorite(nav.dest);
-  nav.favEmoji = fav ? fav.emoji : "⭐";
+  const preset = !fav && nav.favMode ? nav.favPreset : null; // v3.26: ＋ 🏠 Casa já vem preenchido
+  nav.favEmoji = fav ? fav.emoji : preset?.emoji || "⭐";
   document.getElementById("favSheetTitle").textContent = fav ? "⭐ Editar favorito" : "⭐ Favoritar";
-  document.getElementById("favName").value = fav ? fav.name : nav.dest.name === "Ponto no mapa" ? "" : nav.dest.name;
+  document.getElementById("favName").value = fav ? fav.name : preset?.name ? preset.name : nav.dest.name === "Ponto no mapa" ? "" : nav.dest.name;
   document.getElementById("favDeleteBtn").hidden = !fav;
   renderFavEmojis();
   openTobaModal("favSheet");
@@ -2110,7 +2143,9 @@ function renderFavMode() {
 
 function cancelFavMode() {
   nav.favMode = false;
+  nav.favPreset = null;
   renderFavMode();
+  renderUsual();
 }
 
 function saveFav() {
@@ -2123,26 +2158,33 @@ function saveFav() {
   } else {
     driveDb.favorites.push({ id: driveNewId("fv"), name, emoji: nav.favEmoji, lat: nav.dest.lat, lng: nav.dest.lng, address: nav.dest.address || "", createdAt: Date.now() });
   }
-  saveDriveDb();
+  if (!saveDriveDb()) return; // a folha fica aberta com o que tu escreveu
   closeTobaModal("favSheet");
   if (nav.favMode) {
-    // voltou pro ⭐ Favoritos do hub, já com o novo na lista
+    const here = nav.favMode === "here"; // v3.26: veio do ＋ dos favoritos desta tela
     nav.favMode = false;
+    nav.favPreset = null;
+    renderFavMode();
+    if (here) {
+      routeBack();
+      return;
+    }
+    // voltou pro ⭐ Favoritos do hub, já com o novo na lista
     window.location.href = "../TobaRacing-Index.html#favs";
     return;
   }
   renderRoute();
 }
 
-async function deleteFav() {
+function deleteFav() {
   const fav = isFavorite(nav.dest);
   if (!fav) return;
+  const before = driveDb.favorites;
+  driveDb.favorites = before.filter((f) => f.id !== fav.id);
+  if (!saveDriveDb({ silent: true })) return;
   closeTobaModal("favSheet");
-  const ok = await showPageMessage(`Tirar "${fav.name}" dos favoritos?`, { title: "Tirar favorito?", icon: "⭐", confirm: true, confirmLabel: "Tirar" });
-  if (!ok) return;
-  driveDb.favorites = driveDb.favorites.filter((f) => f.id !== fav.id);
-  saveDriveDb();
   renderRoute();
+  driveUndoBar(`${fav.emoji} ${fav.name} saiu dos favoritos`, { favorites: before }, renderRoute);
 }
 
 /* ---------------------------------------------------------------------
@@ -2199,6 +2241,10 @@ tobaActions({
   goPlace,
   openPlacesList,
   clearRecent,
+  driveUndo,
+  addFavHere,
+  goUsual,
+  tellArrival,
   chooseOnMap,
   routeBack,
   retryRoute,
@@ -2319,14 +2365,25 @@ function clearActiveTrip() {
   }
 }
 
+// Viagem que acabou e não coube no banco: espera aqui (sem o caminho, pra ocupar pouco)
+function keepDoneTrip(row) {
+  try {
+    localStorage.setItem(DRIVE_ACTIVE_KEY, JSON.stringify({ v: 1, savedAt: Date.now(), dest: { name: row.name, lat: row.lat, lng: row.lng }, trip: { startedAt: row.startedAt, m: row.km * 1000 }, done: row }));
+  } catch (err) {
+    /* nem isso coube: fica a última gravada no caminho */
+  }
+}
+
 // Viagem guardada que não vai voltar (velha ou trocou de destino): entra no
 // histórico como "encerrada" com os km que rodou, igual o ✕ Encerrar
 function closeActiveTrip(a) {
-  clearActiveTrip();
   const t = a.trip;
-  if (!t || !(Number(t.m) >= 300)) return;
+  if (!a.done && (!t || !(Number(t.m) >= 300))) {
+    clearActiveTrip();
+    return;
+  }
   const endedAt = Math.min(Date.now(), Number(a.savedAt) || Date.now());
-  driveAddTrip({
+  const row = a.done || {
     date: toIsoDate(new Date(Number(t.startedAt))),
     startedAt: Number(t.startedAt),
     endedAt,
@@ -2340,7 +2397,10 @@ function closeActiveTrip(a) {
     maxKmh: Math.round(Number(t.maxKmh) || 0),
     radars: Number(t.radars) || 0,
     ...(t.placeId ? { placeId: String(t.placeId) } : {}),
-  });
+  };
+  // v3.26: só esquece a viagem guardada depois que ela entrou no histórico
+  if (driveAddTrip(row)) clearActiveTrip();
+  else keepDoneTrip(row);
   if (typeof tobaPlayerCheck === "function") tobaPlayerCheck({ reason: "drive" });
 }
 
@@ -2497,7 +2557,7 @@ function followCarRoute() {
   if (active) {
     const fresh = Date.now() - Number(active.savedAt || 0) <= DRIVE_RESUME_MAX_MS;
     const same = !hasQs || driveDist([lat, lng], [Number(active.dest.lat), Number(active.dest.lng)]) < 60;
-    if (fresh && same) {
+    if (fresh && same && !active.done) {
       startGps();
       resumeActiveTrip(active);
       return;

@@ -86,8 +86,7 @@ function normalizeDriveDb(db) {
       ...(driveCleanPath(x.path) ? { path: driveCleanPath(x.path), len: Math.max(0, Math.round(Number(x.len) || 0)) } : {}),
       ...(x.both ? { both: true } : {}),
       ...(x.endStreet ? { endStreet: String(x.endStreet) } : {}),
-    }))
-    .slice(-300);
+    })); // v3.26: sem limite (cortava em 300 e a mais antiga sumia calada)
   // v2.13: 📸/🚫 marcações de radar (banco antigo não tem: vira [])
   out.radarFixes = (Array.isArray(out.radarFixes) ? out.radarFixes : [])
     .filter((x) => x && driveValidPoint(x) && driveNum(x.head) !== null && (x.kind === "add" || x.kind === "del"))
@@ -102,8 +101,7 @@ function normalizeDriveDb(db) {
       at: Number(x.at) || 0,
       ...(x.kind === "add" && x.both ? { both: true } : {}), // v2.38: radar dos dois sentidos
       ...(x.kind === "del" && x.any === true ? { any: true } : {}), // v2.45: 🚫 de radar sem sentido (qualquer rumo)
-    }))
-    .slice(-300);
+    })); // v3.26: sem limite (cortava em 300 e a mais antiga sumia calada)
   // v2.14: 📍 marcados no carro (banco antigo não tem: vira [])
   out.reportSkip = (Array.isArray(out.reportSkip) ? out.reportSkip : []).map(Number).filter((n) => n > 0).slice(-100);
   out.reports = (Array.isArray(out.reports) ? out.reports : [])
@@ -200,12 +198,14 @@ function saveDriveDb(options = {}) {
   // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
   // se ela não couber, o banco de verdade é gravado mesmo assim
   if (!tobaStoreDb(DRIVE_KEY, DRIVE_BACKUP_KEY, JSON.stringify(driveDb))) {
+    // v3.26: não gravou = a tela volta pro que está guardado de verdade (quem chamou confere o false)
+    driveDb = loadDriveDb();
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }
   if (!options.silent) tobaSaved();
   if (typeof tobaShareDriveFavs === "function") tobaShareDriveFavs(driveDb); // v1.80: ⭐ no Android Auto
-  if (typeof tobaShareDriveTuning === "function") tobaShareDriveTuning(driveDb); // v2.13: ✏ limites + 🧠 Fator Rafa
+  if (typeof tobaShareDriveTuning === "function") tobaShareDriveTuning(driveDb); // v2.13: ✏ limites + 🧠 teu ritmo
   return true;
 }
 
@@ -226,18 +226,16 @@ function driveRememberRecent(dest) {
 
 // v2.03: a viagem caiu no meio e tu seguiu pro MESMO destino em até 15 min sem ter chegado
 // (tobaTripToContinue do toba-common)? gruda na anterior: uma viagem só, km somados.
-// Devolve a viagem gravada (a nova ou a anterior que cresceu).
+// Devolve a viagem gravada (a nova ou a anterior que cresceu) ou null se não coube (v3.26).
 function driveAddTrip(trip) {
   const prev = typeof tobaTripToContinue === "function" ? tobaTripToContinue(driveDb.trips, trip) : null;
   if (prev) {
     tobaJoinTrip(prev, trip);
     if (trip.autoAt && typeof tobaTripAddAutoAt === "function") tobaTripAddAutoAt(prev, Number(trip.autoAt));
-    saveDriveDb({ silent: true });
-    return prev;
+    return saveDriveDb({ silent: true }) ? prev : null;
   }
   driveDb.trips.push({ id: driveNewId("t"), ...trip });
-  saveDriveDb({ silent: true });
-  return driveDb.trips[driveDb.trips.length - 1];
+  return saveDriveDb({ silent: true }) ? driveDb.trips[driveDb.trips.length - 1] : null;
 }
 
 function onDriveDataReplaced() {}
@@ -258,7 +256,7 @@ async function importDriveBackup(text) {
   }
   driveDb = normalizeDriveDb(data);
   isDriveDbLoaded = true;
-  saveDriveDb({ silent: true });
+  if (!saveDriveDb({ silent: true })) return; // já avisou "Não salvou"
   closeDataModal();
   onDriveDataReplaced();
   showPageMessage("Backup restaurado!", { title: "Tudo de volta", icon: "✅" });

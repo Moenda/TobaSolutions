@@ -5612,3 +5612,27 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abre Toba Health › Boss do Sono. Toca no boss, numa noite do gráfico e num degrau da escada. Abre de novo meia hora antes de deitar: a tela apaga.
 
 **Commit sugerido:** `v3.25 - Boss do Sono: golpe animado, 7 noites no grafico, escada e tela que apaga`
+
+---
+
+## v3.26 — 🧭 Toba Drive: telas novas do começo ao fim da viagem
+
+**Arquivos novos/alterados:** `TobaRacing/TobaDrive/js/drive-contas.js` (NOVO), `TobaRacing/TobaDrive/js/drive-tela.js` (NOVO), `testes/drive-tela.test.js` (NOVO), `TobaRacing/TobaDrive/TobaDrive.html`, `TobaRacing/TobaDrive/css/drive.css`, `TobaRacing/TobaDrive/js/drive.js`, `drive-core.js`, `drive-game.js`, `drive-tools.js`, `drive-fixmap.js`, `drive-metrics.js`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/drive.md`
+
+1. **Bora pra...:** o Drive aprende teus horários e já oferece o destino de sempre, com o tempo que tu costuma levar. Um toque e a rota sai.
+2. **Favoritos em quadradinhos:** com o tempo ou a distância daqui. O ＋ marca um lugar novo sem sair da tela.
+3. **O caminho numa linha:** antes de sair tu vê onde trava. Dirigindo, o carro anda nela e os radares aparecem.
+4. **Tempo grande na prévia:** quanto leva, que horas chega e qual rua tá pior.
+5. **💬 Avisar:** manda pra quem tu quiser a hora que tu chega. Vai só o destino e a hora, nunca onde tu tá.
+6. **Manobra maior:** seta nova, distância grande e uma barrinha que enche até a hora de virar.
+7. **Corrida na chegada:** tu, o previsto e o teu recorde, cada um na sua raia.
+8. **Desfazer:** limpar recentes, tirar favorito e apagar correção.
+9. **Consertos na direção:** perto da chegada o ✕ caía fora da tela. O fantasma, o balão do Cloba e o "Depois" ficavam um em cima do outro. Os km/h apareciam duas vezes.
+10. **Consertos nos dados:** passando de 300 correções, as mais antigas sumiam caladas. Agora ficam todas. Memória cheia não perde mais a viagem nem finge que salvou.
+11. **Distância dos recentes:** aparece assim que o GPS acha tu.
+
+**Dados:** Nenhum campo novo no banco. Bancos e backups antigos continuam funcionando.
+
+**Como testar:** abre o Toba Drive num horário em que tu costuma sair. Toca no cartão grande, olha a linha do caminho e dá Partiu. Na chegada, vê a corrida.
+
+**Commit sugerido:** `v3.26 - Toba Drive: destino de sempre, caminho numa linha, manobra maior e corrida na chegada`

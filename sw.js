@@ -15,7 +15,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v126";
+const VERSION = "toba-v127";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -247,7 +247,9 @@ const PRECACHE = [
   "./TobaRacing/TobaDrive/css/drive-base.css",
   "./TobaRacing/TobaDrive/css/drive.css",
   "./TobaRacing/TobaDrive/js/drive-metrics.js",
+  "./TobaRacing/TobaDrive/js/drive-contas.js",
   "./TobaRacing/TobaDrive/js/drive-core.js",
+  "./TobaRacing/TobaDrive/js/drive-tela.js",
   "./TobaRacing/TobaDrive/js/drive-radar.js",
   "./TobaRacing/TobaDrive/js/drive-route.js",
   "./TobaRacing/TobaDrive/js/drive.js",

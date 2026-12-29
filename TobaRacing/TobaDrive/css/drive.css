@@ -306,10 +306,10 @@ body.is-driving {
 .dv-then {
   position: absolute;
   z-index: 500;
-  top: calc(env(safe-area-inset-top) + 112px);
-  left: 10px;
-  max-width: calc(100% - 20px);
-  padding: 0.35rem 0.7rem;
+  top: calc(env(safe-area-inset-top) + 10px + var(--dv-ban, 100px));
+  left: 18px;
+  max-width: calc(100% - 36px);
+  padding: 0.4rem 0.8rem;
   border-radius: 0 0 var(--radius) var(--radius);
   background: #0f3d22;
   color: #dcfce7;
@@ -327,7 +327,7 @@ body.is-driving {
   position: absolute;
   z-index: 500;
   right: 12px;
-  bottom: calc(env(safe-area-inset-bottom) + 150px);
+  bottom: calc(env(safe-area-inset-bottom) + 24px + var(--dv-pan, 126px));
 }
 
 .dv-recenter[hidden] {
@@ -339,7 +339,7 @@ body.is-driving {
   position: absolute;
   z-index: 500;
   right: 12px;
-  bottom: calc(env(safe-area-inset-bottom) + 204px);
+  bottom: calc(env(safe-area-inset-bottom) + 78px + var(--dv-pan, 126px));
   font-size: 0.95rem;
   font-weight: 900;
   letter-spacing: 0.02em;
@@ -350,7 +350,7 @@ body.is-driving {
   position: absolute;
   z-index: 500;
   right: 12px;
-  bottom: calc(env(safe-area-inset-bottom) + 258px);
+  bottom: calc(env(safe-area-inset-bottom) + 132px + var(--dv-pan, 126px));
   font-size: 1.35rem;
 }
 
@@ -716,7 +716,7 @@ body.is-nav .dv-panel {
   position: absolute;
   z-index: 510;
   left: 12px;
-  bottom: calc(env(safe-area-inset-bottom) + 142px);
+  bottom: calc(env(safe-area-inset-bottom) + 22px + var(--dv-pan, 126px));
   display: flex;
   align-items: flex-end;
   gap: 6px;
@@ -912,7 +912,7 @@ body.is-over .dv-route::after {
   position: absolute;
   z-index: 510;
   right: 12px;
-  top: calc(env(safe-area-inset-top) + 118px);
+  top: calc(env(safe-area-inset-top) + 20px + var(--dv-ban, 100px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -948,7 +948,7 @@ body.is-over .dv-route::after {
   z-index: 510;
   left: 12px;
   right: 76px;
-  top: calc(env(safe-area-inset-top) + 112px);
+  top: calc(env(safe-area-inset-top) + 20px + var(--dv-ban, 100px));
   padding: 0.55rem 0.8rem;
   border-radius: 16px 16px 16px 4px;
   background: rgba(250, 204, 21, 0.96);
@@ -960,8 +960,13 @@ body.is-over .dv-route::after {
   animation: dv-pop 0.25s ease-out;
 }
 
+.dv-then:not([hidden]) ~ .dv-ghost,
 .dv-then:not([hidden]) ~ .dv-bubble {
-  top: calc(env(safe-area-inset-top) + 150px);
+  top: calc(env(safe-area-inset-top) + 58px + var(--dv-ban, 100px));
+}
+
+.dv-ghost:not([hidden]) ~ .dv-bubble {
+  right: 122px;
 }
 
 .dv-bubble[hidden] {
@@ -2420,3 +2425,149 @@ body.is-over .dv-route::after {
 .dv-tool:nth-child(2) { --hc: var(--c-ouro); }
 .dv-tool:nth-child(3) { --hc: var(--c-azul); }
 .dv-tool:nth-child(4) { --hc: var(--c-coral); }
+
+/* =====================================================================
+ * v3.26 · telas novas (drive-tela.js)
+ * ===================================================================== */
+
+/* letra miúda sobe pra 12 px e botão pequeno ganha área de toque */
+.dv-mini { min-height: 36px; font-size: 0.75rem; }
+.dv-item-text small, .dv-fuel-text small, .dv-pl-text small { font-size: 0.75rem; }
+.dv-ghost small { font-size: 0.75rem; }
+.dv-chips .dv-emoji { height: 44px; min-width: 44px; justify-content: center; }
+.dv-veh-pick-name { font-size: 0.75rem; line-height: 1.15; white-space: normal; }
+.dv-color { width: 44px; height: 44px; }
+.dv-fav { width: 44px; height: 44px; }
+.dv-gps { margin: -0.1rem 0 0.6rem; font-size: 0.75rem; }
+.dv-quick { margin: 0 0 0.4rem; }
+.dv-quick .btn { min-height: 48px; }
+.dv-undo { z-index: 1100; }
+
+/* Bora pra... */
+.dv-usual {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 104px;
+  margin-bottom: 0.8rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(251, 146, 60, 0.55);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(120deg, #7c2d12, #431a0c 70%);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  animation: dv-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.dv-usual:active { transform: scale(0.985); }
+.dv-usual-ic { font-size: 2.6rem; line-height: 1; }
+.dv-usual-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dv-usual-txt small { font-size: 0.78rem; line-height: 1.3; color: #fed7aa; }
+.dv-usual-txt b { font-size: 1.6rem; font-weight: 900; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-usual-min { font-size: 2.3rem; font-weight: 900; line-height: 1; color: #fdba74; font-variant-numeric: tabular-nums; }
+.dv-usual-min small { margin-left: 3px; font-size: 0.85rem; font-weight: 700; }
+.dv-usual-go { font-size: 2rem; color: #fdba74; }
+
+@keyframes dv-rise { from { transform: translateY(10px); opacity: 0; } }
+
+/* favoritos em quadradinhos */
+.dv-favtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 0.6rem; }
+
+.dv-favtile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 96px;
+  padding: 0.65rem 0.4rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dv-favtile:active { transform: scale(0.96); }
+.dv-favtile-ic { font-size: 1.7rem; line-height: 1.15; }
+.dv-favtile b { max-width: 100%; font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-favtile small { font-size: 0.75rem; color: #fdba74; font-variant-numeric: tabular-nums; }
+.dv-favtile.is-add { border-style: dashed; background: none; }
+.dv-favtile.is-add b, .dv-favtile.is-add small { color: var(--muted); }
+
+/* prévia e chegada: tempo grande */
+.dv-prev-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.dv-prev-time { font-size: 2.6rem; font-weight: 900; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.dv-prev-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+.dv-prev-side b { font-size: 1.05rem; }
+.dv-prev-side small { font-size: 0.8rem; color: var(--muted); }
+.dv-card .dv-source { margin: 0; font-size: 0.8rem; }
+.dv-go { width: 100%; min-height: 54px; font-size: 1.1rem; }
+
+/* o caminho numa linha */
+.dv-road { position: relative; height: 26px; margin: 0 26px 0 6px; }
+.dv-road-line { position: absolute; left: 0; right: 0; top: 11px; height: 8px; border-radius: 4px; background: #3b4a63; overflow: hidden; }
+.dv-road-line i { position: absolute; top: 0; bottom: 0; }
+.dv-road-done { left: 0; background: var(--drive); transition: width 0.9s linear; }
+.dv-road-jam { background: #facc15; }
+.dv-road-jam.is-heavy { background: #ef4444; }
+.dv-road-radar { width: 3px; margin-left: -1px; background: #fff; }
+.dv-road-car { position: absolute; top: 0; margin-left: -11px; font-size: 1.15rem; line-height: 26px; transform: scaleX(-1); transition: left 0.9s linear; }
+.dv-road-end { position: absolute; right: -26px; top: 0; font-size: 1rem; line-height: 26px; }
+
+/* faixa da manobra */
+body.is-nav .dv-banner { overflow: hidden; padding: 0.7rem 0.9rem 0.85rem; }
+.dv-banner-icon { width: 58px; height: 58px; font-size: 2.9rem; display: grid; place-items: center; }
+.dv-banner-icon svg { width: 58px; height: 58px; }
+.dv-banner svg, .dv-then svg { fill: none; stroke: currentColor; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+.dv-banner svg { color: #fff; }
+svg.is-flip { transform: scaleX(-1); }
+.dv-banner-dist { font-size: 2.2rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.dv-banner-text { font-size: 1.05rem; line-height: 1.25; }
+body.is-nav .dv-banner-text { color: #fff; }
+
+.dv-banner::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: var(--drive);
+  transform: scaleX(var(--near, 0));
+  transform-origin: left;
+  transition: transform 0.9s linear;
+}
+
+.dv-then { display: flex; align-items: center; gap: 7px; font-size: 0.88rem; }
+.dv-then svg { flex: 0 0 auto; width: 20px; height: 20px; }
+.dv-then b { overflow: hidden; text-overflow: ellipsis; }
+
+.dv-ps b { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.dv-ps small { font-size: 0.75rem; }
+.dv-panel.is-near [data-click="toggleTraffic"],
+.dv-panel.is-near [data-click="openStyleSheet"] { display: none; }
+
+/* corrida da chegada */
+.dv-race { display: grid; gap: 8px; }
+.dv-lane { display: grid; grid-template-columns: 70px 1fr 62px; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+.dv-lane b { text-align: right; font-variant-numeric: tabular-nums; }
+.dv-lane.is-me, .dv-lane.is-first b { color: var(--text); font-weight: 800; }
+.dv-lane-track { position: relative; height: 24px; margin-right: 12px; }
+.dv-lane-track i { position: absolute; left: 0; top: 9px; height: 6px; width: var(--to); border-radius: 3px; background: #3b4a63; animation: dv-lane 1.1s cubic-bezier(0.25, 0.7, 0.3, 1) both; }
+.dv-lane.is-me .dv-lane-track i { background: var(--drive); }
+.dv-lane-track em { position: absolute; left: var(--to); top: 0; margin-left: -12px; font-size: 1.1rem; font-style: normal; line-height: 24px; animation: dv-lane-car 1.1s cubic-bezier(0.25, 0.7, 0.3, 1) both; }
+.dv-lane.is-me .dv-lane-track em { transform: scaleX(-1); }
+@keyframes dv-lane { from { width: 0; } }
+@keyframes dv-lane-car { from { left: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dv-usual, .dv-lane-track i, .dv-lane-track em { animation: none; }
+  .dv-road-done, .dv-road-car, .dv-banner::after { transition: none; }
+}
+
+.dv-count, .dv-item-km, .dv-pl-count, .dv-pl-head small, .dv-fix-txt small, .dv-unlocked-chip { font-size: 0.78rem; }
+.dv-chip { height: 40px; }
+.dv-fix-btn { min-width: 40px; min-height: 40px; }

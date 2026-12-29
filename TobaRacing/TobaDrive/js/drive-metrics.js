@@ -556,7 +556,7 @@ function driveRouteTimeLeft(route, along) {
   return left;
 }
 
-/* ---------- v2.13: 🧠 Fator Rafa ----------
+/* ---------- v2.13: 🧠 teu ritmo ----------
  * Quanto tu costuma levar a mais (ou a menos) que a previsão da TomTom, pelas tuas
  * viagens que chegaram (celular e carro): mediana das últimas 20 com previsão de 5 min+,
  * tirando o tempo parado (posto, mercado). Viagem que caiu e voltou, juntada ou que tu

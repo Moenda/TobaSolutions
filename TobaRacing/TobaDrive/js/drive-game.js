@@ -456,10 +456,7 @@ function gameNewAchievements() {
 
 /* ---------- fim da viagem: linhas extras do card ---------- */
 function gameDoneExtra(r) {
-  const bits = [];
-  if (r.avgKmh) bits.push(`<div class="toba-stat"><span class="toba-stat-label">⚡ Média</span><span class="toba-stat-value">${r.avgKmh} <small>km/h</small></span></div>`);
-  if (r.maxKmh) bits.push(`<div class="toba-stat"><span class="toba-stat-label">🏎️ Máxima</span><span class="toba-stat-value">${r.maxKmh} <small>km/h</small></span></div>`);
-  let html = bits.length ? `<div class="toba-stats dv-stats">${bits.join("")}</div>` : "";
+  let html = "";
   if (r.ghost) {
     const diff = Math.round(Math.abs(r.s - r.ghost.s));
     html += r.s < r.ghost.s
@@ -502,7 +499,7 @@ function drawTripCard(r) {
   g.fillRect(0, 0, W, H);
   g.fillStyle = "#fb923c";
   g.font = "900 56px system-ui, sans-serif";
-  g.fillText("🏁 TOBA RACING · NAVEGAR", 60, 110);
+  g.fillText("🏁 TOBA DRIVE", 60, 110);
   g.fillStyle = "#e6edf3";
   g.font = "800 64px system-ui, sans-serif";
   const name = String(nav.dest?.name || "Destino").slice(0, 26);
@@ -595,7 +592,7 @@ async function shareTrip() {
   if (!r) return;
   const canvas = drawTripCard(r);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-  const text = `🏁 ${nav.dest?.name || "Destino"}: ${driveFormatKm(r.m || 0)} km em ${driveFormatDuration(r.s || 0)}${r.avgKmh ? ` (${r.avgKmh} km/h de média)` : ""}. Toba Racing 🧭`;
+  const text = `🏁 ${nav.dest?.name || "Destino"}: ${driveFormatKm(r.m || 0)} km em ${driveFormatDuration(r.s || 0)}${r.avgKmh ? ` (${r.avgKmh} km/h de média)` : ""}. Toba Drive 🧭`;
   let sent = false;
   try {
     const file = blob ? new File([blob], "toba-viagem.png", { type: "image/png" }) : null;

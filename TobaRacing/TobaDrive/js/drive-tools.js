@@ -287,7 +287,7 @@ function radarMapHead(el) {
 }
 
 function radarMapSaved(msg) {
-  saveDriveDb({ silent: true }); // também manda pro carro
+  if (!saveDriveDb({ silent: true })) return; // também manda pro carro
   if (typeof renderFixesMenuDesc === "function") renderFixesMenuDesc();
   if (nav.route && typeof gameRefreshRadars === "function") gameRefreshRadars();
   radarMap.sel = null;
@@ -309,7 +309,7 @@ async function radarMapAdd(el) {
   driveDb.radarFixes = [
     ...list.filter((x) => !same(x)),
     { id: driveNewId("rf"), kind: "add", lat: p[0], lng: p[1], head, ...(both ? { both: true } : {}), street, at: Date.now() },
-  ].slice(-DRIVE_LIMIT_FIX_MAX);
+  ];
   radarMapSaved(both ? "⇄ Anotado: radar nos dois sentidos" : "📸 Anotado: tem radar aqui");
 }
 
@@ -327,7 +327,7 @@ async function radarMapDel() {
   driveDb.radarFixes = [
     ...list.filter((x) => !same(x)),
     { id: driveNewId("rf"), kind: "del", lat: t.lat, lng: t.lng, head, ...(any ? { any: true } : {}), street, at: Date.now() },
-  ].slice(-DRIVE_LIMIT_FIX_MAX);
+  ];
   radarMapSaved("🚫 Anotado: esse radar não existe");
 }
 
@@ -354,7 +354,7 @@ async function radarMapMove(i, p) {
   const same = (x) => x.kind === "del" && driveDist([x.lat, x.lng], [t.lat, t.lng]) < 40 && (any || x.any || driveAngleDiff(x.head, head) <= 60);
   list = [...list.filter((x) => !same(x)), { id: driveNewId("rf"), kind: "del", lat: t.lat, lng: t.lng, head, ...(any ? { any: true } : {}), street, at: now }];
   list.push({ id: driveNewId("rf"), kind: "add", lat: to[0], lng: to[1], head, ...(both ? { both: true } : {}), ...(t.lim ? { limit: t.lim } : {}), street, at: now + 1 });
-  driveDb.radarFixes = list.slice(-DRIVE_LIMIT_FIX_MAX);
+  driveDb.radarFixes = list;
   radarMapSaved(`↔ Radar movido ${Math.round(moved)} m`);
 }
 

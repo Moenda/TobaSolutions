@@ -567,12 +567,12 @@ function fmSave() {
     if (path) return drivePathHit(fix, [x.lat, x.lng], Number(x.head), 20);
     return driveAngleDiff(x.head, head) <= 45 && driveDist([x.lat, x.lng], s.start) < 40;
   };
-  driveDb.limitFixes = [...list.filter((x) => !covered(x)), fix].slice(-DRIVE_LIMIT_FIX_MAX);
+  driveDb.limitFixes = [...list.filter((x) => !covered(x)), fix];
   if (s.origin === "report" && s.reportAt) {
     driveDb.reports = (driveDb.reports || []).filter((x) => x.at !== s.reportAt);
     driveDb.reportSkip = [...(driveDb.reportSkip || []), s.reportAt].slice(-100);
   }
-  saveDriveDb({ silent: true }); // também manda pro carro (tobaShareDriveTuning)
+  if (!saveDriveDb({ silent: true })) return; // também manda pro carro (tobaShareDriveTuning)
   renderFixesMenuDesc();
   if (typeof renderReports === "function") renderReports();
   if (nav.route && typeof gameApplyLimits === "function") {
@@ -592,7 +592,7 @@ async function fmDelete() {
   const ok = await showPageMessage("Apagar essa correção? Volta a valer a TomTom nesse trecho.", { confirm: true, confirmLabel: "Apagar", title: "Apagar?", icon: "🗑️" });
   if (!ok || fixMap.st !== s) return;
   driveDb.limitFixes = (driveDb.limitFixes || []).filter((x) => x.id !== s.editId);
-  saveDriveDb({ silent: true });
+  if (!saveDriveDb({ silent: true })) return;
   renderFixesMenuDesc();
   if (nav.route && typeof gameApplyLimits === "function") {
     gameApplyLimits(nav.route);
