@@ -157,7 +157,6 @@ button.cal-next-body { min-height: 100px; justify-content: center; cursor: point
 .cal-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
   margin-bottom: 4px;
 }
 
@@ -165,8 +164,9 @@ button.cal-next-body { min-height: 100px; justify-content: center; cursor: point
   flex: 1;
   min-width: 0;
   padding-left: 8px;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 800;
+  white-space: nowrap;
   order: -1;
 }
 
@@ -188,7 +188,7 @@ button.cal-next-body { min-height: 100px; justify-content: center; cursor: point
 
 .cal-today-btn {
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 6px;
   border: 0;
   background: none;
   color: var(--accent);

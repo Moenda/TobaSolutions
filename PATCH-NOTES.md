@@ -5313,3 +5313,17 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir o Calendar e ver as folhas saindo. Tocar em + Evento, escrever "Churras sábado 13h" e salvar. Tocar num dia do mês. Apagar um evento e desfazer.
 
 **Commit sugerido:** `v3.12 - Calendar: folhinha com contagem, feriados, evento de todo ano, texto que vira data, desfazer e contas consertadas`
+
+---
+
+## v3.13 — Calendar: nome do mês numa linha só
+
+**Arquivos novos/alterados:** `TobaRoutine/css/calendar.css`, `assets/toba-common.js`.
+
+1. **Conserto:** com o botão "Hoje" aparecendo, "Dezembro 2026" quebrava em duas linhas no S24.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir o Calendar, tocar em outro dia e olhar o nome do mês.
+
+**Commit sugerido:** `v3.13 - Calendar: nome do mes numa linha so`
