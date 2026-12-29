@@ -38,21 +38,34 @@ function renderProfileHero(state) {
       <span>${formatPlayerNumber(state.into)} / ${formatPlayerNumber(state.need)} XP</span>
       <span>faltam ${formatPlayerNumber(state.next - state.xp)} para o nível ${state.level + 1}</span>
     </div>
-    ${nextTitle ? `<div class="pf-hero-next">Próximo título no nível ${nextTitle.min}: ${nextTitle.icon} ${nextTitle.name}</div>` : ""}`;
+    ${nextTitle ? `<div class="pf-hero-next">Próximo título no nível ${nextTitle.min}: ${nextTitle.icon} ${nextTitle.name}</div>` : ""}
+    <div class="pf-hero-nums">
+      <span><b class="text-gold">${formatPlayerNumber(state.xp)}</b>XP na vida</span>
+      <span><b>${formatPlayerNumber(state.stats.workouts)}</b>${state.stats.workouts === 1 ? "treino" : "treinos"}</span>
+      <span><b class="text-blue">${formatPlayerNumber(state.stats.records)}</b>${state.stats.records === 1 ? "recorde" : "recordes"}</span>
+    </div>
+    ${renderProfileNextReward(state, look)}`;
+}
 
-  const unlocked = state.achievements.filter((a) => a.unlocked).length;
-  const stat = (label, value, sub, extra = "") => `
-    <div class="toba-stat${extra}">
-      <span class="toba-stat-label">${label}</span>
-      <span class="toba-stat-value">${value}</span>
-      <span class="toba-stat-sub">${sub}</span>
-    </div>`;
-  document.getElementById("pfStats").innerHTML = [
-    stat("🔥 Streak", `<span class="text-coral">${state.streak.current} ${state.streak.current === 1 ? "dia" : "dias"}</span>`, `Recorde: ${state.streak.best} ${state.streak.best === 1 ? "dia" : "dias"}`),
-    stat("✨ XP total", `<span class="text-gold">${formatPlayerNumber(state.xp)}</span>`, `${formatPlayerNumber(state.stats.workouts)} treinos contados`),
-    stat("🏅 Conquistas", `<span class="text-green">${unlocked}/${state.achievements.length}</span>`, `${Math.round((unlocked / state.achievements.length) * 100)}% do álbum`),
-    stat("📈 Recordes", `<span class="text-blue">${formatPlayerNumber(state.stats.records)}</span>`, "pessoais batidos"),
-  ].join("");
+// 🎁 O próximo item que o nível libera (avatar, moldura, cor ou fundo), v3.19
+const PROFILE_REWARD_NAMES = { avatar: "avatar", frame: "moldura", color: "cor", bg: "fundo" };
+
+function profileNextReward(state) {
+  return Object.keys(PROFILE_REWARD_NAMES)
+    .flatMap((kind) => profileRewardList(kind).map((item) => ({ kind, item })))
+    .filter(({ item }) => !item.achievement && !item.season && Number(item.level) > state.level)
+    .sort((a, b) => a.item.level - b.item.level)[0] || null;
+}
+
+function renderProfileNextReward(state, look) {
+  const next = profileNextReward(state);
+  if (!next) return "";
+  const { kind, item } = next;
+  return `<button type="button" class="pf-next" data-click="openCustomize" data-tab="${kind}">
+      <span class="pf-next-pic">${profileRewardPreview(kind, item, look)}</span>
+      <span class="pf-next-text"><small>🎁 No nível ${item.level}</small><b>${PROFILE_REWARD_NAMES[kind][0].toUpperCase()}${PROFILE_REWARD_NAMES[kind].slice(1)} ${item.name ? escapeHtml(item.name) : "novo"}</b></span>
+      <span class="pf-chevron" aria-hidden="true">›</span>
+    </button>`;
 }
 
 // 🎉 Botãozinho da Temporada (v1.64, no lugar do aviso fixo da v1.63).
@@ -84,10 +97,10 @@ function renderProfileStreak(state) {
   document.getElementById("pfStreak").innerHTML = `
     <div class="pf-streak-head">
       <span class="pf-streak-big${streak.current ? " is-on" : ""}">🔥 ${streak.current}</span>
-      <span class="pf-streak-text"><strong>${describePlayerWeek(streak)}</strong><span>${status}</span></span>
+      <span class="pf-streak-text"><strong>${describePlayerWeek(streak)}</strong><span>${status}${streak.best > streak.current ? ` Recorde: ${formatPlayerNumber(streak.best)} dias.` : ""}</span></span>
     </div>
     <div class="pf-week">${dots}</div>
-    <p class="pf-note">Regra: o streak conta os dias seguidos e não apaga enquanto toda semana (seg a dom) tiver pelo menos <strong>${week.goal} ${week.goal === 1 ? "dia" : "dias"} de treino</strong>. Dá para mudar a meta na ⚙️. Bônus em 7, 30, 100 e 365 dias.</p>`;
+    <details class="pf-rule"><summary>Como o streak conta?</summary><p class="pf-note">Conta os dias seguidos e não apaga enquanto toda semana (segunda a domingo) tiver pelo menos <strong>${week.goal} ${week.goal === 1 ? "dia" : "dias"} de treino</strong>. Dá pra mudar a meta na ⚙️. Bônus em 7, 30, 100 e 365 dias.</p></details>`;
 }
 
 /* ---------------------------------------------------------------------
@@ -797,8 +810,8 @@ function renderProfile(state) {
   if (!state) return;
   document.getElementById("pfLocked").hidden = isPlayerDbLoaded;
   renderProfileHero(state);
-  renderProfileHall(state);
   renderProfileStreak(state);
+  renderProfileHall(state); // desenha também o 🔥 Meu corpo e o ano (perfil-corpo.js)
   renderProfileAchievements(state);
   renderProfileRewards(state);
   renderProfileSeason(state);
@@ -869,7 +882,10 @@ tobaSetupApp({
 });
 
 tobaActions({
-  openCustomize: () => openCustomize(),
+  openCustomize: (el) => {
+    if (el?.dataset.tab) profileTab = el.dataset.tab;
+    openCustomize();
+  },
   openSeason: () => openSeason(),
   closeSeason: () => closeSeason(),
   pickSeason: (el) => {

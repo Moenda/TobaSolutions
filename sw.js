@@ -15,7 +15,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v119";
+const VERSION = "toba-v120";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -56,6 +56,8 @@ const PRECACHE = [
   "./assets/perfil.css",
   "./assets/perfil.js",
   "./assets/perfil-hall.js",
+  "./assets/perfil-corpo.js", // v3.19: 🔥 Meu corpo e o ano de treino
+  "./assets/perfil-corpo.css",
   "./assets/toba-rpg.js", // v2.23: 🗡️ Toba RPG (regras, em toda página do player)
   "./assets/rpg-art.js",
   "./assets/perfil-rpg.js",

@@ -2143,22 +2143,23 @@ body:has(> .toba-fullpage.active) > .container {
 }
 
 .muscle-base {
-  fill: var(--surface-3);
+  fill: #252c35;
 }
 
 .muscle {
-  fill: var(--surface-3);
-  stroke: var(--border);
-  stroke-width: 0.6;
-  transition: fill 0.2s ease;
+  fill: #333b46;
+  stroke: rgba(13, 17, 23, 0.55);
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+  transition: fill 0.35s ease;
 }
 
 /* Do verde (pouco) ao vermelho (pegando fogo) */
-.muscle.lv-1, .muscle-rank-bar .lv-1, .muscle-legend .lv-1 { fill: rgba(63, 185, 80, 0.45); background: rgba(63, 185, 80, 0.45); }
+.muscle.lv-1, .muscle-rank-bar .lv-1, .muscle-legend .lv-1 { fill: #29693a; background: rgba(63, 185, 80, 0.45); }
 .muscle.lv-2, .muscle-rank-bar .lv-2, .muscle-legend .lv-2 { fill: var(--green); background: var(--green); }
 .muscle.lv-3, .muscle-rank-bar .lv-3, .muscle-legend .lv-3 { fill: var(--gold-2); background: var(--gold-2); }
 .muscle.lv-4, .muscle-rank-bar .lv-4, .muscle-legend .lv-4 { fill: #f0883e; background: #f0883e; }
-.muscle.lv-5, .muscle-rank-bar .lv-5, .muscle-legend .lv-5 { fill: var(--red); background: var(--red); stroke: #ffa198; }
+.muscle.lv-5, .muscle-rank-bar .lv-5, .muscle-legend .lv-5 { fill: var(--red); background: var(--red); }
 
 .muscle-legend {
   display: flex;
@@ -2192,7 +2193,7 @@ body:has(> .toba-fullpage.active) > .container {
 }
 
 .muscle-side {
-  font-size: 5px;
+  font-size: 7px;
   fill: var(--muted);
   text-anchor: middle;
   text-transform: uppercase;

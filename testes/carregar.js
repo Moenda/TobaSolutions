@@ -40,7 +40,7 @@ function carregar(arquivos, { native } = {}) {
   const ctx = {
     console: { log() {}, warn() {}, error() {} },
     localStorage: mem, document: documento, navigator: { userAgent: "" }, location: { search: "", pathname: "/", href: "http://localhost/" },
-    addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    history: { state: null, pushState() {}, replaceState() {}, back() {} }, addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, URL, URLSearchParams,
   };
   if (native) ctx.TobaNative = native;

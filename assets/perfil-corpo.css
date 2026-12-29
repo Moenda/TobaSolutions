@@ -1,0 +1,186 @@
+/* Toba · 🔥 Meu corpo, 🗓️ ano de treino e números do card do Perfil (v3.19).
+ * O boneco (.muscle-map e as cores lv-1 a lv-5) mora no toba-common.css. */
+.pf-hero-nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+.pf-hero-nums span { font-size: 0.75rem; color: var(--text-2); }
+.pf-hero-nums b { display: block; font-size: 1.15rem; font-weight: 900; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.pf-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: rgba(13, 17, 23, 0.55);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pf-next-pic { display: grid; place-items: center; width: 40px; font-size: 1.7rem; }
+.pf-next-pic .tp-avatar { margin: 0; }
+.pf-next-text { flex: 1; min-width: 0; }
+.pf-next-text small { display: block; font-size: 0.75rem; color: var(--text-2); }
+.pf-next-text b { font-size: 0.9rem; }
+
+/* ---- Card do corpo ---- */
+.co-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 1rem;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  background: radial-gradient(70% 70% at 32% 45%, rgba(248, 81, 73, 0.13), transparent 75%), var(--surface);
+}
+.co-card.is-empty { background: var(--surface); }
+.co-card:active { transform: scale(0.99); }
+.co-card-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.co-card-side > strong { font-size: 1rem; line-height: 1.25; }
+.co-card-side > span { font-size: 0.8rem; color: var(--text-2); line-height: 1.4; }
+.co-line small { display: block; font-size: 0.75rem; color: var(--text-2); }
+.co-line b { font-size: 0.95rem; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }
+.co-line.is-hot b { color: #ff7b72; }
+.co-line.is-pick b { color: var(--green); }
+.co-card-side > .co-go { font-size: 0.8rem; font-weight: 800; color: var(--gold-2); }
+
+/* Acende um músculo depois do outro quando o card entra */
+.co-card .muscle, .co-stage .muscle { animation: co-ignite 0.6s ease-out backwards; }
+.co-card .muscle:nth-of-type(3n), .co-stage .muscle:nth-of-type(3n) { animation-delay: 0.12s; }
+.co-card .muscle:nth-of-type(3n + 1), .co-stage .muscle:nth-of-type(3n + 1) { animation-delay: 0.24s; }
+.co-card .muscle.lv-5, .co-stage .muscle.lv-5 { animation: co-ignite 0.6s ease-out 0.4s backwards, co-ember 2.6s ease-in-out 1.2s infinite; }
+@keyframes co-ignite { from { fill: #333b46; } }
+@keyframes co-ember { 50% { fill: #ff8a5c; } }
+
+/* ---- Página ---- */
+.co-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; margin-bottom: 12px; border-radius: var(--radius); background: var(--bg); }
+.co-modes button, .co-periods button {
+  min-height: 44px;
+  border: 0;
+  border-radius: calc(var(--radius) - 3px);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.co-modes .is-active, .co-periods .is-active { background: var(--surface-3); color: var(--text); }
+
+.co-stage { background: radial-gradient(75% 45% at 50% 42%, rgba(248, 81, 73, 0.12), transparent 80%), var(--surface); }
+.co-stage-top { min-height: 3.3rem; text-align: center; }
+.co-stage-top strong { display: block; font-size: 1.35rem; font-weight: 900; line-height: 1.2; }
+.co-stage-top span { font-size: 0.82rem; color: var(--text-2); }
+.co-stage .muscle-map { max-width: 340px; margin: 6px auto 0; }
+.co-stage .muscle-legend, .co-year-key { font-size: 0.75rem; }
+.co-note { margin: 8px 0 0; font-size: 0.75rem; line-height: 1.45; color: var(--text-2); }
+.co-stage .co-note { text-align: center; }
+
+.muscle.rs-hot { fill: #f85149; }
+.muscle.rs-ok { fill: #3fb950; }
+.muscle.rs-old { fill: #a371f7; }
+i.rs-hot { background: #f85149; }
+i.rs-ok { background: #3fb950; }
+i.rs-old { background: #a371f7; }
+.co-rest-key { display: grid; gap: 6px; margin: 12px auto 0; padding: 0; width: max-content; max-width: 100%; list-style: none; font-size: 0.8rem; }
+.co-rest-key li { display: grid; grid-template-columns: 12px 6.4rem 1fr; align-items: center; gap: 8px; }
+.co-rest-key i, .co-dot { width: 12px; height: 12px; border-radius: 50%; }
+.co-rest-key span { color: var(--text-2); }
+
+.co-periods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 14px; padding: 4px; border-radius: var(--radius); background: var(--bg); }
+.co-evo { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 0.85rem; font-weight: 800; }
+.co-evo button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(227, 179, 65, 0.14); color: var(--gold-2); font: inherit; cursor: pointer; }
+.co-strip { display: flex; gap: 4px; margin: 6px -4px 0; padding: 0 4px 4px; overflow-x: auto; scrollbar-width: none; position: relative; }
+.co-strip::-webkit-scrollbar { display: none; }
+.co-strip button { flex: 0 0 44px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 92px; padding: 0 0 6px; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.co-strip i { width: 20px; height: calc(var(--h) * 0.6); min-height: 3px; border-radius: 5px; background: #5a6472; transition: background 0.3s ease; }
+.co-strip .is-active { background: var(--surface-3); color: var(--text); font-weight: 800; }
+.co-strip .is-active i { background: linear-gradient(0deg, #f0883e, #f85149); }
+
+.co-info > :first-child { margin-top: 12px; }
+.co-shape { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; }
+.co-shape-icon { font-size: 1.8rem; }
+.co-shape-body strong { display: block; font-size: 1.05rem; }
+.co-shape-body span { font-size: 0.8rem; color: var(--text-2); }
+.co-shape > .pfh-split, .co-shape > .pfh-split-legend { grid-column: 1 / -1; }
+.co-shape .pfh-split-legend { font-size: 0.78rem; }
+
+.co-rank { padding-top: 6px; }
+.co-rank button { display: grid; grid-template-columns: 1.9rem 5.6rem 1fr auto; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid var(--border-soft); background: none; color: var(--text); font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
+.co-rank button.is-rest { grid-template-columns: 12px 1fr auto; gap: 12px; }
+.co-rank-pos { font-weight: 800; color: var(--text-2); }
+.co-rank-name { font-weight: 700; }
+.co-rank-value { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.co-asleep { margin: 12px 0 0; font-size: 0.82rem; line-height: 1.45; }
+.co-train { display: flex; align-items: center; justify-content: center; margin-top: 12px; text-decoration: none; }
+
+/* ---- Ficha do músculo ---- */
+.co-m-head { display: flex; align-items: center; gap: 14px; }
+.co-m-when { flex: none; padding: 10px 14px; border-radius: var(--radius); text-align: center; background: var(--surface-2); }
+.co-m-when small { display: block; font-size: 0.75rem; color: var(--text-2); }
+.co-m-when b { font-size: 1.25rem; font-weight: 900; }
+.co-m-when.rs-hot b { color: #ff7b72; }
+.co-m-when.rs-ok b { color: #56d364; }
+.co-m-when.rs-old b { color: #bc8cff; }
+.co-m-state b { display: block; font-size: 1rem; }
+.co-m-state span { font-size: 0.82rem; line-height: 1.4; color: var(--text-2); }
+.co-m-title { margin: 18px 0 8px; font-size: 0.85rem; font-weight: 800; }
+.co-m-weeks { display: grid; grid-template: 100% / repeat(12, 1fr); align-items: end; gap: 5px; height: 72px; }
+.co-m-weeks i { height: var(--h); min-height: 3px; border-radius: 4px; background: #5a6472; transform-origin: bottom; animation: co-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.co-m-weeks .is-now { background: linear-gradient(0deg, #f0883e, #f85149); }
+@keyframes co-grow { from { transform: scaleY(0); } }
+.co-m-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: 0.75rem; color: var(--text-2); }
+.co-m-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.co-m-list li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 0.85rem; }
+.co-m-src { font-weight: 700; overflow-wrap: anywhere; }
+.co-m-list .muscle-rank-bar { grid-column: 1 / -1; height: 6px; }
+.co-m-list .muscle-rank-bar span { background: #f0883e; }
+.co-m-list small { grid-column: 1 / -1; font-size: 0.75rem; color: var(--text-2); }
+
+/* ---- Ano de treino ---- */
+.co-streak { margin-bottom: 1rem; }
+.pf-rule summary { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.78rem; font-weight: 700; color: var(--text-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.pf-rule summary::-webkit-details-marker { display: none; }
+.pf-rule .pf-note { margin-top: 0; }
+#pfYear:not(:empty) { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--border-soft); }
+.co-year-title { font-size: 0.95rem; }
+.co-year-scroll { margin: 10px -4px 0; padding: 0 4px; overflow-x: auto; scrollbar-width: none; }
+.co-year-scroll::-webkit-scrollbar { display: none; }
+.co-year-scroll svg { display: block; cursor: pointer; }
+.co-year-scroll text { font-size: 10px; fill: var(--text-2); }
+.yr-0 { fill: #262d37; }
+.yr-1 { fill: #6b3a1f; background: #6b3a1f; }
+.yr-2 { fill: #b35423; background: #b35423; }
+.yr-3 { fill: #f0883e; background: #f0883e; }
+.yr-4 { fill: #ffd27a; background: #ffd27a; }
+.co-year-scroll .is-picked { stroke: #fff; stroke-width: 2; }
+.co-year-key { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 6px; color: var(--text-2); }
+.co-year-key i { width: 12px; height: 12px; border-radius: 3px; }
+.co-year-day { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; margin-top: 10px; text-align: center; }
+.co-year-day .round-btn { width: 44px; height: 44px; }
+.co-year-day b { display: block; font-size: 0.9rem; overflow-wrap: anywhere; }
+.co-year-day small { font-size: 0.78rem; color: var(--text-2); }
+
+/* Hall com 3 quadradinhos: o do careca ocupa a linha */
+.pfh-grid .is-saitama { grid-column: 1 / -1; }
+.pfh-grid .is-saitama .pfh-bar { width: calc(100% - 84px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .co-card .muscle, .co-stage .muscle, .co-card .muscle.lv-5, .co-stage .muscle.lv-5, .co-m-weeks i { animation: none; }
+  .muscle, .co-strip i { transition: none; }
+}

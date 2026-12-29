@@ -92,7 +92,7 @@ index.html                 Portal (card do jogador, cards, Configurador de cards
                                 + assets/portal.js + portal.css
 Toba-Perfil.html           Perfil do jogador (XP, nível, streak, conquistas, recompensas, 🏆 Hall dos Heróis desde v1.47, 🗡️ Toba RPG desde v2.23)
                              -> TobaHealth/js/health-metrics.js + TobaRoutine/js/routine-metrics.js + TobaKitchen/js/kitchen-recipes.js
-                                + assets/toba-rpg.js + assets/toba-player.js + TobaHealth/js/hall-shared.js + assets/perfil-hall.js
+                                + assets/toba-rpg.js + assets/toba-player.js + TobaHealth/js/hall-shared.js + assets/perfil-hall.js + assets/perfil-corpo.js
                                 + assets/rpg-art.js + assets/perfil-rpg.js + assets/perfil.js + perfil.css + perfil-rpg.css
 manifest.webmanifest       PWA (atalhos: add_expense, Pesagem, Treinos, Rotina de hoje -> TobaRoutine-Rotina.html;
                            share_target desde v1.55: "Compartilhar" do Google Maps -> TobaTurism-Places.html?title=&text=&url=;
@@ -111,6 +111,7 @@ assets/toba-player.js/.css Perfil do jogador (desde v1.40): cálculo de XP/níve
                            (+XP, medalha, level up). Usado no portal, no Toba-Perfil.html e no Treinos (ver 3.9)
 assets/perfil.js / .css    Só da página Toba-Perfil.html
 assets/perfil-hall.js      Hall dos Heróis no Perfil (desde v1.47): vitrine do peso, grade 2×2 e páginas (só lê o TOBA_HEALTH_DB)
+assets/perfil-corpo.js / .css v3.19: 🔥 Meu corpo (período, evolução, descanso, ficha do músculo) e 🗓️ ano de treino, depois do perfil-hall.js. Só leitura
 assets/toba-rpg.js         v2.23: 🗡️ Toba RPG, regras puras SÓ LEITURA (atributos, classe, boss da semana, cemitério, conquistas rpg-*).
                            Lê Health/Routine/Bank/Drive. Vai ANTES do toba-player.js em TODA página do player (ver docs/player.md)
 assets/rpg-art.js          v2.23: pixel art do RPG em código (herói por classe, bosses, lápide). Só no Toba-Perfil.html

@@ -5447,3 +5447,24 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Tourism › Places, abrir uma lista, tocar em "Montar junto com alguém", criar o convite e mandar. A outra pessoa abre o link, ou cola o texto em 📥 Colar no Places dela.
 
 **Commit sugerido:** `v3.18 - Places a dois: lista compartilhada com convite, carimbo de cada um, quero muito e match`
+
+---
+
+## v3.19 — 🔥 Meu corpo no Perfil
+
+**Arquivos novos/alterados:** `assets/perfil-corpo.js` (NOVO), `assets/perfil-corpo.css` (NOVO), `testes/corpo.test.js` (NOVO), `Toba-Perfil.html`, `assets/perfil.js`, `assets/perfil-hall.js`, `TobaHealth/js/hall-shared.js`, `assets/amigos.js`, `assets/toba-common.css`, `assets/toba-common.js`, `testes/carregar.js`, `sw.js`, `CLAUDE.md`, `docs/player.md`, `docs/health.md`
+
+1. **🧍 Boneco novo:** o mapa de calor ganhou um corpo de verdade, com cada músculo desenhado. Vale no Perfil, nos Treinos e no Toba dos amigos.
+2. **🔥 Meu corpo:** dá pra ver 7 dias, 30 dias, 1 ano ou a vida toda.
+3. **▶ Ver a evolução:** o corpo passa mês a mês, do começo até hoje. Tocar num mês mostra só ele.
+4. **🔋 Descanso:** mostra quem treinou agora há pouco, quem tá pronto e quem foi esquecido, e sugere o treino de hoje.
+5. **💪 Ficha do músculo:** tocar num músculo mostra o último treino forte, as últimas 12 semanas e quais exercícios mais trabalharam ele.
+6. **🗓️ Ano de treino:** um quadradinho por dia, mais claro quando o treino foi pesado. Tocar mostra o que foi.
+7. **🎁 Próximo prêmio:** o card do jogador mostra o que libera no próximo nível.
+8. **Consertos:** a Distância do Hall agora conta os km do relógio, igual ao troféu (antes um dizia que faltava e o outro já tinha caído). Voltar pro app não refaz mais todas as animações do Perfil.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** Perfil › Meu corpo. Trocar o período, tocar em Ver a evolução, abrir o Descanso e tocar num músculo. No ano de treino, tocar num quadradinho.
+
+**Commit sugerido:** `v3.19 - Perfil: boneco novo, meu corpo com evolucao e descanso, ficha do musculo, ano de treino e proximo premio`

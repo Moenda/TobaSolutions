@@ -159,27 +159,50 @@ const MUSCLE_LAZY_LINES = {
   abdomen: "Tanquinho virou tanque de lavar 🫧",
 };
 
-// Peças do boneco: [grupo, forma]. Frente em x 0-70, costas em x 70-140.
+/* O boneco (v3.19, redesenhado): frente e costas, cada um numa caixa de 100 x 206.
+ * Só a metade esquerda é desenhada; a direita é o espelho (muscleMirror).
+ * Peças = [grupo, desenho]. Quem monta o SVG é o drawMuscleBody (Treinos,
+ * Perfil e Toba dos amigos): mudar o desenho aqui muda nos três. */
+const MUSCLE_SKIN = "M50 2C43 2 41 8 41.4 14C41.8 19 43.6 22 44.4 25L44 30C40 33 33 34 28 35.5C22 37.2 19 42 18.8 49C18.5 55 17 60 15.4 66C13.6 73 11.8 81 10.5 90C9.8 95 7.8 99 7.4 104C7 109 9 112.4 11.4 111.6C14.4 110.6 15.4 106 16.4 101C18.2 93 21.2 84 23.2 76C24.7 70 26.2 64 27.2 58C28.4 66 31 72 31.8 80C32.6 87 31.4 92 30.4 99C29 109 29.4 122 31.8 134C32.9 140 33.3 145 32.9 151C32 160 33.3 170 36.2 182C37.3 187 36.8 191 34.8 195C33.2 198.4 35 200.4 39 200.4C43.2 200.4 45.2 198 45.1 194C44.9 188 44.5 182 45 174C45.6 165 45.2 157 45.7 148C46.6 136 48.5 122 49.4 109L50 106Z";
 const MUSCLE_SHAPES = {
   front: [
-    ["ombros", '<ellipse cx="22" cy="26" rx="6" ry="5"/><ellipse cx="48" cy="26" rx="6" ry="5"/>'],
-    ["peito", '<rect x="25" y="22" width="9.5" height="12" rx="3"/><rect x="35.5" y="22" width="9.5" height="12" rx="3"/>'],
-    ["biceps", '<rect x="13" y="31" width="7" height="14" rx="3"/><rect x="50" y="31" width="7" height="14" rx="3"/>'],
-    ["antebraco", '<rect x="11" y="47" width="7" height="15" rx="3"/><rect x="52" y="47" width="7" height="15" rx="3"/>'],
-    ["abdomen", '<rect x="28" y="36" width="14" height="20" rx="3"/>'],
-    ["quadriceps", '<rect x="25" y="63" width="9" height="25" rx="4"/><rect x="36" y="63" width="9" height="25" rx="4"/>'],
-    ["panturrilha", '<rect x="26" y="91" width="7" height="22" rx="3"/><rect x="37" y="91" width="7" height="22" rx="3"/>'],
+    ["ombros", '<path d="M33 36.2C26 36.4 20.6 40 20 48C19.9 51.6 20.4 53.8 21.4 55C24.2 52.2 26.8 48.4 29 44.4C30.8 41.2 32.2 38.6 33 36.2Z"/>'],
+    ["peito", '<path d="M34.8 37.4C32.6 42 30 46 28.8 50C29.2 56 34 59.4 40 59.4C45 59.4 48.4 58 49.2 55L49.2 39.4C44 37.2 39 36.6 34.8 37.4Z"/>'],
+    ["biceps", '<path d="M27.2 51C23.6 53.8 20.6 57 19.6 62C18.6 67 18.6 71 20 74C22.6 73.4 24.6 70 25.6 66C26.6 61 27.6 56 27.2 51Z"/>'],
+    ["antebraco", '<path d="M18.4 71.6C15.6 77 13.6 84 12 93C11.7 96 13 98 14.6 97.4C17.6 91 20.6 84 22.4 77C20.9 77.4 19.2 75.4 18.4 71.6Z"/>'],
+    ["abdomen", '<path d="M41.8 61.6C44.6 61.6 47.4 61 49.2 60L49.2 67.4L41.8 68.2Z"/><path d="M41.8 69.8L49.2 69L49.2 76L41.8 76.6Z"/><path d="M41.8 78.2L49.2 77.6L49.2 85L41.8 85.4Z"/><path d="M41.8 87L49.2 86.6L49.2 103C45.6 99.4 42.8 94 41.8 87Z"/><path d="M33.4 60C35.6 61.4 38 62 40.2 62L40.2 87C38.6 91.4 36.4 93.8 34.4 94.4C33.9 90 34.2 86 33.7 81C33 74 31.4 68 33.4 60Z"/>'],
+    ["quadriceps", '<path d="M32.2 100.6C30.8 110 31.2 121 33.6 132C34.5 136 35.8 138.6 37.4 139.2C38 128 37.2 114 35.6 103C34.6 101.8 33.4 101 32.2 100.6Z"/><path d="M36.8 102C38.2 112 39.6 124 39.6 138.4C42 138 43.5 134 44.5 129C46 121 46.6 113 44.2 107.4C41.6 104.6 39 102.8 36.8 102Z"/><path d="M46 125C45.5 130 43.6 135 41.6 139.4C42.8 142.4 45 141.8 45.5 138.6C46 134.6 46.4 129.6 46 125Z"/>'],
+    ["panturrilha", '<path d="M35 150.6C33.6 158 34.6 168 37.6 179.6C39 172 39.2 160 38 151Z"/><path d="M43.6 151.4C45 158 44.5 168 42.2 178.6C41.4 168 41.6 158 43.6 151.4Z"/>'],
   ],
   back: [
-    ["ombros", '<ellipse cx="92" cy="26" rx="6" ry="5"/><ellipse cx="118" cy="26" rx="6" ry="5"/>'],
-    ["costas", '<path d="M95 22h20l-2 24h-16z"/>'],
-    ["triceps", '<rect x="83" y="31" width="7" height="14" rx="3"/><rect x="120" y="31" width="7" height="14" rx="3"/>'],
-    ["antebraco", '<rect x="81" y="47" width="7" height="15" rx="3"/><rect x="122" y="47" width="7" height="15" rx="3"/>'],
-    ["gluteos", '<ellipse cx="100" cy="55" rx="5" ry="6"/><ellipse cx="110" cy="55" rx="5" ry="6"/>'],
-    ["posterior", '<rect x="95" y="63" width="9" height="25" rx="4"/><rect x="106" y="63" width="9" height="25" rx="4"/>'],
-    ["panturrilha", '<rect x="96" y="91" width="7" height="22" rx="3"/><rect x="107" y="91" width="7" height="22" rx="3"/>'],
+    ["ombros", '<path d="M33.4 36.4C26.6 36.6 20.8 40 20 48C19.9 51.6 20.4 53.8 21.4 55C25 52 28.4 48 30.8 43.6C32.2 41 33.4 38.8 33.4 36.4Z"/>'],
+    ["costas", '<path d="M49.2 25.4C47.2 29.4 43.6 32.4 36 35.6C40 38 43 42 45 48C46.6 53 48 58 49.2 62.4Z"/><path d="M33.8 41.6C31.6 46 29.4 50 28.8 54C29.4 62 32 70 36 77C40 80 45 79 49.2 76L49.2 66C46.4 59.4 45 52.4 42.4 47.4C40 44 37 42 33.8 41.6Z"/><path d="M49.2 78.6C46 81 42 82 37 80.8C37.4 84 37 87 36.4 89.4C41 88.2 46 90.4 49.2 94.6Z"/>'],
+    ["triceps", '<path d="M27 52C23 54.4 20.4 58 19.4 63C18.5 68 19 72 20.5 75C23 73 25 69 26 64.6C27.1 60 27.4 56 27 52Z"/>'],
+    ["antebraco", '<path d="M18.2 72.6C15.5 78 13.6 84 12 93C11.7 96 13 98 14.6 97.4C17.6 91 20.6 84 22.4 77.6C20.9 78 19 76.4 18.2 72.6Z"/>'],
+    ["gluteos", '<path d="M36 91.4C32.6 95 31.2 101 31.8 107C35 111.4 44 112 49.2 107.4L49.2 97.4C46 93 40.5 91 36 91.4Z"/>'],
+    ["posterior", '<path d="M32 111.4C31 119 32.2 128 34.8 137C35.9 140.6 37.3 141.8 38 140.8C38.7 131 38.7 121 38 113.4C36 113.2 33.8 112.4 32 111.4Z"/><path d="M39.7 113.6C40.5 123 40.3 132 40 141.6C42.4 141.4 44.5 137 45.5 131C46.8 124 48 117.4 48.6 111.4C46 113 43 113.8 39.7 113.6Z"/>'],
+    ["panturrilha", '<path d="M34.4 149.4C32.9 157 34 166 37 172.4C39 170 39.6 162 39.2 150.4C37.8 148.8 36 148.6 34.4 149.4Z"/><path d="M41 150.4C41 160 41.4 168 43 172.6C45 167 45.6 158 44.6 150.4C43.5 148.8 42 148.8 41 150.4Z"/>'],
   ],
 };
+
+function muscleMirror(shape) {
+  return `${shape}<g transform="matrix(-1 0 0 1 100 0)">${shape}</g>`;
+}
+
+// levelOf(grupo) => 0 a 5; attrsOf(grupo) => atributos extras da peça
+function drawMuscleBody(levelOf, { attrsOf = null, className = "", role = "img", label = "Mapa de calor dos músculos, frente e costas" } = {}) {
+  const part = ([group, shape]) => `<g class="muscle lv-${levelOf(group)}" data-muscle="${group}"${attrsOf ? attrsOf(group) : ""}><title>${escapeHtml(getHallGroupName(group))}</title>${muscleMirror(shape)}</g>`;
+  const side = (x, name, parts) => `
+      <g transform="translate(${x} 0)">
+        <g class="muscle-base">${muscleMirror(`<path d="${MUSCLE_SKIN}"/>`)}</g>
+        ${parts.map(part).join("")}
+        <text x="50" y="211" class="muscle-side">${name}</text>
+      </g>`;
+  return `
+    <svg class="muscle-map${className}" viewBox="4 0 192 213" role="${role}" aria-label="${label}">
+      ${side(0, "frente", MUSCLE_SHAPES.front)}${side(100, "costas", MUSCLE_SHAPES.back)}
+    </svg>`;
+}
 
 // Cardio também pinta, mas leve: cada km vira "reps equivalentes" por grupo.
 // Sem distância, estima pelo tempo (km por minuto de cada atividade).
@@ -228,33 +251,51 @@ function getMuscleExtras(workout) {
   return items;
 }
 
-// Soma por grupo: { peito: { effort, reps, kg, lastDate }, ... }
-// effort (pts) = reps × intensidade × fatia do músculo; reps e kg também vêm
-// repartidos pela fatia (só pra mostrar no toque).
-function calcMuscleHeat(workouts, healthData) {
-  const heat = {};
-  const add = (group, reps, kg, pts, date) => {
+const MUSCLE_CARDIO_NAMES = { walking: "Caminhada", bike: "Bike", elliptical: "Elíptico", saitama: "Km do Saitama", stretch: "Alongamento", home: "Treino em casa" };
+
+/* Tudo que um treino fez em cada músculo (v3.19): [{ group, effort, reps, kg, source }].
+ * effort (pts) = reps × intensidade × fatia do músculo; reps e kg também vêm
+ * repartidos pela fatia. source = o que trabalhou ("Remada baixa", "Caminhada"),
+ * texto cru: escapar na tela. É a única conta do mapa de calor. */
+function calcWorkoutMuscleLoad(workout, healthData) {
+  const list = [];
+  const add = (group, reps, kg, pts, source) => {
     if (!group || !(reps > 0) || !(pts > 0)) return;
-    const item = heat[group] || (heat[group] = { effort: 0, reps: 0, kg: 0, lastDate: "" });
-    item.effort += pts;
-    item.reps += reps;
-    item.kg += kg;
-    if (String(date) > item.lastDate) item.lastDate = String(date);
+    list.push({ group, effort: pts, reps, kg, source });
   };
-  const addSplit = (exerciseId, group, work, date) => calcMuscleShares(exerciseId, group)
-    .forEach(([target, share]) => add(target, work.reps * share, work.kg * share, work.pts * share, date));
-  (workouts || []).forEach((workout) => {
-    calcWorkoutMuscleWork(workout, healthData, { bodyweightOnly: true }).forEach((item) => {
-      const pts = item.reps * calcMuscleIntensity(item.exerciseId, item.kg / item.reps);
-      addSplit(item.exerciseId, item.group, { reps: item.reps, kg: item.kg, pts }, workout.date);
-    });
-    getMuscleExtras(workout).forEach(([group, reps, pts]) => add(group, reps, 0, pts, workout.date));
-    if (!Array.isArray(workout.exercises)) return;
-    workout.exercises.forEach((exercise) => {
-      addSplit(exercise.exerciseId, exercise.group, calcExerciseEffort(exercise, workout.date, healthData), workout.date);
-    });
+  const nameOf = (id, saved) => String(saved || STRENGTH_EXERCISES.find((item) => item.id === id)?.name || "Exercício");
+  const addSplit = (exerciseId, group, work, source) => calcMuscleShares(exerciseId, group)
+    .forEach(([target, share]) => add(target, work.reps * share, work.kg * share, work.pts * share, source));
+  calcWorkoutMuscleWork(workout, healthData, { bodyweightOnly: true }).forEach((item) => {
+    const pts = item.reps * calcMuscleIntensity(item.exerciseId, item.kg / item.reps);
+    addSplit(item.exerciseId, item.group, { reps: item.reps, kg: item.kg, pts }, nameOf(item.exerciseId));
   });
+  const extra = MUSCLE_CARDIO_NAMES[workout.type] || String(workout.title || "Treino livre");
+  getMuscleExtras(workout).forEach(([group, reps, pts]) => add(group, reps, 0, pts, extra));
+  if (Array.isArray(workout.exercises)) {
+    workout.exercises.forEach((exercise) => {
+      addSplit(exercise.exerciseId, exercise.group, calcExerciseEffort(exercise, workout.date, healthData), nameOf(exercise.exerciseId, exercise.name));
+    });
+  }
+  return list;
+}
+
+// Junta vários treinos já medidos ([{ date, items }]) num mapa só
+function sumMuscleLoads(loads) {
+  const heat = {};
+  loads.forEach(({ date, items }) => items.forEach((it) => {
+    const item = heat[it.group] || (heat[it.group] = { effort: 0, reps: 0, kg: 0, lastDate: "" });
+    item.effort += it.effort;
+    item.reps += it.reps;
+    item.kg += it.kg;
+    if (String(date) > item.lastDate) item.lastDate = String(date);
+  }));
   return heat;
+}
+
+// Soma por grupo: { peito: { effort, reps, kg, lastDate }, ... }
+function calcMuscleHeat(workouts, healthData) {
+  return sumMuscleLoads((workouts || []).map((workout) => ({ date: workout.date, items: calcWorkoutMuscleLoad(workout, healthData) })));
 }
 
 function getMuscleLevel(heat, group) {
@@ -266,27 +307,13 @@ function getMuscleLevel(heat, group) {
 // interactive: cada músculo vira botão (data-click="showMuscleHeat"; cada
 // página registra a sua ação)
 function renderMuscleMap(heat, { interactive = false, scope = "" } = {}) {
-  const part = ([group, shape]) => {
-    const level = getMuscleLevel(heat, group);
-    const name = getHallGroupName(group);
-    const attrs = interactive
-      ? ` role="button" tabindex="0" data-click="showMuscleHeat" data-group="${group}" data-scope="${escapeHtml(scope)}" aria-label="${name}"`
-      : "";
-    return `<g class="muscle lv-${level}"${attrs}><title>${name}</title>${shape}</g>`;
-  };
-  const body = (x) => `
-    <g class="muscle-base">
-      <circle cx="${x + 35}" cy="10" r="7"/><rect x="${x + 32}" y="16" width="6" height="5" rx="2"/>
-      <rect x="${x + 26}" y="56" width="18" height="6" rx="3"/>
-    </g>`;
-  return `
-    <svg class="muscle-map${interactive ? " is-interactive" : ""}" viewBox="0 0 140 124" role="${interactive ? "group" : "img"}" aria-label="Mapa de calor dos músculos, frente e costas">
-      ${body(0)}${body(70)}
-      ${MUSCLE_SHAPES.front.map(part).join("")}
-      ${MUSCLE_SHAPES.back.map(part).join("")}
-      <text x="35" y="122" class="muscle-side">frente</text>
-      <text x="105" y="122" class="muscle-side">costas</text>
-    </svg>`;
+  return drawMuscleBody((group) => getMuscleLevel(heat, group), {
+    className: interactive ? " is-interactive" : "",
+    role: interactive ? "group" : "img",
+    attrsOf: interactive
+      ? (group) => ` role="button" tabindex="0" data-click="showMuscleHeat" data-group="${group}" data-scope="${escapeHtml(scope)}" aria-label="${getHallGroupName(group)}"`
+      : null,
+  });
 }
 
 // Linha curta: top 3 + a zoeira com quem ficou de fora

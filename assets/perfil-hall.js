@@ -8,19 +8,27 @@
  *   calculada pelo computePlayer, nada gravado).
  * Carregue depois de toba-player.js e hall-shared.js, antes de perfil.js.
  * ===================================================================== */
-let hallData = null; // { health, workouts, stats, heat, today }
+let hallData = null; // { health, workouts, stats, loads, heat, today }
+let hallSeen = ""; // o que já está desenhado (voltar pro app não refaz as animações)
 let hallPage = ""; // página aberta ("" = Perfil)
 const HALL_NEW_DAYS = 7;
 
 function readHallData(today) {
   const health = readPlayerSource("TOBA_HEALTH_DB").data;
   const workouts = (Array.isArray(health.workouts) ? health.workouts : [])
-    .filter((w) => w && /^\d{4}-\d{2}-\d{2}$/.test(String(w.date || "")) && w.date <= today);
+    .filter((w) => w && /^\d{4}-\d{2}-\d{2}$/.test(String(w.date || "")) && w.date <= today)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const loads = workouts.map((workout) => ({ date: String(workout.date), workout, items: calcWorkoutMuscleLoad(workout, health) }));
+  const stats = calcHallLifetimeStats(workouts, health);
+  // O troféu de cada destino soma o que o relógio andou fora do treino (toba-player.js): aqui também (v3.19)
+  stats.dailyDistance = calcWatchExtraKm(health, today).reduce((sum, d) => sum + d.km, 0);
+  stats.distance += stats.dailyDistance;
   return {
     health,
     workouts,
-    stats: calcHallLifetimeStats(workouts, health),
-    heat: calcMuscleHeat(workouts, health),
+    stats,
+    loads,
+    heat: sumMuscleLoads(loads),
     today,
   };
 }
@@ -78,8 +86,11 @@ const HALL_SAITAMA_GOAL = 100 * 365 * 3; // 100 de cada por dia durante 3 anos
 function renderProfileHall(state) {
   const box = document.getElementById("pfHall");
   if (!box || !state) return;
+  const seen = JSON.stringify([state.today, state.xp, state.unlockedIds.size, localStorage.getItem("TOBA_HEALTH_DB")?.length]);
+  if (seen === hallSeen) return;
+  hallSeen = seen;
   hallData = readHallData(state.today);
-  const { stats, heat } = hallData;
+  const { stats } = hallData;
 
   const lift = calcHallLadder(stats.liftKg, WORKOUT_LIFT_EQUIVALENTS);
   const liftNew = lift.current && isHallNew(state, lift.current.id);
@@ -94,7 +105,6 @@ function renderProfileHall(state) {
   const food = hallFoodPick(stats.calories);
   const foodCount = stats.calories / food.kcal;
   const saitamaPct = ((stats.pushups + stats.situps + stats.squats) / (HALL_SAITAMA_GOAL * 3)) * 100;
-  const shape = Object.keys(heat).length ? getBodyShape(heat) : null;
 
   box.innerHTML = `
     <div class="pfh-anim">
@@ -133,14 +143,11 @@ function renderProfileHall(state) {
           ${hallBar(saitamaPct / 100, " is-coral")}
           <span class="pfh-tile-sub">do treino de 3 anos do careca</span>
         </button>
-        <button type="button" class="pfh-tile is-heat" data-click="openHallPage" data-page="muscles" style="--i:4">
-          <span class="pfh-tile-label">🔥 Mapa de calor</span>
-          ${renderMuscleMap(heat)}
-          <span class="pfh-tile-sub">${shape ? `${shape.icon} ${shape.name}` : "Boneco dormindo 😴"}</span>
-        </button>
       </div>
     </div>`;
   animateHall(box);
+  renderProfileCorpo();
+  renderProfileYear();
 }
 
 /* ---------------------------------------------------------------------
@@ -151,7 +158,7 @@ const HALL_PAGES = {
   distance: { title: "🌍 Distância", render: renderHallDistancePage },
   energy: { title: "🔥 Energia queimada", render: renderHallEnergyPage },
   saitama: { title: "👊 Você contra o careca", render: renderHallSaitamaPage },
-  muscles: { title: "🔥 Mapa de calor da vida", render: renderHallMusclePage },
+  muscles: { title: "🔥 Meu corpo", render: (data) => renderHallMusclePage(data) },
 };
 
 function openHallPage(page, { push = true } = {}) {
@@ -167,6 +174,7 @@ function openHallPage(page, { push = true } = {}) {
   if (push) history.pushState({ hall: page }, "");
   window.scrollTo(0, 0);
   animateHall(view);
+  if (page === "muscles") paintCorpo();
 }
 
 function closeHallPage({ fromHistory = false } = {}) {
@@ -175,12 +183,14 @@ function closeHallPage({ fromHistory = false } = {}) {
     history.back(); // o popstate chama de novo com fromHistory
     return;
   }
+  const from = hallPage;
+  corpoStop();
   hallPage = "";
   document.getElementById("pfHallView").hidden = true;
   document.getElementById("pfHallView").innerHTML = "";
   document.getElementById("pfMainView").hidden = false;
   tobaSetHeader({ page: "🎮 Perfil do jogador", back: "" });
-  document.getElementById("pfHallTitle")?.scrollIntoView({ block: "start" });
+  document.getElementById(from === "muscles" ? "pfCorpoTitle" : "pfHallTitle")?.scrollIntoView({ block: "start" });
 }
 
 // Recarregou com uma página do Hall no histórico: começa no Perfil
@@ -289,7 +299,7 @@ function renderHallDistancePage(data, state) {
   const ladder = calcHallLadder(stats.distance, WORKOUT_DISTANCE_DESTINATIONS);
   const earth = (stats.distance / 40075) * 100;
   // v2.12: Elíptico só aparece se tiver km (o Rafa não tem elíptico)
-  const modes = [["🚶", "A pé", stats.walkDistance], ["🚴", "De bike", stats.bikeDistance], ["🏃", "Elíptico", stats.ellipticalDistance]].filter((m, i) => i < 2 || m[2] > 0);
+  const modes = [["🚶", "A pé", stats.walkDistance], ["🚴", "De bike", stats.bikeDistance], ["🏃", "Elíptico", stats.ellipticalDistance], ["⌚", "No dia a dia", stats.dailyDistance]].filter((m, i) => i < 2 || m[2] > 0);
   return `
     ${hallHero("🌍", stats.distance, "km", `${formatWorkoutNumber(earth, earth < 1 ? 2 : 1)}% de uma volta na Terra`, pickTagline(stats.distance, HALL_TAGLINES.distance))}
     <div class="pfh-modes" style="--i:1">${modes.map(([icon, label, value]) => `
@@ -343,35 +353,8 @@ function renderHallSaitamaPage(data) {
     ${row("💪", "Flexões", stats.pushups, HALL_SAITAMA_GOAL, "reps", 0, 2)}
     ${row("🧎", "Abdominais", stats.situps, HALL_SAITAMA_GOAL, "reps", 0, 3)}
     ${row("🦵", "Agachamentos", stats.squats, HALL_SAITAMA_GOAL, "reps", 0, 4)}
-    ${row("🏃", "Distância", stats.distance, kmGoal, "km", 1, 5)}
+    ${row("🏃", "Distância", stats.distance - stats.dailyDistance, kmGoal, "km", 1, 5)}
     <p class="pfh-footer">Não precisa virar o careca até sexta. Ele levou 3 anos; você já está na parte mais difícil: começar e voltar.</p>`;
-}
-
-function renderHallMusclePage(data) {
-  const { heat } = data;
-  if (!Object.keys(heat).length) {
-    return tobaEmpty("🛋️", "Nenhum músculo acordado ainda", "Registra um treino no 🏋️ Toba Fit que o boneco começa a pegar fogo.", { compact: true });
-  }
-  const shape = getBodyShape(heat);
-  const { lazy } = describeMuscleHeat(heat);
-  return `
-    <section class="pfh-hero" style="--i:0">
-      <span class="pfh-hero-icon">${shape.icon}</span>
-      <span class="pfh-big is-text">${shape.name}</span>
-      <p class="pfh-tagline">${shape.note}</p>
-      <span class="pfh-split" aria-label="Tronco ${shape.upperPct}%, perna ${shape.lowerPct}%">
-        <i style="--w:${shape.upperPct}%"></i>
-      </span>
-      <span class="pfh-split-legend"><span>💪 Tronco ${shape.upperPct}%</span><span>🦵 Perna ${shape.lowerPct}%</span></span>
-    </section>
-    <section class="pfh-heat" style="--i:1">
-      ${renderMuscleMap(heat, { interactive: true, scope: "life" })}
-      <div class="muscle-legend" aria-hidden="true"><span>pouco</span><i class="lv-1"></i><i class="lv-2"></i><i class="lv-3"></i><i class="lv-4"></i><i class="lv-5"></i><span>pegando fogo</span></div>
-      <p class="pfh-footer">Toque num músculo pra ver os números. A conta completa tá no <b>?</b> do mapa lá no Treinos.</p>
-    </section>
-    <div class="pfh-section-title" style="--i:2">🏅 Ranking da vida toda</div>
-    <section class="pfh-rank" style="--i:3">${renderMuscleRank(heat)}</section>
-    ${lazy ? `<p class="pfh-lazy" style="--i:4">${lazy}</p>` : ""}`;
 }
 
 /* ---------------------------------------------------------------------
@@ -408,5 +391,4 @@ function animateHall(root) {
 tobaActions({
   openHallPage: (el) => openHallPage(el.dataset.page),
   closeHallPage: () => closeHallPage(),
-  showMuscleHeat: (el) => tobaToast(describeMuscleTap(hallData?.heat || {}, el.dataset.group)),
 });

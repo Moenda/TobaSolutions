@@ -843,16 +843,8 @@ const AM_DUEL_MODULES = [
 
 // Boneco do mapa de calor a partir dos níveis 1-5 da vitrine (sem os pontos crus).
 function amMuscleMap(levels) {
-  if (typeof MUSCLE_SHAPES === "undefined") return "";
-  const part = ([group, shape]) => {
-    const level = Math.min(5, Math.max(0, Math.round(Number((levels || {})[group]) || 0)));
-    return `<g class="muscle lv-${level}"><title>${escapeHtml(getHallGroupName(group))}</title>${shape}</g>`;
-  };
-  const body = (x) => `<g class="muscle-base"><circle cx="${x + 35}" cy="10" r="7"/><rect x="${x + 32}" y="16" width="6" height="5" rx="2"/><rect x="${x + 26}" y="56" width="18" height="6" rx="3"/></g>`;
-  return `<svg class="muscle-map" viewBox="0 0 140 124" role="img" aria-label="Mapa de calor dos músculos">
-    ${body(0)}${body(70)}${MUSCLE_SHAPES.front.map(part).join("")}${MUSCLE_SHAPES.back.map(part).join("")}
-    <text x="35" y="122" class="muscle-side">frente</text><text x="105" y="122" class="muscle-side">costas</text>
-  </svg>`;
+  if (typeof drawMuscleBody !== "function") return "";
+  return drawMuscleBody((group) => Math.min(5, Math.max(0, Math.round(Number((levels || {})[group]) || 0))));
 }
 
 function amHeatHtml(mine, v, shown) {

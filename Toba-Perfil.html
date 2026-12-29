@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="assets/toba-common.css" />
   <link rel="stylesheet" href="assets/toba-player.css" />
   <link rel="stylesheet" href="assets/perfil.css" />
+  <link rel="stylesheet" href="assets/perfil-corpo.css" />
   <link rel="stylesheet" href="assets/perfil-rpg.css" />
 </head>
 
@@ -41,13 +42,18 @@
     </div>
 
     <section class="card pf-hero" id="pfHero"></section>
-    <div class="toba-stats" id="pfStats"></div>
+
+    <div class="section-title" id="pfCorpoTitle">🔥 Meu corpo</div>
+    <div id="pfCorpo"></div>
+
+    <div class="section-title">🗓️ Streak e treinos do ano</div>
+    <div class="card co-streak">
+      <div id="pfStreak"></div>
+      <div id="pfYear"></div>
+    </div>
 
     <div class="section-title" id="pfHallTitle">🏆 Hall dos Heróis</div>
     <section id="pfHall" class="pfh"></section>
-
-    <div class="section-title">🔥 Streak</div>
-    <div class="card" id="pfStreak"></div>
 
     <div class="section-title">🏅 Conquistas <span class="pf-count" id="pfAchCount"></span></div>
     <div id="pfAchievements"></div>
@@ -121,6 +127,17 @@
     </div>
   </div>
 
+  <!-- 💪 Ficha do músculo (v3.19) -->
+  <div class="toba-modal" id="muscleSheet" role="dialog" aria-modal="true" aria-labelledby="muscleSheetTitle">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="muscleSheetTitle">💪 Músculo</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="muscleSheetBody"></div>
+    </div>
+  </div>
+
   <div class="toba-modal" id="achModal" role="dialog" aria-modal="true" aria-labelledby="achModalTitle">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
@@ -144,6 +161,7 @@
   <script src="assets/toba-social.js"></script>
   <script src="TobaHealth/js/hall-shared.js"></script>
   <script src="assets/perfil-hall.js"></script>
+  <script src="assets/perfil-corpo.js"></script>
   <script src="assets/rpg-art.js"></script>
   <script src="assets/perfil-rpg.js"></script>
   <script src="assets/rpg-batalha.js"></script>
