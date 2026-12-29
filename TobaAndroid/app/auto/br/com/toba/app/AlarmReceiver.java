@@ -24,6 +24,14 @@ public class AlarmReceiver extends BroadcastReceiver {
             }
             return;
         }
+        if (Alarms.TYPE_LAUNCHER.equals(type)) {
+            // já saiu do app sozinho? Então não enche o saco
+            String front = ScreenReader.front(c);
+            if (!front.isEmpty() && !front.equals(intent.getStringExtra(Alarms.EXTRA_ID))) return;
+            Notifier.show(c, Notifier.CH_REMINDER, HomeActivity.TIME_NOTIF, "⏰ Deu os 10 minutinhos",
+                    intent.getStringExtra("name") + " já rendeu. Fecha essa e vai viver 💪", BuildConfig.START_URL);
+            return;
+        }
         if (Alarms.TYPE_WORKOUT.equals(type)) {
             Notifier.showWorkout(c); // não faz nada se o treino já acabou
             return;

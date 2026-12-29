@@ -10,7 +10,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v100";
+const VERSION = "toba-v101";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -36,6 +36,7 @@ const PRECACHE = [
   "./assets/portal-widgets.js",
   "./assets/portal-views.js",
   "./assets/portal-sync.js",
+  "./assets/launcher-feed.js", // v2.82: 📱 números do dia pro Toba Launcher
   "./assets/toba-player.css",
   "./assets/toba-player.js",
   "./assets/perfil.css",
@@ -93,6 +94,9 @@ const PRECACHE = [
   "./TobaHealth/css/relogio-menu.css",
   "./TobaHealth/TobaHealth-Screen.html",
   "./TobaRoutine/TobaRoutine-Screen.html",
+  "./TobaRoutine/TobaRoutine-Launcher.html", // v2.82: 📱 ajustes do Toba Launcher
+  "./TobaRoutine/js/launcher.js",
+  "./TobaRoutine/css/launcher.css",
   "./TobaRoutine/css/screen-routine.css",
   "./TobaRoutine/js/screen-routine.js",
   "./TobaHealth/css/screen.css",

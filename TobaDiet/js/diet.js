@@ -288,18 +288,7 @@ function dtRenderHoje() {
 }
 
 // Congela o item na anotação: nome, peso e macros do jeito que valem agora
-function dtSnapshot(items) {
-  const kitchenDb = dtKitchen();
-  const list = (items || []).map((i) => {
-    const { ref, qty, m, n, e, g, kcal, p, c, f, sal } = dietItemInfo(dietDb, i, kitchenDb);
-    const r1 = (v) => (v === null ? null : Math.round(v * 10) / 10);
-    return { ref, qty, m, n, e, g: r1(g), kcal: r1(kcal), p: r1(p), c: r1(c), f: r1(f), ...(sal ? { sal } : {}) };
-  });
-  const t = dietSum(list);
-  // número que faltou em algum item: guarda a soma do que tem e marca em partial
-  const partial = Object.fromEntries(Object.entries(t.partial).filter(([, v]) => v));
-  return { items: list, kcal: Math.round(t.kcal), p: Math.round(t.p * 10) / 10, c: Math.round(t.c * 10) / 10, f: Math.round(t.f * 10) / 10, ...(Object.keys(partial).length ? { partial } : {}) };
-}
+const dtSnapshot = (items) => dietSnapshot(dietDb, items, dtKitchen());
 
 const dtLogTotalsKeys = ["items", "kcal", "p", "c", "f", "partial"];
 

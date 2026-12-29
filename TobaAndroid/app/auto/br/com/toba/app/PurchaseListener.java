@@ -13,7 +13,9 @@ import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Escuta as notificações do celular. Só olha as que têm "R$"; das que vêm de
@@ -39,6 +41,49 @@ public class PurchaseListener extends NotificationListenerService {
         } catch (Exception e) {
             Log.w("Toba", "Falha ao ler notificação", e);
         }
+        changed();
+    }
+
+    /* v2.82 (APK 4.3): quantas notificações cada app tem na barra, pro "3 novas" do 📱 Toba Launcher.
+     * Só conta: nada do conteúdo é lido nem guardado aqui. */
+    static volatile Runnable onChange;
+    private static volatile PurchaseListener live;
+
+    @Override
+    public void onListenerConnected() {
+        live = this;
+        changed();
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        live = null;
+    }
+
+    @Override
+    public void onNotificationRemoved(StatusBarNotification sbn) {
+        changed();
+    }
+
+    private static void changed() {
+        Runnable r = onChange;
+        if (r != null) r.run();
+    }
+
+    static Map<String, Integer> counts() {
+        Map<String, Integer> out = new HashMap<>();
+        PurchaseListener l = live;
+        try {
+            StatusBarNotification[] all = l == null ? null : l.getActiveNotifications();
+            if (all == null) return out;
+            for (StatusBarNotification s : all) {
+                if (s.isOngoing() || (s.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) != 0) continue;
+                out.merge(s.getPackageName(), 1, Integer::sum);
+            }
+        } catch (Exception ignored) {
+            // acesso desligado no meio: fica sem o número
+        }
+        return out;
     }
 
     private void handle(StatusBarNotification sbn) throws JSONException {

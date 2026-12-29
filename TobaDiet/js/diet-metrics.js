@@ -509,6 +509,30 @@ function dietAnalysis(db, health, options = {}) {
   return out;
 }
 
+/* Foto dos valores de uma refeição, do jeito que vai pro log (mudar catálogo depois não reescreve o passado) */
+function dietSnapshot(db, items, kitchenDb = null) {
+  const list = (items || []).map((i) => {
+    const { ref, qty, m, n, e, g, kcal, p, c, f, sal } = dietItemInfo(db, i, kitchenDb);
+    const r1 = (v) => (v === null ? null : Math.round(v * 10) / 10);
+    return { ref, qty, m, n, e, g: r1(g), kcal: r1(kcal), p: r1(p), c: r1(c), f: r1(f), ...(sal ? { sal } : {}) };
+  });
+  const t = dietSum(list);
+  // número que faltou em algum item: guarda a soma do que tem e marca em partial
+  const partial = Object.fromEntries(Object.entries(t.partial).filter(([, v]) => v));
+  return { items: list, kcal: Math.round(t.kcal), p: Math.round(t.p * 10) / 10, c: Math.round(t.c * 10) / 10, f: Math.round(t.f * 10) / 10, ...(Object.keys(partial).length ? { partial } : {}) };
+}
+
+// Congela plano e meta de um dia (ver dietFreezeDay no diet-core.js)
+function dietFreezeInto(db, iso) {
+  if (!db.days || typeof db.days !== "object") db.days = {};
+  if (iso !== toIsoDate() && db.days[iso]) return;
+  const goal = dietGoal(db);
+  db.days[iso] = {
+    kcal: goal.kcal, p: goal.p,
+    slots: dietSlotsOn(db, iso).map(({ id, time, name, place, menu, menus }) => ({ id, time, name, place, ...(menus > 1 ? { menu } : {}) })),
+  };
+}
+
 /* ---------------------------------------------------------------------
  * Resumo pro portal
  * ------------------------------------------------------------------- */
@@ -838,3 +862,69 @@ function dietFoodFromMacros(name, amount, x) {
   const per = (v) => (v === null ? null : Math.round((v / amount.qty) * (byWeight ? 100 : 1) * 10) / 10);
   return { id: dietNewFoodId(), name: name.slice(0, 60), emoji: "🍽️", cat: "extra", u: byWeight ? "g" : "un", kcal: per(x.kcal), p: per(x.p), c: per(x.c), f: per(x.f), m: {} };
 }
+
+/* ---------------------------------------------------------------------
+ * 📱 Refeição marcada no Toba Launcher (v2.82, APK 4.3). Mesmo caminho do "✅ Feito"
+ * da rotina (routineAbsorbNativeDone): a fila mora no APK e só sai de lá depois de gravada.
+ * EXCEÇÃO QUE GRAVA no TOBA_DIET_DB fora do diet-core.js (portal e Raio-X).
+ * ------------------------------------------------------------------- */
+const DIET_NATIVE_KEEP_DAYS = 7; // refeição que não aparece no plano (nuvem ainda descendo) espera até isso
+
+// Regra pura: põe a fila no banco recebido. Devolve { added, ack: ["slotId|data"] }
+function dietApplyNativeBites(db, list, kitchenDb = null, now = Date.now()) {
+  const out = { added: 0, ack: [] };
+  const today = toIsoDate(new Date(now));
+  list.forEach((b) => {
+    const key = `${b.slotId}|${b.date}`;
+    const row = dietDay(db, b.date, { today, kitchenDb }).slots.find((s) => String(s.slot.id) === String(b.slotId));
+    if (!row) {
+      if (tobaAddDays(b.date, DIET_NATIVE_KEEP_DAYS) < today) out.ack.push(key);
+      return;
+    }
+    out.ack.push(key);
+    if (row.entry || !row.slot.items.length) return; // já anotada (ou saiu do plano): o que tá no banco manda
+    if (!Array.isArray(db.log)) db.log = [];
+    db.log.push({ id: `l-${now}-${Math.random().toString(36).slice(2, 6).padEnd(4, "0")}`, date: b.date, at: Number(b.at) || now, time: row.slot.time, slotId: row.slot.id, status: "ok", name: row.slot.name, ...dietSnapshot(db, row.slot.items, kitchenDb) });
+    dietFreezeInto(db, b.date);
+    out.added += 1;
+  });
+  return out;
+}
+
+function dietAbsorbNative() {
+  if (typeof TOBA_NATIVE === "undefined" || !TOBA_NATIVE || typeof TOBA_NATIVE.launcherBites !== "function") return 0;
+  const read = (key) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || "null");
+      return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+    } catch (err) {
+      return null;
+    }
+  };
+  let list = [];
+  try {
+    list = JSON.parse(TOBA_NATIVE.launcherBites() || "[]").filter((b) => b && b.slotId && dietIsIso(b.date));
+  } catch (err) {
+    return 0;
+  }
+  if (!list.length) return 0;
+  const kitchenDb = read("TOBA_KITCHEN_DB");
+  let result;
+  if (typeof dietDb !== "undefined" && typeof saveDietDb === "function") {
+    if (!isDietDbLoaded) return 0;
+    result = dietApplyNativeBites(dietDb, list, kitchenDb);
+    if (result.added && !saveDietDb({ silent: true })) return 0;
+  } else {
+    const db = read("TOBA_DIET_DB"); // sem banco ou ilegível: não grava nem tira nada da fila
+    if (!db || !db.plan) return 0;
+    result = dietApplyNativeBites(db, list, kitchenDb);
+    if (result.added && !tobaStoreDb("TOBA_DIET_DB", "TOBA_DIET_DB_AUTO_BACKUP", JSON.stringify(db))) return 0;
+  }
+  if (result.ack.length) TOBA_NATIVE.launcherBitesDone(JSON.stringify(result.ack));
+  return result.added;
+}
+
+dietAbsorbNative();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") dietAbsorbNative();
+});

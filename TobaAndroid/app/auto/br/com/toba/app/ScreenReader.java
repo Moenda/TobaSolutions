@@ -171,12 +171,71 @@ final class ScreenReader {
         try {
             Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
             for (ResolveInfo r : c.getPackageManager().queryIntentActivities(home, 0)) {
-                if (r.activityInfo != null) out.add(r.activityInfo.packageName);
+                // v2.82: com o 📱 Toba Launcher ligado o Toba também é "tela inicial", mas o app Toba conta
+                if (r.activityInfo != null && !c.getPackageName().equals(r.activityInfo.packageName)) out.add(r.activityInfo.packageName);
             }
         } catch (Exception ignoredErr) {
             // fica a lista fixa
         }
         return out;
+    }
+
+    // v2.82: a tela do 📱 Toba Launcher é launcher, não é "usar o Toba"
+    private static boolean isHome(UsageEvents.Event ev) {
+        return HomeActivity.class.getName().equals(ev.getClassName());
+    }
+
+    // v2.82: [segundos hoje, vezes que abriu hoje] de um app, pro ✋ freio do Toba Launcher. null = sem acesso ao uso
+    static long[] today(Context c, String pkg) {
+        if (!granted(c)) return null;
+        try {
+            long now = System.currentTimeMillis();
+            long from = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+            UsageEvents evs = ((UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE)).queryEvents(from, now);
+            UsageEvents.Event ev = new UsageEvents.Event();
+            long ms = 0, since = 0, opens = 0;
+            String last = "";
+            while (evs != null && evs.hasNextEvent()) {
+                evs.getNextEvent(ev);
+                int type = ev.getEventType();
+                boolean mine = pkg.equals(ev.getPackageName());
+                if (type == EV_RESUMED) {
+                    if (mine && since == 0) since = ev.getTimeStamp();
+                    if (!mine && since > 0) {
+                        ms += ev.getTimeStamp() - since;
+                        since = 0;
+                    }
+                    if (mine && !pkg.equals(last)) opens++;
+                    last = String.valueOf(ev.getPackageName());
+                } else if (since > 0 && ((mine && type == EV_PAUSED) || type == EV_SCREEN_OFF || type == EV_SHUTDOWN)) {
+                    ms += ev.getTimeStamp() - since;
+                    since = 0;
+                }
+            }
+            if (since > 0) ms += now - since;
+            return new long[] {ms / 1000, opens};
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // v2.82: app que está na frente agora (último que abriu nas últimas 3 h); "" = não sei
+    static String front(Context c) {
+        if (!granted(c)) return "";
+        String last = "";
+        try {
+            long now = System.currentTimeMillis();
+            UsageEvents evs = ((UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE)).queryEvents(now - LOOKBACK_MS, now);
+            UsageEvents.Event ev = new UsageEvents.Event();
+            while (evs != null && evs.hasNextEvent()) {
+                evs.getNextEvent(ev);
+                if (ev.getEventType() == EV_RESUMED) last = String.valueOf(ev.getPackageName());
+                else if (ev.getEventType() == EV_SCREEN_OFF) last = "tela apagada";
+            }
+        } catch (Exception e) {
+            return "";
+        }
+        return last;
     }
 
     // from/to = "AAAA-MM-DD" (inclusive), no máximo MAX_DAYS dias. Roda fora da tela.
@@ -272,7 +331,7 @@ final class ScreenReader {
             events++;
             switch (type) {
                 case EV_RESUMED: {
-                    if (pkg == null || skip.contains(pkg)) {
+                    if (pkg == null || skip.contains(pkg) || isHome(ev)) {
                         closeApp(days, zone, cur, curAt, t, from, to, ses);
                         break;
                     }
@@ -291,7 +350,7 @@ final class ScreenReader {
                 }
                 case EV_PAUSED:
                 case EV_STOPPED:
-                    if (pkg != null && pkg.equals(cur[0])) closeApp(days, zone, cur, curAt, t, from, to, ses);
+                    if (pkg != null && pkg.equals(cur[0]) && !isHome(ev)) closeApp(days, zone, cur, curAt, t, from, to, ses);
                     break;
                 case EV_SCREEN_ON:
                     if (screenOn) break;

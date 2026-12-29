@@ -1,0 +1,23 @@
+/* Toba Routine · 🏠 Toba Launcher (v2.82) */
+#launcherBody { display: grid; gap: 0.9rem; }
+#launcherBody .card { margin: 0; }
+#launcherBody .card-title { margin-bottom: 0.7rem; }
+#launcherBody .btn { margin-top: 0; }
+#launcherBody p { margin: 0 0 0.8rem; font-size: 0.9rem; line-height: 1.5; color: var(--text-2); }
+#launcherBody p:last-child { margin-bottom: 0; }
+.ln-top { text-align: center; background: radial-gradient(circle at 85% 0%, #2f8270 0%, #06232b 70%); }
+.ln-top b { display: block; margin-bottom: 0.3rem; font-size: 1.35rem; }
+.ln-actions { display: grid; gap: 8px; }
+.ln-fix { display: flex; align-items: center; gap: 10px; }
+.ln-fix + .ln-fix { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+.ln-fix span { flex: 1; display: grid; gap: 2px; }
+.ln-fix strong { font-size: 0.9rem; }
+.ln-fix small { font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
+.ln-chips { display: flex; gap: 8px; }
+.ln-chips .chip-btn { flex: 1; justify-content: center; height: 42px; color: var(--text-2); }
+.ln-chips .chip-btn.is-on { color: var(--text); border-color: var(--green); background: rgba(63, 185, 80, 0.2); }
+.ln-hours { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ln-hours label { display: grid; gap: 5px; font-size: 0.82rem; color: var(--muted); }
+.ln-hours input { color-scheme: dark; }
+.ln-help { display: grid; gap: 1rem; font-size: 0.88rem; }
+.ln-help p { margin: 3px 0 0; color: var(--text-2); line-height: 1.45; }

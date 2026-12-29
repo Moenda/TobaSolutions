@@ -105,6 +105,7 @@ assets/portal.js / .css    Só do portal
 assets/portal-widgets.js   Só do portal (v2.17): ⭐ Meus widgets = home de widgets coloridos por app (WG_APPS hue, WG_OPENS destinos do "Ao tocar, abre", WG_KINDS widgets, WG_BODY desenho), ＋ escolhe o app → galeria P/M/G, ⚙️ por widget, ⠿ arrasta, folha #widgetModal. Lê os bancos; só grava o marcado da lista de compras (wgShopToggle, regra kitchenCheckShopItem, a mesma da Compras) e marca task pelo toggleRoutineFromCard. **v2.19:** hl_raiox (anel triplo passos/ativas/sono + calcWatchDayScore no meio), hl_nota, hl_coracao, hl_passos7, hl_noite, kt_sorvete (kitchenIceFreezerOf), x_cloba (WG_CLOBA_LINES) **v2.46:** rt_tasks mostra as atrasadas em vermelho (calcRoutineOverdueList, opção `late`) e marca com data-date pelo toggleRoutineFromCard
 assets/portal-views.js     Só do portal (v2.13): visões Linha / Quadradinho / ⭐ Meu painel / Completo da página inicial. v2.14: ⭐ Meu painel = molde com quadradinhos ＋ (PORTAL_LAYOUTS, PORTAL_EXTRAS, folha #pinsModal, segurar = modo de montar). Números de cada app em PORTAL_APP_STATS (data-id do card), só leitura
 assets/portal-sync.js      Só do portal (v2.22): ⌚ relógio + 📱 tempo de tela puxados sozinhos ao abrir/voltar pra home (no máx. a cada 15 min) e puxar pra baixo = sincronizar (relógio + tela + ☁️). Quem puxa é o iframe escondido TobaHealth/TobaHealth-Sync.html; repassa os onTobaHealthData/onTobaScreenData do APK pra ele. O portal NUNCA grava no TOBA_HEALTH_DB
+assets/launcher-feed.js    v2.82: 📱 manda pro APK a cópia dos números do dia (Toba Launcher, ver docs/android.md). Só leitura. Home, Ozemtoba, Rotina, Garden, Boss do Sono
 assets/toba-player.js/.css Perfil do jogador (desde v1.40): cálculo de XP/nível/streak/conquistas e as comemorações
                            (+XP, medalha, level up). Usado no portal, no Toba-Perfil.html e no Treinos (ver 3.9)
 assets/perfil.js / .css    Só da página Toba-Perfil.html
@@ -167,6 +168,8 @@ TobaRoutine/
   TobaRoutine-Garden.html  🌱 Toba Garden (desde v2.45): plantas, rega pela caixinha d'água + previsão do Open-Meteo, 🤚 Conferi, nível da planta, + Planta em 2 passos, 🪦 cemitério, 🗑️ apagar (v2.46), 📚 Enciclopédia + 🩻 Raio-X 5000 (v2.47)
                            -> js/routine-metrics.js + js/garden-metrics.js + js/routine-core.js + js/routine-alerts.js + js/routine-plan.js
                            + js/garden-book.js + js/garden-book-ui.js + js/garden.js; css/routine-base.css + css/garden.css. Dados no garden do TOBA_ROUTINE_DB (ver docs/routine.md)
+  TobaRoutine-Launcher.html  📱 Toba Launcher (v2.82): ajustes da tela inicial do APK 4.3 -> health-metrics + routine/garden-metrics + routine-core
+                           + ../assets/launcher-feed.js + js/launcher.js; css/launcher.css. Não grava em banco nenhum
   js/garden-book.js        📚 Fichas das plantas (foto do Wikimedia Commons, cuidados, pets, problemas) + sintomas e laudo do 🩻 Raio-X. Só conteúdo
   js/garden-book-ui.js     Tela da 📚 Enciclopédia / 🩻 Raio-X (subpágina #gdBook do Garden) + 📶 fotos pro offline. Só lê o banco
   js/garden-metrics.js     Regras puras do Garden (catálogo, caixinha, nível, aviso de rega). Vai logo depois do routine-metrics.js em
@@ -412,6 +415,7 @@ Dono: [TobaHealth/js/health-core.js](TobaHealth/js/health-core.js) (variável `h
 - **Portal → card, números e widgets do Ozemtoba** (desde v2.58) leem `TOBA_DIET_DB` por `calcDietSummary()` de [diet-metrics.js](TobaDiet/js/diet-metrics.js) (só leitura). **TobaDiet → Health e Kitchen** (só leitura): `weighIns`, `height`, `age`, `gender`, `watch.days[].activeKcal`; receitas e sorvetes por id.
 - **🩻 Raio-X → Ozemtoba** (desde v2.63): [relogio-dieta.js](TobaHealth/js/relogio-dieta.js) lê `TOBA_DIET_DB` pelas funções do `diet-metrics.js` (`dietDay`, `dietAnalysis`, `dietGoal`, `dietBody`, `dietSpend`, `dietSlope`, `dietProtein`), só leitura. Mudou a assinatura ou o retorno delas? Confira o Raio-X.
 - **Portal → card do Kitchen** (desde v1.43) lê `TOBA_KITCHEN_DB` direto por `calcKitchenSummary()` de [kitchen-recipes.js](TobaKitchen/js/kitchen-recipes.js) (só leitura; ilegível = card sem números).
+- **📱 Toba Launcher → Ozemtoba** (v2.82, **exceção que grava**): `dietAbsorbNative()` em diet-metrics.js põe no `TOBA_DIET_DB` a refeição marcada na tela inicial (portal, Ozemtoba e Raio-X), por `tobaStoreDb`. `launcher-feed.js` só lê.
 - **Backup geral do portal** (`exportAllData`/`importAllData`): formato `{ "<chave localStorage>": "<valor como STRING>" }`. Na importação, cada chave do arquivo é gravada como está (chaves ausentes no arquivo não são apagadas). A importação recusa arquivo sem nenhuma chave `TOBA_`/`toba_` ou com valor que não seja texto (backup de módulo). Não mude para guardar objetos já parseados — quebraria backups existentes.
 - **Backups por módulo** (`toba_bank_backup_*.json`, `toba_health_backup_*.json`): são o objeto do banco puro. Não misturar com o formato do backup geral.
 

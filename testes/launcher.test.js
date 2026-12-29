@@ -1,0 +1,96 @@
+/* v2.82: 📱 Toba Launcher: refeição marcada na tela inicial entra uma vez só, e os números que o site manda. */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { carregar } = require("./carregar");
+
+const DIETA = ["assets/toba-common.js", "TobaKitchen/js/kitchen-recipes.js", "TobaDiet/js/diet-foods.js", "TobaDiet/js/diet-metrics.js"];
+const igual = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
+const BANCO = (id, extra = {}) => ({
+  version: 1, foods: [], log: [], days: {},
+  plan: { kcal: 2000, p: 150, slots: [{ id: "s1", time: "12:30", name: "Almoço", place: "casa", days: [0, 1, 2, 3, 4, 5, 6], items: [{ ref: id, qty: 100, m: "g" }] }] }, ...extra,
+});
+
+// APK de mentira com a fila de refeições
+function apk(fila) {
+  const native = { fila, launcherBites: () => JSON.stringify(native.fila), launcherBitesDone: (k) => { const ok = JSON.parse(k); native.fila = native.fila.filter((b) => !ok.includes(`${b.slotId}|${b.date}`)); }, version: () => 23 };
+  return native;
+}
+function abrir(banco, fila = []) {
+  const native = apk(fila);
+  const t = carregar(DIETA, { native });
+  const hoje = t.rodar("toIsoDate()");
+  if (banco) t.memoria.setItem("TOBA_DIET_DB", JSON.stringify(banco("f:arroz")));
+  return { t, native, hoje };
+}
+
+test("refeição marcada no launcher entra uma vez, com a foto dos valores", () => {
+  const { t, native, hoje } = abrir(BANCO);
+  const bite = { slotId: "s1", date: hoje, at: 123 };
+  native.fila = [bite];
+  assert.equal(t.rodar("dietAbsorbNative()"), 1);
+  igual(native.fila, []);
+  native.fila = [bite]; // o APK não chegou a limpar: não duplica
+  assert.equal(t.rodar("dietAbsorbNative()"), 0);
+  const db = t.ler("TOBA_DIET_DB");
+  assert.equal(db.log.length, 1);
+  assert.equal(db.log[0].slotId, "s1");
+  assert.equal(db.log[0].at, 123);
+  assert.ok(db.log[0].kcal > 0 && db.log[0].items.length === 1);
+  assert.ok(db.days[hoje]);
+});
+
+test("já tava anotada como outra coisa: o banco manda", () => {
+  const { t, native, hoje } = abrir(BANCO);
+  const db = t.ler("TOBA_DIET_DB");
+  db.log.push({ id: "l-1", date: hoje, slotId: "s1", status: "skip", items: [], kcal: 0, p: 0, c: 0, f: 0 });
+  t.memoria.setItem("TOBA_DIET_DB", JSON.stringify(db));
+  native.fila = [{ slotId: "s1", date: hoje, at: 1 }];
+  t.rodar("dietAbsorbNative()");
+  igual(t.ler("TOBA_DIET_DB").log, db.log);
+  igual(native.fila, []);
+});
+
+test("não gravou, sem banco ou ilegível: a fila fica", () => {
+  const cheio = abrir(BANCO);
+  const bite = [{ slotId: "s1", date: cheio.hoje, at: 1 }];
+  cheio.native.fila = bite;
+  cheio.t.memoria.limite = 50;
+  cheio.t.rodar("dietAbsorbNative()");
+  igual(cheio.native.fila, bite);
+  const vazio = abrir(null, bite);
+  igual(vazio.native.fila, bite);
+  const torto = abrir(null);
+  torto.t.memoria.setItem("TOBA_DIET_DB", "{torto");
+  torto.native.fila = bite;
+  torto.t.rodar("dietAbsorbNative()");
+  igual(torto.native.fila, bite);
+  assert.equal(torto.t.memoria.getItem("TOBA_DIET_DB"), "{torto");
+});
+
+test("refeição que não existe no plano: espera 7 dias e sai", () => {
+  const { t, native, hoje } = abrir(BANCO);
+  const nova = { slotId: "s9", date: hoje, at: 1 };
+  native.fila = [nova, { slotId: "s9", date: t.rodar(`tobaAddDays("${hoje}", -8)`), at: 1 }];
+  t.rodar("dietAbsorbNative()");
+  igual(native.fila, [nova]);
+  assert.equal(t.ler("TOBA_DIET_DB").log.length, 0);
+});
+
+test("números do dia: 3 dias, só leitura, e página sem a regra não manda o pedaço", () => {
+  const { t, hoje } = abrir(BANCO);
+  const antes = t.memoria.getItem("TOBA_DIET_DB");
+  const so = carregar(["assets/toba-common.js", "assets/launcher-feed.js"]);
+  so.memoria.setItem("TOBA_DIET_DB", antes);
+  igual(so.rodar("launcherFeed()"), {});
+  const cheio = carregar([...DIETA, "TobaRoutine/js/routine-metrics.js", "TobaRoutine/js/garden-metrics.js", "assets/launcher-feed.js"]);
+  cheio.memoria.setItem("TOBA_DIET_DB", antes);
+  cheio.memoria.setItem("TOBA_ROUTINE_DB", JSON.stringify({ version: 1, tasks: [{ id: "t1", name: "Regar o cacto", emoji: "🌵", difficulty: "easy", recurrence: { type: "daily" }, createdAt: "2026-01-01" }], log: [], skipped: [], oneoffs: [], events: [] }));
+  const f = cheio.rodar("launcherFeed()");
+  assert.equal(f.meals.length, 3);
+  assert.equal(f.meals[0].date, hoje);
+  assert.equal(f.meals[0].time, "12:30");
+  assert.match(f.meals[0].sub, /kcal/);
+  assert.equal(f.tasks.length, 3);
+  assert.equal(f.mealDays.length, 3);
+  assert.equal(cheio.memoria.getItem("TOBA_DIET_DB"), antes);
+});

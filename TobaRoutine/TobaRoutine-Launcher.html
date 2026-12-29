@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
+  <title>Toba Routine | 🏠 Toba Launcher</title>
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Toba" />
+  <link rel="stylesheet" href="../assets/toba-common.css" />
+  <link rel="stylesheet" href="css/routine-base.css" />
+  <link rel="stylesheet" href="css/launcher.css" />
+</head>
+
+<body>
+  <div class="container">
+    <header class="toba-header">
+      <a class="toba-back" href="TobaRoutine-Index.html" aria-label="Voltar para o Toba Routine">‹</a>
+      <a class="toba-titles" href="TobaRoutine-Index.html">
+        <span class="toba-app">⚡ Toba Routine</span>
+        <span class="toba-page">🏠 Toba Launcher</span>
+      </a>
+      <div class="toba-header-actions">
+        <button type="button" class="toba-icon-btn" data-open="launcherHelp" aria-label="Como funciona">❔</button>
+        <button type="button" class="toba-icon-btn toba-gear" data-click="openSettings" aria-label="Configurações">⚙️</button>
+      </div>
+    </header>
+    <div id="launcherBody"></div>
+  </div>
+
+  <div class="toba-modal" id="launcherHelp">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>❔ Como mexer nele</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="ln-help">
+        <div><strong>🔤 Letras na lateral</strong><p>Desliza o dedo e a lista vai junto.</p><p>A ★ volta pra tela inicial.</p></div>
+        <div><strong>👆 Puxar pra cima</strong><p>Abre a busca de apps.</p></div>
+        <div><strong>👇 Puxar pra baixo</strong><p>Abre as notificações.</p></div>
+        <div><strong>✊ Segurar um app</strong><p>Bota ou tira da tela inicial.</p><p>Liga ou tira o freio dele.</p></div>
+        <div><strong>✋ Freio</strong><p>App que suga faz contagem antes de abrir.</p><p>Só vale abrindo pelo launcher. Notificação e apps recentes passam direto.</p></div>
+        <div><strong>🌙 De noite</strong><p>Começa 30 minutos antes da tua hora de deitar.</p><p>Ficam só o alarme e os 3 primeiros favoritos.</p><p>Os que sugam vão pro fim da lista, em 💤, com freio de 20 segundos.</p></div>
+        <div><strong>↩️ Enjoou?</strong><p>Segura o fundo da tela e toca em "Voltar pro launcher antigo".</p></div>
+      </div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn btn-primary" data-close>Bora 👊</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/toba-common.js"></script>
+  <script src="../assets/toba-cloud.js"></script>
+  <script src="../TobaHealth/js/health-metrics.js"></script>
+  <script src="js/routine-metrics.js"></script>
+  <script src="js/garden-metrics.js"></script>
+  <script src="js/routine-core.js"></script>
+  <script src="../assets/launcher-feed.js"></script>
+  <script src="js/launcher.js"></script>
+  <script src="../assets/pwa-register.js"></script>
+</body>
+
+</html>

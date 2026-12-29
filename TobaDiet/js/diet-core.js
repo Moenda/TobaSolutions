@@ -90,12 +90,7 @@ function dietReadOther(key) {
 /* Congela o plano e a meta que valem no dia: assim mudar o plano amanhã não
  * reescreve o passado. Hoje regrava sempre; dia passado só se ainda não tinha. */
 function dietFreezeDay(iso) {
-  if (iso !== toIsoDate() && dietDb.days[iso]) return;
-  const goal = dietGoal(dietDb);
-  dietDb.days[iso] = {
-    kcal: goal.kcal, p: goal.p,
-    slots: dietSlotsOn(dietDb, iso).map(({ id, time, name, place, menu, menus }) => ({ id, time, name, place, ...(menus > 1 ? { menu } : {}) })),
-  };
+  dietFreezeInto(dietDb, iso); // diet-metrics.js (v2.82): a refeição marcada no Toba Launcher congela pela mesma regra
 }
 
 function saveDietDb(options = {}) {

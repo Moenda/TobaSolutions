@@ -31,6 +31,8 @@ final class Alarms {
     static final String EXTRA_NOTIF = "notif";
     private static final int TASK_ALERTS_MAX = 300;
     private static final int REST_CODE = 9001;
+    static final String TYPE_LAUNCHER = "launcher";
+    private static final int LAUNCHER_CODE = 9002;
     private static final String[] DAY_CODES = {"SU", "MO", "TU", "WE", "TH", "FR", "SA"}; // Calendar.SUNDAY = 1
 
     private Alarms() {}
@@ -61,6 +63,15 @@ final class Alarms {
             return;
         }
         setExact(c, endsAt, restIntent(c, PendingIntent.FLAG_UPDATE_CURRENT));
+    }
+
+    // v2.82: "Só 10 minutinhos" do 📱 Toba Launcher acabou (um por vez: abrir outro troca)
+    static void scheduleLauncherTime(Context c, long at, String pkg, String name) {
+        Intent i = new Intent(c, AlarmReceiver.class);
+        i.putExtra(EXTRA_TYPE, TYPE_LAUNCHER);
+        i.putExtra(EXTRA_ID, pkg);
+        i.putExtra("name", name);
+        setExact(c, at, PendingIntent.getBroadcast(c, LAUNCHER_CODE, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
     }
 
     static void cancelRest(Context c) {

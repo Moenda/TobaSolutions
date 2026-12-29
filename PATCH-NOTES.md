@@ -4710,3 +4710,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Toba Drive no celular, numa rota fora de SP que passe por viaduto ou pista dupla. Os radares da tua pista têm que aparecer; os da ponte ou da outra pista, não.
 
 **Commit sugerido:** `v2.81 - Radar do celular olha a pista (ponte e contramao fora)`
+
+---
+
+## v2.82 — Toba Launcher: a tela inicial que te ajuda a largar o celular (APK 4.3)
+
+**Arquivos novos/alterados:** `TobaAndroid/app/auto/br/com/toba/app/` (`HomeActivity`, `HomeScene`, `LauncherApp`, `LauncherLogic`, `LauncherStore`, NOVOS; `TobaBridge`, `Alarms`, `AlarmReceiver`, `PurchaseListener`, `ScreenReader`), `AndroidManifest.xml`, `app/build.gradle`, `TobaRoutine/TobaRoutine-Launcher.html` (NOVO), `TobaRoutine/js/launcher.js` (NOVO), `TobaRoutine/css/launcher.css` (NOVO), `TobaRoutine/TobaRoutine-Index.html`, `assets/launcher-feed.js` (NOVO), `TobaDiet/js/diet-metrics.js`, `TobaDiet/js/diet-core.js`, `TobaDiet/js/diet.js`, `testes/launcher.test.js` (NOVO), `index.html` e as páginas da Dieta, Rotina, Garden e Boss do Sono (uma linha), `sw.js`, `assets/toba-common.js`, `docs/`, `CLAUDE.md`.
+
+1. **Tela inicial do Toba:** relógio grande, floresta que muda de luz com a hora, até 5 apps favoritos e as letras na lateral pra achar o resto.
+2. **Cartão da vez:** mostra a refeição ou a tarefa da hora. Um toque marca, e dá 5 segundos pra desfazer.
+3. **Rodapé:** tarefas de hoje, plantas com sede e o Boss da Dieta.
+4. **Modo noite:** 30 minutos antes de deitar a tela apaga as cores, os apps que sugam vão dormir e entra o Boss do Sono, com o botão "Larguei o celular".
+5. **Freio:** app que suga faz contagem antes de abrir e conta quanto já foi hoje. "Deixa quieto" soma ponto; "Só 10 minutinhos" abre e avisa no fim.
+6. **Sem susto:** instalar o APK não troca nada. Quem liga é tu, em Toba Routine › Toba Launcher, e pra voltar é só segurar o fundo da tela.
+
+**Dados:** Nenhum campo novo no banco. Refeição marcada na tela inicial entra no Ozemtoba na próxima vez que o Toba abrir. Os ajustes do launcher ficam só no celular.
+
+**Como testar:** precisa do APK 4.3. Toba Routine › Toba Launcher › Ligar › escolher Toba. Marcar uma refeição, abrir o Ozemtoba e ver ela lá. Abrir o YouTube e ver o freio. Segurar o fundo e voltar pro launcher antigo.
+
+**Commit sugerido:** `v2.82 - Toba Launcher: tela inicial nativa com cartao da vez, modo noite e freio (APK 4.3)`

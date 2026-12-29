@@ -166,3 +166,5 @@ TOBA PLANO
 - `src: "taco"`: TACO, 4ª edição (NEPA/UNICAMP), extraída do pacote MIT `taco-br-mcp`.
 - Peso das medidas caseiras: IBGE, POF 2008-2009 (tabela de medidas referidas).
 - `src: "rotulo"`: média de rótulo. `src: "est"`: estimativa (lanche de rua muda muito). A tela avisa nos dois casos.
+
+**📱 Refeição marcada no Toba Launcher (v2.82):** `dietAbsorbNative()` (diet-metrics.js) lê a fila do APK em toda página que carrega esse arquivo (Ozemtoba, home, Raio-X) e grava como "✅ comi" pela `dietApplyNativeBites` (regra pura, testada em `testes/launcher.test.js`). Refeição já anotada: o banco manda. Não gravou: a fila fica no APK. A foto dos valores (`dietSnapshot`) e o congelar do dia (`dietFreezeInto`) são os mesmos da tela.
