@@ -19,6 +19,10 @@
  *   com head 0 (antes de TOBA_RADAR_ANY_UNTIL) também passam a valer pra qualquer rumo.
  *   tobaRadarCarOsm: o que o 🚘 Auto guardou do OSM (toba_auto_radar_cache), pro celular mostrar
  *   no mapa os mesmos radares que o carro vê (e dar pra tirar os que só o OSM tem).
+ * v2.81: 🛣️ VIA DO RADAR (só o celular usa): radar do OSM que tá NO DESENHO de outra via (ponte,
+ *   rua que cruza, pista de mão única contrária) não vale pra rota. Na dúvida, avisa: sem via
+ *   conhecida, ou com uma via qualquer que sirva, o radar fica. O "direction" do OSM é ignorado
+ *   de propósito: uns marcam pra onde a câmera olha, outros o sentido fiscalizado.
  * Sem dependência: este arquivo roda no TobaDrive.html e no TobaDrive-Auto.html.
  * Fonte: "Pardal · © colaboradores do OpenStreetMap" (ODbL 1.0), citada na folha ✏ do celular.
  */
@@ -227,4 +231,69 @@ function tobaRadarMerge(base, box, pardal, fixes) {
       }
     });
   return out;
+}
+
+/* ---------- v2.81: 🛣️ via do radar ---------- */
+const TOBA_RADAR_ROAD_M = 30; // via a até 30 m do radar (folga: pega a pista certa mesmo com câmera na calçada)
+const TOBA_RADAR_ROAD_TOL = 45; // rumo da rota x rumo da via (graus)
+const TOBA_RADAR_ROAD_MAX = 1500; // resposta cheia = pode ter faltado via
+const TOBA_RADAR_NOT_ROAD = /^(footway|cycleway|path|steps|pedestrian|track|bridleway|corridor|platform|proposed|construction|elevator|via_ferrata)$/;
+
+// Pergunta pro Overpass: as vias de cada radar (a que passa nele e as de perto)
+function tobaRadarRoadsQuery(ids) {
+  return `node(id:${ids.join(",")})->.c;(way(bn.c)[highway];way(around.c:${TOBA_RADAR_ROAD_M})[highway];);out geom ${TOBA_RADAR_ROAD_MAX};`;
+}
+
+// Rumo da via no ponto mais perto do radar: { off: metros, head }
+function tobaRadarRoadNear(geometry, lat, lng) {
+  const kx = Math.cos((lat * Math.PI) / 180) * 111320;
+  const ky = 110540;
+  let best = null;
+  for (let i = 0; i < geometry.length - 1; i += 1) {
+    if (!geometry[i] || !geometry[i + 1]) continue;
+    const ax = (geometry[i].lon - lng) * kx;
+    const ay = (geometry[i].lat - lat) * ky;
+    const dx = (geometry[i + 1].lon - lng) * kx - ax;
+    const dy = (geometry[i + 1].lat - lat) * ky - ay;
+    const len2 = dx * dx + dy * dy;
+    if (!len2) continue;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2));
+    const off = Math.hypot(ax + t * dx, ay + t * dy);
+    if (!best || off < best.off) best = { off, head: ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360 };
+  }
+  return best;
+}
+
+/* Resposta do Overpass + radares [{ id, lat, lng }] -> Map id -> [[rumo, mão única 1|0], ...].
+ * Radar no desenho de uma via = só as vias dele; fora = todas a até 30 m. [] = não sei. */
+function tobaRadarRoads(json, radars) {
+  const all = (json?.elements || []).filter((el) => el.type === "way");
+  const full = all.length >= TOBA_RADAR_ROAD_MAX;
+  const ways = all.filter((el) => Array.isArray(el.geometry) && el.geometry.length > 1 && !TOBA_RADAR_NOT_ROAD.test(el.tags?.highway || ""));
+  const out = new Map();
+  radars.forEach((r) => {
+    const own = ways.filter((el) => Array.isArray(el.nodes) && el.nodes.includes(r.id));
+    const roads = [];
+    if (!full) {
+      (own.length ? own : ways).forEach((el) => {
+        const hit = tobaRadarRoadNear(el.geometry, r.lat, r.lng);
+        if (!hit || hit.off > TOBA_RADAR_ROAD_M) return;
+        const tag = String(el.tags?.oneway || "");
+        const back = tag === "-1" || tag === "reverse";
+        const one = back || /^(yes|true|1)$/.test(tag) || (!tag && (el.tags?.highway === "motorway" || el.tags?.junction === "roundabout"));
+        roads.push([Math.round(back ? hit.head + 180 : hit.head) % 360, one ? 1 : 0]);
+      });
+    }
+    out.set(r.id, roads);
+  });
+  return out;
+}
+
+// O radar serve pra quem vai nesse rumo? Só diz não quando NENHUMA via dele serve.
+function tobaRadarRoadOk(roads, head) {
+  if (!Array.isArray(roads) || !roads.length || !Number.isFinite(head)) return true;
+  return roads.some(([road, one]) => {
+    const a = tobaRadarAngle(road, head);
+    return a <= TOBA_RADAR_ROAD_TOL || (!one && a >= 180 - TOBA_RADAR_ROAD_TOL);
+  });
 }

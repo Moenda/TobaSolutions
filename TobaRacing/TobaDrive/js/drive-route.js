@@ -25,6 +25,7 @@ const DRIVE_OVERPASS_MIRRORS = [DRIVE_OVERPASS_URL, "https://overpass.private.co
 const DRIVE_RADAR_CACHE_KEY = "toba_drive_radar_cache";
 const DRIVE_RADAR_CACHE_DAYS = 7;
 const DRIVE_RADAR_CACHE_MAX = 15;
+const DRIVE_RADAR_ROADS_MS = 4000; // v2.81: espera no máximo isso pelas vias; não veio = avisa todos (e guarda pra próxima)
 const DRIVE_RADAR_NEAR_M = 18; // v1.82: era 40 (pegava radar da pista do outro sentido)
 const DRIVE_VALHALLA_URL = "https://valhalla1.openstreetmap.de/route?json=";
 const DRIVE_OSRM_URL = "https://router.project-osrm.org/route/v1/driving/";
@@ -503,10 +504,10 @@ function driveRadarCacheRead() {
   }
 }
 
-function driveRadarCacheWrite(key, rows) {
+function driveRadarCacheWrite(key, rows, t = Date.now()) {
   try {
     const all = driveRadarCacheRead();
-    all[key] = { t: Date.now(), r: rows };
+    all[key] = { t, r: rows };
     const keys = Object.keys(all).sort((a, b) => all[b].t - all[a].t);
     keys.slice(DRIVE_RADAR_CACHE_MAX).forEach((k) => delete all[k]);
     localStorage.setItem(DRIVE_RADAR_CACHE_KEY, JSON.stringify(all));
@@ -521,7 +522,8 @@ function driveRadarLimit(v) {
 }
 
 // OSM: radar solto (highway=speed_camera), nó marcado enforcement=maxspeed e o
-// "device" das relações enforcement=maxspeed (que trazem o limite). [[lat,lng,limite]]
+// "device" das relações enforcement=maxspeed (que trazem o limite).
+// [[lat, lng, limite, id do nó, vias?]] (v2.81: vias = driveRadarRoads; linha antiga do cache não tem)
 async function driveRadarsInBox(s, w, n, e) {
   const key = [s, w, n, e].map((v) => v.toFixed(2)).join(",");
   const hit = driveRadarCacheRead()[key];
@@ -545,10 +547,41 @@ async function driveRadarsInBox(s, w, n, e) {
     const lng = Number(el.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || seen.has(el.id)) return;
     seen.add(el.id);
-    rows.push([Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6, driveRadarLimit(el.tags?.maxspeed) || relLimit.get(el.id) || 0]);
+    rows.push([Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6, driveRadarLimit(el.tags?.maxspeed) || relLimit.get(el.id) || 0, el.id]);
   });
   driveRadarCacheWrite(key, rows);
   return rows;
+}
+
+// v2.81: vias dos radares que estão na rota (regra no drive-radar.js). Completa as linhas e guarda
+// no mesmo cache. Falhou ou demorou = linhas como estavam (o radar avisa).
+async function driveRadarRoads(rows, near, key) {
+  const ask = rows.filter((r) => r[3] && !Array.isArray(r[4]) && near(r)).slice(0, 80);
+  if (!ask.length) return;
+  const load = driveOverpass(tobaRadarRoadsQuery(ask.map((r) => r[3]))).then((json) => {
+    if (json?.remark) return; // o Overpass cortou no meio: pode faltar via
+    const roads = tobaRadarRoads(json, ask.map((r) => ({ id: r[3], lat: r[0], lng: r[1] })));
+    ask.forEach((r) => { r[4] = roads.get(r[3]) || []; });
+    const hit = driveRadarCacheRead()[key];
+    if (hit) driveRadarCacheWrite(key, rows, hit.t);
+  }).catch(() => { /* sem as vias: avisa todos */ });
+  let timer = null;
+  await Promise.race([load, new Promise((ok) => { timer = setTimeout(ok, DRIVE_RADAR_ROADS_MS); })]);
+  clearTimeout(timer);
+}
+
+// v2.81: onde a rota passa pelo radar NUMA via dele. A rota pode passar 2 vezes ali (por cima e
+// por baixo da ponte): vale a passada que serve. null = nenhuma serve.
+function driveRadarOnRoads(route, r, loc) {
+  const headAt = (i) => driveBearing(route.coords[i], route.coords[i + 1] || route.coords[i]);
+  if (r.mine || !Array.isArray(r.roads) || !r.roads.length || tobaRadarRoadOk(r.roads, headAt(loc.seg))) return loc;
+  let best = null;
+  for (let i = 0; i < route.coords.length - 1; i += 1) {
+    const pr = driveProjectOnSegment([r.lat, r.lng], route.coords[i], route.coords[i + 1]);
+    if (pr.dist > DRIVE_RADAR_NEAR_M || (best && pr.dist >= best.dist) || !tobaRadarRoadOk(r.roads, headAt(i))) continue;
+    best = { seg: i, dist: pr.dist, along: route.cum[i] + pr.t * (route.cum[i + 1] - route.cum[i]) };
+  }
+  return best;
 }
 
 // Radares a até 18 m da linha da rota: [{ lat, lng, along, seg, limit, dirs, mine? }]
@@ -556,6 +589,7 @@ async function driveRadarsInBox(s, w, n, e) {
 // pro Overpass; fora de SP (ou Pardal fora do ar sem cópia) é o Overpass como antes. Em cima
 // disso entram as ✏ marcações do Rafa (📸 tem radar / 🚫 não tem). Radar com sentido
 // conhecido só vale se bate com o rumo da rota ali (pista do outro lado fica de fora).
+// v2.81: o do Overpass também tem que estar numa via que serve pra rota (driveRadarRoads).
 async function driveFetchRadars(route) {
   if (!route?.coords?.length || route.distance > 150000) return [];
   let s = 90;
@@ -575,12 +609,18 @@ async function driveFetchRadars(route) {
   const hasRadarDb = typeof tobaRadarMerge === "function";
   const pardal = hasRadarDb && tobaRadarInSp(...box) ? await tobaRadarPardal() : null;
   const osm = pardal ? [] : await driveRadarsInBox(...box);
-  const base = osm.map(([lat, lng, lim]) => ({ lat, lng, lim: lim || 0, dirs: [] }));
+  if (hasRadarDb && osm.length) {
+    const near = (r) => (driveLocateOnRoute(route, [r[0], r[1]], 0)?.dist ?? Infinity) <= DRIVE_RADAR_NEAR_M;
+    await driveRadarRoads(osm, near, box.map((v) => v.toFixed(2)).join(","));
+  }
+  const base = osm.map(([lat, lng, lim, , roads]) => ({ lat, lng, lim: lim || 0, dirs: [], roads }));
   const all = hasRadarDb ? tobaRadarMerge(base, box, pardal, tobaRadarFixes()) : base;
   const out = [];
   all.forEach((r) => {
-    const loc = driveLocateOnRoute(route, [r.lat, r.lng], 0);
+    let loc = driveLocateOnRoute(route, [r.lat, r.lng], 0);
     if (!loc || loc.dist > DRIVE_RADAR_NEAR_M) return;
+    if (hasRadarDb) loc = driveRadarOnRoads(route, r, loc);
+    if (!loc) return;
     const a = route.coords[loc.seg];
     const b = route.coords[loc.seg + 1] || a;
     if (hasRadarDb && r.dirs.length && !tobaRadarDirOk(r.dirs, driveBearing(a, b))) return;

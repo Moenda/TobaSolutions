@@ -4693,3 +4693,20 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Raio-X › Recordes › confira "seguidos na meta de sono".
 
 **Commit sugerido:** `v2.80 - Recordes: sequencia de sono conta a noite inteira`
+
+---
+
+## v2.81 — Radar do celular olha a pista
+
+**Arquivos novos/alterados:** `TobaRacing/TobaDrive/js/drive-radar.js`, `TobaRacing/TobaDrive/js/drive-route.js`, `testes/radar-via.test.js` (NOVO).
+
+1. **Fora de SP, menos radar que não é teu:** o Toba Drive do celular não avisa mais radar que está desenhado na ponte, na rua que cruza ou na pista de mão única contrária.
+2. **Na dúvida, avisa:** se o mapa não souber em que rua o radar está, ou se a consulta demorar, o radar continua na lista.
+3. **Dentro de SP não muda nada:** ali a lista é a do Pardal, que já vem com o sentido. Tuas marcações 📸 e 🚫 também seguem iguais.
+4. **Android Auto:** fica como estava.
+
+**Dados:** Nenhuma mudança no banco. Só o cache de radares deste aparelho guarda também a rua de cada radar.
+
+**Como testar:** Toba Drive no celular, numa rota fora de SP que passe por viaduto ou pista dupla. Os radares da tua pista têm que aparecer; os da ponte ou da outra pista, não.
+
+**Commit sugerido:** `v2.81 - Radar do celular olha a pista (ponte e contramao fora)`
