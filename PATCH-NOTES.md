@@ -4531,3 +4531,23 @@ Arquivos: `TobaDiet/js/diet.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/css/di
 **Como testar:** Ozemtoba › Hoje › toca num 🍴 e vê a fatia acender › abre uma refeição › volta um dia no ‹ › confere as cores no Plano.
 
 **Commit sugerido:** `v2.71 - Ozemtoba: Hoje com a roda do dia, cor e icone por refeicao`
+
+---
+
+## v2.72 — Lindamento parte 1: cada app com a sua cor
+
+- 🎨 **A entrada de cada app virou quadradinhos coloridos**, no estilo do menu novo do Raio-X. Tudo continua na mesma ordem e abre no mesmo lugar.
+- 🔢 **Cada quadradinho já conta a novidade**: livre hoje no Bank, passos e hora de deitar no Health, km/l no Racing, itens da lista no Kitchen, tempo de tela no Routine.
+- 🙈 Se você esconde os valores na tela inicial, eles ficam escondidos ali também.
+- ✨ **Todo app ganhou um brilho de leve com a cor dele** no topo, botões com mais vida e aba escolhida na cor do app.
+- 🟢 **Os números puxam a cor do quadradinho**: verde fica verde, vermelho fica vermelho.
+- ☑️ As caixinhas de marcar cinzas viraram caixinhas do Toba.
+- 🏋️ O aviso comprido de "mudou de casa" no Health e no Fit virou atalho.
+
+Arquivos: `assets/toba-common.css`, `assets/toba-common.js`, os `-Index.html` do Bank, Health, Fit, Routine, Kitchen, Racing e Turism, `TobaFit/js/fit-hub.js`, `TobaFit/css/fit-base.css`, `TobaHealth/css/health-base.css`, `TobaTurism/css/turism-base.css`, `_molde-app/TobaMolde-Index.html`, `CLAUDE.md`.
+
+**Dados:** nada muda, os quadradinhos só leem.
+
+**Como testar:** abre cada app pela tela inicial › confere se o número do quadradinho bate com a tela de dentro › marca uma caixinha na Lista de compras.
+
+**Commit sugerido:** `v2.72 - Lindamento 1: base com cor e hubs em quadradinhos`

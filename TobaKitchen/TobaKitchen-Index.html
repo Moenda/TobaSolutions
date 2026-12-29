@@ -33,34 +33,38 @@
 
     <div class="toba-kicker">Bora cozinhar sem incendiar a casa?</div>
     <nav class="toba-hub-list" aria-label="Módulos do Toba Kitchen">
-      <a class="toba-hub-card" href="TobaKitchen-Receitas.html">
+      <a class="toba-hub-card" href="TobaKitchen-Receitas.html" style="--hc: var(--c-coral)">
         <span class="toba-hub-icon">📖</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Livro de Receitas</span>
-          <span class="toba-hub-desc" id="hubBookDesc">Receitas por refeição, busca pelo que tem em casa e modo cozinha.</span>
+          <span class="toba-hub-val" id="hubBookVal" hidden></span>
+          <span class="toba-hub-desc" id="hubBookDesc">Busca pelo que tem em casa</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaKitchen-Receitas.html?sorvetes=1">
+      <a class="toba-hub-card" href="TobaKitchen-Receitas.html?sorvetes=1" style="--hc: var(--c-rosa)">
         <span class="toba-hub-icon">🍦</span>
         <span class="toba-hub-text">
-          <span class="toba-hub-title">Sorvetes Ninja CREAMi</span>
+          <span class="toba-hub-title">Sorvetes CREAMi</span>
+          <span class="toba-hub-val" id="hubIceVal" hidden></span>
           <span class="toba-hub-desc" id="hubIceDesc">Sorvete fit com whey e fruta, kcal e proteína por pote e o jeito certo de bater.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaKitchen-Semana.html">
+      <a class="toba-hub-card" href="TobaKitchen-Semana.html" style="--hc: var(--c-azul)">
         <span class="toba-hub-icon">📅</span>
         <span class="toba-hub-text">
-          <span class="toba-hub-title">Programação da Semana</span>
+          <span class="toba-hub-title">Semana</span>
+          <span class="toba-hub-val" id="hubWeekVal" hidden></span>
           <span class="toba-hub-desc" id="hubWeekDesc">Escolhe o que comer cada dia e o Toba monta a lista do mercado.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaKitchen-Compras.html">
+      <a class="toba-hub-card" href="TobaKitchen-Compras.html" style="--hc: var(--c-verde)">
         <span class="toba-hub-icon">🛒</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Lista de compras</span>
+          <span class="toba-hub-val" id="hubShopVal" hidden></span>
           <span class="toba-hub-desc" id="hubShopDesc">Ingredientes das receitas + o que mais precisar, por seção do mercado.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
@@ -79,25 +83,28 @@
     // O Hub só mostra um resumo; quem grava são os módulos (e a ⚙️ com backup).
     function renderKitchenHub() {
       const k = calcKitchenSummary(kitchenDb);
-      document.getElementById("hubBookDesc").textContent = `${KITCHEN_RECIPES.length} receitas no livro · ${k.distinct} já testadas`;
+      tobaHubVal("hubBookVal", KITCHEN_RECIPES.length, "receitas");
+      tobaHubVal("hubWeekVal", k.weekPlanned || "", k.weekPlanned === 1 ? "refeição" : "refeições");
       document.getElementById("hubWeekDesc").textContent = k.todayPlan.length
         ? `Hoje: ${k.todayPlan.map((r) => `${r.emoji} ${r.name}`).join(", ")}`
         : k.weekPlanned
-          ? `${k.weekPlanned} ${k.weekPlanned === 1 ? "receita programada" : "receitas programadas"} nesta semana`
-          : "Escolhe o que comer cada dia e o Toba monta a lista do mercado.";
+          ? "Hoje tá livre, inventa moda"
+          : "Escolhe o que comer cada dia e o Toba monta a lista";
       // v2.18: 🍦 freezer da CREAMi
       const freezer = kitchenIceFreezerOf(kitchenDb);
       const readyPints = freezer.filter((p) => !kitchenIceLeftMs(p)).length;
       const icePints = kitchenIceEatenOf(kitchenDb).length;
+      tobaHubVal("hubIceVal", freezer.length || "", "no freezer");
       document.getElementById("hubIceDesc").textContent = freezer.length
-        ? `🧊 ${freezer.length} no freezer${readyPints ? ` · ${readyPints} ${readyPints === 1 ? "pronto" : "prontos"} pra bater!` : ""}`
+        ? readyPints ? `🧊 ${readyPints} ${readyPints === 1 ? "pronto" : "prontos"} pra bater!` : "🧊 Congelando, segura a ansiedade"
         : icePints
           ? `${icePints} ${icePints === 1 ? "pote comido" : "potes comidos"} · ${KITCHEN_ICE_RECIPES.length} receitas fit`
-          : "Sorvete fit com whey e fruta, kcal e proteína por pote e o jeito certo de bater.";
+          : "Fit, com whey e fruta, e o jeito certo de bater";
       const pending = kitchenShoppingPending(kitchenDb, kitchenWeekMonday());
+      tobaHubVal("hubShopVal", pending || "", pending === 1 ? "item" : "itens");
       document.getElementById("hubShopDesc").textContent = pending
-        ? `${pending} ${pending === 1 ? "item" : "itens"} pra pegar no mercado`
-        : "Ingredientes das receitas + o que mais precisar, por seção do mercado.";
+        ? "Pra pegar no mercado, por seção"
+        : "Ingredientes das receitas e o que mais precisar";
       const tile = (label, value, sub) => `
         <div class="toba-stat">
           <span class="toba-stat-label">${label}</span>

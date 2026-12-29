@@ -33,41 +33,49 @@
 
     <div class="toba-kicker">Como tá a máquina por dentro, parça? 🫀</div>
     <nav class="toba-hub-list" aria-label="Módulos do Toba Health">
-      <a class="toba-hub-card" href="TobaHealth-Relogio.html">
+      <a class="toba-hub-card" href="TobaHealth-Relogio.html" style="--hc: var(--c-verde)">
         <span class="toba-hub-icon">🩻</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Raio-X</span>
-          <span class="toba-hub-desc">Sono, passos, calorias, batimento e o corpo por dentro, tudo do ⌚ relógio.</span>
+          <span class="toba-hub-val" id="hubWatchVal" hidden></span>
+          <span class="toba-hub-desc">Sono, passos e o corpo por dentro</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaHealth-Boss.html">
+      <a class="toba-hub-card" href="TobaHealth-Boss.html" style="--hc: var(--c-azul)">
         <span class="toba-hub-icon">👿</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Boss do Sono</span>
-          <span class="toba-hub-desc">Deita um pouco mais cedo a cada nível, larga o celular e derruba o Lich da Insônia.</span>
+          <span class="toba-hub-val" id="hubBossVal" hidden></span>
+          <span class="toba-hub-desc">Deita cedo e derruba o Lich</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaHealth-Despertador.html">
+      <a class="toba-hub-card" href="TobaHealth-Despertador.html" style="--hc: var(--c-laranja)">
         <span class="toba-hub-icon">⏰</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Despertador</span>
-          <span class="toba-hub-desc">Só cala com conta, carneiro ou chacoalhão. Sonzinho não acorda ninguém.</span>
+          <span class="toba-hub-val" id="hubWakeVal" hidden></span>
+          <span class="toba-hub-desc">Só cala com conta ou chacoalhão</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaHealth-Pesagem.html">
+      <a class="toba-hub-card" href="TobaHealth-Pesagem.html" style="--hc: var(--c-roxo)">
         <span class="toba-hub-icon">⚖️</span>
         <span class="toba-hub-text">
-          <span class="toba-hub-title">Pesagem & Bioimpedância</span>
-          <span class="toba-hub-desc">Peso, métricas da balança e a evolução das banhas (⌐■-■).</span>
+          <span class="toba-hub-title">Pesagem</span>
+          <span class="toba-hub-val" id="hubWeightVal" hidden></span>
+          <span class="toba-hub-desc">A evolução das banhas (⌐■-■)</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
     </nav>
 
-    <p class="health-moved">💡 Mudou de casa: os 🏋️ treinos (Saitama, elástico, caminhada, alongamento e o Hall) agora são do <a href="../TobaFit/TobaFit-Index.html">🏋️ Toba Fit</a> e o 📱 Toba Screen foi pro <a href="../TobaRoutine/TobaRoutine-Index.html">⚡ Toba Routine</a>. Os dados não mudaram de lugar.</p>
+    <div class="toba-hub-links">
+      <span>Tá procurando?</span>
+      <a href="../TobaFit/TobaFit-Index.html">🏋️ Treinos</a>
+      <a href="../TobaRoutine/TobaRoutine-Screen.html">📱 Tempo de tela</a>
+    </div>
   </main>
 
   <script src="../assets/toba-common.js"></script>
@@ -75,6 +83,38 @@
   <script src="js/health-core.js"></script>
   <script src="js/health-metrics.js"></script>
   <script src="js/screen-core.js"></script>
+  <script>
+    // O Hub só LÊ: um número por quadradinho (v2.72). Peso escondido no card da home = escondido aqui.
+    function renderHealthHub() {
+      const today = toIsoDate();
+      const day = ((healthDb.watch || {}).days || {})[today] || {};
+      const steps = Math.round(Number(day.steps) || 0);
+      tobaHubVal("hubWatchVal", steps ? steps.toLocaleString("pt-BR") : "", "passos hoje");
+      const boss = calcSleepBoss(healthDb).current;
+      tobaHubVal("hubBossVal", boss ? sleepBossClock(boss.target) : "", "na cama");
+      let wake = "";
+      try {
+        const cfg = TOBA_NATIVE && typeof TOBA_NATIVE.wakeStatus === "function" ? JSON.parse(TOBA_NATIVE.wakeStatus()) : null;
+        wake = cfg && cfg.next && !cfg.next.test && Number(cfg.next.at) > 0 ? new Date(Number(cfg.next.at)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+      } catch (err) {
+        wake = "";
+      }
+      tobaHubVal("hubWakeVal", wake, "é o próximo");
+      let hide = false;
+      try {
+        hide = Boolean((JSON.parse(localStorage.getItem("toba_health_card_config") || "null") || {}).privacy);
+      } catch (err) {
+        hide = true;
+      }
+      const h = calcHealthSummary(healthDb);
+      tobaHubVal("hubWeightVal", h.weight ? (hide ? "**" : formatDec1(h.weight)) : "", "kg");
+    }
+    window.onHealthDataReplaced = renderHealthHub;
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) location.reload();
+    });
+    renderHealthHub();
+  </script>
   <script src="../assets/pwa-register.js"></script>
 </body>
 

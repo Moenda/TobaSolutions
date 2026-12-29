@@ -33,19 +33,20 @@
 
     <div class="toba-kicker">O mundo é grande e o rolê é logo ali 🧭</div>
     <nav class="toba-hub-list" aria-label="Módulos do Toba Tourism">
-      <a class="toba-hub-card" href="TobaTurism-Places.html">
+      <a class="toba-hub-card" href="TobaTurism-Places.html" style="--hc: var(--c-agua)">
         <span class="toba-hub-icon">📍</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Toba Places</span>
-          <span class="toba-hub-desc" id="hubPlacesDesc">Listas de lugares pra visitar: cafés, bares, mirantes... com link do Maps e anotação.</span>
+          <span class="toba-hub-val" id="hubPlacesVal" hidden></span>
+          <span class="toba-hub-desc" id="hubPlacesDesc">Cafés, bares, mirantes... com mapa e anotação</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <div class="toba-hub-card is-soon" role="button" tabindex="0" data-click="soonTravel">
+      <div class="toba-hub-card is-soon" role="button" tabindex="0" data-click="soonTravel" style="--hc: var(--c-anil)">
         <span class="toba-hub-icon">✈️</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Toba Travel <span class="tr-soon">SOON</span></span>
-          <span class="toba-hub-desc">Viagens com roteiro, mala e gastos. Tá no forno 🔥</span>
+          <span class="toba-hub-desc">Roteiro, mala e gastos 🔥</span>
         </span>
         <span class="toba-hub-chevron">🔒</span>
       </div>
@@ -64,10 +65,11 @@
     function renderTurismHub() {
       const s = calcTurismSummary(turismDb);
       document.getElementById("hubPlacesDesc").textContent = s.places
-        ? `${s.want} ${s.want === 1 ? "lugar" : "lugares"} pra ir · ${s.been} já ${s.been === 1 ? "visitado" : "visitados"} em ${s.lists} ${s.lists === 1 ? "lista" : "listas"}`
+        ? `${s.been} já ${s.been === 1 ? "visitado" : "visitados"}, em ${s.lists} ${s.lists === 1 ? "lista" : "listas"}`
         : s.lists
           ? `${s.lists} ${s.lists === 1 ? "lista criada" : "listas criadas"}, bora encher de lugar!`
-          : "Listas de lugares pra visitar: cafés, bares, mirantes... com link do Maps e anotação.";
+          : "Cafés, bares, mirantes... com mapa e anotação";
+      tobaHubVal("hubPlacesVal", s.places ? s.want : "", "pra ir");
       const tile = (label, value, sub) => `
         <div class="toba-stat">
           <span class="toba-stat-label">${label}</span>

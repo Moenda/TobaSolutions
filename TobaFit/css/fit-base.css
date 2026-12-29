@@ -35,14 +35,6 @@ details.card + .card {
   margin-top: 0;
 }
 
-/* Hub: aviso de onde foi parar cada coisa */
-.fit-moved {
-  margin-top: 1rem;
-  font-size: 0.8rem;
-  color: var(--muted);
-  line-height: 1.45;
-}
-
 .fit-empty-span {
   grid-column: 1 / -1;
 }

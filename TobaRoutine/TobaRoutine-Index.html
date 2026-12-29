@@ -37,45 +37,50 @@
 
     <div class="toba-kicker">Qual vai ser hoje, parça?</div>
     <nav class="toba-hub-list" aria-label="Módulos do Toba Routine">
-      <a class="toba-hub-card" href="TobaRoutine-Rotina.html">
+      <a class="toba-hub-card" href="TobaRoutine-Rotina.html" style="--hc: var(--c-ouro)">
         <span class="toba-hub-icon">🔁</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Rotina</span>
+          <span class="toba-hub-val" id="hubRoutineVal" hidden></span>
           <span class="toba-hub-desc" id="hubRoutineDesc">Tarefas de todo dia, semana e mês com XP.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaRoutine-Task.html">
+      <a class="toba-hub-card" href="TobaRoutine-Task.html" style="--hc: var(--c-azul)">
         <span class="toba-hub-icon">🛠️</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Task</span>
+          <span class="toba-hub-val" id="hubTaskVal" hidden></span>
           <span class="toba-hub-desc" id="hubTaskDesc">Pintar o quarto, consertar a privada... o Toba acha o dia.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaRoutine-Calendar.html">
+      <a class="toba-hub-card" href="TobaRoutine-Calendar.html" style="--hc: var(--c-rosa)">
         <span class="toba-hub-icon">📅</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Calendar</span>
+          <span class="toba-hub-val" id="hubCalendarVal" hidden></span>
           <span class="toba-hub-desc" id="hubCalendarDesc">Cirurgia, churrasco, viagem: o que tem dia marcado.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
       <!-- v2.45: 🌱 Toba Garden (dados no garden do TOBA_ROUTINE_DB) -->
-      <a class="toba-hub-card" href="TobaRoutine-Garden.html">
+      <a class="toba-hub-card" href="TobaRoutine-Garden.html" style="--hc: var(--c-verde)">
         <span class="toba-hub-icon">🌱</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Toba Garden</span>
+          <span class="toba-hub-val" id="hubGardenVal" hidden></span>
           <span class="toba-hub-desc" id="hubGardenDesc">Tuas plantas, a rega certa e a previsão do tempo.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
       <!-- v2.17: 📱 Toba Screen veio do Health (tempo de tela é hábito). Dados seguem no TOBA_HEALTH_DB -->
-      <a class="toba-hub-card" href="TobaRoutine-Screen.html">
+      <a class="toba-hub-card" href="TobaRoutine-Screen.html" style="--hc: var(--c-roxo)">
         <span class="toba-hub-icon">📱</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Toba Screen</span>
-          <span class="toba-hub-desc">Teu tempo de tela: ranking dos apps, mapa das horas e do mês, celular x sono.</span>
+          <span class="toba-hub-val" id="hubScreenVal" hidden></span>
+          <span class="toba-hub-desc">Ranking dos apps e celular x sono</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
@@ -114,25 +119,39 @@
     function renderRoutineHub() {
       const today = toIsoDate();
       const summary = calcRoutineToday(routineDb, today);
+      tobaHubVal("hubRoutineVal", summary.total ? `${summary.done}/${summary.total}` : "", "feitas hoje");
       document.getElementById("hubRoutineDesc").textContent = summary.total
-        ? `Hoje: ${summary.done}/${summary.total} feitas${summary.overdue ? ` · ⏰ ${summary.overdue} atrasadas` : ""}.`
+        ? summary.overdue ? `⏰ ${summary.overdue} ${summary.overdue === 1 ? "atrasada" : "atrasadas"}, bora` : summary.done >= summary.total ? "Tudo feito, lenda 😎" : "Sem atraso, segue o baile"
         : "Tarefas de todo dia, semana e mês com XP.";
       const oneoffs = (routineDb.oneoffs || []).filter((o) => !o.archivedAt && !o.doneAt);
       const queue = oneoffs.filter((o) => routineOneoffStatus(o, today).toPlan > 0).length;
       const todayCount = oneoffs.filter((o) => o.sessions.some((s) => s.date === today && !s.doneAt)).length;
+      tobaHubVal("hubTaskVal", oneoffs.length || "", oneoffs.length === 1 ? "aberta" : "abertas");
       document.getElementById("hubTaskDesc").textContent = oneoffs.length
-        ? [todayCount ? `🎯 ${todayCount} pra hoje` : "", queue ? `📥 ${queue} na fila` : "", `${oneoffs.length} em aberto`].filter(Boolean).join(" · ")
-        : "Pintar o quarto, consertar a privada... o Toba acha o dia.";
+        ? [todayCount ? `🎯 ${todayCount} pra hoje` : "", queue ? `📥 ${queue} na fila` : ""].filter(Boolean).join(" · ") || "Todas com dia marcado"
+        : "Pintar o quarto, consertar a privada... o Toba acha o dia";
       // Calendar (v1.49): o próximo evento
       const nextEvent = routineUpcomingEvents(routineDb)[0];
+      const countdown = nextEvent ? routineEventCountdown(nextEvent, today) : "";
+      tobaHubVal("hubCalendarVal", countdown && countdown.charAt(0).toUpperCase() + countdown.slice(1));
       document.getElementById("hubCalendarDesc").textContent = nextEvent
-        ? `🔜 ${nextEvent.emoji} ${nextEvent.name} ${routineEventCountdown(nextEvent, today)} (${nextEvent.date.slice(8, 10)}/${nextEvent.date.slice(5, 7)})`
-        : "Cirurgia, churrasco, viagem: o que tem dia marcado.";
+        ? `${nextEvent.emoji} ${nextEvent.name} (${nextEvent.date.slice(8, 10)}/${nextEvent.date.slice(5, 7)})`
+        : "Cirurgia, churrasco, viagem: o que tem dia marcado";
       // Garden (v2.45): quem tá com sede hoje
       const garden = gardenSummary(routineDb, today);
+      tobaHubVal("hubGardenVal", garden.total || "", garden.total === 1 ? "planta" : "plantas");
       document.getElementById("hubGardenDesc").textContent = garden.total
-        ? [garden.water.length ? `💧 ${garden.water.length} pra regar hoje` : garden.rain.length ? "🌧️ A chuva rega hoje" : "😎 Tudo regado", `🪴 ${garden.total} planta${garden.total > 1 ? "s" : ""}`].join(" · ")
-        : "Tuas plantas, a rega certa e a previsão do tempo.";
+        ? garden.water.length ? `💧 ${garden.water.length} pra regar hoje` : garden.rain.length ? "🌧️ A chuva rega hoje" : "😎 Tudo regado"
+        : "Tuas plantas, a rega certa e a previsão do tempo";
+      // Screen (v2.72): tempo de tela de hoje, só leitura do banco do Health
+      let screenMin = null;
+      try {
+        const day = (((JSON.parse(localStorage.getItem("TOBA_HEALTH_DB") || "null") || {}).screen || {}).days || {})[today];
+        screenMin = day && Number.isFinite(Number(day.t)) ? Number(day.t) / 60 : null;
+      } catch (err) {
+        screenMin = null;
+      }
+      tobaHubVal("hubScreenVal", screenMin === null ? "" : routineFormatMinutes(screenMin), "hoje");
       const monday = routineAddDays(today, -((new Date().getDay() + 6) % 7));
       document.getElementById("hubWeekFree").innerHTML = TOBA_WEEK_DAYS.map(([, label], i) => {
         const day = routineAddDays(monday, i);

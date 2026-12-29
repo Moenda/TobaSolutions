@@ -33,27 +33,30 @@
 
     <div class="toba-kicker">Qual vai ser hoje, magnata?</div>
     <nav class="toba-hub-list" aria-label="Módulos do Toba Bank">
-      <a class="toba-hub-card" href="TobaBank-Gastos.html">
+      <a class="toba-hub-card" href="TobaBank-Gastos.html" style="--hc: var(--c-verde)">
         <span class="toba-hub-icon">💸</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Controle de Gastos</span>
-          <span class="toba-hub-desc">Orçamento do dia, parcelas e contas fixas.</span>
+          <span class="toba-hub-val" id="hubSpendVal" hidden></span>
+          <span class="toba-hub-desc">Orçamento do dia, parcelas e contas fixas</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaBank-Investimento.html">
+      <a class="toba-hub-card" href="TobaBank-Investimento.html" style="--hc: var(--c-roxo)">
         <span class="toba-hub-icon">📈</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Investimentos</span>
-          <span class="toba-hub-desc">Carteira, rendimentos e cofrinhos.</span>
+          <span class="toba-hub-val" id="hubInvVal" hidden></span>
+          <span class="toba-hub-desc">Carteira, rendimento e cofrinhos</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaBank-Raxador.html">
+      <a class="toba-hub-card" href="TobaBank-Raxador.html" style="--hc: var(--c-laranja)">
         <span class="toba-hub-icon">🍕</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Raxador</span>
-          <span class="toba-hub-desc">Divide rolês, viagens e a conta da galera.</span>
+          <span class="toba-hub-val" id="hubSplitVal" hidden></span>
+          <span class="toba-hub-desc">Divide o rolê com a galera</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
@@ -63,9 +66,31 @@
   <script src="../assets/toba-common.js"></script>
   <script src="../assets/toba-cloud.js"></script>
   <script src="js/bank-core.js"></script>
+  <script src="js/bank-metrics.js"></script>
   <script>
-    // O Hub não tem tela de dados; só carrega o banco para a ⚙️ (backup).
-    document.addEventListener("DOMContentLoaded", loadDatabase);
+    // O Hub só LÊ: um número por quadradinho (v2.72). Valor escondido no card da home = escondido aqui.
+    function renderBankHub() {
+      if (!isDbLoaded) return;
+      let hide = false;
+      try {
+        hide = Boolean((JSON.parse(localStorage.getItem("toba_bank_card_config") || "null") || {}).privacy);
+      } catch (err) {
+        hide = true;
+      }
+      const m = calcBankMonthSummary(db);
+      tobaHubVal("hubSpendVal", m.baseDailyBudget > 0 ? (hide ? "R$ ***" : formatCurrency(m.todayAvailable)) : "", "livre hoje");
+      const funds = (db.investmentFunds || []).filter((f) => f && !f.isFinished).length;
+      tobaHubVal("hubInvVal", funds || "", funds === 1 ? "ativo" : "ativos");
+      const groups = (db.splitterGroups || []).filter((g) => g && !g.isFinished).length;
+      tobaHubVal("hubSplitVal", groups || "", groups === 1 ? "conta aberta" : "contas abertas");
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      loadDatabase();
+      renderBankHub();
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) location.reload();
+    });
   </script>
   <script src="../assets/pwa-register.js"></script>
 </body>

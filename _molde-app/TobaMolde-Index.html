@@ -32,12 +32,15 @@
     </header>
 
     <div class="toba-kicker">Frase de efeito do app aqui</div>
+    <!-- Quadradinhos: uma cor por módulo (--c-ouro, --c-verde, --c-azul, --c-laranja, --c-rosa, --c-agua,
+         --c-roxo, --c-lima, --c-anil, --c-coral). Número vivo: tobaHubVal("hubModuloVal", 7, "itens") -->
     <nav class="toba-hub-list" aria-label="Módulos do Toba Molde">
-      <a class="toba-hub-card" href="TobaMolde-Modulo.html">
+      <a class="toba-hub-card" href="TobaMolde-Modulo.html" style="--hc: var(--c-azul)">
         <span class="toba-hub-icon">📋</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Módulo de exemplo</span>
-          <span class="toba-hub-desc">Uma linha dizendo o que ele faz.</span>
+          <span class="toba-hub-val" id="hubModuloVal" hidden></span>
+          <span class="toba-hub-desc">Uma linha curta dizendo o que ele faz</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>

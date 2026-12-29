@@ -23,7 +23,6 @@
 
 .tr-soon {
   display: inline-block;
-  margin-left: 4px;
   padding: 1px 6px;
   border-radius: 6px;
   border: 1px solid var(--border);

@@ -486,6 +486,18 @@ function tobaStoreDb(key, backupKey, text) {
 }
 
 /* ---------------------------------------------------------------------
+ * Hub: número vivo do quadradinho (v2.72). Só leitura; sem número, some.
+ *   tobaHubVal("hubFuelVal", "11,8", "km/l")
+ * ------------------------------------------------------------------- */
+function tobaHubVal(id, value, unit = "") {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const has = value !== null && value !== undefined && value !== "";
+  el.hidden = !has;
+  el.innerHTML = has ? `${escapeHtml(String(value))}${unit ? ` <small>${escapeHtml(unit)}</small>` : ""}` : "";
+}
+
+/* ---------------------------------------------------------------------
  * Estado vazio
  *   el.innerHTML = tobaEmpty("🧾", "Nenhum gasto ainda", "Toque em + Gasto para começar.");
  * ------------------------------------------------------------------- */
@@ -793,7 +805,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v2.71";
+const TOBA_PATCH_VERSION = "v2.72";
 
 // v2.21: faxina de chave que ninguém lê mais (só apaga, nunca é dado do usuário).
 // toba_mapbox_state = plano B do mapa clássico do Drive (v1.69), sem uso desde v1.70.

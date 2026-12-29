@@ -6,6 +6,11 @@ function renderFitHub() {
   if (!box) return;
   const h = calcHealthSummary(typeof healthDb === "object" ? healthDb : {});
   const n = (v, d = 0) => (Number(v) || 0).toLocaleString("pt-BR", { maximumFractionDigits: d });
+  // v2.72: número dos quadradinhos do hub
+  const ago = h.lastWorkoutDaysAgo;
+  tobaHubVal("hubTrainVal", ago === null ? "" : ago === 0 ? "Hoje" : ago === 1 ? "Ontem" : `Há ${ago} dias`, "o último");
+  const all = ((typeof healthDb === "object" && healthDb.workouts) || []).length;
+  tobaHubVal("hubHallVal", all ? n(all) : "", all === 1 ? "treino" : "treinos");
   const tile = (label, value, sub) => `
     <div class="toba-stat">
       <span class="toba-stat-label">${label}</span>

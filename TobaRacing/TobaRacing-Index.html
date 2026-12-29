@@ -34,34 +34,38 @@
     <div class="toba-kicker">Pé leve, bolso cheio. Ou não. 🏎️💨</div>
     <!-- v2.42: hub só com módulos (igual aos outros apps). Os números moram dentro de cada um. -->
     <nav class="toba-hub-list" aria-label="Módulos do Toba Racing">
-      <a class="toba-hub-card" href="TobaDrive/TobaDrive.html">
+      <a class="toba-hub-card" href="TobaDrive/TobaDrive.html" style="--hc: var(--c-azul)">
         <span class="toba-hub-icon">🧭</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Toba Drive</span>
+          <span class="toba-hub-val" id="hubNavVal" hidden></span>
           <span class="toba-hub-desc" id="hubNavDesc">GPS com voz e trânsito ao vivo. Destino da busca, dos favoritos ou do Toba Places.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaRacing-Combustivel.html">
+      <a class="toba-hub-card" href="TobaRacing-Combustivel.html" style="--hc: var(--c-laranja)">
         <span class="toba-hub-icon">⛽</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Combustível</span>
+          <span class="toba-hub-val" id="hubFuelVal" hidden></span>
           <span class="toba-hub-desc" id="hubFuelDesc">Anota cada abastecimento e o Toba mostra seu km/l tanque a tanque.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaRacing-Telemetria.html">
+      <a class="toba-hub-card" href="TobaRacing-Telemetria.html" style="--hc: var(--c-verde)">
         <span class="toba-hub-icon">📡</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Telemetria</span>
+          <span class="toba-hub-val" id="hubTeleVal" hidden></span>
           <span class="toba-hub-desc" id="hubTeleDesc">Raio-X do mês, trânsito, top rotas, radares, custo por km e sequência.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="TobaDrive/TobaDrive.html?tools=1">
+      <a class="toba-hub-card" href="TobaDrive/TobaDrive.html?tools=1" style="--hc: var(--c-roxo)">
         <span class="toba-hub-icon rcx-hub-ic">🛠️<i class="rcx-tool-badge" id="hubToolsBadge" hidden></i></span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Oficina</span>
+          <span class="toba-hub-val" id="hubToolsVal" hidden></span>
           <span class="toba-hub-desc" id="hubToolsDesc">Correções e Customizações do Drive: carango, limites, radares e o 📍 do carro.</span>
         </span>
         <span class="toba-hub-chevron">›</span>
@@ -98,21 +102,24 @@
       const kmText = (km) => driveFormatKm((Number(km) || 0) * 1000);
       document.getElementById("hubCarName").textContent = racingDb.car.name ? `🚗 ${racingDb.car.name}` : "Hub";
       document.getElementById("hubNavDesc").textContent = d.last
-        ? `Última: ${d.last.name} · ${kmText(d.last.km)} km${d.last.arrived ? " 🏁" : ""}${d.last.source === "auto" ? " 🚘" : ""}`
-        : "GPS com voz e trânsito ao vivo. Destino da busca, dos favoritos ou do Toba Places.";
+        ? `Última: ${d.last.name}${d.last.arrived ? " 🏁" : ""}${d.last.source === "auto" ? " 🚘" : ""}`
+        : "GPS com voz e trânsito ao vivo";
+      tobaHubVal("hubNavVal", d.last ? kmText(d.last.km) : "", "km");
       document.getElementById("hubFuelDesc").textContent = s.lastKml
-        ? `Último tanque: ${formatRacingKml(s.lastKml)} km/l · média ${formatRacingKml(s.avgKml)}`
+        ? `No último tanque. Média ${formatRacingKml(s.avgKml)}`
         : s.count
-          ? `${s.count} ${s.count === 1 ? "abastecimento anotado" : "abastecimentos anotados"} · o km/l sai no próximo tanque cheio`
-          : "Anota cada abastecimento e o Toba mostra seu km/l tanque a tanque.";
+          ? "O km/l sai no próximo tanque cheio"
+          : "Anota o abastecimento e sai o km/l";
+      tobaHubVal("hubFuelVal", s.lastKml ? formatRacingKml(s.lastKml) : "", "km/l");
       // 📡: uma linha do mês (o de agora; vazio = o passado)
       const now = toIsoDate().slice(0, 7);
       const hasNow = (drive.trips || []).some((t) => t && String(t.date || "").startsWith(now));
       const x = calcRacingXray(drive, racingDb, hasNow ? now : racingAddMonths(now, -1));
       const month = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(x.month.slice(5, 7)) - 1];
       document.getElementById("hubTeleDesc").textContent = x.cur.trips
-        ? `${month.charAt(0).toUpperCase()}${month.slice(1)}: ${kmText(x.cur.km)} km${x.cur.lostS >= 60 ? ` · 🚦 ${driveFormatDuration(x.cur.lostS)} no trânsito` : ""}${x.cost ? ` · ${formatCurrency(x.cost.value)}/km` : ""}`
-        : "Raio-X do mês, trânsito, top rotas, radares, custo por km e sequência.";
+        ? x.cur.lostS >= 60 ? `🚦 ${driveFormatDuration(x.cur.lostS)} no trânsito` : x.cost ? `${formatCurrency(x.cost.value)} por km` : "Trânsito, top rotas e radares"
+        : "Trânsito, top rotas, radares e custo por km";
+      tobaHubVal("hubTeleVal", x.cur.trips ? kmText(x.cur.km) : "", `km em ${month}`);
       // 🛠️: o que já foi corrigido e o que o carro marcou pra conferir
       const r = calcRacingRadars(drive, []);
       const bits = [
@@ -120,7 +127,9 @@
         r.radarAdd || r.radarDel ? `${r.radarAdd + r.radarDel} 📸` : "",
         r.reports ? `${r.reports} 📍 pra conferir` : "",
       ].filter(Boolean);
-      document.getElementById("hubToolsDesc").textContent = bits.length ? `Correções e Customizações: ${bits.join(" · ")}` : "Correções e Customizações do Drive: carango, limites, radares e o 📍 do carro.";
+      document.getElementById("hubToolsDesc").textContent = bits.length ? bits.join(" · ") : "Carango, limites, radares e o 📍 do carro";
+      const fixes = r.limitFixes + r.radarAdd + r.radarDel;
+      tobaHubVal("hubToolsVal", fixes || "", fixes === 1 ? "correção" : "correções");
       const badge = document.getElementById("hubToolsBadge");
       badge.hidden = !r.reports;
       badge.textContent = r.reports ? String(r.reports) : "";

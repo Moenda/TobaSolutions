@@ -31,21 +31,23 @@
       </div>
     </header>
 
-    <div class="toba-kicker">Bora ficar monstro (ou pelo menos tentar)? 👊</div>
+    <div class="toba-kicker">Bora ficar monstro? 👊</div>
     <nav class="toba-hub-list" aria-label="Módulos do Toba Fit">
-      <a class="toba-hub-card" href="TobaFit-Treinos.html">
+      <a class="toba-hub-card" href="TobaFit-Treinos.html" style="--hc: var(--c-coral)">
         <span class="toba-hub-icon">🏋️</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Treinos & Cargas</span>
-          <span class="toba-hub-desc">Força, elástico, Saitama, treino em casa, caminhada, alongamento e os treinos do ⌚ relógio.</span>
+          <span class="toba-hub-val" id="hubTrainVal" hidden></span>
+          <span class="toba-hub-desc">Força, Saitama, elástico e caminhada</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
-      <a class="toba-hub-card" href="../Toba-Perfil.html">
+      <a class="toba-hub-card" href="../Toba-Perfil.html" style="--hc: var(--c-ouro)">
         <span class="toba-hub-icon">🏆</span>
         <span class="toba-hub-text">
           <span class="toba-hub-title">Hall dos Heróis</span>
-          <span class="toba-hub-desc">A vida toda de treino: mapa de calor do boneco, marcos e troféus (lá no 🎮 Perfil).</span>
+          <span class="toba-hub-val" id="hubHallVal" hidden></span>
+          <span class="toba-hub-desc">Boneco de calor, marcos e troféus</span>
         </span>
         <span class="toba-hub-chevron">›</span>
       </a>
@@ -54,7 +56,11 @@
     <div class="section-title">🔥 Teu mês</div>
     <div class="toba-stats" id="fitHubStats"></div>
 
-    <p class="fit-moved">💡 Peso, balança, sono e o 🩻 Raio-X do relógio ficam no <a href="../TobaHealth/TobaHealth-Index.html">🫀 Toba Health</a>. Os dados são os mesmos de sempre: só mudou a porta de entrada.</p>
+    <div class="toba-hub-links">
+      <span>Tá procurando?</span>
+      <a href="../TobaHealth/TobaHealth-Pesagem.html">⚖️ Peso</a>
+      <a href="../TobaHealth/TobaHealth-Relogio.html">🩻 Raio-X</a>
+    </div>
   </main>
 
   <script src="../assets/toba-common.js"></script>

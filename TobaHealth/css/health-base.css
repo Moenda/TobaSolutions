@@ -35,10 +35,3 @@ details.card + .card {
   margin-top: 0;
 }
 
-/* v2.17: hub avisa onde foram parar os Treinos (Toba Fit) e o Toba Screen (Routine) */
-.health-moved {
-  margin-top: 1rem;
-  font-size: 0.8rem;
-  color: var(--muted);
-  line-height: 1.45;
-}
