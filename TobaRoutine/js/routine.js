@@ -103,7 +103,7 @@ function renderRoutineHero(today) {
       </div>
       <div class="rt-hero-text">
         <strong>${line}</strong>
-        <span>✨ +${formatPlayerNumber(xp)} XP de rotina hoje${summary.overdue ? ` · ⏰ ${summary.overdue} ${summary.overdue === 1 ? "atrasada" : "atrasadas"}` : ""}</span>
+        <span>✨ +${formatPlayerNumber(xp)} XP hoje${summary.overdue ? ` · ⏰ ${summary.overdue} ${summary.overdue === 1 ? "atrasada" : "atrasadas"}` : ""}</span>
       </div>
     </div>
     ${state ? `<a class="rt-hero-level" href="../Toba-Perfil.html">${renderPlayerAvatar(state, "sm")}<span><strong>Nível ${state.level} · ${escapeHtml(getPlayerLook(state).title.name)}</strong><span>${formatPlayerNumber(state.into)}/${formatPlayerNumber(state.need)} XP para o nível ${state.level + 1}</span>${renderPlayerBar(state.ratio)}</span><span class="rt-chevron">›</span></a>` : ""}`;
@@ -117,9 +117,9 @@ function renderRoutineNotice() {
   if (hasTimed && mode === "old-apk") {
     html = `<div class="hint-box">📲 Atualize o app Android (versão 1.2) para o Toba avisar e cobrar as tarefas com o app fechado.</div>`;
   } else if (hasTimed && mode === "app" && !TOBA_NATIVE.canPostNotifications()) {
-    html = `<button type="button" class="hint-box rt-notice-btn" data-click="enableRoutineNotify">🔕 As notificações do Toba estão desligadas. Toque para ligar as cobranças.</button>`;
+    html = `<button type="button" class="hint-box rt-notice-btn" data-click="enableRoutineNotify">🔕 Avisos desligados. Toque pra ligar as cobranças.</button>`;
   } else if (hasTimed && mode === "browser" && !tobaCanNotify()) {
-    html = `<button type="button" class="hint-box rt-notice-btn" data-click="enableRoutineNotify">🔔 Toque para permitir os avisos. No navegador eles só chegam com o Toba aberto (veja ⚙️).</button>`;
+    html = `<button type="button" class="hint-box rt-notice-btn" data-click="enableRoutineNotify">🔔 Toque pra ligar os avisos. No navegador, só com o Toba aberto.</button>`;
   }
   box.innerHTML = html;
 }

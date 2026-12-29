@@ -20,8 +20,17 @@
   flex-direction: column;
   gap: 12px;
   background:
-    radial-gradient(120% 120% at 0% 0%, rgba(227, 179, 65, 0.14), transparent 55%),
-    var(--surface);
+    radial-gradient(120% 120% at 0% 0%, rgba(227, 179, 65, 0.18), transparent 60%),
+    var(--surface-2);
+  border-color: rgba(227, 179, 65, 0.3);
+}
+
+.rt-hero + .card {
+  margin-top: 12px;
+}
+
+.rt-hero + div > .rt-notice-btn {
+  margin-top: 10px;
 }
 
 .rt-hero-top {
@@ -48,7 +57,7 @@
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--surface-2);
   font-weight: 900;
   font-size: 1rem;
 }
@@ -92,11 +101,12 @@
 }
 
 .rt-notice-btn {
+  display: block;
   width: 100%;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
-  color: inherit;
-  font: inherit;
+  font-family: inherit;
 }
 
 /* Listas de tarefas */
@@ -111,9 +121,9 @@
   align-items: center;
   gap: 10px;
   padding: 0.6rem 0.75rem;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-soft);
-  background: var(--surface);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--rt-tone, var(--accent)) 9%, var(--surface-2)), var(--surface-2) 60%);
   transition: opacity 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
 }
 
@@ -130,6 +140,7 @@
 }
 
 .rt-task.is-overdue {
+  --rt-tone: var(--red);
   border-color: rgba(248, 81, 73, 0.35);
 }
 
@@ -155,8 +166,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 2px solid var(--border);
-  background: var(--surface-2);
+  border: 2px solid color-mix(in srgb, var(--rt-tone, var(--accent)) 50%, var(--border));
+  background: transparent;
   color: #fff;
   font-size: 1.2rem;
   font-weight: 900;
@@ -217,10 +228,16 @@
 }
 
 .rt-day-label {
-  margin-top: 4px;
-  font-size: 0.7rem;
+  margin: 6px 0 2px;
+  font-size: 0.72rem;
   font-weight: 800;
   color: var(--coral);
+}
+
+/* Dia que ainda vem (Task agendada): dourado, vermelho é só pra atraso */
+.rt-day-label.is-next {
+  margin-bottom: 6px;
+  color: var(--accent);
 }
 
 .rt-more {
@@ -362,14 +379,14 @@
 }
 
 .rt-emoji-picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 5px;
   margin: -0.3rem 0 0.9rem;
 }
 
 .rt-emoji-pick {
-  width: 36px;
+  width: 100%;
   height: 36px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-soft);
@@ -400,14 +417,15 @@
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
+  letter-spacing: -0.2px;
   font-weight: 700;
   cursor: pointer;
   text-align: center;
 }
 
 .rt-segment input:checked + span {
-  background: var(--accent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
   border-color: var(--accent);
   color: #0d1117;
 }
@@ -926,4 +944,8 @@ a.rt-notice-btn {
 
 #eventSheet .check-row {
   margin: 0.8rem 0;
+}
+
+#oneoffSheet .check-row {
+  margin: 0.2rem 0 0.9rem;
 }

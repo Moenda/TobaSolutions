@@ -155,7 +155,7 @@ function openTaskSheet(task = null) {
   // 0 = não ocupa tempo (ex: dormir às 23h); vazio = chute pela dificuldade
   const minutes = task && task.minutes !== undefined ? Number(task.minutes) : "";
   const minuteOptions = ROUTINE_MINUTE_OPTIONS.includes(minutes) || minutes === "" ? ROUTINE_MINUTE_OPTIONS : [...ROUTINE_MINUTE_OPTIONS, minutes].sort((a, b) => a - b);
-  document.getElementById("taskMinutes").innerHTML = `<option value="">Chute pela dificuldade (15/30/60 min)</option>${minuteOptions
+  document.getElementById("taskMinutes").innerHTML = `<option value="">🎲 Chute pela dificuldade</option>${minuteOptions
     .map((m) => `<option value="${m}"${m === minutes ? " selected" : ""}>${m === 0 ? "0 min (não ocupa tempo)" : routineFormatMinutes(m)}</option>`).join("")}`;
   const difficulty = task ? task.difficulty : "medium";
   document.getElementById("taskDifficulty").innerHTML = Object.entries(ROUTINE_DIFFICULTIES).map(([key, d]) => `

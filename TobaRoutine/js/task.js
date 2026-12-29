@@ -90,7 +90,7 @@ function renderTaskPage() {
   document.getElementById("tkPlanned").innerHTML = plannedSessions.length
     ? `<div class="section-title">📅 Agendadas</div>${plannedSessions.map(({ oneoff, session }, i) => {
         const label = i === 0 || plannedSessions[i - 1].session.date !== session.date
-          ? `<div class="rt-day-label">${oneoffDayName(session.date, today)}</div>` : "";
+          ? `<div class="rt-day-label is-next">${oneoffDayName(session.date, today)}</div>` : "";
         return `${label}<div class="rt-list">${renderOneoffSessionRow(oneoff, session, { today })}</div>`;
       }).join("")}`
     : "";

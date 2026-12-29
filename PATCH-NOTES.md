@@ -4569,3 +4569,23 @@ Arquivos: `index.html`, `assets/portal.css`, `assets/portal-views.js`, `assets/p
 **Como testar:** tela inicial › ⚙️ › Painel › passa pelas 4 visões.
 
 **Commit sugerido:** `v2.73 - Lindamento 2: home com a cor de cada app`
+
+---
+
+## v2.74 — Lindamento parte 3: Routine
+
+- ⚡ **Rotina**: tarefas com um tom dourado, atrasadas com um tom vermelho, e a bolinha de marcar mais visível.
+- 🔔 O aviso das notificações perdeu aquela borda branca e ficou curtinho.
+- 🛠️ **Task**: o dia que ainda vem aparece em dourado. Vermelho é só pra atraso.
+- 📅 **Calendar**: o resumo e o mês não ficam mais grudados.
+- ✍️ **Criar tarefa, task e evento**: emojis alinhados certinho e a caixinha de marcar sempre no canto direito.
+- 📱 **Toba Screen**: o número cabe dentro do anel quando passa de 100% e os nomes dos quadradinhos aparecem inteiros.
+- 💬 As caixas de dica azuis e verdes de todos os apps ficaram arredondadas.
+
+Arquivos: `assets/toba-common.css`, `assets/toba-common.js`, `TobaRoutine/css/routine-base.css`, `TobaRoutine/css/screen-routine.css`, `TobaRoutine/js/routine.js`, `TobaRoutine/js/routine-task-sheet.js`, `TobaRoutine/js/task.js`.
+
+**Dados:** nada muda, é só visual.
+
+**Como testar:** Rotina › marca e desmarca uma tarefa › + Tarefa › confere a folha › Toba Screen › olha o anel.
+
+**Commit sugerido:** `v2.74 - Lindamento 3: Routine e tempo de tela`
