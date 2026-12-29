@@ -1131,10 +1131,7 @@ function wgShopToggle(el, event) {
     db.shopping[monday] = week;
   }
   if (!db.version) db.version = 1;
-  try {
-    if (raw) localStorage.setItem("TOBA_KITCHEN_DB_AUTO_BACKUP", raw);
-    localStorage.setItem("TOBA_KITCHEN_DB", JSON.stringify(db));
-  } catch (e) {
+  if (!tobaStoreDb("TOBA_KITCHEN_DB", "TOBA_KITCHEN_DB_AUTO_BACKUP", JSON.stringify(db))) { // v2.78
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return;
   }

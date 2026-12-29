@@ -859,12 +859,8 @@ function routineAbsorbNativeDone() {
     if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.tasks)) return 0;
     result = routineApplyNativeDone(data, list);
     if (result.added) {
-      try {
-        localStorage.setItem("TOBA_ROUTINE_DB_AUTO_BACKUP", raw);
-        localStorage.setItem("TOBA_ROUTINE_DB", JSON.stringify(data));
-      } catch (err) {
-        return 0; // não gravou: fica tudo na fila pra próxima
-      }
+      // não gravou nem sem a cópia: fica tudo na fila pra próxima (v2.78: tobaStoreDb)
+      if (!tobaStoreDb("TOBA_ROUTINE_DB", "TOBA_ROUTINE_DB_AUTO_BACKUP", JSON.stringify(data))) return 0;
     }
   }
   // Só tira da fila do app o que ficou resolvido no banco

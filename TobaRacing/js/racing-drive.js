@@ -46,10 +46,7 @@ function driveHubWrite(mutator) {
     return false;
   }
   if (mutator(got.db) === false) return false;
-  try {
-    if (got.raw) localStorage.setItem(`${DRIVE_HUB_KEY}_AUTO_BACKUP`, got.raw);
-    localStorage.setItem(DRIVE_HUB_KEY, JSON.stringify(got.db));
-  } catch (err) {
+  if (!tobaStoreDb(DRIVE_HUB_KEY, `${DRIVE_HUB_KEY}_AUTO_BACKUP`, JSON.stringify(got.db))) { // v2.78
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }

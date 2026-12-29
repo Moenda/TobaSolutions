@@ -244,6 +244,7 @@ PATCH-NOTES.md             Notas de cada patch (antigo LEIA-ME.md — ver seçã
 CLAUDE.md                  Este guia (a parte de cada app mora em docs/, ver tabela no topo)
 docs/                      v2.21: guia de cada app (health, player, routine, kitchen, racing, turism, drive,
                            android, cloud) + ideias-futuro.md. Fora do PRECACHE (é só pra quem mexe no código)
+testes/                    v2.78: testes das regras que gravam banco (só Node, sem npm; ver seção 6). Fora do PRECACHE
 firebase/firestore.rules   v2.21: cópia oficial das regras do Firestore publicadas no console (ver 4.2)
 .gitignore                 v2.21: graphify-out/ (mapa do código do Graphify fica só no PC)
 ```
@@ -265,7 +266,7 @@ firebase/firestore.rules   v2.21: cópia oficial das regras do Firestore publica
 5. **Não grave antes de carregar.** O Bank tem trava (`isDbLoaded`); respeite-a.
 6. **Backups antigos precisam continuar importáveis.** Qualquer mudança de formato tem que passar pelo mesmo normalizador usado no load.
 7. O service worker **nunca** toca no `localStorage`; não mude isso.
-8. **Gravar banco = `tobaStoreDb(CHAVE, CHAVE_AUTO_BACKUP, JSON.stringify(db))`** (toba-common, desde v2.20). A cópia `_AUTO_BACKUP` é "se der, deu" (nunca impede a gravação de verdade); se nem o banco couber, a cópia sai pra abrir espaço e avisa uma vez ("Memória quase cheia"). Devolve `"ok"`, `"nobackup"` ou `false` (não gravou: mostrar o "Não salvou"). Todos os cores (Bank, Health, Routine, Kitchen, Racing, Turism, Drive, Perfil e o `_molde-app`) usam; app novo também.
+8. **Gravar banco = `tobaStoreDb(CHAVE, CHAVE_AUTO_BACKUP, JSON.stringify(db))`** (toba-common, desde v2.20). A cópia `_AUTO_BACKUP` é "se der, deu" (nunca impede a gravação de verdade); se nem o banco couber, a cópia sai pra abrir espaço e avisa uma vez ("Memória quase cheia"). Devolve `"ok"`, `"nobackup"` ou `false` (não gravou: mostrar o "Não salvou"). Todos os cores (Bank, Health, Routine, Kitchen, Racing, Turism, Drive, Perfil e o `_molde-app`) usam; app novo também. **Quem grava de FORA do dono também** (v2.78: tarefa e compra pela home, "✅ Feito" da notificação, viagem do carro e o hub do Racing): nunca `setItem` direto num `TOBA_*_DB`.
 9. **Nunca cortar lista de dado do usuário com `slice(-N)`** (o Drive cortava as viagens em 500 até a v2.20 e os km/troféus desciam). Limite só em cache/conveniência.
 
 ### 3.2 Chaves do `localStorage`
@@ -515,7 +516,9 @@ Dono: [TobaDiet/js/diet-core.js](TobaDiet/js/diet-core.js) (`dietDb`, trava `isD
 
 ## 6. Como rodar/testar
 
-Não há build nem testes automatizados. Sirva a pasta com um servidor estático (o service worker não funciona em `file://`):
+**Testes das regras** (desde v2.78, pasta `testes/`, sem npm): `node --test testes/*.test.js` (Node 22+). O `testes/carregar.js` abre os scripts fora do navegador com um `localStorage` de mentira que tem tamanho máximo. Dado sempre fictício. Mexeu em regra que grava banco? Rode, e ponha o caso novo lá. Fica fora do `PRECACHE`.
+
+Não há build. Pra ver a tela, sirva a pasta com um servidor estático (o service worker não funciona em `file://`):
 
 ```bash
 python -m http.server 8080

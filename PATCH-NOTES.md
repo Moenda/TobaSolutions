@@ -4646,3 +4646,19 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abra a Pesagem (e o + Pesagem), os Treinos (e o + Treino) e o Perfil, descendo até o álbum.
 
 **Commit sugerido:** `v2.77 - Lindamento 6: Health, Fit e Perfil`
+
+---
+
+## v2.78 — Gravação protegida em todo canto
+
+**Arquivos novos/alterados:** `assets/portal.js`, `assets/portal-widgets.js`, `assets/toba-common.js`, `TobaRoutine/js/routine-metrics.js`, `TobaRacing/js/racing-drive.js`, `testes/carregar.js` (NOVO), `testes/gravacao-protegida.test.js` (NOVO), `CLAUDE.md`.
+
+1. **Memória quase cheia não perde mais a marcação:** cinco lugares ainda desistiam de salvar quando a cópia de segurança não cabia. Agora salvam do mesmo jeito que os apps salvam desde a v2.20.
+2. **Onde muda:** marcar tarefa pela home, marcar compra no widget, o "✅ Feito" da notificação, a viagem que vem do carro e o Drive pelo hub do Racing.
+3. **Primeiros testes do Toba:** uma pasta de testes confere memória cheia e banco ilegível antes de cada patch. Não entra no app.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** marque uma tarefa e uma compra pela home e confira na Rotina e na Lista de compras.
+
+**Commit sugerido:** `v2.78 - Gravacao protegida nos cinco lugares que gravam fora do app dono + primeiros testes`

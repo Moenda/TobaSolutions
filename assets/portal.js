@@ -617,10 +617,8 @@ function toggleRoutineFromCard(el, event) {
   data.log = wasDone
     ? log.filter((e) => !isToday(e))
     : [...log, { id: `l-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, taskId: String(task.id), date: day, doneAt: Date.now(), difficulty: ROUTINE_DIFFICULTIES[task.difficulty] ? task.difficulty : "easy" }];
-  try {
-    localStorage.setItem("TOBA_ROUTINE_DB_AUTO_BACKUP", raw);
-    localStorage.setItem("TOBA_ROUTINE_DB", JSON.stringify(data));
-  } catch (err) {
+  // v2.78: mesma gravação protegida dos apps (a cópia não impede salvar)
+  if (!tobaStoreDb("TOBA_ROUTINE_DB", "TOBA_ROUTINE_DB_AUTO_BACKUP", JSON.stringify(data))) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return;
   }
