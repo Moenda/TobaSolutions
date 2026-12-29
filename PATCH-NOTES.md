@@ -4840,3 +4840,19 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Ozemtoba › Plano › 🛒 Pôr a semana na lista de compras. Conferir as quantidades, desmarcar um item e salvar. Puxar de novo: nada duplica.
 
 **Commit sugerido:** `v2.88 - Plano da dieta vira lista de compras`
+
+---
+
+## v2.89 — Ajustes do Launcher com a cara do Toba
+
+**Arquivos novos/alterados:** `TobaRoutine/js/launcher.js`, `TobaRoutine/css/launcher.css`, `assets/toba-common.js`.
+
+1. **🌙 Anel das 24 horas:** o topo mostra o teu dia inteiro. Roxo é hora de dormir, amarelo é hora de viver. No meio, a hora de deitar.
+2. **🎨 Linhas coloridas:** cada ajuste ganhou a cor dele, e o que tá ligado acende. Mesma cara do Ozemtoba.
+3. **↩️ Voltar pro launcher antigo** foi pro fim da página, longe do dedo.
+
+**Dados:** nenhuma mudança no banco.
+
+**Como testar:** Routine › Toba Launcher, no celular.
+
+**Commit sugerido:** `v2.89 - Ajustes do Launcher com a cara do Toba`

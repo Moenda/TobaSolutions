@@ -20,11 +20,34 @@ function launcherRead() {
   }
 }
 
+// As horas que valem agora: do Boss quando tá sincronizado, senão as da mão
+function launcherHours(cfg) {
+  const boss = launcherFeed().sleep;
+  const live = Boolean(boss && boss.bed);
+  const synced = live && cfg.sync !== false;
+  return { boss, live, synced, bed: synced ? boss.bed : cfg.bed, wake: (synced && boss.wake) || cfg.wake };
+}
+
+// Anel de 24 h com meia-noite em cima: apagado = hora de dormir
+function launcherDayRing({ bed, wake }) {
+  const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  const [a, b] = [min(bed), min(wake)];
+  const day = "var(--c-ouro)";
+  const night = "var(--c-roxo)";
+  const parts = a > b
+    ? [{ value: b, color: night }, { value: a - b, color: day }, { value: 1440 - a, color: night }]
+    : [{ value: a, color: day }, { value: b - a, color: night }, { value: 1440 - b, color: day }];
+  return tobaRing({ parts, total: 1440, top: "Deita", value: escapeHtml(bed), bottom: `acorda ${escapeHtml(wake)}`, label: `Modo noite: deita ${bed}, acorda ${wake}` });
+}
+
 function launcherTopHtml(s) {
   if (s.on && s.isDefault) {
-    const line = s.saved ? `✋ Hoje tu deixou quieto ${s.saved} ${s.saved === 1 ? "vez" : "vezes"}. Orgulho!` : "Aperta o botão Home e olha ele lá.";
-    return `<section class="card ln-top"><b>🟢 É a tua tela inicial</b><p>${line}</p>
-      <div class="ln-actions"><button type="button" class="btn btn-secondary" data-click="launcherOff">↩️ Voltar pro launcher antigo</button></div></section>`;
+    const h = launcherHours(s.cfg);
+    return `<section class="card toba-hero"><div class="toba-hero-main">${launcherDayRing(h)}
+      <div class="toba-hero-side"><div class="toba-hero-top"><span class="toba-hero-label">Hoje</span><span class="toba-hero-chip" style="--rc:var(--green)">Ligado</span></div>
+        ${s.saved ? `<div class="toba-hero-big">${s.saved} <small>${s.saved === 1 ? "vez" : "vezes"}</small></div><div class="toba-hero-line">✋ Tu deixou o app quieto. Orgulho!</div>`
+    : `<div class="toba-hero-big is-text">É a tua tela inicial</div><div class="toba-hero-line">Aperta o Home e olha ele lá.</div>`}
+        ${h.synced ? `<div class="toba-hero-line">${h.boss.icon} No horário do Boss</div>` : ""}</div></div></section>`;
   }
   if (s.on) {
     return `<section class="card ln-top"><b>🟡 Falta escolher ele</b><p>Na tela que abrir, toca em <strong>Toba</strong>.</p>
@@ -52,22 +75,26 @@ const launcherIs44 = () => typeof TOBA_NATIVE.launcherApps === "function";
 
 const LAUNCHER_PALS = [["floresta", "Floresta"], ["aurora", "Aurora"], ["oceano", "Oceano"], ["brasa", "Brasa"]];
 
+const LAUNCHER_COLORS = {
+  lock: "var(--c-roxo)", gray: "var(--muted)", favs: "var(--c-ouro)", hidden: "var(--c-azul)", byUse: "var(--c-verde)", drain: "var(--c-coral)",
+  card: "var(--c-coral)", foot: "var(--c-verde)", alarm: "var(--c-ouro)", events: "var(--c-azul)", media: "var(--c-rosa)", badges: "var(--c-verde)", toba: "var(--c-roxo)", cloba: "var(--c-coral)",
+};
+
 const launcherSwitch = (key, icon, title, body, on = launcherState.cfg[key]) => `
-  <label class="ln-row"><span class="ln-ico" aria-hidden="true">${icon}</span>
-    <span class="ln-txt"><strong>${title}</strong><small>${body}</small></span>
+  <label class="toba-row${on ? " is-lit" : ""}" style="--rc:${LAUNCHER_COLORS[key]}"><span class="toba-row-icon" aria-hidden="true">${icon}</span>
+    <span class="toba-row-body"><span class="toba-row-name">${title}</span><span class="toba-row-sub">${body}</span></span>
     <input type="checkbox" data-change="launcherFlag" data-k="${key}"${on ? " checked" : ""} /></label>`;
 
 const launcherLink = (what, icon, title, body, count) => `
-  <button type="button" class="ln-row" data-click="launcherList" data-v="${what}"><span class="ln-ico" aria-hidden="true">${icon}</span>
-    <span class="ln-txt"><strong>${title}</strong><small>${body}</small></span>
-    <span class="ln-count">${count} ›</span></button>`;
+  <button type="button" class="toba-row" style="--rc:${LAUNCHER_COLORS[what]}" data-click="launcherList" data-v="${what}"><span class="toba-row-icon" aria-hidden="true">${icon}</span>
+    <span class="toba-row-body"><span class="toba-row-name">${title}</span><span class="toba-row-sub">${body}</span></span>
+    <span class="toba-row-num"><b>${count}</b><small>${count === 1 ? "app" : "apps"}</small></span></button>`;
 
 function launcherNightHtml(cfg) {
-  const boss = launcherFeed().sleep;
-  const live = Boolean(boss && boss.bed);
-  if (live && cfg.sync !== false) {
-    return `<div class="ln-sync"><span class="ln-boss" aria-hidden="true">${boss.icon}</span><span><strong>Sincronizado com o Boss do Sono</strong>
-      <small>Deita ${boss.bed}${boss.wake ? `, acorda ${boss.wake}` : ""}. O Boss mudou, aqui muda junto.</small></span></div>
+  const { boss, live, synced } = launcherHours(cfg);
+  if (synced) {
+    return `<div class="toba-row is-lit" style="--rc:var(--c-roxo)"><span class="toba-row-icon" aria-hidden="true">${boss.icon}</span>
+      <span class="toba-row-body"><span class="toba-row-name">Sincronizado com o Boss do Sono</span><span class="toba-row-sub">Mudou lá, muda aqui.</span></span></div>
       ${launcherIs44() ? `<button type="button" class="btn btn-secondary" data-click="launcherSync" data-v="0">Escolher os horários na mão</button>` : ""}`;
   }
   return `<button type="button" class="btn btn-primary" data-click="launcherSync" data-v="1">👿 Sincronizar com o Boss do Sono</button>
@@ -167,7 +194,8 @@ function renderLauncher() {
       <div class="ln-chips">${[5, 10, 20].map((n) => `<button type="button" class="chip-btn${n === s.cfg.sec ? " is-on" : ""}" aria-pressed="${n === s.cfg.sec}" data-click="launcherSec" data-v="${n}">${n} s</button>`).join("")}</div>
       ${launcherIs44() ? launcherLink("drain", "🧲", "Apps com freio", "Quem te suga e quem tá liberado.", launcherAppList().filter((a) => a.drain).length)
       : `<p class="ln-gap">Pra escolher quais apps têm freio, segura o app na lista do launcher.</p>`}</section>
-    ${launcherIs44() ? launcherMoreHtml(s.cfg) : `<section class="card"><p>🎁 No APK 4.4 chegam aqui: cores, tela de bloqueio, favoritos, apps escondidos, música e os botões do Toba e do Cloba.</p></section>`}`;
+    ${launcherIs44() ? launcherMoreHtml(s.cfg) : `<section class="card"><p>🎁 No APK 4.4 chegam aqui: cores, tela de bloqueio, favoritos, apps escondidos, música e os botões do Toba e do Cloba.</p></section>`}
+    ${s.on && s.isDefault ? `<button type="button" class="btn btn-secondary" data-click="launcherOff">↩️ Voltar pro launcher antigo</button>` : ""}`;
 }
 
 function launcherSave(patch) {

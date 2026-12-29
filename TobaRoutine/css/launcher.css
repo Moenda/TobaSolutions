@@ -22,22 +22,13 @@
 .ln-help { display: grid; gap: 1rem; font-size: 0.88rem; }
 .ln-help p { margin: 3px 0 0; color: var(--text-2); line-height: 1.45; }
 
-/* v2.86: ajustes em linhas (ícone, texto, chave) */
-.ln-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.ln-row + .ln-row { border-top: 1px solid var(--border); }
-.ln-chips + .ln-row { margin-top: 10px; }
-.ln-row:active { opacity: 0.7; }
-.ln-ico { width: 26px; flex: none; font-size: 1.2rem; text-align: center; }
-.ln-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.ln-txt strong { font-size: 0.92rem; font-weight: 600; }
-.ln-txt small, .ln-sync small { font-size: 0.78rem; line-height: 1.4; color: var(--muted); }
-.ln-count { flex: none; font-size: 0.9rem; font-variant-numeric: tabular-nums; color: var(--text-2); }
+/* v2.89: ajustes nas linhas da cara do Toba (.toba-row) */
+#launcherBody .toba-row { margin-bottom: 7px; }
+#launcherBody .toba-row:last-child { margin-bottom: 0; }
+.ln-chips + .toba-row { margin-top: 12px; }
+.toba-row + .btn { margin-top: 3px; }
 #launcherBody .ln-gap { margin: 0.8rem 0; }
-.ln-sync { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px; border: 1px solid rgba(63, 185, 80, 0.45); border-radius: 14px; background: rgba(63, 185, 80, 0.1); }
-.ln-sync > span:last-child { display: grid; gap: 3px; }
-.ln-sync strong { font-size: 0.92rem; }
-.ln-boss { font-size: 1.7rem; }
-.ln-pals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+.ln-pals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
 .ln-pal { display: flex; align-items: flex-end; justify-content: center; height: 92px; padding: 0 2px 8px; border: 2px solid transparent; border-radius: 14px; color: #fff; font-family: inherit; font-size: 0.76rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
 .ln-pal.is-on { border-color: var(--green); }
 .ln-pal-floresta { background: radial-gradient(circle at 75% 22%, #ddd3a2 0 9%, transparent 10%), linear-gradient(#06232b, #2f8270 62%, #17504c 63%, #06262a); }
