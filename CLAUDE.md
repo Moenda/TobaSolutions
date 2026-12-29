@@ -164,7 +164,7 @@ TobaRoutine/
                            Hub (?view=day|week&date=AAAA-MM-DD) -> js/routine-metrics.js + js/routine-core.js
                            + ../TobaHealth/js/health-metrics.js + ../TobaKitchen/js/kitchen-recipes.js + ../assets/toba-player.js
                            + js/routine-alerts.js + js/routine-plan.js + js/routine-task-sheet.js + js/routine-dates.js + js/routine-events.js
-                           + js/agenda.js; css/routine-base.css + css/agenda.css. Desde v1.49 grava: concluir/editar
+                           + js/agenda-contas.js (v3.23: contas puras) + js/agenda.js; css/routine-base.css + css/agenda.css. Desde v1.49 grava: concluir/editar
                            rotina (visão Dia) e criar/editar evento
   TobaRoutine-Calendar.html  Calendar (desde v1.49): eventos com dia marcado (mês + próximos + já foi, ?date=)
                            -> js/routine-metrics.js + js/routine-core.js + js/routine-alerts.js + js/routine-plan.js

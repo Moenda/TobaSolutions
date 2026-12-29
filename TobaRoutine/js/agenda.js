@@ -1,26 +1,29 @@
 /* =====================================================================
  * Toba Routine · Agenda (desde v1.46)
- * Calendário estilo Outlook, 24 h, em Dia ou Semana: dormir/acordar, dia
- * fixo, rotinas com horário e, no topo, a faixa "sem horário" (rotina sem
- * hora e sessões de task). Abre tocando no "Seu tempo livre" do Hub.
- * Desde v1.49 mostra os eventos do Calendar (com hora na grade, dia inteiro
- * na faixa "📅 Eventos" do topo) e cria/edita evento pela folha de
- * routine-events.js (+ Evento ou tocando no evento, na visão Dia). Tocar
- * numa tarefa da rotina (visão Dia) abre a folha com a bolinha de concluir
- * e o ✏️ Editar (routine-task-sheet.js, a mesma folha da Rotina).
- * Fora isso é só leitura: quem grava é a ⚙️ (Meu dia fixo) e as telas Rotina/Task.
- * O que cai em cada hora sai de calcRoutineDayAgenda (routine-metrics.js).
- * URL: ?view=day|week&date=AAAA-MM-DD (o ‹ › e o Hoje atualizam a URL).
+ * 24 h em Dia ou Semana. v3.23: a noite dobrada, o tempo livre de cada dia na
+ * faixa de cima, ✓ direto no bloco, tocar na brecha cria evento naquela hora e
+ * segurar + arrastar muda a hora (evento ou rotina), com desfazer.
+ * O que cai em cada hora sai de calcRoutineDayAgenda (routine-metrics.js); régua,
+ * brechas e resposta do topo, do agenda-contas.js.
+ * Tocar no evento abre a folha dele (routine-events.js); na rotina, a folha com
+ * ✏️ Editar (routine-task-sheet.js, a mesma da Rotina).
+ * URL: ?view=day|week&date=AAAA-MM-DD (navegar atualiza a URL).
  * ===================================================================== */
-const AGENDA_HOUR_PX = { day: 46, week: 24 };
-const AGENDA_MIN_EVENT = { day: 22, week: 14 }; // altura mínima (px) pra dar pra ver
-const AGENDA_MIN_GAP = 30; // brecha livre mostrada a partir de 30 min
+const AGENDA_HOUR_PX = { day: 62, week: 32 };
+const AGENDA_FOLD_PX = { day: 44, week: 44 };
+const AGENDA_MIN_EVENT = { day: 44, week: 24 }; // altura mínima (px): dá pra ler e tocar
+const AGENDA_HOLD_MS = 380; // segurar pra arrastar
 
 const agendaState = readAgendaUrl();
 let agendaScrolled = false;
 let agendaClockTimer = null;
 let agendaTouch = null;
 let agendaTaskOpen = null; // { taskId, date } da folha da tarefa
+let agendaNightOpen = false; // noite desdobrada (só nesta visita)
+let agendaScaleNow = null; // régua do que está na tela
+let agendaDrag = null; // { el, item, date, start, top, grab, moved }
+let agendaMotion = ""; // "next" | "prev" | "open": a animação da próxima vez que desenhar
+let agendaOpenAt = 0; // coluna tocada na semana (0 a 1), de onde o dia abre
 
 function readAgendaUrl() {
   const params = new URLSearchParams(location.search);
@@ -45,13 +48,7 @@ function agendaMonday(iso) {
   return routineAddDays(iso, -weekday);
 }
 
-// 420 -> "07h", 1410 -> "23h30"
-function agendaClock(minutes) {
-  const total = ((Math.round(minutes) % 1440) + 1440) % 1440;
-  const h = String(Math.floor(total / 60)).padStart(2, "0");
-  const m = total % 60;
-  return m ? `${h}h${String(m).padStart(2, "0")}` : `${h}h`;
-}
+const agendaClock = (minutes) => routineClock(minutes);
 
 function agendaDayName(iso) {
   return TOBA_WEEK_DAYS[(new Date(`${iso}T12:00:00`).getDay() + 6) % 7][1];
@@ -75,6 +72,7 @@ function setAgendaView(el) {
 
 function agendaStep(direction) {
   agendaState.date = routineAddDays(agendaState.date, direction * (agendaState.view === "day" ? 1 : 7));
+  agendaMotion = direction > 0 ? "next" : "prev";
   renderAgenda();
 }
 
@@ -92,11 +90,20 @@ function agendaToday() {
   renderAgenda();
 }
 
+// Tocou num dia: na faixa do Dia troca de dia; na Semana a coluna abre
 function openAgendaDay(el) {
-  if (!routineIsIso(el.dataset.date)) return;
+  const date = el.dataset.date;
+  if (!routineIsIso(date) || (agendaState.view === "day" && date === agendaState.date)) return;
+  agendaMotion = agendaState.view === "week" ? "open" : date > agendaState.date ? "next" : "prev";
+  agendaOpenAt = ((new Date(`${date}T12:00:00`).getDay() + 6) % 7 + 0.5) / 7;
+  if (agendaState.view === "week") agendaScrolled = false;
   agendaState.view = "day";
-  agendaState.date = el.dataset.date;
-  agendaScrolled = false;
+  agendaState.date = date;
+  renderAgenda();
+}
+
+function toggleAgendaNight() {
+  agendaNightOpen = !agendaNightOpen;
   renderAgenda();
 }
 
@@ -104,27 +111,46 @@ function openAgendaDay(el) {
  * Desenho
  * ------------------------------------------------------------------- */
 function renderAgenda() {
+  if (agendaDrag) return; // o relógio não redesenha embaixo do dedo
   writeAgendaUrl();
-  const today = toIsoDate();
+  const now = new Date();
+  const today = toIsoDate(now);
   const { view, date } = agendaState;
-  const days = view === "day" ? [date] : TOBA_WEEK_DAYS.map((_, i) => routineAddDays(agendaMonday(date), i));
-  const agendas = days.map((iso) => calcRoutineDayAgenda(routineDb, iso, today));
+  const week = TOBA_WEEK_DAYS.map((_, i) => routineAddDays(agendaMonday(date), i));
+  const weekAgendas = week.map((iso) => calcRoutineDayAgenda(routineDb, iso, today));
+  const agendas = view === "day" ? weekAgendas.filter((a) => a.date === date) : weekAgendas;
 
-  document.querySelectorAll("#agendaTabs .tab-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.view === view));
-  document.getElementById("agendaLabel").textContent = view === "day"
-    ? `${agendaDayName(date)}, ${agendaShortDate(date)}${date === today ? " · hoje" : ""}`
-    : `${agendaShortDate(days[0])} – ${agendaShortDate(days[6])}${days.includes(today) ? " · esta semana" : ""}`;
-  document.getElementById("agendaTodayBtn").hidden = days.includes(today);
+  document.querySelectorAll("#agendaTabs .tab-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.view === view);
+    btn.setAttribute("aria-selected", String(btn.dataset.view === view));
+  });
+  const label = document.getElementById("agendaLabel");
+  label.textContent = view === "day" ? agendaLongDate(date) : agendaWeekLabel(week);
+  document.getElementById("agendaTodayBtn").hidden = view === "day" ? date === today : week.includes(today);
   // + Evento já nasce no dia que está na tela (na semana: hoje, se for esta semana)
-  document.getElementById("agendaAddEvent").dataset.date = view === "day" ? date : days.includes(today) ? today : days[0];
+  document.getElementById("agendaAddEvent").dataset.date = view === "day" ? date : week.includes(today) ? today : week[0];
 
-  document.getElementById("agendaSummary").innerHTML = view === "day" ? renderAgendaDaySummary(agendas[0], today) : renderAgendaLegend();
-  document.getElementById("agendaAllDay").innerHTML = view === "day" ? renderAgendaAllDayList(agendas[0]) : "";
-  document.getElementById("agendaUntimed").innerHTML = view === "day" ? renderAgendaUntimedList(agendas[0]) : "";
+  const sums = calcAgendaWeek(routineDb, weekAgendas, now);
+  document.getElementById("agendaSummary").innerHTML = view === "day" ? renderAgendaDayAnswer(agendas[0], now) : renderAgendaWeekAnswer(sums, week.includes(today));
   document.getElementById("agendaNotice").innerHTML = routineDb.dayPlan.configured
     ? ""
-    : `<button type="button" class="hint-box rt-notice-btn ag-notice" data-click="openDayPlan">⚠️ Seu dia fixo tá no chute (9h–18h, dorme 23h30). Toque e conta como é o seu dia.</button>`;
-  document.getElementById("agendaGrid").innerHTML = renderAgendaGrid(agendas, view, today);
+    : `<button type="button" class="hint-box rt-notice-btn ag-notice" data-click="openDayPlan">⚠️ Teu dia fixo tá no chute (9h às 18h, dorme 23h30). Toca e conta como é o teu dia.</button>`;
+
+  const folds = agendaNightOpen ? [] : calcAgendaFolds(agendas);
+  agendaScaleNow = buildAgendaScale(folds, AGENDA_HOUR_PX[view], AGENDA_FOLD_PX[view]);
+  const grid = document.getElementById("agendaGrid");
+  grid.innerHTML = `
+    <div class="ag-grid is-${view}${agendaMotion ? ` go-${agendaMotion}` : ""}" style="--cols:${agendas.length};--from:${Math.round(agendaOpenAt * 100)}%">
+      ${renderAgendaStrip(sums, date, today)}
+      ${view === "day" ? renderAgendaTopList(agendas[0]) : renderAgendaWeekTop(agendas)}
+      <div class="ag-body" style="height:${agendaScaleNow.height}px">
+        ${renderAgendaRuler()}
+        ${agendas.map((a) => renderAgendaColumn(a, view, today, now)).join("")}
+        ${renderAgendaFolds(agendas)}
+      </div>
+    </div>
+    ${view === "week" ? renderAgendaLegend(agendas) : ""}`;
+  agendaMotion = "";
 
   if (!agendaScrolled) {
     agendaScrolled = true;
@@ -132,225 +158,353 @@ function renderAgenda() {
   }
 }
 
-function renderAgendaDaySummary(agenda, today) {
-  const chips = [];
-  if (agenda.allDay.some((e) => e.busy)) chips.push("🚫 Dia tomado");
-  if (agenda.wakeAt !== null) chips.push(`⏰ Acorda ${agendaClock(agenda.wakeAt)}`);
-  if (agenda.sleepAt !== null) chips.push(`😴 Dorme ${agendaClock(agenda.sleepAt)}`);
-  if (agenda.date >= today) {
-    const load = calcRoutineDayLoad(routineDb, agenda.date, { now: new Date() });
-    chips.push(`🆓 Livre ${routineFormatMinutes(load.free)}`);
-  }
-  const all = [...agenda.timed, ...agenda.untimed].filter((i) => ["routine", "oneoff", "garden"].includes(i.kind));
-  if (all.length) chips.push(`✅ ${all.filter((i) => i.done).length}/${all.length} feitas`);
-  return `<div class="ag-chips">${chips.map((c) => `<span class="ag-chip">${c}</span>`).join("")}</div>`;
+const AGENDA_MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const agendaMonth = (iso) => AGENDA_MONTHS[Number(iso.slice(5, 7)) - 1];
+const agendaLongDate = (iso) => `${eventWeekday(iso)}, ${Number(iso.slice(8))} de ${agendaMonth(iso)}`;
+
+function agendaWeekLabel(week) {
+  const [a, b] = [week[0], week[6]];
+  const same = a.slice(5, 7) === b.slice(5, 7);
+  return `${Number(a.slice(8))}${same ? "" : ` de ${agendaMonth(a).slice(0, 3)}`} a ${Number(b.slice(8))} de ${same ? agendaMonth(b) : agendaMonth(b).slice(0, 3)}`;
 }
 
-function renderAgendaLegend() {
-  return `<div class="ag-legend">
-    <span><i class="ag-dot is-sleep"></i>Sono</span>
-    <span><i class="ag-dot is-work"></i>Trampo</span>
-    <span><i class="ag-dot is-custom"></i>Fixo</span>
-    <span><i class="ag-dot is-routine"></i>Rotina</span>
-    <span><i class="ag-dot is-event"></i>Evento</span>
-    <span><i class="ag-dot is-free"></i>Livre</span>
+function renderAgendaDayAnswer(agenda, now) {
+  const day = calcAgendaDay(routineDb, agenda, now);
+  const holiday = calendarHoliday(agenda.date);
+  const lines = [];
+  let big;
+  if (day.past) big = day.total ? `<b>${day.done} de ${day.total}</b> feitas` : "Dia sem nada marcado";
+  else if (day.busyDay) big = "<b>Dia tomado</b>";
+  else big = `<b>${day.free ? routineFormatMinutes(day.free) : "Zero"}</b> ${day.free ? "livre" : "sobrando"}`;
+  if (holiday) lines.push(`${holiday.emoji} ${escapeHtml(holiday.name)}`);
+  if (day.next) lines.push(`A seguir: ${escapeHtml(day.next.emoji)} ${escapeHtml(day.next.name)}, daqui ${routineFormatMinutes(day.next.start - day.nowMin)}`);
+  if (day.best && day.free) lines.push(`Maior brecha: ${agendaClock(day.best[0])} às ${agendaClock(day.best[1])}`);
+  const fits = day.fits ? `<a class="ag-fits" href="TobaRoutine-Task.html?open=${encodeURIComponent(day.fits.oneoff.id)}"><span>${escapeHtml(day.fits.oneoff.emoji || "🛠️")} Cabe: ${escapeHtml(day.fits.oneoff.name)}</span><b>${routineFormatMinutes(day.fits.need)} ›</b></a>` : "";
+  return `<div class="ag-answer">
+    <p class="ag-big">${big}${!day.past && day.total ? `<small>✓ ${day.done} de ${day.total}</small>` : ""}</p>
+    ${lines.map((l) => `<p>${l}</p>`).join("")}
+    ${fits}
   </div>`;
 }
 
-function renderAgendaUntimedList(agenda) {
-  if (!agenda.untimed.length) return "";
-  const rows = agenda.untimed.map((item) => {
-    const status = item.done ? "✅" : item.skipped ? "🗑️" : item.missed ? "🙈" : "";
-    const what = item.kind === "oneoff" ? "Task" : item.kind === "commute" ? "Transporte" : item.kind === "garden" ? "Garden" : "Rotina";
-    const tap = item.kind === "routine" ? ` role="button" tabindex="0" data-click="openAgendaTask" data-id="${escapeHtml(item.id)}" data-date="${agenda.date}"` : item.kind === "garden" ? ' role="button" tabindex="0" data-click="openGarden"' : "";
-    return `<div class="ag-untimed-item is-${item.kind}${item.done ? " is-done" : ""}${item.missed ? " is-missed" : ""}${tap ? " is-tappable" : ""}"${tap}>
-      <span class="ag-untimed-emoji">${escapeHtml(item.emoji)}</span>
-      <span class="ag-untimed-name">${escapeHtml(item.name)}</span>
-      <span class="ag-untimed-meta">${what}${item.kind === "garden" ? "" : ` · ${item.minutes ? routineFormatMinutes(item.minutes) : "0 min"}`} ${status}</span>
+function renderAgendaWeekAnswer(sums, isThisWeek) {
+  if (!sums.ahead) {
+    const done = sums.days.reduce((n, d) => n + d.done, 0);
+    const total = sums.days.reduce((n, d) => n + d.total, 0);
+    return `<div class="ag-answer"><p class="ag-big">${total ? `<b>${done} de ${total}</b> feitas` : "Semana sem nada marcado"}</p></div>`;
+  }
+  return `<div class="ag-answer">
+    <p class="ag-big"><b>${routineFormatMinutes(sums.total)}</b> livre${isThisWeek ? " até domingo" : " na semana"}</p>
+    ${sums.best.free ? `<p>Dia mais folgado: ${eventWeekday(sums.best.date).toLowerCase()}, ${routineFormatMinutes(sums.best.free)}</p>` : "<p>Semana lotada, painho.</p>"}
+  </div>`;
+}
+
+// Faixa dos 7 dias: o livre de quem vem, o ✓ de quem passou. A barrinha é o tamanho do livre.
+function renderAgendaStrip(sums, date, today) {
+  const top = Math.max(60, ...sums.days.map((d) => d.free || 0));
+  return `<div class="ag-strip">
+    <span class="ag-strip-label">livre</span>
+    ${sums.days.map((d) => {
+      const on = agendaState.view === "day" && d.date === date;
+      const value = d.past ? (d.total ? `${d.done}/${d.total}` : "·") : agendaShortMinutes(d.free);
+      const say = d.past ? `${d.done} de ${d.total} feitas` : `${routineFormatMinutes(d.free)} livre`;
+      return `<button type="button" class="ag-day${on ? " is-on" : ""}${d.date === today ? " is-today" : ""}${d.past ? " is-past" : ""}" data-click="openAgendaDay" data-date="${d.date}" aria-label="${eventWeekday(d.date)} ${Number(d.date.slice(8))}, ${say}"${on ? ' aria-current="date"' : ""}>
+        <span>${agendaDayName(d.date)}</span><strong>${Number(d.date.slice(8))}</strong><em>${value}</em>
+        <i style="--fill:${d.past ? 0 : (d.free / top).toFixed(3)}"></i>
+      </button>`;
+    }).join("")}
+  </div>`;
+}
+
+// Coisa que dá pra marcar daqui mesmo: rotina (hoje, ou atrasada que ainda vale) e sessão de task
+function agendaCheckHtml(item, date) {
+  if (item.kind === "oneoff") return `<button type="button" class="ag-check" data-click="toggleOneoffSession" data-id="${escapeHtml(item.id)}" data-session="${escapeHtml(item.session)}" aria-pressed="${item.done}" aria-label="${item.done ? "Desmarcar" : "Marcar"} ${escapeHtml(item.name)}">✓</button>`;
+  if (item.kind !== "routine" || !agendaCanCheck(item, date)) return "";
+  return `<button type="button" class="ag-check" data-click="agendaQuickCheck" data-id="${escapeHtml(item.id)}" data-date="${date}" aria-pressed="${item.done}" aria-label="${item.done ? "Desmarcar" : "Marcar"} ${escapeHtml(item.name)}">✓</button>`;
+}
+
+function agendaCanCheck(item, date) {
+  if (item.done) return true;
+  const today = toIsoDate();
+  const task = findRoutineTask(item.id);
+  if (!task || date > today) return false;
+  return !["expired", "missed"].includes(routineOccurrenceStatus(task, date, routineDoneKeys(routineDb.log), routineSkippedKeys(routineDb), today));
+}
+
+const agendaTap = (item, date) => ({
+  routine: `data-click="openAgendaTask" data-id="${escapeHtml(item.id)}" data-date="${date}"`,
+  event: `data-click="openRoutineEvent" data-id="${escapeHtml(item.id)}"`,
+  garden: 'data-click="openGarden"',
+  oneoff: `data-click="openAgendaOneoff" data-id="${escapeHtml(item.id)}"`,
+}[item.kind] || "");
+
+const agendaStatusClass = (item) => `${item.done ? " is-done" : ""}${item.skipped ? " is-skipped" : ""}${item.missed ? " is-missed" : ""}`;
+
+// Em cima da grade (Dia): evento de dia inteiro e o que não tem hora
+function renderAgendaTopList(agenda) {
+  const items = [...agenda.allDay, ...agenda.untimed];
+  if (!items.length) return "";
+  return `<div class="ag-top">${items.map((item) => {
+    const meta = item.kind === "event" ? (item.busy ? "dia tomado" : "dia inteiro") : item.kind === "garden" ? "Garden" : item.minutes ? routineFormatMinutes(item.minutes) : "";
+    const tap = agendaTap(item, agenda.date);
+    return `<div class="ag-line-item is-${item.kind}${agendaStatusClass(item)}">
+      <${tap ? "button type=\"button\"" : "span"} class="ag-line-main" ${tap}><i>${escapeHtml(item.emoji)}</i><b>${escapeHtml(item.name)}</b>${meta ? `<small>${meta}</small>` : ""}</${tap ? "button" : "span"}>
+      ${agendaCheckHtml(item, agenda.date)}
     </div>`;
-  }).join("");
-  return `<div class="card ag-untimed">
-    <div class="ag-untimed-title">📌 Sem horário <span class="rt-help">entra onde der no dia</span></div>
-    ${rows}
-  </div>`;
+  }).join("")}</div>`;
 }
 
-// Eventos de dia inteiro (Calendar, v1.49): tocar abre a folha do evento
-function renderAgendaAllDayList(agenda) {
-  if (!agenda.allDay.length) return "";
-  const rows = agenda.allDay.map((item) => `
-    <div class="ag-untimed-item is-event" role="button" tabindex="0" data-click="openRoutineEvent" data-id="${escapeHtml(item.id)}">
-      <span class="ag-untimed-emoji">${escapeHtml(item.emoji)}</span>
-      <span class="ag-untimed-name">${escapeHtml(item.name)}</span>
-      <span class="ag-untimed-meta">${item.busy ? "🚫 tomado" : escapeHtml(item.when)}</span>
-    </div>`).join("");
-  return `<div class="card ag-untimed">
-    <div class="ag-untimed-title">📅 Eventos <span class="rt-help">dia inteiro</span></div>
-    ${rows}
-  </div>`;
+function renderAgendaWeekTop(agendas) {
+  if (!agendas.some((a) => a.allDay.length || a.untimed.length)) return "";
+  return `<div class="ag-allday"><span class="ag-allday-label">sem hora</span>${agendas.map((a) => {
+    const items = [...a.allDay, ...a.untimed]; // evento de dia inteiro primeiro
+    const shown = items.slice(0, 2).map((i) => `<span class="is-${i.kind}${i.done ? " is-done" : ""}">${escapeHtml(i.emoji)}</span>`).join("");
+    return `<button type="button" class="ag-allday-cell" data-click="openAgendaDay" data-date="${a.date}" aria-label="${eventWeekday(a.date)}: ${items.length} sem hora">${shown}${items.length > 2 ? `<em>+${items.length - 2}</em>` : ""}</button>`;
+  }).join("")}</div>`;
 }
 
-function renderAgendaGrid(agendas, view, today) {
-  const hour = AGENDA_HOUR_PX[view];
-  const week = view === "week";
-  const head = week
-    ? `<div class="ag-head">
-        <span class="ag-gutter-cell"></span>
-        ${agendas.map((a) => `<button type="button" class="ag-day-head${a.date === today ? " is-today" : ""}${a.date < today ? " is-past" : ""}" data-click="openAgendaDay" data-date="${a.date}">
-            <span>${agendaDayName(a.date)}</span><strong>${a.date.slice(8)}</strong>
-          </button>`).join("")}
-      </div>
-      <div class="ag-allday">
-        <span class="ag-gutter-cell ag-allday-label">sem<br>hora</span>
-        ${agendas.map((a) => renderAgendaWeekUntimed(a)).join("")}
-      </div>`
-    : "";
-  const gutter = Array.from({ length: 23 }, (_, i) => `<span class="ag-hour" style="top:${(i + 1) * hour}px">${String(i + 1).padStart(2, "0")}h</span>`).join("");
-  const cols = agendas.map((a) => renderAgendaColumn(a, view, today)).join("");
-  return `<div class="ag-grid is-${view}" style="--hour:${hour}px;--cols:${agendas.length}">
-    ${head}
-    <div class="ag-body">
-      <div class="ag-gutter">${gutter}</div>
-      ${cols}
-    </div>
-  </div>`;
+function renderAgendaRuler() {
+  const { parts, y } = agendaScaleNow;
+  const hours = [];
+  // Hora colada na dobra não aparece: a faixa da noite já diz ela
+  const edges = parts.filter((p) => p.fold).flatMap((p) => [p.start, p.end]);
+  parts.filter((p) => !p.fold).forEach((p) => {
+    for (let h = Math.ceil(p.start / 60); h * 60 <= p.end; h += 1) if (h > 0 && h < 24 && !edges.includes(h * 60)) hours.push(h);
+  });
+  return `<div class="ag-ruler" aria-hidden="true">${[...new Set(hours)].map((h) => `<span style="top:${y(h * 60)}px">${String(h).padStart(2, "0")}h</span>`).join("")}</div>`;
 }
 
-function renderAgendaWeekUntimed(agenda) {
-  const items = [...agenda.allDay, ...agenda.untimed]; // evento de dia inteiro primeiro (v1.49)
-  if (!items.length) return `<button type="button" class="ag-allday-cell" data-click="openAgendaDay" data-date="${agenda.date}" aria-label="Abrir o dia"></button>`;
-  const shown = items.slice(0, 3).map((i) => `<span class="${i.done ? "is-done" : ""}${i.kind === "event" ? " is-event" : ""}">${escapeHtml(i.emoji)}</span>`).join("");
-  const more = items.length > 3 ? `<em>+${items.length - 3}</em>` : "";
-  return `<button type="button" class="ag-allday-cell has-items" data-click="openAgendaDay" data-date="${agenda.date}" aria-label="${items.length} sem horário">${shown}${more}</button>`;
-}
-
-function agendaPx(minutes, view) {
-  return (minutes / 60) * AGENDA_HOUR_PX[view];
-}
-
-function renderAgendaColumn(agenda, view, today) {
-  const week = view === "week";
-  const isToday = agenda.date === today;
-  const nowDate = new Date();
-  const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
-  const parts = [];
-
-  // Brechas livres (fora do dia fixo e das rotinas com horário). Dia tomado por evento não tem brecha.
-  if (agenda.date >= today && !agenda.allDay.some((e) => e.busy)) {
-    agendaFreeGaps(agenda, isToday ? nowMin : 0).forEach(([start, end]) => {
-      const label = !week && end - start >= 45 ? `<span>🆓 brecha de ${routineFormatMinutes(end - start)}</span>` : "";
-      parts.push(`<div class="ag-gap" style="top:${agendaPx(start, view)}px;height:${agendaPx(end - start, view)}px">${label}</div>`);
-    });
+// A noite: uma faixa só, por cima de todas as colunas. Tocar desdobra.
+function renderAgendaFolds() {
+  const { folds, parts } = agendaScaleNow;
+  if (!folds.length) {
+    const sleeps = agendaNightOpen && parts.length === 1;
+    return sleeps ? '<button type="button" class="ag-fold is-close" data-click="toggleAgendaNight">Dobrar a noite</button>' : "";
   }
+  return folds.map((f) => `
+    <button type="button" class="ag-fold" data-click="toggleAgendaNight" style="top:${f.top}px;height:${f.px}px" aria-label="Mostrar a madrugada hora por hora">
+      😴 ${f.start === 0 ? `Dorme até ${agendaClock(f.end)}` : `Dorme às ${agendaClock(f.start)}`}
+    </button>`).join("");
+}
+
+function renderAgendaColumn(agenda, view, today, now) {
+  const week = view === "week";
+  const { y } = agendaScaleNow;
+  const isToday = agenda.date === today;
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const px = (a, b) => `top:${y(a)}px;height:${Math.max(0, y(b) - y(a))}px`;
+  const parts = [];
 
   // Dia fixo (faixas de fundo)
   agenda.blocks.forEach((block) => {
-    const height = agendaPx(block.end - block.start, view);
+    const height = y(block.end) - y(block.start);
     let label = "";
-    if (!week) {
-      let text = `${escapeHtml(block.emoji)} ${escapeHtml(block.name)}`;
-      if (block.kind === "commute") text += ` (${block.leg})`;
-      if (block.kind === "sleep") text = block.fromYesterday ? `😴 Sono · ⏰ acorda ${agendaClock(block.end)}` : `😴 Dorme ${agendaClock(block.start)}`;
-      else text += ` · ${agendaClock(block.start)}–${agendaClock(block.end)}`;
-      label = height >= 16 ? `<span class="ag-band-label">${text}</span>` : "";
-    } else if (height >= 18) {
+    if (!week && height >= 18) {
+      const name = block.kind === "commute" ? `${escapeHtml(block.emoji)} ${escapeHtml(block.name)} (${block.leg})` : `${escapeHtml(block.emoji)} ${escapeHtml(block.name)}`;
+      label = `<span class="ag-band-label">${name}<small>${agendaClock(block.start)} às ${agendaClock(block.end)}</small></span>`;
+    } else if (week && height >= 26) {
       label = `<span class="ag-band-label">${escapeHtml(block.emoji)}</span>`;
     }
-    const edge = block.kind === "sleep" && block.fromYesterday ? " is-wake" : "";
-    parts.push(`<div class="ag-band is-${block.kind}${edge}" style="top:${agendaPx(block.start, view)}px;height:${height}px" title="${escapeHtml(block.name)}">${label}</div>`);
+    parts.push(`<div class="ag-band is-${block.kind}${block.fromYesterday ? " is-wake" : ""}" style="${px(block.start, block.end)}">${label}</div>`);
   });
 
-  // Rotinas com horário (por cima, lado a lado quando batem)
-  agendaLayoutEvents(agenda.timed, view).forEach(({ item, col, cols, top, height }) => {
+  if (isToday) parts.push(`<div class="ag-gone" style="${px(0, nowMin)}"></div>`);
+
+  const placed = layoutAgendaItems(agenda.timed, agendaScaleNow, AGENDA_MIN_EVENT[view]);
+
+  // Brechas: tocar cria evento naquela hora (começa embaixo do bloco curto, que é desenhado maior)
+  if (agenda.date >= today) {
+    calcAgendaGaps(agenda, isToday ? nowMin : 0).forEach(([start, end]) => {
+      const top = placed.reduce((max, p) => (p.top <= max + 1 ? Math.max(max, p.bottom) : max), y(start));
+      const tall = y(end) - top;
+      if (tall < 14) return;
+      const pos = `top:${top}px;height:${tall}px`;
+      parts.push(week || tall < 26
+        ? `<div class="ag-gap" style="${pos}"></div>`
+        : `<button type="button" class="ag-gap" data-click="agendaTapGap" data-date="${agenda.date}" data-start="${start}" data-end="${end}" style="${pos}" aria-label="Livre das ${agendaClock(start)} às ${agendaClock(end)}, criar evento"><span>+ ${routineFormatMinutes(end - start)} livre</span></button>`);
+    });
+  }
+
+  // Coisa com hora (por cima, lado a lado quando batem)
+  placed.forEach(({ item, col, cols, top, height }) => {
     const overBand = !week && agenda.blocks.some((b) => b.kind !== "commute" && b.start < Math.max(item.end, item.start + 1) && b.end > item.start);
-    const left = overBand ? 36 : 0;
+    const left = overBand ? 32 : 0;
     const width = (100 - left) / cols;
-    const status = item.done ? " ✅" : item.skipped ? " 🗑️" : item.missed ? " 🙈" : "";
-    const isEvent = item.kind === "event";
-    const zero = item.minutes === 0;
-    const short = height < 34; // não cabem duas linhas: hora vai do lado do nome
-    const when = isEvent
-      ? (item.fromYesterday ? `até ${agendaClock(item.end)}` : item.when)
-      : `${agendaClock(item.start)}${zero ? "" : ` · ${routineFormatMinutes(item.minutes)}`}`;
-    let text = escapeHtml(item.emoji);
-    if (!week) {
-      text = short
-        ? `<strong>${escapeHtml(item.emoji)} ${escapeHtml(item.name)}${status} <span>${agendaClock(item.start)}</span></strong>`
-        : `<strong>${escapeHtml(item.emoji)} ${escapeHtml(item.name)}${status}</strong><span>${when}</span>`;
+    const pos = `top:${top}px;height:${height}px;left:calc(${left + col * width}% + 2px);width:calc(${width}% - 4px)`;
+    const cls = `ag-event is-${item.kind}${agendaStatusClass(item)}`;
+    if (week) {
+      parts.push(`<div class="${cls}" style="${pos}">${escapeHtml(item.emoji)}</div>`);
+      return;
     }
-    // Visão Dia (v1.49): tocar no evento abre a folha dele; na rotina, a bolinha + editar
-    let tap = "";
-    if (!week && isEvent) tap = ` role="button" tabindex="0" data-click="openRoutineEvent" data-id="${escapeHtml(item.id)}"`;
-    if (!week && item.kind === "routine") tap = ` role="button" tabindex="0" data-click="openAgendaTask" data-id="${escapeHtml(item.id)}" data-date="${agenda.date}"`;
-    parts.push(`<div class="ag-event is-${item.kind}${item.done ? " is-done" : ""}${item.missed ? " is-missed" : ""}${zero ? " is-zero" : ""}${short ? " is-short" : ""}${tap ? " is-tappable" : ""}"${tap}
-      style="top:${top}px;height:${height}px;left:calc(${left + col * width}% + 2px);width:calc(${width}% - 4px)" title="${escapeHtml(item.name)} · ${agendaClock(item.start)}">${text}</div>`);
+    const when = item.kind === "event" ? (item.fromYesterday ? `até ${agendaClock(item.end)}` : item.when) : `${agendaClock(item.start)}${item.minutes ? ` · ${routineFormatMinutes(item.minutes)}` : ""}`;
+    const status = item.skipped ? " · deixada" : item.missed ? " · passou" : "";
+    const move = agendaCanMove(item) ? ` data-move="${item.kind}" data-start="${item.start}" data-end="${item.end}"` : "";
+    parts.push(`<div class="${cls}" data-id="${escapeHtml(item.id)}" data-date="${agenda.date}"${move} style="${pos}">
+      <button type="button" class="ag-event-main" ${agendaTap(item, agenda.date)}><b>${escapeHtml(item.emoji)} ${escapeHtml(item.name)}</b><span data-when>${when}${status}</span></button>
+      ${cols <= 2 ? agendaCheckHtml(item, agenda.date) : ""}
+    </div>`);
   });
 
-  if (isToday) parts.push(`<div class="ag-now" style="top:${agendaPx(nowMin, view)}px"></div>`);
+  if (isToday) parts.push(`<div class="ag-now" style="top:${y(nowMin)}px">${week ? "" : `<b>${agendaClock(nowMin)}</b>`}</div>`);
 
   const tag = week ? "button" : "div";
-  const attrs = week ? ` type="button" data-click="openAgendaDay" data-date="${agenda.date}" aria-label="Abrir ${agendaDayName(agenda.date)}"` : "";
+  const attrs = week ? ` type="button" data-click="openAgendaDay" data-date="${agenda.date}" aria-label="Abrir ${eventWeekday(agenda.date)}"` : "";
   return `<${tag} class="ag-col${isToday ? " is-today" : ""}${agenda.date < today ? " is-past" : ""}"${attrs}>${parts.join("")}</${tag}>`;
 }
 
-// Intervalos [início, fim] sem nada do dia fixo nem rotina com horário
-function agendaFreeGaps(agenda, from) {
-  const busy = [...agenda.blocks, ...agenda.timed].map((i) => [i.start, Math.max(i.end, i.start)]).sort((a, b) => a[0] - b[0]);
-  const gaps = [];
-  let cursor = from;
-  busy.forEach(([start, end]) => {
-    if (start - cursor >= AGENDA_MIN_GAP) gaps.push([cursor, start]);
-    cursor = Math.max(cursor, end);
-  });
-  if (1440 - cursor >= AGENDA_MIN_GAP) gaps.push([cursor, 1440]);
-  return gaps;
+// Legenda só do que aparece nesta semana
+function renderAgendaLegend(agendas) {
+  const has = (list, kind) => agendas.some((a) => a[list].some((i) => i.kind === kind));
+  const names = [];
+  if (has("blocks", "work")) names.push(["work", "Trampo"]);
+  if (has("blocks", "commute")) names.push(["commute", "Transporte"]);
+  if (has("blocks", "custom")) names.push(["custom", "Fixo"]);
+  if (has("timed", "routine")) names.push(["routine", "Rotina"]);
+  if (has("timed", "event") || has("allDay", "event")) names.push(["event", "Evento"]);
+  names.push(["free", "Livre"]);
+  return `<div class="ag-legend">${names.map(([key, name]) => `<span><i class="ag-dot is-${key}"></i>${name}</span>`).join("")}</div>`;
 }
 
-// Lado a lado quando dois eventos se encostam (com a altura mínima contando)
-function agendaLayoutEvents(items, view) {
-  const minPx = AGENDA_MIN_EVENT[view];
-  const placed = items.map((item) => {
-    const top = agendaPx(item.start, view);
-    const height = Math.max(minPx, agendaPx(item.end - item.start, view));
-    return { item, top, height, bottom: top + height, col: 0, cols: 1 };
-  });
-  let group = [];
-  let groupEnd = -1;
-  const closeGroup = () => {
-    const cols = group.reduce((max, p) => Math.max(max, p.col + 1), 1);
-    group.forEach((p) => {
-      p.cols = cols;
-    });
-    group = [];
-  };
-  placed.forEach((p) => {
-    if (group.length && p.top >= groupEnd) closeGroup();
-    const used = group.filter((g) => g.bottom > p.top).map((g) => g.col);
-    let col = 0;
-    while (used.includes(col)) col += 1;
-    p.col = col;
-    group.push(p);
-    groupEnd = Math.max(groupEnd, p.bottom);
-  });
-  if (group.length) closeGroup();
-  return placed;
-}
-
-// Abre já na hora que interessa: agora (hoje) ou a hora de acordar
+// Abre já na hora que interessa: agora (hoje) ou a hora de acordar. Cabeça da grade fica à vista.
 function scrollAgendaToStart(agendas, today) {
   const grid = document.querySelector(".ag-body");
   if (!grid) return;
   const now = new Date();
-  const todayAgenda = agendas.find((a) => a.date === today);
-  let minute;
-  if (todayAgenda) minute = now.getHours() * 60 + now.getMinutes() - 90;
-  else {
-    const wakes = agendas.map((a) => a.wakeAt).filter((w) => w !== null);
-    minute = (wakes.length ? Math.min(...wakes) : 7 * 60) - 30;
-  }
-  const offset = agendaPx(Math.max(0, minute), agendaState.view);
-  const top = grid.getBoundingClientRect().top + window.scrollY + offset - 70;
-  window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+  if (!agendas.some((a) => a.date === today)) return void window.scrollTo(0, 0);
+  const nowY = agendaScaleNow.y(now.getHours() * 60 + now.getMinutes());
+  const top = grid.getBoundingClientRect().top + window.scrollY;
+  // Dá pra ver o agora sem rolar? Fica no topo, com a resposta à vista
+  if (top + nowY < window.innerHeight * 0.75) return void window.scrollTo(0, 0);
+  window.scrollTo({ top: Math.max(0, top + nowY - window.innerHeight * 0.4), behavior: "auto" });
+}
+
+/* ---------------------------------------------------------------------
+ * Brecha tocada: evento novo já na hora do dedo
+ * ------------------------------------------------------------------- */
+function agendaTapGap(el, event) {
+  const start = Number(el.dataset.start);
+  const end = Number(el.dataset.end);
+  let at = start;
+  if (event && event.clientY) at = agendaScaleNow.at(event.clientY - document.querySelector(".ag-body").getBoundingClientRect().top);
+  // Meia hora cheia dentro da brecha; brecha que começa quebrada (agora, 14h07) arredonda pra cima
+  const first = Math.ceil(start / AGENDA_SNAP) * AGENDA_SNAP;
+  const begin = Math.max(first, Math.min(Math.floor(at / 30) * 30, end - AGENDA_MIN_GAP));
+  openEventSheet(null, el.dataset.date, { time: agendaToTime(Math.min(begin, 1425)), minutes: Math.min(60, Math.max(AGENDA_SNAP, end - begin)) });
+}
+
+/* ---------------------------------------------------------------------
+ * Segurar e arrastar: muda a hora (evento ou rotina)
+ * ------------------------------------------------------------------- */
+function bindAgendaDrag() {
+  const grid = document.getElementById("agendaGrid");
+  let hold = 0;
+  let origin = null;
+  let swallow = false; // o clique que vem depois de soltar não abre a folha
+  const cancelHold = () => {
+    clearTimeout(hold);
+    hold = 0;
+  };
+  grid.addEventListener("pointerdown", (event) => {
+    swallow = false;
+    const el = event.target.closest(".ag-event[data-move]");
+    if (!el || event.button || event.target.closest(".ag-check")) return;
+    origin = { x: event.clientX, y: event.clientY };
+    cancelHold();
+    hold = setTimeout(() => startAgendaDrag(el, origin.y), AGENDA_HOLD_MS);
+  });
+  window.addEventListener("pointermove", (event) => {
+    if (hold && !agendaDrag && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 9) cancelHold();
+    if (agendaDrag) moveAgendaDrag(event.clientY);
+  });
+  // Sem isto o celular rola a página em vez de levar o bloco
+  grid.addEventListener("touchmove", (event) => {
+    if (!agendaDrag) return;
+    if (event.cancelable) event.preventDefault();
+    moveAgendaDrag(event.touches[0].clientY);
+  }, { passive: false });
+  const drop = (keep) => {
+    cancelHold();
+    if (!agendaDrag) return;
+    swallow = true;
+    endAgendaDrag(keep);
+  };
+  window.addEventListener("pointerup", () => drop(true));
+  window.addEventListener("touchend", () => drop(true));
+  window.addEventListener("touchcancel", () => drop(false));
+  window.addEventListener("pointercancel", () => { if (!agendaDrag) cancelHold(); });
+  window.addEventListener("keydown", (event) => { if (event.key === "Escape") drop(false); });
+  window.addEventListener("scroll", () => { if (!agendaDrag) cancelHold(); }, { passive: true });
+  grid.addEventListener("contextmenu", (event) => { if (event.target.closest(".ag-event[data-move]")) event.preventDefault(); });
+  grid.addEventListener("click", (event) => {
+    if (!swallow) return;
+    swallow = false;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
+}
+
+function startAgendaDrag(el, clientY) {
+  if (!el.isConnected || document.querySelector(".toba-modal.active")) return;
+  const item = { kind: el.dataset.move, id: el.dataset.id, start: Number(el.dataset.start), end: Number(el.dataset.end) };
+  hideEventUndo();
+  agendaDrag = { el, item, minute: item.start, grab: clientY - el.getBoundingClientRect().top, y: clientY, frame: 0 };
+  el.classList.add("is-lifted");
+  if (navigator.vibrate) navigator.vibrate(25);
+  const edge = () => { // perto da borda da tela a página anda junto
+    if (!agendaDrag) return;
+    const gap = 90;
+    const speed = agendaDrag.y < gap ? agendaDrag.y - gap : agendaDrag.y > window.innerHeight - gap ? agendaDrag.y - window.innerHeight + gap : 0;
+    if (speed) {
+      window.scrollBy(0, speed / 8);
+      moveAgendaDrag(agendaDrag.y);
+    }
+    agendaDrag.frame = requestAnimationFrame(edge);
+  };
+  agendaDrag.frame = requestAnimationFrame(edge);
+}
+
+function moveAgendaDrag(clientY) {
+  const { el, item, grab } = agendaDrag;
+  agendaDrag.y = clientY;
+  const top = clientY - grab - document.querySelector(".ag-body").getBoundingClientRect().top;
+  const minute = snapAgendaStart(item, agendaScaleNow.at(top));
+  if (minute === agendaDrag.minute) return;
+  agendaDrag.minute = minute;
+  el.style.top = `${Math.min(agendaScaleNow.y(minute), agendaScaleNow.height - el.offsetHeight)}px`;
+  el.querySelector("[data-when]").textContent = item.end > item.start ? `${agendaClock(minute)} às ${agendaClock(minute + item.end - item.start)}` : agendaClock(minute);
+}
+
+function endAgendaDrag(keep) {
+  const { el, item, minute, frame } = agendaDrag;
+  cancelAnimationFrame(frame);
+  agendaDrag = null;
+  el.classList.remove("is-lifted");
+  if (keep && minute !== item.start) moveAgendaItem(item, minute);
+  else renderAgenda();
+}
+
+function moveAgendaItem(item, minute) {
+  const target = item.kind === "event" ? findRoutineEvent(item.id) : findRoutineTask(item.id);
+  if (!target) return renderAgenda();
+  const before = { time: target.time, end: target.end };
+  const put = (time, end) => {
+    const old = { time: target.time, end: target.end };
+    target.time = time;
+    if (item.kind === "event") target.end = end;
+    if (saveRoutineDb({ silent: true })) return true;
+    target.time = old.time;
+    if (item.kind === "event") target.end = old.end;
+    return false;
+  };
+  const end = item.kind === "event" ? agendaToTime((minute + item.end - item.start) % 1440) : "";
+  const saved = put(agendaToTime(minute), end);
+  renderAgenda();
+  if (!saved) return;
+  const every = item.kind === "routine" && target.recurrence.type !== "situational" ? ", todo dia dela" : "";
+  offerEventUndo(`${target.emoji} ${target.name}: ${agendaClock(minute)}${every}`, () => {
+    if (target.time !== agendaToTime(minute)) return; // mudou de novo depois
+    if (put(before.time, before.end)) renderAgenda();
+  });
 }
 
 /* ---------------------------------------------------------------------
@@ -360,11 +514,11 @@ function bindAgendaSwipe() {
   const grid = document.getElementById("agendaGrid");
   grid.addEventListener("touchstart", (event) => {
     const t = event.touches[0];
-    agendaTouch = t ? { x: t.clientX, y: t.clientY } : null;
+    agendaTouch = t && event.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
   }, { passive: true });
   grid.addEventListener("touchend", (event) => {
     const t = event.changedTouches[0];
-    if (!agendaTouch || !t) return;
+    if (!agendaTouch || !t || agendaDrag) return;
     const dx = t.clientX - agendaTouch.x;
     const dy = t.clientY - agendaTouch.y;
     agendaTouch = null;
@@ -443,10 +597,18 @@ function renderAgendaTaskSheet() {
     <p class="rt-help">${statusText}${done ? " · tocar na bolinha desmarca" : ""}</p>`;
 }
 
-function agendaToggleTask(el) {
+// ✓ direto no bloco (v3.23): a mesma marcação da folha
+function agendaQuickCheck(el) {
+  const task = findRoutineTask(el.dataset.id);
+  if (task) markAgendaTask(task, el.dataset.date, el.closest(".ag-event, .ag-line-item"));
+}
+
+function agendaToggleTask() {
   const task = agendaTaskOpen && findRoutineTask(agendaTaskOpen.taskId);
-  if (!task) return;
-  const { date } = agendaTaskOpen;
+  if (task) markAgendaTask(task, agendaTaskOpen.date, document.getElementById("agendaTaskRow"));
+}
+
+function markAgendaTask(task, date, row) {
   if (date > toIsoDate() && !routineDb.log.some((e) => e.taskId === String(task.id) && e.date === date)) {
     showPageMessage(`Calma, "${task.name}" é de ${agendaShortDate(date)}. Marca no dia 😅`, { title: "Ainda não", icon: "📅" });
     return;
@@ -462,11 +624,11 @@ function agendaToggleTask(el) {
     tobaPlayerCheck();
   } else {
     const late = routineIsLate(entry);
-    document.getElementById("agendaTaskRow")?.classList.add("is-popping");
+    if (row) row.classList.add("is-popping");
     tobaPlayerCheck({ reason: `${task.emoji} ${routineDoneLine(task.difficulty, late)}` });
   }
   setTimeout(() => {
-    renderAgendaTaskSheet();
+    if (document.getElementById("agendaTaskSheet").classList.contains("active")) renderAgendaTaskSheet();
     renderAgenda();
   }, result === "done" ? 350 : 0);
 }
@@ -508,11 +670,16 @@ tobaActions({
   agendaNext,
   agendaToday,
   openAgendaDay,
+  toggleAgendaNight,
+  agendaTapGap,
+  agendaQuickCheck,
+  openAgendaOneoff: (el) => { location.href = `TobaRoutine-Task.html?open=${encodeURIComponent(el.dataset.id)}`; },
   openAgendaTask,
   agendaToggleTask,
   agendaEditTask,
 });
 
+bindAgendaDrag(); // antes do swipe: soltar um bloco não troca de dia
 bindAgendaSwipe();
 routineAbsorbAuto(); // 🤖 v2.92
 renderAgenda();

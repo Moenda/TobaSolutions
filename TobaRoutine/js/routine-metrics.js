@@ -838,7 +838,7 @@ function calcRoutineDayAgenda(db, iso, today = toIsoDate()) {
     if (o.archivedAt) return;
     (o.sessions || []).forEach((s) => {
       if (s.date !== iso) return;
-      untimed.push({ kind: "oneoff", id: o.id, emoji: o.emoji || "🛠️", name: o.name || "Task", minutes: Number(s.minutes) || 0, done: Boolean(s.doneAt), missed: !s.doneAt && iso < today });
+      untimed.push({ kind: "oneoff", id: o.id, session: s.id, emoji: o.emoji || "🛠️", name: o.name || "Task", minutes: Number(s.minutes) || 0, done: Boolean(s.doneAt), missed: !s.doneAt && iso < today });
     });
   });
 

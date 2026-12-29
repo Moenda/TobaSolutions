@@ -1,7 +1,7 @@
-/* Toba Routine · Agenda (desde v1.46): calendário de 24 h em Dia ou Semana */
+/* Toba Routine · Agenda (desde v1.46; refeita na v3.23): 24 h em Dia ou Semana */
 
 :root {
-  --ag-gutter: 34px;
+  --ag-gutter: 36px;
   --ag-sleep: #a371f7;
   --ag-work: var(--blue);
   --ag-commute: var(--muted);
@@ -11,15 +11,30 @@
   --ag-event: var(--rt-event);
 }
 
+/* O body com overflow hidden vira caixa de rolagem e a faixa dos dias não gruda */
+body {
+  overflow-x: clip;
+}
+
 .ag-tabs {
   margin-bottom: 0.7rem;
+}
+
+.ag-tabs .tab-btn {
+  min-height: 44px;
+  font-size: 0.85rem;
+}
+
+.ag-nav .toba-icon-btn {
+  width: 44px;
+  height: 44px;
 }
 
 .ag-nav {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.5rem;
 }
 
 .ag-nav-label {
@@ -27,18 +42,16 @@
   min-width: 0;
   text-align: center;
   font-size: 0.95rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .ag-today-btn {
   flex: 0 0 auto;
   width: auto;
   min-width: 0;
+  min-height: 44px;
   margin: 0;
   padding: 6px 12px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .ag-notice {
@@ -49,103 +62,67 @@
   cursor: pointer;
 }
 
-/* Resumo do dia / legenda da semana */
-.ag-chips,
-.ag-legend {
+/* A resposta: quanto sobra */
+.ag-answer {
+  margin: 0 2px 12px;
+}
+
+.ag-answer p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.ag-answer .ag-big {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 0.7rem;
-}
-
-.ag-chip {
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
-  font-size: 0.74rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.ag-legend {
-  gap: 10px;
-  font-size: 0.7rem;
-  color: var(--muted);
-}
-
-.ag-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.ag-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  display: inline-block;
-}
-
-.ag-dot.is-sleep { background: var(--ag-sleep); }
-.ag-dot.is-work { background: var(--ag-work); }
-.ag-dot.is-custom { background: var(--ag-custom); }
-.ag-dot.is-routine { background: var(--ag-routine); }
-.ag-dot.is-event { background: var(--ag-event); }
-.ag-dot.is-free { background: rgba(63, 185, 80, 0.35); border: 1px dashed var(--green); }
-
-/* Faixa "sem horário" (Dia) */
-.ag-untimed {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 0.7rem;
-  padding: 0.7rem;
-}
-
-.ag-untimed-title {
-  display: flex;
   align-items: baseline;
-  gap: 8px;
-  font-size: 0.8rem;
-  font-weight: 800;
+  gap: 0 8px;
+  margin: 0;
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 
-.ag-untimed-item {
+.ag-big b {
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.ag-big small {
+  margin-left: auto;
+  color: var(--green);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.ag-fits {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 12px;
   border-radius: var(--radius-sm);
-  background: var(--surface);
-  border-left: 3px solid var(--ag-routine);
-  font-size: 0.82rem;
-  min-width: 0;
+  background: color-mix(in srgb, var(--ag-oneoff) 14%, var(--surface));
+  color: var(--text);
+  font-size: 0.85rem;
+  text-decoration: none;
 }
 
-.ag-untimed-item.is-oneoff { border-left-color: var(--ag-oneoff); }
-.ag-untimed-item.is-event { border-left-color: var(--ag-event); cursor: pointer; }
-.ag-untimed-item.is-commute { border-left-color: var(--ag-commute); }
-.ag-untimed-item.is-done { opacity: 0.55; }
-.ag-untimed-item.is-missed { border-left-style: dashed; border-left-color: var(--red); }
-
-.ag-untimed-emoji {
-  flex: 0 0 auto;
-}
-
-.ag-untimed-name {
+.ag-fits span {
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 700;
+  white-space: nowrap;
 }
 
-.ag-untimed-meta {
-  flex: 0 0 auto;
-  color: var(--muted);
-  font-size: 0.72rem;
+.ag-fits b {
+  color: var(--green);
   white-space: nowrap;
 }
 
@@ -156,78 +133,184 @@
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
   overflow: clip;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.8rem;
 }
 
-.ag-head,
-.ag-allday {
+/* Faixa dos 7 dias: gruda no alto, nas duas visões */
+.ag-strip {
+  position: sticky;
+  top: 0;
+  z-index: 6;
   display: grid;
-  grid-template-columns: var(--ag-gutter) var(--ag-cols);
+  grid-template-columns: var(--ag-gutter) repeat(7, minmax(0, 1fr));
   background: var(--surface);
   border-bottom: 1px solid var(--border-soft);
 }
 
-.ag-head {
-  position: sticky;
-  top: 0;
-  z-index: 5;
+.ag-strip-label {
+  align-self: end;
+  padding-bottom: 9px;
+  color: var(--green);
+  font-size: 0.75rem;
+  text-align: center;
 }
 
-.ag-day-head {
+.ag-day {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  padding: 6px 0 5px;
+  min-width: 0;
+  padding: 7px 0 9px;
+  border: 0;
+  border-radius: 0;
   background: none;
-  border: none;
-  color: var(--muted);
+  color: var(--text-2);
   font: inherit;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
   cursor: pointer;
 }
 
-.ag-day-head strong {
-  color: var(--text);
-  font-size: 0.86rem;
-  width: 26px;
-  height: 26px;
-  line-height: 26px;
+.ag-day strong {
+  width: 28px;
+  height: 28px;
+  margin: 1px 0;
   border-radius: 50%;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 28px;
+  text-align: center;
 }
 
-.ag-day-head.is-today strong {
+.ag-day em {
+  color: var(--green);
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Quanto livre: a barrinha cresce com a sobra do dia */
+.ag-day i {
+  position: absolute;
+  bottom: 3px;
+  left: 14%;
+  right: 14%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--green);
+  transform: scaleX(var(--fill));
+}
+
+.ag-day.is-today strong {
   background: var(--gold-2);
   color: #1b1405;
 }
 
-.ag-day-head.is-past {
-  opacity: 0.5;
+.ag-day.is-on {
+  background: var(--surface-3);
+}
+
+.ag-day.is-on:not(.is-today) strong {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.ag-day.is-past em,
+.ag-day.is-past strong {
+  color: var(--muted);
+}
+
+/* Sem hora: Dia (lista) e Semana (uma célula por dia) */
+.ag-top {
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.ag-line-item {
+  --c: var(--ag-routine);
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+}
+
+.ag-line-item + .ag-line-item {
+  border-top: 1px solid var(--border-soft);
+}
+
+.ag-line-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+button.ag-line-main {
+  cursor: pointer;
+}
+
+.ag-line-main i {
+  font-style: normal;
+}
+
+.ag-line-main b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-line-main small {
+  color: var(--text-2);
+  font-size: 0.78rem;
+}
+
+.ag-allday {
+  display: grid;
+  grid-template-columns: var(--ag-gutter) var(--ag-cols);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--surface);
 }
 
 .ag-allday-label {
-  font-size: 0.55rem;
-  line-height: 1.1;
-  color: var(--muted);
-  text-align: center;
   align-self: center;
+  color: var(--text-2);
+  font-size: 0.75rem;
+  line-height: 1.15;
+  text-align: center;
 }
 
 .ag-allday-cell {
-  min-height: 28px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  padding: 2px 1px;
-  background: none;
-  border: none;
+  gap: 1px 2px;
+  min-height: 48px;
+  padding: 3px 1px;
+  border: 0;
   border-left: 1px solid var(--border-soft);
+  border-radius: 0;
+  background: none;
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.95rem;
   line-height: 1.2;
   cursor: pointer;
+}
+
+.ag-allday-cell .is-event {
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ag-event) 35%, transparent);
 }
 
 .ag-allday-cell .is-done {
@@ -235,55 +318,102 @@
 }
 
 .ag-allday-cell em {
+  color: var(--text-2);
+  font-size: 0.75rem;
   font-style: normal;
-  font-size: 0.6rem;
-  color: var(--muted);
 }
 
 .ag-body {
   position: relative;
   display: grid;
   grid-template-columns: var(--ag-gutter) var(--ag-cols);
-  height: calc(var(--hour) * 24);
 }
 
-.ag-gutter {
+.ag-ruler {
   position: relative;
+  grid-column: 1;
 }
 
-.ag-hour {
+/* A linha da hora passa por trás de todas as colunas */
+.ag-ruler span {
   position: absolute;
   right: 5px;
   transform: translateY(-50%);
-  font-size: 0.6rem;
-  color: var(--muted);
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-ruler span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 5px);
+  width: 100vw;
+  height: 1px;
+  background: var(--border-soft);
 }
 
 .ag-col {
   position: relative;
   display: block;
   min-width: 0;
-  padding: 0;
+  height: 100%;
   margin: 0;
-  border: none;
+  padding: 0;
+  border: 0;
   border-left: 1px solid var(--border-soft);
-  background: repeating-linear-gradient(to bottom, var(--border-soft) 0 1px, transparent 1px var(--hour));
-  font: inherit;
+  border-radius: 0;
+  background: none;
   color: inherit;
+  font: inherit;
   text-align: left;
-  overflow: hidden;
 }
 
 button.ag-col {
+  overflow: hidden;
   cursor: pointer;
 }
 
 .ag-col.is-today {
-  background-color: rgba(227, 179, 65, 0.05);
+  background: rgba(227, 179, 65, 0.05);
 }
 
 .ag-col.is-past > * {
   opacity: 0.6;
+}
+
+/* A noite dobrada */
+.ag-fold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ag-sleep) 20%, var(--surface-2)) 0 6px, color-mix(in srgb, var(--ag-sleep) 13%, var(--surface-2)) 6px 12px);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ag-fold.is-close {
+  top: 0;
+}
+
+/* O que já passou de hoje */
+.ag-gone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+  pointer-events: none;
 }
 
 /* Brecha livre */
@@ -291,16 +421,28 @@ button.ag-col {
   position: absolute;
   left: 2px;
   right: 2px;
-  border: 1px dashed rgba(63, 185, 80, 0.4);
-  background: rgba(63, 185, 80, 0.07);
-  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--green) 9%, transparent);
+  color: var(--green);
+  font: inherit;
+  font-size: 0.8rem;
   font-weight: 700;
-  color: rgba(126, 231, 135, 0.85);
-  pointer-events: none;
+}
+
+button.ag-gap {
+  z-index: 1;
+  cursor: pointer;
+}
+
+button.ag-gap:active {
+  background: color-mix(in srgb, var(--green) 22%, transparent);
 }
 
 /* Dia fixo: faixas de fundo */
@@ -309,8 +451,7 @@ button.ag-col {
   position: absolute;
   left: 0;
   right: 0;
-  background: color-mix(in srgb, var(--c) 18%, transparent);
-  border-left: 3px solid var(--c);
+  background: color-mix(in srgb, var(--c) 17%, transparent);
   pointer-events: none;
 }
 
@@ -322,93 +463,191 @@ button.ag-col {
 .ag-band.is-work { --c: var(--ag-work); }
 .ag-band.is-commute { --c: var(--ag-commute); }
 
+/* Nome da faixa: fica na esquerda, os itens vão pra direita dela */
 .ag-band-label {
   position: absolute;
-  top: 2px;
-  left: 6px;
-  right: 4px;
-  font-size: 0.7rem;
+  top: 3px;
+  left: 8px;
+  width: calc(32% - 8px);
+  color: var(--text);
+  font-size: 0.8rem;
   font-weight: 700;
-  color: var(--text-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
 }
 
-.ag-band.is-wake .ag-band-label {
-  top: auto;
-  bottom: 3px;
+.ag-band-label small {
+  display: block;
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ag-band.is-commute .ag-band-label {
+  top: 50%;
+  width: auto;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.ag-band.is-commute .ag-band-label small {
+  display: inline;
+  margin-left: 6px;
 }
 
 .is-week .ag-band-label {
   left: 0;
-  right: 0;
+  width: 100%;
+  font-size: 0.85rem;
   text-align: center;
-  font-size: 0.68rem;
 }
 
-/* Rotina com horário */
-.ag-event {
+/* Coisa com hora */
+.ag-event,
+.ag-line-item {
   --c: var(--ag-routine);
+}
+
+.is-event { --c: var(--ag-event); }
+.is-oneoff { --c: var(--ag-oneoff); }
+.is-garden { --c: var(--ag-oneoff); }
+
+.ag-event {
   position: absolute;
   z-index: 2;
   display: flex;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c) 30%, var(--surface));
+  color: var(--text);
+}
+
+.ag-event[data-move] {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.ag-event-main {
+  flex: 1;
+  display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--c) 30%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
-  font-size: 0.7rem;
-  line-height: 1.2;
-  color: var(--text);
-  overflow: hidden;
-  pointer-events: none;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 4px 0 9px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.ag-event strong,
-.ag-event span {
-  white-space: nowrap;
+.ag-event-main b,
+.ag-event-main span {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.ag-event span {
+.ag-event-main b {
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.ag-event-main span {
   color: var(--text-2);
-  font-size: 0.64rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
 }
 
-.ag-event.is-short {
-  justify-content: center;
-  padding-top: 0;
-  padding-bottom: 0;
+/* ✓ no bloco: alvo de 44 px, bolinha de 26 */
+.ag-check {
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: transparent;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
 }
 
-.ag-event.is-short strong span {
-  font-weight: 600;
+.ag-check::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: -1;
+  border: 2px solid var(--c);
+  border-radius: 50%;
 }
 
-.ag-event.is-done {
-  opacity: 0.55;
+.ag-check {
+  isolation: isolate;
+}
+
+.ag-check[aria-pressed="true"],
+.is-popping .ag-check {
+  color: var(--bg);
+}
+
+.ag-check[aria-pressed="true"]::before,
+.is-popping .ag-check::before {
+  background: var(--c);
+}
+
+.is-popping .ag-check::before {
+  animation: rt-pop 0.35s ease;
+}
+
+.ag-event.is-done,
+.ag-event.is-skipped {
+  background: color-mix(in srgb, var(--c) 14%, var(--surface));
+}
+
+.is-done .ag-event-main b,
+.is-done .ag-line-main b,
+.is-skipped .ag-event-main b,
+.is-skipped .ag-line-main b {
+  color: var(--text-2);
+  text-decoration: line-through;
 }
 
 .ag-event.is-missed {
-  border-style: dashed;
-  border-color: var(--red);
+  outline: 1.5px dashed var(--red);
+  outline-offset: -1.5px;
 }
 
-.ag-event.is-zero {
-  border-radius: 999px;
-  justify-content: center;
+.ag-line-item.is-missed small {
+  color: var(--red);
+}
+
+.ag-event.is-lifted {
+  z-index: 8;
+  transform: scale(1.03);
+  background: color-mix(in srgb, var(--c) 48%, var(--surface));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  transition: transform 0.16s ease-out;
 }
 
 .is-week .ag-event {
   align-items: center;
   justify-content: center;
-  padding: 0;
-  font-size: 0.62rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  line-height: 1;
 }
 
+.is-week .ag-event.is-done {
+  background: color-mix(in srgb, var(--c) 14%, var(--surface));
+  filter: grayscale(0.7);
+}
+
+/* Agora */
 .ag-now {
   position: absolute;
   left: 0;
@@ -419,49 +658,84 @@ button.ag-col {
   pointer-events: none;
 }
 
-.ag-now::before {
-  content: "";
+.ag-now b {
   position: absolute;
-  left: -4px;
-  top: -3px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  top: 50%;
+  right: 100%;
+  width: var(--ag-gutter);
+  padding: 2px 0;
+  border-radius: 6px 0 0 6px;
   background: var(--red);
+  color: #1b0605;
+  font-size: 0.75rem;
+  letter-spacing: -0.03em;
+  text-align: center;
+  transform: translateY(-50%);
 }
 
-@media (max-width: 380px) {
-  :root {
-    --ag-gutter: 30px;
-  }
+.ag-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 1.5rem;
+  color: var(--text-2);
+  font-size: 0.78rem;
 }
 
-/* Eventos do Calendar (v1.49) */
-.ag-event.is-event {
-  --c: var(--ag-event);
+.ag-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
-.ag-event.is-tappable {
-  pointer-events: auto;
-  cursor: pointer;
+.ag-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
 }
 
-.ag-allday-cell .is-event {
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--ag-event) 25%, transparent);
-}
-
-/* Tarefa da rotina tocável na visão Dia (v1.49) */
-.ag-untimed-item.is-tappable {
-  cursor: pointer;
-}
-
-.ag-untimed-item.is-tappable:hover,
-.ag-event.is-tappable:hover {
-  filter: brightness(1.15);
-}
+.ag-dot.is-work { background: var(--ag-work); }
+.ag-dot.is-commute { background: var(--ag-commute); }
+.ag-dot.is-custom { background: var(--ag-custom); }
+.ag-dot.is-routine { background: var(--ag-routine); }
+.ag-dot.is-event { background: var(--ag-event); }
+.ag-dot.is-free { background: var(--green); }
 
 #agendaTaskSheet .rt-check:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* Trocar de dia/semana desliza; tocar num dia da semana abre a coluna dele */
+@media (prefers-reduced-motion: no-preference) {
+  .go-next .ag-body,
+  .go-next .ag-top,
+  .go-next .ag-allday { animation: ag-next 0.24s ease-out; }
+
+  .go-prev .ag-body,
+  .go-prev .ag-top,
+  .go-prev .ag-allday { animation: ag-prev 0.24s ease-out; }
+
+  .go-open .ag-body .ag-col { animation: ag-open 0.32s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: var(--from) 0; }
+
+  .go-next .ag-day i,
+  .go-prev .ag-day i { transition: transform 0.2s ease-out; }
+}
+
+@keyframes ag-next {
+  from { transform: translateX(28px); opacity: 0; }
+}
+
+@keyframes ag-prev {
+  from { transform: translateX(-28px); opacity: 0; }
+}
+
+@keyframes ag-open {
+  from { transform: scaleX(0.14); opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-event.is-lifted,
+  .is-popping .ag-check::before { transition: none; animation: none; }
 }

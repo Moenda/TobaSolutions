@@ -104,7 +104,8 @@ function newRoutineEventId() {
 }
 
 // date = dia já escolhido (tocou num dia do calendário / da agenda)
-function openEventSheet(event = null, date = "") {
+// at = { time, minutes } já escolhidos (tocou numa brecha da Agenda, v3.23)
+function openEventSheet(event = null, date = "", at = null) {
   ensureEventSheet();
   const allDay = event ? routineEventIsAllDay(event) : false;
   document.getElementById("eventSheetTitle").textContent = event ? "✏️ Editar evento" : "📅 Novo evento";
@@ -119,8 +120,8 @@ function openEventSheet(event = null, date = "") {
   dateInput.value = event ? event.date : routineIsIso(date) ? date : toIsoDate();
   dateInput.dataset.last = dateInput.value;
   document.getElementById("eventAllDay").checked = allDay;
-  document.getElementById("eventTime").value = event && !allDay ? event.time : "12:00";
-  document.getElementById("eventEnd").value = event && !allDay ? event.end || routineAddMinutesToTime(event.time, ROUTINE_EVENT_DEFAULT_MINUTES) : "13:00";
+  document.getElementById("eventTime").value = event && !allDay ? event.time : at ? at.time : "12:00";
+  document.getElementById("eventEnd").value = event && !allDay ? event.end || routineAddMinutesToTime(event.time, ROUTINE_EVENT_DEFAULT_MINUTES) : at ? routineAddMinutesToTime(at.time, at.minutes) : "13:00";
   document.getElementById("eventTime").dataset.last = document.getElementById("eventTime").value;
   document.getElementById("eventEndDate").value = event && event.endDate ? event.endDate : "";
   document.getElementById("eventBusy").checked = Boolean(event && event.busy);

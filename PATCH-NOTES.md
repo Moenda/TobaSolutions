@@ -5542,3 +5542,25 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Kitchen › Receitas. Marcar uns ingredientes no 🧺, voltar e ver a ordem. Abrir o frango com batata-doce, Bora cozinhar, ligar o timer do forno e seguir até o da frigideira.
 
 **Commit sugerido:** `v3.22 - Receitas: livro em quadradinhos na ordem da despensa, ingrediente em cada passo, varios timers juntos e o que falta na lista`
+
+---
+
+## v3.23 — 🗓️ Agenda que responde e que dá pra mexer
+
+**Arquivos novos/alterados:** `TobaRoutine/js/agenda-contas.js` (NOVO), `testes/agenda.test.js` (NOVO), `TobaRoutine/TobaRoutine-Agenda.html`, `TobaRoutine/js/agenda.js`, `TobaRoutine/css/agenda.css`, `TobaRoutine/js/routine-events.js`, `TobaRoutine/js/routine-metrics.js`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/routine.md`
+
+1. **⏳ A resposta primeiro:** o topo diz quanto sobra livre no dia ou na semana, a maior brecha, o que vem a seguir e uma task da fila que cabe ali.
+2. **😴 A noite dobrada:** as horas de sono viraram uma faixa fina, e o dia começa na hora em que tu acorda. Tocar nela abre a madrugada.
+3. **📅 Faixa dos 7 dias:** fica presa no alto, no Dia e na Semana, com o tempo livre de cada dia. Toca e vai.
+4. **✓ Marcar direto:** a bolinha tá no próprio bloco, sem abrir tela.
+5. **✋ Segura e arrasta:** leva o evento ou a rotina pra outra hora, de 15 em 15 minutos. Na rotina a hora muda em todos os dias dela, e o aviso conta isso. Tem Desfazer.
+6. **➕ Toca na brecha:** abre o evento novo já naquele dia e naquela hora.
+7. **👀 Letra que dá pra ler:** o Dia ficou mais alto, a Semana ganhou emoji maior e o nome do trampo não fica mais embaixo das tarefas.
+8. **🎬 Animação:** tocar num dia da semana abre a coluna dele, e trocar de dia desliza pro lado certo. O que já passou de hoje fica apagado.
+9. **Conserto:** a linha dos dias não ficava presa no alto quando rolava a semana.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** Routine › Agenda. Na Semana, tocar no sábado. No Dia, marcar uma rotina na bolinha, segurar um evento e arrastar, tocar em Desfazer e tocar num pedaço verde.
+
+**Commit sugerido:** `v3.23 - Agenda: tempo livre no topo, noite dobrada, faixa dos 7 dias, marcar no bloco, segurar e arrastar e evento na brecha`

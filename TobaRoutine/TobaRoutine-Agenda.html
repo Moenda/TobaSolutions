@@ -41,15 +41,13 @@
 
     <div class="ag-nav">
       <button type="button" class="toba-icon-btn" data-click="agendaPrev" aria-label="Anterior">‹</button>
-      <strong class="ag-nav-label" id="agendaLabel"></strong>
+      <strong class="ag-nav-label" id="agendaLabel" aria-live="polite"></strong>
       <button type="button" class="btn btn-secondary ag-today-btn" id="agendaTodayBtn" data-click="agendaToday" hidden>Hoje</button>
       <button type="button" class="toba-icon-btn" data-click="agendaNext" aria-label="Próximo">›</button>
     </div>
 
     <div id="agendaNotice"></div>
     <div id="agendaSummary"></div>
-    <div id="agendaAllDay"></div>
-    <div id="agendaUntimed"></div>
     <div id="agendaGrid"></div>
   </main>
 
@@ -101,6 +99,7 @@
   <script src="js/routine-task-sheet.js"></script>
   <script src="js/routine-dates.js"></script>
   <script src="js/routine-events.js"></script>
+  <script src="js/agenda-contas.js"></script>
   <script src="js/agenda.js"></script>
   <script src="../assets/launcher-feed.js"></script>
   <script src="../assets/pwa-register.js"></script>
