@@ -280,6 +280,43 @@
   display: block;
 }
 
+/* Previsão: começa onde o gasto para e vai até onde o mês fecha nesse ritmo */
+.hero-bar-next,
+.hero-next-key {
+  --next: var(--green);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--next) 62%, transparent) 0 4px,
+    color-mix(in srgb, var(--next) 16%, transparent) 4px 9px
+  );
+}
+
+.hero-bar-next {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  transition: left 0.8s cubic-bezier(0.4, 0, 0.2, 1), width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hero-bar-next.is-over,
+.hero-next-key.is-over {
+  --next: var(--red);
+}
+
+/* Amostra do listrado na linha da Previsão, pra saber quem é quem */
+.hero-next-key {
+  display: inline-block;
+  width: 22px;
+  height: 8px;
+  margin-left: 8px;
+  border-radius: 4px;
+}
+
+.hero-next-key[hidden] {
+  display: none;
+}
+
 .hero-pace-mark {
   position: absolute;
   top: -5px;

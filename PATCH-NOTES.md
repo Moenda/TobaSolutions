@@ -5198,3 +5198,20 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir o Combustível e ver o ponteiro. Tocar em + Abastecer, digitar só os 3 últimos números do odômetro, o total e os litros. Digitar dois preços no Etanol ou gasolina. Apagar um tanque e tocar em Desfazer.
 
 **Commit sugerido:** `v3.07 - Combustivel: conta-giros, quanto sobrou no tanque, etanol ou gasolina e contas consertadas`
+
+---
+
+## v3.08 — Gastos: o listrado da previsão na barra do mês
+
+**Arquivos novos/alterados:** `TobaBank/TobaBank-Gastos.html`, `TobaBank/css/gastos.css`, `TobaBank/js/gastos.js`, `assets/toba-common.js`, `CLAUDE.md`.
+
+1. **🔮 Listrado da previsão:** a barra do mês mostra um listrado claro do que você já gastou até onde o mês vai fechar nesse ritmo. Verde cabe no orçamento, vermelho estoura. A linha da Previsão tem uma amostra do listrado do lado.
+2. **Continua igual:** o vermelho forte depois do risquinho segue sendo o que passou do ritmo.
+3. **🐖 Cofre:** o texto agora diz "o que tá sobrando do orçamento". Quando fica negativo, segue "o que já passou do orçamento".
+4. **Ver a conta toda:** ganhou a explicação do listrado.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir o Gastos e olhar a barra do mês. Lançar um gasto grande e ver o listrado esticar.
+
+**Commit sugerido:** `v3.08 - Gastos: listrado da previsao na barra do mes e texto do cofre`

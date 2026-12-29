@@ -98,12 +98,14 @@
             <span class="progress-track">
               <span class="progress-fill" id="heroProgressBar"></span>
               <span class="hero-bar-over" id="heroProgressOver"></span>
+              <!-- v3.08: listrado claro = até onde o mês vai nesse ritmo (a Previsão) -->
+              <span class="hero-bar-next" id="heroProgressNext"></span>
             </span>
             <span class="hero-pace-mark" id="heroPaceMark" hidden></span>
           </span>
           <span class="hero-pace" id="heroPaceLine" hidden>📍 Pelo ritmo, devia estar em <b id="heroPaceValue">R$ 0,00</b></span>
           <span class="wallet-row"><span>🐖 Cofre até hoje<small id="dashVaultHint"></small></span><b id="dashVaultHero">R$ 0,00</b></span>
-          <span class="wallet-row"><span>🔮 Previsão pro dia <i id="dashLastDay">30</i><small id="dashSobraHint"></small></span><b id="dashSobraHero">R$ 0,00</b></span>
+          <span class="wallet-row"><span>🔮 Previsão pro dia <i id="dashLastDay">30</i><s class="hero-next-key" id="heroNextKey" hidden></s><small id="dashSobraHint"></small></span><b id="dashSobraHero">R$ 0,00</b></span>
           <span class="wallet-more">Ver a conta toda</span>
         </button>
       </section>

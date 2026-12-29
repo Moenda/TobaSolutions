@@ -240,7 +240,7 @@ function renderWallet(summary) {
   setMoneyTone("dashSobraHero", sobraPrevista);
   const now = new Date();
   setText("dashLastDay", new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
-  setText("dashVaultHint", vaultBalance < -0.005 ? "o que já passou do orçamento" : "o que já sobrou do orçamento");
+  setText("dashVaultHint", vaultBalance < -0.005 ? "o que já passou do orçamento" : "o que tá sobrando do orçamento");
   setText("dashSobraHint", sobraPrevista < -0.005 ? "o que vai faltar nesse ritmo" : "o que vai sobrar nesse ritmo");
 }
 
@@ -1224,6 +1224,14 @@ function renderHeroPace(summary, percentGasto) {
   const lineEl = document.getElementById("heroPaceLine");
   const budget = summary.grossMonthlyBudget;
   const fillPct = Math.min(percentGasto, 100);
+  // v3.08: listrado claro = do gasto de agora até onde o mês vai fechar nesse ritmo
+  const nextEl = document.getElementById("heroProgressNext");
+  const hasNext = budget > 0 && summary.diasPassados > 0;
+  const nextPct = hasNext ? Math.min((summary.projecaoTotalMes / budget) * 100, 100) : 0;
+  nextEl.style.left = `${fillPct}%`;
+  nextEl.style.width = `${Math.max(0, nextPct - fillPct)}%`;
+  [nextEl, document.getElementById("heroNextKey")].forEach((el) => el.classList.toggle("is-over", summary.sobraPrevista < -0.005));
+  document.getElementById("heroNextKey").hidden = nextPct - fillPct < 0.5;
 
   if (!(budget > 0) || summary.diasPassados <= 0) {
     // Sem orçamento (ou período nem começou): volta o semáforo antigo.
@@ -1314,10 +1322,14 @@ function sobraPaceHelpHtml(d) {
     ? `<div class="kv-row is-total text-red"><span>🔥 Acima do ritmo</span><span>${formatCurrency(diffAbs)}</span></div>`
     : `<div class="kv-row is-total text-green"><span>😎 Abaixo do ritmo</span><span>${formatCurrency(diffAbs)}</span></div>`;
   const tip = isOver
-    ? `Passou do risco = tá gastando mais rápido que o orçamento aguenta. O pedaço listrado de vermelho é o excesso. Pra voltar pro risco é segurar a onda: cada dia que passa o risco anda ${formatCurrency(d.netDailyBudget)} pra frente. Bora economizar, chefia 💸`
+    ? `Passou do risco = tá gastando mais rápido que o orçamento aguenta. O pedaço vermelho forte depois do risco é o excesso. Pra voltar pro risco é segurar a onda: cada dia que passa o risco anda ${formatCurrency(d.netDailyBudget)} pra frente. Bora economizar, chefia 💸`
     : `Barra antes do risco = tá no ritmo, sobrando. Segue assim que o mês fecha no verde 😎`;
   return `
     <hr class="divider" />
+    <div class="sobra-block sobra-pace">
+      <div class="sobra-pace-title">🔮 O listrado claro da barra</div>
+      <p>É a previsão: sai do que você já gastou e vai até onde o mês <b>fecha nesse ritmo</b>. Verde cabe no orçamento. Vermelho estoura.</p>
+    </div>
     <div class="sobra-block sobra-pace">
       <div class="sobra-pace-title">📍 O risquinho branco da barra</div>
       <p>É onde a barra <b>devia estar hoje</b> se você tivesse gastado certinho no ritmo do orçamento. Fixos e parcelas já entram inteiros na barra desde o dia 1, então o risco também já nasce com eles; o resto anda o orçamento livre de cada dia (o mesmo que enche o 🐖 Cofre).</p>
