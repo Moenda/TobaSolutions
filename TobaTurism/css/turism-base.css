@@ -96,8 +96,8 @@
   align-items: center;
   gap: 12px;
   padding: 0.85rem 0.9rem;
-  background: var(--surface-2);
-  border: 1px solid var(--border-soft);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 12%, var(--surface-2)), var(--surface-2) 65%);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border-soft));
   border-radius: var(--radius-lg);
   cursor: pointer;
   transition: border-color 0.2s ease, transform 0.2s ease;

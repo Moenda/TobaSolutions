@@ -4608,3 +4608,22 @@ Arquivos: `assets/toba-common.css`, `assets/toba-common.js`, `TobaBank/TobaBank-
 **Como testar:** Gastos › toca numa categoria e vê o filtro › abre um gasto › Kitchen › Semana › ➕ Receita num dia vazio.
 
 **Commit sugerido:** `v2.75 - Lindamento 4: Bank com cor por categoria e semana enxuta`
+
+---
+
+## v2.76 — Lindamento parte 5: Racing, Drive e Tourism
+
+- 🧭 **Toba Drive**: os botões perderam a borda branca e cada atalho tem a sua cor. A busca mostra "Pra onde, piloto?" inteiro.
+- 🛠️ **Oficina**: os 4 quadradões coloridos, um por assunto.
+- ⛽ **Combustível**: o Raio-X não fica mais grudado nos quadradinhos de cima.
+- 🌎 **Toba Places**: as listas ganharam a cor do app.
+- 💸 No Gastos, "7 compras + 1 parcela" não invade mais o quadradinho do lado.
+- 🚘 O Android Auto não foi mexido.
+
+Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaRacing/TobaDrive/css/drive.css`, `TobaRacing/css/racing-base.css`, `TobaTurism/css/turism-base.css`, `TobaBank/css/gastos.css`.
+
+**Dados:** nada muda, é só visual.
+
+**Como testar:** Toba Drive › olha os botões › 🛠️ › Combustível › Toba Places.
+
+**Commit sugerido:** `v2.76 - Lindamento 5: Racing, Drive e Tourism`

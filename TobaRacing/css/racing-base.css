@@ -838,7 +838,7 @@
 /* dentro da janelinha escura, o que é caixinha fica mais clara (igual .card .toba-stat) */
 .rcx-block .toba-stat,
 .rcx-block .toba-list-item {
-  background: var(--surface);
+  background-color: var(--surface);
 }
 
 .rcx-hub-ic {
@@ -1258,4 +1258,9 @@
 
 .rc-month-day .rc-fuel-meta {
   white-space: normal;
+}
+
+/* v2.76: Raio-X do combustível não gruda nos quadradinhos de cima */
+#fuelXray {
+  margin-top: 14px;
 }

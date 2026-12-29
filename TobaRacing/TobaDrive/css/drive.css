@@ -2396,3 +2396,27 @@ body.is-over .dv-route::after {
   z-index: 0;
   isolation: isolate;
 }
+
+/* v2.76: contorno na cor do app (era branco) e cada atalho com a sua cor */
+.btn-outline {
+  background: color-mix(in srgb, var(--bc, var(--accent)) 12%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--bc, var(--accent)) 42%, var(--border));
+}
+
+.dv-quick .btn:first-child {
+  --bc: var(--c-azul);
+}
+
+.dv-tools-open {
+  --bc: var(--c-roxo);
+}
+
+.dv-tool {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--hc) 19%, var(--surface-2)), var(--surface-2) 78%);
+  border-color: color-mix(in srgb, var(--hc) 38%, var(--border-soft));
+}
+
+.dv-tool:nth-child(1) { --hc: var(--c-roxo); }
+.dv-tool:nth-child(2) { --hc: var(--c-ouro); }
+.dv-tool:nth-child(3) { --hc: var(--c-azul); }
+.dv-tool:nth-child(4) { --hc: var(--c-coral); }
