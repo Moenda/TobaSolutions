@@ -49,7 +49,7 @@ Os apps conversam entre si, coisa que app solto não faz: a rega vira tarefa, o 
 
 - **Nome:** Toba Solutions; cada app é "Toba alguma coisa".
 - **Mascote e voz:** o Cloba. Português do Brasil, papo reto, zoeira de brother, emoji à vontade. A piada acompanha a informação e nunca fica na frente dela.
-- **Telas de referência:** a de Hoje do Ozemtoba e o Raio-X são a identidade visual do Toba. As duas não mudam; as outras telas é que se aproximam delas (`CLAUDE.md`, seção 5).
+- **Régua de capricho, não molde:** o Rafa aprovou a modernização do Hoje do Ozemtoba e do Raio-X. O que as outras telas herdam é o nível de capricho, não o desenho. Cada Toba ganha a forma que faz sentido pro que se faz nele; anel, por exemplo, só onde anel explica melhor.
 - **Sempre escuro.**
 
 ## Evidence on Hand

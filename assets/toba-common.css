@@ -776,7 +776,7 @@ button.toba-stat:active,
 }
 
 /* ---------------------------------------------------------------------
- * 🍽️ A cara do Toba (v2.87): as peças do Hoje do Ozemtoba e do Raio-X, pra todo app.
+ * 🍽️ A cara do Toba (v2.87): as peças do Hoje do Ozemtoba e do Raio-X, pra usar onde fizer sentido (não é obrigação, ver CLAUDE.md 5).
  *   Topo:  <section class="card toba-hero"><div class="toba-hero-main">
  *            tobaRing({...}) <div class="toba-hero-side"> .toba-hero-top (.toba-hero-label + .toba-hero-chip)
  *            .toba-hero-big (número <small>unidade</small>)  .toba-hero-line  tobaMeter({...}) </div></div></section>

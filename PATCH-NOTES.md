@@ -5005,3 +5005,18 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir a ⚙️ e conferir o Patch v2.97.
 
 **Commit sugerido:** `v2.97 - Ficha do Toba (PRODUCT.md) pro Impeccable`
+
+---
+
+## v2.98 — Cada Toba com a sua cara
+
+**Arquivos novos/alterados:** `PRODUCT.md`, `CLAUDE.md`, `assets/toba-common.css`, `assets/toba-common.js`.
+
+1. **Regra corrigida:** o Hoje do Ozemtoba e o Raio-X são exemplo de capricho, não molde. Cada app fica lindo do jeito que faz sentido pro uso dele, sem anel em tudo só pra combinar.
+2. **Nas telas:** não mudou nada ainda.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir a ⚙️ e conferir o Patch v2.98.
+
+**Commit sugerido:** `v2.98 - Cada Toba com a sua cara: Ozemtoba e Raio-X viram regua de capricho, nao molde`
