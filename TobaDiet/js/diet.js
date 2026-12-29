@@ -22,6 +22,7 @@ let dtQuickCat = "freq";
 let dtOffEdit = null; // folha do fora: { id, items }
 let dtFoodEdit = null; // folha da comida: { ref, u, fromPick }
 let dtGoalFatPick = null;
+let dtPop = ""; // refeição que acabou de ser marcada: o ✓ dá um pulinho, uma vez só
 let dtPaste = null;
 let dtPasteInto = {}; // 📸 { <posição da refeição no texto>: "<slotId>"|"" }, quando a pessoa troca o destino
 let dtSalad = null; // 🥗 folha da salada: { ids, slotId } (hoje), { ids, index } (item do prato aberto) ou { ids } (a padrão)
@@ -57,29 +58,80 @@ function dtDateLabel(iso) {
   return iso === dtToday ? `Hoje, ${week.toLowerCase()}` : iso === tobaAddDays(dtToday, -1) ? `Ontem, ${week.toLowerCase()}` : `${week}, ${br}`;
 }
 
+/* 🎨 Cada refeição tem ícone e cor, e a cor é a mesma na roda, no cartão e no plano.
+ * Vale o nome; nome que a gente não conhece, vale a hora. */
+const DT_MEALS = [
+  { re: /^(cafe|desjejum)/, until: 10, icon: "☕", color: "#ffb03b" },
+  { re: /^(almoco|marmita)/, until: 14.5, icon: "🍛", color: "#46c95b" },
+  { re: /^(lanche|colacao|merenda|pre.?treino|pos.?treino)/, until: 18, icon: "🥪", color: "#c084fc" },
+  { re: /^jant/, until: 21, icon: "🍲", color: "#58a6ff" },
+  { re: /^ceia/, until: 25, icon: "🌙", color: "#8b8cff" },
+];
+const DT_EXTRA_COLOR = "#ff6b9d";
+
+function dtMealLook(name, time) {
+  const text = dietNormalizeText(name);
+  const hour = Number(String(time || "12").slice(0, 2)) + Number(String(time || "").slice(3, 5) || 0) / 60;
+  return DT_MEALS.find((x) => x.re.test(text)) || (hour < 4 ? DT_MEALS[4] : DT_MEALS.find((x) => hour < x.until)) || DT_MEALS[4];
+}
+
+const dtExtraIcon = (l) => dietEmoji(l.items && l.items[0] ? l.items[0].e : "", l.name) || "🍰";
+
+/* 🍩 A roda do dia: uma fatia por refeição, na ordem em que comeu. Apagadinha = ainda vem no plano. */
+function dtRingHtml(day, scale) {
+  const isToday = day.iso === dtToday;
+  const R = 52;
+  const C = 2 * Math.PI * R;
+  const parts = [
+    ...day.slots.map(({ slot, entry, totals }) => {
+      const time = (entry && entry.time) || slot.time;
+      const color = dtMealLook(slot.name, slot.time).color;
+      return entry ? { time, color, kcal: entry.kcal } : { time, color, kcal: isToday ? totals.kcal : 0, ahead: true };
+    }),
+    ...day.extras.map((l) => ({ time: l.time || "99", color: DT_EXTRA_COLOR, kcal: l.kcal })),
+  ].filter((x) => Number(x.kcal) > 0).sort((a, b) => Number(Boolean(a.ahead)) - Number(Boolean(b.ahead)) || a.time.localeCompare(b.time));
+  let at = 0;
+  const arcs = parts.map((x) => {
+    const len = (x.kcal / scale) * C;
+    const gap = parts.length > 1 ? Math.min(2.5, len * 0.4) : 0;
+    const html = `<circle cx="60" cy="60" r="${R}" stroke="${x.color}"${x.ahead ? ` class="is-ahead"` : ""} stroke-dasharray="${Math.max(len - gap, 0.5).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}"/>`;
+    at += len;
+    return html;
+  }).join("");
+  const goal = day.goal.kcal;
+  const over = goal && day.eaten.kcal > goal;
+  // passou da meta: um risco mostra onde ela ficou
+  const mark = goal && scale > goal ? `<line x1="60" y1="1" x2="60" y2="15" transform="rotate(${((goal / scale) * 360).toFixed(1)} 60 60)"/>` : "";
+  const plus = day.eaten.partial.kcal || day.pending.length ? "+" : "";
+  const total = `${dietFormatNumber(day.eaten.kcal)}${plus}`;
+  return `<div class="dt-ring${over ? " is-over" : ""}" role="img" aria-label="${isToday ? "Comi hoje" : "Comi nesse dia"}: ${total}${goal ? ` de ${dietFormatNumber(goal)}` : ""} calorias">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-90 60 60)"><circle cx="60" cy="60" r="${R}" class="is-track"/>${arcs}</g>${mark}</svg>
+    <div class="dt-ring-text"><small>${isToday ? "Comi hoje" : "Comi"}</small><b${total.length > 5 ? ` class="is-long"` : ""}>${total}</b><small>kcal</small></div></div>`;
+}
+
 function dtHeroHtml(day) {
   const { eaten, goal, forecast } = day;
   const isToday = day.iso === dtToday;
-  const plus = eaten.partial.kcal || day.pending.length ? "+" : "";
-  const add = `<div class="dt-add"><button type="button" class="btn btn-outline btn-gold" data-click="dtOpenQuick">🍰 Comi outra coisa</button><button type="button" class="btn btn-secondary" data-click="dtOpenPaste">📥 Colar prato</button></div>`;
-  const big = (cls = "") => `<div class="dt-big is-hero${cls}">${dietFormatNumber(eaten.kcal)}${plus}<small> kcal</small></div>`;
-  const top = (chip, cls) => `<div class="dt-hero-top"><div><span class="dt-hero-label">${isToday ? "Comi hoje" : "Comi nesse dia"}</span>${big(cls)}</div><button type="button" class="chip-btn" data-click="dtOpenGoal">🎯 ${chip}</button></div>`;
-  if (!goal.kcal) {
-    return `<div class="card dt-hero">${top("Escolher a meta")}
-      <div class="dt-hero-line">Proteína <b>${dietFormatNumber(eaten.p)} g</b></div>${add}</div>`;
+  const scale = Math.max(goal.kcal || 0, isToday ? forecast : 0, eaten.kcal, 1);
+  const left = goal.kcal ? goal.kcal - eaten.kcal : 0;
+  const done = day.log.length && !day.open.length && (!isToday || day.slots.length);
+  const chip = `<button type="button" class="chip-btn dt-goal-chip" data-click="dtOpenGoal" aria-label="Meta do dia. Mudar">🎯 ${goal.kcal ? dietFormatNumber(goal.kcal) : "Escolher a meta"}</button>`;
+  let side = `${chip}<div class="dt-hero-line">Escolhe quanto quer comer por dia e eu digo quanto falta.</div>`;
+  if (goal.kcal) {
+    const line = left < 0 ? "Um dia não estraga a semana."
+      : isToday && day.open.length ? `No plano, fecha em&nbsp;<b>${dietFormatNumber(forecast)}</b>`
+        : done && isToday ? "Tudo do plano marcado 👊"
+          : !isToday && day.open.length ? `${day.open.length} ${day.open.length === 1 ? "refeição" : "refeições"} sem marcar` : "";
+    side = `<div class="dt-hero-top"><span class="dt-hero-label">${left < 0 ? "Passou" : done ? "Folga de" : isToday ? "Faltam" : "Faltaram"}</span>${chip}</div>
+      <div class="dt-big${left < 0 ? " is-over" : ""}">${dietFormatNumber(Math.abs(left))}<small> kcal</small></div>
+      ${line ? `<div class="dt-hero-line">${line}</div>` : ""}`;
   }
-  const left = goal.kcal - eaten.kcal;
-  const scale = Math.max(goal.kcal, forecast, eaten.kcal);
-  const pct = (v) => Math.max(0, Math.min(100, (v / scale) * 100)).toFixed(1);
-  const aheadW = isToday ? pct(day.ahead.kcal) : 0;
-  const line = left >= 0
-    ? `Faltam <b>${dietFormatNumber(left)}</b>${isToday && day.ahead.kcal ? `. Seguindo o plano, fecha em <b>${dietFormatNumber(forecast)}</b>.` : "."}`
-    : `Passou <b>${dietFormatNumber(-left)}</b> da meta. Um dia não estraga a semana.`;
-  return `<div class="card dt-hero">${top(dietFormatNumber(goal.kcal), left < 0 ? " is-over" : "")}
-    <div class="dt-bar" role="img" aria-label="${dietFormatNumber(eaten.kcal)} de ${dietFormatNumber(goal.kcal)} calorias"><i class="${left < 0 ? "is-over" : ""}" style="width:${pct(eaten.kcal)}%"></i><i class="is-ahead" style="width:${aheadW}%"></i>${scale > goal.kcal ? `<em style="left:${pct(goal.kcal)}%"></em>` : ""}</div>
-    <div class="dt-hero-line">${line}</div>
-    ${goal.p ? `<div class="dt-prot"><span>Proteína</span><div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, (eaten.p / goal.p) * 100).toFixed(1)}%"></div></div><b>${dietFormatNumber(eaten.p)}${eaten.partial.p ? "+" : ""} de ${dietFormatNumber(goal.p)} g</b></div>` : ""}
-    ${add}
+  const pct = goal.p ? Math.min(100, (eaten.p / goal.p) * 100) : 0;
+  const prot = `<div class="dt-prot${pct >= 100 ? " is-full" : ""}"><span>🥩 Proteína</span><b>${dietFormatNumber(eaten.p)}${eaten.partial.p ? "+" : ""}<small>${goal.p ? ` de ${dietFormatNumber(goal.p)}` : ""} g</small></b>${goal.p ? `<div class="dt-prot-bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}</div>`;
+  return `<div class="card dt-hero">
+    <div class="dt-hero-main">${dtRingHtml(day, scale)}
+      <div class="dt-hero-side">${side}${prot}</div></div>
+    <div class="dt-add"><button type="button" class="btn btn-outline btn-gold" data-click="dtOpenQuick">🍰 Comi outra coisa</button><button type="button" class="btn btn-secondary" data-click="dtOpenPaste">📥 Colar prato</button></div>
   </div>`;
 }
 
@@ -105,7 +157,7 @@ function dtItemsHtml(items, place, frozen, slotId) {
       return `<li><button type="button" class="dt-plate-row dt-salad-row" data-click="dtOpenSalad" data-slot="${escapeHtml(slotId)}"><span class="dt-plate-name">🥗 Salada<small>Toca e monta a de hoje</small><em>${escapeHtml(dietSaladText(sal))}</em></span><span class="dt-plate-qty"><b>${escapeHtml(t.main)}</b><small>à vontade</small></span><i aria-hidden="true">›</i></button></li>`;
     }
     const href = dtHowToHref(info, (info.m === "un" ? [t.sub || t.main] : [t.main, t.sub]).filter(Boolean).join(" · "), slotId);
-    const row = `<span class="dt-plate-name">${info.e || "🍽️"} ${escapeHtml(info.n)}${href ? `<small>👨‍🍳 Como fazer</small>` : ""}</span><span class="dt-plate-qty"><b>${escapeHtml(t.main)}</b>${t.sub ? `<small>${escapeHtml(t.sub)}</small>` : ""}</span>`;
+    const row = `<span class="dt-plate-name">${dietEmoji(info.e, info.n)} ${escapeHtml(info.n)}${href ? `<small>👨‍🍳 Como fazer</small>` : ""}</span><span class="dt-plate-qty"><b>${escapeHtml(t.main)}</b>${t.sub ? `<small>${escapeHtml(t.sub)}</small>` : ""}</span>`;
     return `<li>${href ? `<a class="dt-plate-row" href="${escapeHtml(href)}" data-click="dtCook" data-id="${escapeHtml(slotId)}">${row}<i aria-hidden="true">›</i></a>` : `<span class="dt-plate-row">${row}</span>`}</li>`;
   }).join("")}</ul>`;
 }
@@ -142,35 +194,46 @@ function dtSlotHtml(row, day, current) {
   const open = dtOpenSlot === slot.id;
   const place = dtPlaceSwap[slot.id] || slot.place || "casa";
   const items = entry && entry.items && entry.items.length ? entry.items : slot.items || [];
-  const state = entry ? { ok: "", swap: entry.near ? "Trocou por parecido" : dtIsPart(entry, slot) ? "Comi uma parte" : "Comi diferente", skip: "Não comi" }[entry.status] || "" : isNow && isToday ? "Agora é essa" : "";
-  const kcal = entry ? (entry.status === "skip" ? "" : `${dtKcal(entry.kcal)} kcal`) : `${dietFormatNumber(totals.kcal)} kcal`;
-  const plateText = entry && entry.status === "skip" ? "" : items.map((i) => i.n || dietItemInfo(dietDb, i, dtKitchen()).n).join(", ");
+  const look = dtMealLook(slot.name, slot.time);
+  const skip = Boolean(entry) && entry.status === "skip";
+  const kcal = skip ? "" : dtKcal(entry ? entry.kcal : totals.kcal === null ? null : Math.round(totals.kcal));
+  // a comida fala primeiro; que mudou do plano só aparece com o cartão aberto
+  const note = entry && entry.status === "swap" ? (entry.near ? "≈ Trocou por parecido, vale igual" : dtIsPart(entry, slot) ? "Comeu uma parte do prato" : "✏️ Diferente do plano") : "";
+  const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  const tag = isNow && isToday ? (min(slot.time) <= min(dietTimeNow()) + 45 ? "agora" : "próxima") : "";
+  const plateText = skip ? "Não comi" : items.map((i) => dtShortName(i.n || dietItemInfo(dietDb, i, dtKitchen()).n)).join(", ");
   // só oferece o ✕ depois que a hora passou: antes disso, não marcar já é "ainda não"
   const late = !entry && (!isToday || slot.time < dietTimeNow());
   let body = "";
   if (open) {
-    const plate = entry && entry.status === "skip" ? "" : dtItemsHtml(items, place, Boolean(entry), slot.id);
+    const plate = skip ? "" : dtItemsHtml(items, place, Boolean(entry), slot.id);
     const p = DIET_PLACES[place];
     const turn = !entry && slot.menus > 1 ? `<button type="button" class="chip-btn" data-click="dtNextMenu" data-id="${id}" aria-label="Trocar o prato desse dia">🔄 Prato ${slot.menu + 1} de ${slot.menus}</button>` : "";
     const buttons = entry
-      ? `<div class="btn-row"><button type="button" class="btn btn-secondary" data-click="dtUndo" data-id="${escapeHtml(entry.id)}">↩ Desfazer</button>${entry.status === "skip" ? "" : `<button type="button" class="btn btn-secondary" data-click="dtEditLog" data-id="${escapeHtml(entry.id)}">✏️ Mudar</button>`}</div>`
+      ? `<div class="btn-row"><button type="button" class="btn btn-secondary" data-click="dtUndo" data-id="${escapeHtml(entry.id)}">↩ Desfazer</button>${skip ? "" : `<button type="button" class="btn btn-secondary" data-click="dtEditLog" data-id="${escapeHtml(entry.id)}">✏️ Mudar</button>`}</div>`
       : `<div class="btn-row"><button type="button" class="btn btn-secondary" data-click="dtAteOther" data-id="${id}">✏️ Comi só parte</button>${late ? "" : `<button type="button" class="btn btn-secondary" data-click="dtSkip" data-id="${id}">✕ Não vou comer</button>`}</div>`;
-    body = `<div class="dt-slot-body">${plate ? `<div class="dt-slot-chips"><button type="button" class="chip-btn" data-click="dtSwapPlace" data-id="${id}" data-place="${place}" aria-label="Trocar entre gramas e colher">${p.icon} ${p.name} ⇄</button>${turn}</div>${plate}` : ""}${buttons}</div>`;
+    body = `<div class="dt-slot-body">${plate ? `<div class="dt-slot-chips"><button type="button" class="chip-btn" data-click="dtSwapPlace" data-id="${id}" data-place="${place}" aria-label="Trocar entre gramas e colher">${p.icon} ${p.name} ⇄</button>${turn}${note ? `<span class="dt-note">${note}</span>` : ""}</div>${plate}<div class="dt-slot-macros">${dtMacroText(entry || totals, (entry || totals).partial)}</div>` : ""}${buttons}</div>`;
   }
-  return `<div class="dt-slot${isNow && isToday ? " is-now" : ""}${entry ? ` is-${entry.status}` : ""}">
-    <div class="dt-slot-row">
+  const pop = dtPop === slot.id ? " is-pop" : "";
+  return `<div class="dt-slot${tag ? " is-now" : ""}${entry ? ` is-${entry.status}` : ""}${open ? " is-open" : ""}${pop}" style="--meal:${look.color}">
+    ${tag ? `<em class="dt-tag">${tag}</em>` : ""}<div class="dt-slot-row">
       <div class="dt-slot-head" role="button" tabindex="0" data-click="dtToggleSlot" data-id="${id}" aria-expanded="${open}">
-        <span class="dt-slot-name"><span class="dt-slot-top"><i class="dt-time">${escapeHtml(time)}</i>${escapeHtml(name)}<b>${kcal}</b></span>${state ? `<small class="dt-slot-state">${state}</small>` : ""}${plateText && !open ? `<small>${escapeHtml(plateText)}</small>` : ""}</span>
+        <span class="dt-slot-icon" aria-hidden="true">${look.icon}</span>
+        <span class="dt-slot-name"><span class="dt-slot-top">${escapeHtml(name)}<i class="dt-time">${escapeHtml(time)}</i></span>${plateText && !open ? `<small>${escapeHtml(plateText)}</small>` : ""}</span>
+        ${kcal ? `<span class="dt-slot-num"><b>${kcal}</b><small>kcal</small></span>` : ""}
       </div>${dtBiteHtml(row, late)}
     </div>${body}</div>`;
 }
 
 function dtExtraHtml(l) {
-  const kcal = l.pending ? "⏳ sem conta" : `${dtKcal(l.kcal)} kcal`;
-  return `<div class="dt-slot is-extra${l.pending ? " is-pending" : ""}"><div class="dt-slot-head" role="button" tabindex="0" data-click="dtEditLog" data-id="${escapeHtml(l.id)}">
-    <span class="dt-time">${escapeHtml(l.time || "")}</span>
-    <span class="dt-slot-name">${escapeHtml((l.off && l.items && l.items[0] && l.items[0].e) || (l.off ? "🍕" : "🍽️"))} ${escapeHtml(l.name)}<small>${l.off ? "Fora da dieta" : "Saiu do plano"}</small></span>
-    <span class="dt-slot-kcal">${kcal}</span></div></div>`;
+  // "Bolo, 1 fatia": a quantidade desce pra linha de baixo
+  const cut = l.items && l.items.length === 1 ? l.name.lastIndexOf(", ") : -1;
+  const name = cut > 0 ? l.name.slice(0, cut) : l.name;
+  const info = l.pending ? "⏳ esperando a conta" : cut > 0 ? l.name.slice(cut + 2) : l.off ? "por fora" : "saiu do plano";
+  return `<div class="dt-slot is-extra${l.pending ? " is-pending" : ""}" style="--meal:${DT_EXTRA_COLOR}"><div class="dt-slot-row"><div class="dt-slot-head" role="button" tabindex="0" data-click="dtEditLog" data-id="${escapeHtml(l.id)}">
+    <span class="dt-slot-icon" aria-hidden="true">${escapeHtml(dtExtraIcon(l))}</span>
+    <span class="dt-slot-name"><span class="dt-slot-top">${escapeHtml(name)}</span><small><i class="dt-time">${escapeHtml(l.time || "")}</i> ${escapeHtml(info)}</small></span>
+    ${l.pending ? "" : `<span class="dt-slot-num"><b>${dtKcal(l.kcal)}</b><small>kcal</small></span>`}</div><span class="dt-extra-go" aria-hidden="true">›</span></div></div>`;
 }
 
 function dtPendingHtml() {
@@ -188,7 +251,7 @@ function dtTomorrowHtml() {
   const slots = dietSlotsOn(dietDb, iso);
   if (!slots.length || !(dietIsByDay(dietPlanSlots(dietDb)) || slots.some((s) => s.menus > 1))) return "";
   const kitchenDb = dtKitchen();
-  return `<div class="card dt-tomorrow" role="button" tabindex="0" data-click="dtPlanDay" data-day="${dietWeekday(iso)}"><b>📅 Amanhã, ${DIET_DAY_LONG[dietWeekday(iso)].toLowerCase()}</b>${slots.map((s) => `<span><i>${escapeHtml(s.name)}</i>${escapeHtml(s.items.map((i) => dtShortName(dietItemInfo(dietDb, i, kitchenDb).n)).join(", "))}</span>`).join("")}</div>`;
+  return `<div class="card dt-tomorrow" role="button" tabindex="0" data-click="dtPlanDay" data-day="${dietWeekday(iso)}"><b>📅 Amanhã, ${DIET_DAY_LONG[dietWeekday(iso)].toLowerCase()}</b>${slots.map((s) => `<span><i><u aria-hidden="true">${dtMealLook(s.name, s.time).icon}</u> ${escapeHtml(s.name)}</i>${escapeHtml(s.items.map((i) => dtShortName(dietItemInfo(dietDb, i, kitchenDb).n)).join(", "))}</span>`).join("")}</div>`;
 }
 
 const dtShortName = (n) => n.replace(/\s*\(.*\)/, "");
@@ -213,7 +276,7 @@ function dtRenderHoje() {
   box.innerHTML = `
     <div class="dt-daynav">
       <button type="button" class="round-btn" data-click="dtDay" data-dir="-1" aria-label="Dia anterior">‹</button>
-      <span>${dtDateLabel(dtDate)}${streak ? `<small>🔥 ${streak} ${streak === 1 ? "dia" : "dias"} na regra</small>` : ""}</span>
+      <span>${dtDateLabel(dtDate)}<small>${[dtDate >= tobaAddDays(dtToday, -1) ? isoToBrDate(dtDate).slice(0, 5) : "", streak ? `🔥 ${streak} ${streak === 1 ? "dia" : "dias"} na regra` : ""].filter(Boolean).join(" · ")}</small></span>
       <button type="button" class="round-btn" data-click="dtDay" data-dir="1" aria-label="Próximo dia"${isToday ? " disabled" : ""}>›</button>
     </div>
     ${dtHeroHtml(day)}
@@ -221,6 +284,7 @@ function dtRenderHoje() {
     ${dtPendingHtml()}
     ${isToday ? dtTomorrowHtml() : ""}
     ${dtBossStripHtml()}`;
+  dtPop = "";
 }
 
 // Congela o item na anotação: nome, peso e macros do jeito que valem agora
@@ -373,9 +437,9 @@ function dtRenderPlano() {
       const menus = dietMenusOf(dtSlot(s.id));
       const t = dietItemsTotals(dietDb, s.items, kitchenDb);
       const text = (items) => escapeHtml(items.map((i) => dtShortName(dietItemInfo(dietDb, i, kitchenDb).n)).join(", "));
-      return `<div class="toba-list-item dt-plan-item" role="button" tabindex="0" data-click="dtEditSlot" data-id="${escapeHtml(s.id)}">
-        <span class="dt-time">${escapeHtml(s.time)}</span>
-        <span class="dt-plan-text"><b>${escapeHtml(s.name)}</b>${menus.length > 1 ? menus.map((m, i) => `<small><b>${i + 1}.</b> ${text(m)}</small>`).join("") : `<small>${text(s.items)}</small>`}<small>${DIET_PLACES[s.place].icon} ${s.days.length > 1 ? dietDaysText(s.days) : DIET_PLACES[s.place].name}${menus.length > 1 ? ` · 🔄 ${menus.length} pratos` : ""}</small></span>
+      return `<div class="toba-list-item dt-plan-item" style="--meal:${dtMealLook(s.name, s.time).color}" role="button" tabindex="0" data-click="dtEditSlot" data-id="${escapeHtml(s.id)}">
+        <span class="dt-slot-icon" aria-hidden="true">${dtMealLook(s.name, s.time).icon}</span>
+        <span class="dt-plan-text"><b>${escapeHtml(s.name)} <i class="dt-time">${escapeHtml(s.time)}</i></b>${menus.length > 1 ? menus.map((m, i) => `<small><b>${i + 1}.</b> ${text(m)}</small>`).join("") : `<small>${text(s.items)}</small>`}<small>${DIET_PLACES[s.place].icon} ${s.days.length > 1 ? dietDaysText(s.days) : DIET_PLACES[s.place].name}${menus.length > 1 ? ` · 🔄 ${menus.length} pratos` : ""}</small></span>
         <span class="dt-slot-kcal">${dietFormatNumber(t.kcal)} kcal${t.p ? `<small>${dietFormatNumber(t.p)} g prot.</small>` : ""}</span></div>`;
     }).join("") || (slots.length ? tobaEmpty("🏖️", "Nada nesse dia", "Toca em ＋ Refeição pra pôr.", { compact: true }) : tobaEmpty("📋", "Sem regra ainda", "Põe a primeira refeição com hora e comida."))}</div>
     ${dtTurnHtml(ahead.days, kitchenDb)}
@@ -660,7 +724,7 @@ function dtRenderMeal() {
     const t = dietItemTexts(info, mode === "dish" ? "" : place);
     // no "comi", o ✕ tira o que ficou no prato num toque só
     const drop = mode === "log" && items.length > 1 ? `<button type="button" class="dt-drop" data-click="dtItemDrop" data-index="${i}" aria-label="Não comi: ${escapeHtml(info.n)}">✕</button>` : "";
-    return `<div class="dt-item"><button type="button" class="dt-food" data-click="dtItemEdit" data-index="${i}"><span class="dt-food-emoji">${escapeHtml(info.e)}</span><span class="dt-food-text"><b>${escapeHtml(info.n)}</b><small>${escapeHtml(t.main)}${t.sub ? ` · ${escapeHtml(t.sub)}` : ""}</small></span><span class="dt-slot-kcal">${dtKcal(info.kcal === null ? null : Math.round(info.kcal))} kcal</span></button>${drop}</div>`;
+    return `<div class="dt-item"><button type="button" class="dt-food" data-click="dtItemEdit" data-index="${i}"><span class="dt-food-emoji">${escapeHtml(dietEmoji(info.e, info.n))}</span><span class="dt-food-text"><b>${escapeHtml(info.n)}</b><small>${escapeHtml(t.main)}${t.sub ? ` · ${escapeHtml(t.sub)}` : ""}</small></span><span class="dt-slot-kcal">${dtKcal(info.kcal === null ? null : Math.round(info.kcal))} kcal</span></button>${drop}</div>`;
   }).join("") || `<p class="dt-hint">Nada ainda. Toca em ＋ Comida.</p>`;
   dtEl("dtMealLabel").textContent = mode === "log" ? "Tira no ✕ o que tu não comeu" : "O que vai no prato";
   const total = dietItemsTotals(dietDb, items, kitchenDb);
@@ -929,7 +993,7 @@ function dtEatenPreview(text) {
     const t = dietItemsTotals(db, r.items, dtKitchen());
     const chip = (id, label) => `<button type="button" class="dt-chip${r.slotId === id ? " is-on" : ""}" data-click="dtPasteTo" data-i="${i}" data-id="${escapeHtml(id)}" aria-pressed="${r.slotId === id}">${escapeHtml(label)}</button>`;
     return `<div class="card dt-paste-card"><b class="dt-paste-day">${r.time} ${escapeHtml(r.name)}<i>${dietFormatNumber(t.kcal)} kcal</i></b><small>${dtDateLabel(r.date)} · ${dietFormatNumber(t.p)} g de proteína</small>
-      <ul class="dt-plate">${r.items.map((item) => { const x = dietItemInfo(db, item, dtKitchen()); return `<li><span class="dt-plate-row"><span class="dt-plate-name">${x.e} ${escapeHtml(x.n)}${x.sal ? `<em>${escapeHtml(dietSaladText(x.sal))}</em>` : ""}</span><span class="dt-plate-qty"><b>${escapeHtml(dietMeasureText(x.m, x.qty, x.food))}</b><small>${dtKcal(x.kcal === null ? null : Math.round(x.kcal))} kcal</small></span></span></li>`; }).join("")}</ul>
+      <ul class="dt-plate">${r.items.map((item) => { const x = dietItemInfo(db, item, dtKitchen()); return `<li><span class="dt-plate-row"><span class="dt-plate-name">${dietEmoji(x.e, x.n)} ${escapeHtml(x.n)}${x.sal ? `<em>${escapeHtml(dietSaladText(x.sal))}</em>` : ""}</span><span class="dt-plate-qty"><b>${escapeHtml(dietMeasureText(x.m, x.qty, x.food))}</b><small>${dtKcal(x.kcal === null ? null : Math.round(x.kcal))} kcal</small></span></span></li>`; }).join("")}</ul>
       ${r.free.length ? `<div class="dt-label dt-paste-menu">Entra onde?</div><div class="dt-chips dt-paste-to">${r.free.map((s) => chip(s.slot.id, s.slot.name)).join("")}${chip("", "🍰 Fora do plano")}</div>` : ""}
       ${r.old ? `<p class="dt-hint">🔁 Troca o que tava anotado aí: ${r.old.status === "skip" ? "não comi" : r.old.pending ? "sem a conta" : `${dtKcal(r.old.kcal)} kcal`}.</p>` : ""}</div>`;
   }).join("");
@@ -1285,6 +1349,7 @@ tobaActions({
     if (!slot.items.length) return showPageMessage("Essa refeição saiu do plano. Anota pelo 🍰 Comi outra coisa.", { title: "Não tá mais no plano", icon: "📋" });
     dtOpenSlot = "";
     const ok = dtLogSlot(slot, "ok", slot.items);
+    dtPop = ok ? slot.id : "";
     dtRender();
     if (ok) tobaToast(`🍴 ${slot.name}: +${dietFormatNumber(row.totals.kcal)} kcal`);
   },

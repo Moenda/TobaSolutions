@@ -806,6 +806,28 @@ function dietParseEaten(db, text, today, kitchenDb = null) {
   return { meals: meals.filter((x) => x.items.length && !x.bad), foods, errors };
 }
 
+/* Comida que veio no texto do Cloba nasce com 🍽️: acha um desenho pelo nome, só pra mostrar.
+ * Ordem importa: a comida principal do nome vem antes ("suco de laranja" é suco). */
+const DIET_EMOJI_RULES = [
+  [/\bsuco|vitamina de/, "🧃"], [/refri|coca|guarana|soda|energetico/, "🥤"], [/cafe|cappuccino|expresso/, "☕"], [/\bcha\b|mate/, "🍵"],
+  [/cerveja|chopp?/, "🍺"], [/vinho/, "🍷"], [/yopro|iogurte|leite|whey|shake/, "🥛"], [/sorvete|picole|acai/, "🍨"], [/brigadeiro|chocolate|bombom/, "🍫"],
+  [/bolo|torta/, "🍰"], [/cookie|biscoito|bolacha/, "🍪"], [/pudim|doce|mousse/, "🍮"], [/pizza|esfiha/, "🍕"], [/hamburg|\bx[ -]/, "🍔"], [/hot ?dog|cachorro.quente/, "🌭"],
+  [/coxinha|pastel|kibe|quibe|empada|salgad/, "🥟"], [/batata frita|fritas/, "🍟"], [/strogonoff|estrogonofe|curry|escondidinho/, "🍛"], [/sushi|temaki|sashimi/, "🍣"],
+  [/macarrao|lasanha|espaguete|nhoque|massa/, "🍝"], [/sopa|caldo|canja/, "🍲"], [/frango|peru\b/, "🍗"], [/peixe|tilapia|salmao|atum|sardinha/, "🐟"], [/camarao/, "🍤"],
+  [/bacon|linguica|calabresa|salsicha|presunto/, "🥓"], [/carne|bife|patinho|alcatra|picanha|costela|churrasco|porco|lombo/, "🥩"], [/ovo|omelete/, "🍳"], [/queijo|requeijao/, "🧀"],
+  [/feijao|lentilha|grao.de.bico/, "🫘"], [/arroz|risoto/, "🍚"], [/farofa|cuscuz|aveia|granola/, "🥣"], [/pao|torrada/, "🍞"], [/tapioca|panqueca|crepe/, "🫓"], [/batata|mandioca|pure/, "🥔"],
+  [/salada|alface|couve|rucula/, "🥗"], [/lichia|cereja|acerola/, "🍒"], [/banana/, "🍌"], [/\bmaca\b/, "🍎"], [/uva/, "🍇"], [/morango/, "🍓"], [/laranja|mexerica|tangerina/, "🍊"],
+  [/manga/, "🥭"], [/abacaxi/, "🍍"], [/melancia/, "🍉"], [/melao|mamao/, "🍈"], [/\bpera\b/, "🍐"], [/pessego|ameixa/, "🍑"], [/kiwi/, "🥝"], [/abacate/, "🥑"], [/castanha|amendoim|\bnoz/, "🥜"],
+  [/azeite|oleo/, "🫒"], [/agua/, "💧"],
+];
+
+function dietEmoji(emoji, name) {
+  if (emoji && emoji !== "🍽️") return emoji;
+  const text = dietNormalizeText(name);
+  const rule = DIET_EMOJI_RULES.find(([re]) => re.test(text));
+  return rule ? rule[1] : emoji || "";
+}
+
 function dietNewFoodId() {
   dietFoodSeq += 1;
   return `f-${Date.now()}-${dietFoodSeq}${Math.random().toString(36).slice(2, 6)}`;

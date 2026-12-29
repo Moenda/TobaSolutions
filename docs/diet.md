@@ -56,7 +56,10 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 
 #### Hoje (desde v2.59: quase um Task)
 
-- Primeiro o número: **Comi hoje** grandão, com a meta do lado. Logo embaixo, **🍰 Comi outra coisa**. Depois os blocos das refeições; ⏳ e Boss ficam no fim.
+- Primeiro a **🍩 roda** (`dtRingHtml`, v2.71): comi hoje no meio, uma fatia por refeição na ordem da hora, apagada = ainda vem no plano, risco branco = a meta quando a conta passa dela. Do lado, quanto falta e a proteína. Logo embaixo, **🍰 Comi outra coisa** e **📥 Colar prato**. Depois as refeições; ⏳ e Boss ficam no fim.
+- **Cor e ícone da refeição** (`DT_MEALS`): pelo nome, senão pela hora. A mesma cor na roda, no cartão (`--meal`) e no Plano. Rosa (`DT_EXTRA_COLOR`) = por fora. Refeição nova com nome próprio = linha nova ali.
+- **O cartão fala da comida, não dá bronca**: "diferente do plano" só aparece com ele aberto. Um dia de 5 refeições e 2 extras tem que caber num print (412 px de largura).
+- **Desenho da comida** (`dietEmoji`): comida que veio no texto do Cloba nasce com 🍽️ e ganha um pelo nome só na tela; o banco não muda.
 - Cada bloco tem o **🍴** do lado (igual a rega do Garden): um toque anota a refeição toda (`status: "ok"`), outro desfaz. Refeição com `swap` não apaga no toque: abre, pra não perder o que foi escrito. O **✕** (não comi) só aparece depois da hora.
 - Refeição anotada mostra a hora e o nome da **anotação** (e a lista segue essa hora). O 🍴 de um toque grava a hora do plano.
 - **🍰 Comi outra coisa** (`dtQuickSheet`): atalhos (o que mais aparece com `off` + `DT_QUICK_FOODS`), busca, quanto, pronto. Não sabe a conta: anota só o nome (⏳). Tudo entra com `off: true`.

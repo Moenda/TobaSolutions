@@ -4513,3 +4513,21 @@ Arquivos: `TobaHealth/js/health-metrics.js`, `TobaHealth/js/relogio.js`, `TobaHe
 **Como testar:** Toba Health › 🩻 Raio-X › 😴 Sono, num dia em que acordou de madrugada › confere a hora de deitar e o total com o 👿 Boss do Sono › volta pra tela inicial e olha o quadrado do sono.
 
 **Commit sugerido:** `v2.70 - Raio-X junta a noite partida com a mesma conta do Boss do Sono`
+
+## v2.71 — A dieta de hoje ficou lindona
+
+- 🍩 **A roda do dia**: cada refeição é uma fatia, na cor dela. A apagada ainda vem no plano.
+- 🎨 **Cada refeição tem ícone e cor**: ☕ café, 🍛 almoço, 🥪 lanche, 🍲 janta, 🌙 ceia. Comeu, o cartão acende. As mesmas cores na aba Plano.
+- 🔢 Do lado da roda: quanto falta e a proteína, que fica verde quando bate a meta.
+- 😌 **Sem bronca**: o cartão mostra a comida. "Diferente do plano" só aparece quando abre.
+- 🍒 Comida colada do Cloba ganhou desenho, inclusive a que já estava anotada.
+- 📱 Cartões mais baixos: o dia inteiro cabe num print.
+- Abriu a refeição, tem proteína, carbo e gordura dela.
+
+Arquivos: `TobaDiet/js/diet.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/css/diet.css`, `TobaDiet/TobaDiet-Index.html`, `assets/toba-common.js`, `docs/diet.md`.
+
+**Dados:** nada muda, é só a tela.
+
+**Como testar:** Ozemtoba › Hoje › toca num 🍴 e vê a fatia acender › abre uma refeição › volta um dia no ‹ › confere as cores no Plano.
+
+**Commit sugerido:** `v2.71 - Ozemtoba: Hoje com a roda do dia, cor e icone por refeicao`
