@@ -189,7 +189,7 @@ TobaKitchen/                 (desde v1.43; ver 3.11)
                                 + ../assets/toba-player.js + js/kitchen-core.js + js/receitas.js + js/chas.js (v1.96: 🍵 Chás) + js/sorvetes.js (v2.18: 🍦 Sorvetes)
   TobaKitchen-Semana.html    Programação da Semana -> mesma ordem, com js/semana.js no fim
   TobaKitchen-Compras.html   Lista de compras (desde v1.53; 🧺 Escolher itens por chip + 🛒 Lista desde v1.54); ?semana=AAAA-MM-DD abre aquela semana, ?aba=escolher abre no Escolher
-                             -> js/kitchen-recipes.js + js/kitchen-core.js + js/compras.js (não carrega o player: não dá XP)
+                             -> js/kitchen-recipes.js + ../TobaDiet/js/diet-foods.js + diet-metrics.js + diet-shopping.js (v2.88: 🍽️ Puxar da dieta) + js/kitchen-core.js + js/compras.js (não carrega o player: não dá XP)
   js/kitchen-recipes.js    CATÁLOGO das receitas e ingredientes (no código, não no banco) + regras puras
                            (falta o quê, lista de compras, resumo). Também no portal
   css/kitchen-base.css
@@ -207,6 +207,7 @@ TobaDiet/                    (desde v2.58; ver 3.15; na tela "Ozemtoba")
                              -> ../TobaKitchen/js/kitchen-recipes.js + ../assets/toba-rpg.js (👹 Boss) + js/diet-foods.js + js/diet-metrics.js + js/diet-core.js + js/diet.js
   js/diet-foods.js         CATÁLOGO (TACO + medidas caseiras do IBGE). Ids nunca mudam. Também no portal
   js/diet-metrics.js       Regras puras (contas, dia, sequência, análise, texto colado). Também no portal
+  js/diet-shopping.js      v2.88: o plano vira lista de compras (regra pura, só na Compras do Kitchen)
   js/diet-core.js          Dono do TOBA_DIET_DB
   css/diet.css
 TobaTurism/                  (desde v1.55; ver 3.13)
@@ -415,6 +416,7 @@ Dono: [TobaHealth/js/health-core.js](TobaHealth/js/health-core.js) (variável `h
 - **Portal → card, números e widgets do Ozemtoba** (desde v2.58) leem `TOBA_DIET_DB` por `calcDietSummary()` de [diet-metrics.js](TobaDiet/js/diet-metrics.js) (só leitura). **TobaDiet → Health e Kitchen** (só leitura): `weighIns`, `height`, `age`, `gender`, `watch.days[].activeKcal`; receitas e sorvetes por id.
 - **🩻 Raio-X → Ozemtoba** (desde v2.63): [relogio-dieta.js](TobaHealth/js/relogio-dieta.js) lê `TOBA_DIET_DB` pelas funções do `diet-metrics.js` (`dietDay`, `dietAnalysis`, `dietGoal`, `dietBody`, `dietSpend`, `dietSlope`, `dietProtein`), só leitura. Mudou a assinatura ou o retorno delas? Confira o Raio-X.
 - **Portal → card do Kitchen** (desde v1.43) lê `TOBA_KITCHEN_DB` direto por `calcKitchenSummary()` de [kitchen-recipes.js](TobaKitchen/js/kitchen-recipes.js) (só leitura; ilegível = card sem números).
+- **Compras do Kitchen → Ozemtoba** (v2.88): lê o plano do `TOBA_DIET_DB` pela `dietShopping()` (só leitura; quem grava é a Compras, no `TOBA_KITCHEN_DB`).
 - **📱 Toba Launcher → Ozemtoba** (v2.82, **exceção que grava**): `dietAbsorbNative()` em diet-metrics.js põe no `TOBA_DIET_DB` a refeição marcada na tela inicial (portal, Ozemtoba e Raio-X), por `tobaStoreDb`. `launcher-feed.js` só lê.
 - **Backup geral do portal** (`exportAllData`/`importAllData`): formato `{ "<chave localStorage>": "<valor como STRING>" }`. Na importação, cada chave do arquivo é gravada como está (chaves ausentes no arquivo não são apagadas). A importação recusa arquivo sem nenhuma chave `TOBA_`/`toba_` ou com valor que não seja texto (backup de módulo). Não mude para guardar objetos já parseados — quebraria backups existentes.
 - **Backups por módulo** (`toba_bank_backup_*.json`, `toba_health_backup_*.json`): são o objeto do banco puro. Não misturar com o formato do backup geral.

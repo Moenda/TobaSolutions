@@ -168,3 +168,5 @@ TOBA PLANO
 - `src: "rotulo"`: média de rótulo. `src: "est"`: estimativa (lanche de rua muda muito). A tela avisa nos dois casos.
 
 **📱 Refeição marcada no Toba Launcher (v2.82):** `dietAbsorbNative()` (diet-metrics.js) lê a fila do APK em toda página que carrega esse arquivo (Ozemtoba, home, Raio-X) e grava como "✅ comi" pela `dietApplyNativeBites` (regra pura, testada em `testes/launcher.test.js`). Refeição já anotada: o banco manda. Não gravou: a fila fica no APK. A foto dos valores (`dietSnapshot`) e o congelar do dia (`dietFreezeInto`) são os mesmos da tela.
+
+**🛒 Plano na lista de compras (v2.88):** Plano › "Pôr a semana na lista de compras" abre a Compras do Kitchen (`?dieta=1`), que é quem grava. Comida nova no `DIET_FOODS` que se compra diferente de como se come (lata, unidade, cru): linha no `DIET_SHOP` (diet-shopping.js). Detalhes em docs/kitchen.md.

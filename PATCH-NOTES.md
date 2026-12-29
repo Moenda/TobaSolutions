@@ -4823,3 +4823,20 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir a Rotina, marcar e desmarcar uma tarefa e ver o anel mudar. Passar por Task, Calendar e Garden. Ozemtoba e Raio-X têm que estar iguais.
 
 **Commit sugerido:** `v2.87 - A cara do Toba: Rotina, Task, Calendar e Garden no estilo do Ozemtoba`
+
+---
+
+## v2.88 — A dieta faz a lista de compras
+
+**Arquivos novos/alterados:** `TobaDiet/js/diet-shopping.js` (NOVO), `TobaDiet/js/diet.js`, `TobaKitchen/TobaKitchen-Compras.html`, `TobaKitchen/js/compras.js`, `TobaKitchen/css/kitchen-base.css`, `assets/toba-common.js`, `sw.js`, `testes/dieta-compras.test.js` (NOVO), `docs/kitchen.md`, `docs/diet.md`, `CLAUDE.md`.
+
+1. **🍽️ Puxar da dieta:** a Lista de compras soma tudo que o plano do Ozemtoba pede nos próximos 7 dias e põe na lista, por seção do mercado.
+2. **Já em jeito de mercado:** arroz e carne viram o peso cru, ovo e fruta viram unidade, a salada vira os ingredientes dela.
+3. **Tu confere antes:** o que já tá na lista, o que tem em casa e o azeite de sempre vêm desmarcados.
+4. **Atalho no Ozemtoba:** Plano › 🛒 Pôr a semana na lista de compras.
+
+**Dados:** Nenhuma mudança no banco. Os itens entram como os que tu escolhe na mão.
+
+**Como testar:** Ozemtoba › Plano › 🛒 Pôr a semana na lista de compras. Conferir as quantidades, desmarcar um item e salvar. Puxar de novo: nada duplica.
+
+**Commit sugerido:** `v2.88 - Plano da dieta vira lista de compras`

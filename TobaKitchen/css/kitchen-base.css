@@ -838,6 +838,11 @@
   border-color: var(--red);
 }
 
+.kt-diet-btn {
+  width: 100%;
+  margin: 0 0 10px;
+}
+
 .kt-clear-extras {
   width: 100%;
   margin-bottom: 0.6rem;

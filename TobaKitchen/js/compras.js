@@ -10,7 +10,8 @@
  *   (vale só pra aquela semana, como sempre foi).
  * - Escolhido: mora em db.extras (itemId = id do catálogo; digitado não tem)
  *   com o próprio "checked" e vale pra qualquer semana até sair da lista.
- * Depende de ../assets/toba-common.js, kitchen-recipes.js e kitchen-core.js.
+ * - 🍽️ Puxar da dieta (v2.88): o plano do Ozemtoba vira escolhidos.
+ * Depende de ../assets/toba-common.js, kitchen-recipes.js, diet-foods/metrics/shopping.js e kitchen-core.js.
  * ===================================================================== */
 let shopMonday = initialShopWeek();
 let pickQuery = "";
@@ -372,6 +373,84 @@ async function copyShopping() {
 }
 
 /* ---------------------------------------------------------------------
+ * 🍽️ Puxar da dieta (v2.88): o plano do Ozemtoba (só leitura) vira escolhidos.
+ * A conta é a dietShopping() do TobaDiet/js/diet-shopping.js.
+ * ------------------------------------------------------------------- */
+const DIET_SHOP_WHY = { lista: "já tá na lista", casa: "tem em casa", has: "confere se tem", tua: "comida tua" };
+let dietShopRows = [];
+
+function readDietPlanDb() {
+  try {
+    const db = JSON.parse(localStorage.getItem("TOBA_DIET_DB") || "null");
+    return db && typeof db === "object" ? db : null;
+  } catch (err) {
+    return null; // dieta ilegível: só não oferece (quem cuida é o Ozemtoba)
+  }
+}
+
+function renderDietButtons() {
+  const has = dietPlanSlots(readDietPlanDb()).length > 0;
+  document.querySelectorAll("[data-diet]").forEach((b) => { b.hidden = !has; });
+}
+
+function openDietShop() {
+  dietShopRows = dietShopping(readDietPlanDb(), toIsoDate(), { kitchenDb });
+  if (!dietShopRows.length) {
+    showPageMessage("Não achei comida no teu plano. Monta ele no Ozemtoba › Plano e volta aqui.", { title: "Sem plano ainda", icon: "🍽️" });
+    return;
+  }
+  renderDietShop();
+  openTobaModal("dietShopSheet");
+}
+
+function renderDietShop() {
+  const row = (r) => `
+    <label class="kt-shop-item">
+      <input type="checkbox" data-change="toggleDietShop" data-key="${escapeHtml(r.key)}"${r.on ? " checked" : ""} />
+      <span class="kt-shop-text"><span class="kt-shop-name">${escapeHtml(r.emoji)} ${escapeHtml(r.name)}</span>${r.state ? `<span class="kt-shop-for">${DIET_SHOP_WHY[r.state]}</span>` : ""}</span>
+      ${r.qty ? `<span class="kt-shop-qty">${escapeHtml(r.qty)}</span>` : ""}
+    </label>`;
+  document.getElementById("dietShopRows").innerHTML = KITCHEN_AISLES.map((a) => {
+    const rows = dietShopRows.filter((r) => r.aisle === a.key);
+    return rows.length ? `<div class="kt-aisle">${a.icon} ${a.name}</div>${rows.map(row).join("")}` : "";
+  }).join("");
+  renderDietShopGo();
+}
+
+function renderDietShopGo() {
+  const n = dietShopRows.filter((r) => r.on).length;
+  const go = document.getElementById("dietShopGo");
+  go.disabled = !n;
+  go.textContent = n ? `🛒 Pôr ${n} na lista` : "Marca pelo menos um";
+}
+
+function toggleDietShop(el) {
+  const row = dietShopRows.find((r) => r.key === el.dataset.key);
+  if (row) row.on = el.checked;
+  renderDietShopGo();
+}
+
+// Item que já existe não duplica: volta a faltar, com a quantidade do plano
+function saveDietShop() {
+  const picked = dietShopRows.filter((r) => r.on);
+  if (!picked.length) return;
+  const before = kitchenDb.extras;
+  kitchenDb.extras = before.map((x) => ({ ...x }));
+  picked.forEach((r) => {
+    const same = kitchenDb.extras.find((x) => (r.itemId && x.itemId === r.itemId) || kitchenNormalizeText(x.name) === r.key);
+    if (same) Object.assign(same, { checked: false, qty: r.qty || same.qty || "" });
+    else kitchenDb.extras.push({ id: kitchenNewId("x"), name: r.name, aisle: r.aisle, qty: r.qty, checked: false, addedAt: Date.now(), ...(r.itemId ? { itemId: r.itemId } : {}) });
+  });
+  if (!saveKitchenDb({ silent: true })) {
+    kitchenDb.extras = before;
+    return;
+  }
+  closeTobaModal("dietShopSheet");
+  setShopTab("list");
+  tobaToast(`🛒 ${picked.length} ${picked.length === 1 ? "item" : "itens"} da dieta na lista!`);
+}
+
+/* ---------------------------------------------------------------------
  * Ações e abertura da página
  * ------------------------------------------------------------------- */
 function onKitchenDataReplaced() {
@@ -395,6 +474,9 @@ tobaActions({
   addOther,
   removeExtra,
   clearBoughtExtras,
+  openDietShop,
+  toggleDietShop,
+  saveDietShop,
 });
 
 // Voltou de outra página pelo "‹" do navegador: relê o banco
@@ -408,3 +490,10 @@ window.addEventListener("pageshow", (event) => {
 // Lista vazia abre no Escolher; com coisa, abre na Lista (?aba=escolher força)
 const startTab = new URLSearchParams(window.location.search).get("aba");
 setShopTab(startTab === "escolher" || !kitchenShoppingList(kitchenDb, shopMonday).count ? "pick" : "list");
+renderDietButtons();
+
+// Veio do Ozemtoba › Plano (?dieta=1): já abre a folha
+if (new URLSearchParams(window.location.search).get("dieta")) {
+  history.replaceState(null, "", window.location.pathname);
+  openDietShop();
+}

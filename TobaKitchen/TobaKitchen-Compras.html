@@ -39,6 +39,7 @@
     <!-- Escolher: toca nos itens (igual ao "O que tem aí?") -->
     <section id="viewPick" hidden>
       <input type="search" class="form-control kt-search" id="pickSearch" placeholder="🔎 Buscar item" data-input="filterPick" autocomplete="off" />
+      <button type="button" class="btn btn-secondary kt-diet-btn" data-click="openDietShop" data-diet hidden>🍽️ Puxar da dieta</button>
       <div id="pickGroups"></div>
       <div class="kt-aisle" id="otherTitle">✍️ Outros</div>
       <form class="kt-other-form" data-submit="addOther" autocomplete="off">
@@ -59,6 +60,7 @@
       <div class="kt-shop-progress"><span id="shopSummary"></span><span id="shopProgress"></span></div>
       <div class="progress-track"><div class="progress-fill kt-fill" id="shopFill"></div></div>
       <div id="shopList"></div>
+      <button type="button" class="btn btn-secondary kt-diet-btn" data-click="openDietShop" data-diet hidden>🍽️ Puxar da dieta</button>
       <button type="button" class="btn btn-secondary kt-clear-extras" id="clearExtrasBtn" data-click="clearBoughtExtras" hidden>🧹 Tirar comprados da lista</button>
       <div class="btn-row">
         <button type="button" class="btn btn-secondary" data-click="uncheckAll">↺ Desmarcar tudo</button>
@@ -67,11 +69,29 @@
     </section>
   </div>
 
+  <!-- 🍽️ O plano do Ozemtoba vira lista (v2.88) -->
+  <div class="toba-modal" id="dietShopSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>🍽️ Puxar da dieta</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="toba-sheet-text">O teu plano dos próximos 7 dias, já no peso cru. Desmarca o que não precisa.</p>
+      <div id="dietShopRows"></div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn kt-btn-fire" id="dietShopGo" data-click="saveDietShop"></button>
+      </div>
+    </div>
+  </div>
+
   <div id="tobaSettingsExtra" hidden></div>
 
   <script src="../assets/toba-common.js"></script>
   <script src="../assets/toba-cloud.js"></script>
   <script src="js/kitchen-recipes.js"></script>
+  <script src="../TobaDiet/js/diet-foods.js"></script>
+  <script src="../TobaDiet/js/diet-metrics.js"></script>
+  <script src="../TobaDiet/js/diet-shopping.js"></script>
   <script src="js/kitchen-core.js"></script>
   <script src="js/compras.js"></script>
   <script src="../assets/pwa-register.js"></script>

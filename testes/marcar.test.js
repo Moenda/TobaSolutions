@@ -64,7 +64,7 @@ test("compra: item da semana e item escolhido, invertendo ou dizendo como fica",
 });
 
 test("Lista de compras: não gravou, o item volta como estava", () => {
-  const t = carregar([COMUM, "TobaKitchen/js/kitchen-recipes.js", "TobaKitchen/js/kitchen-core.js", "TobaKitchen/js/compras.js"]);
+  const t = carregar([COMUM, "TobaKitchen/js/kitchen-recipes.js", "TobaDiet/js/diet-foods.js", "TobaDiet/js/diet-metrics.js", "TobaKitchen/js/kitchen-core.js", "TobaKitchen/js/compras.js"]);
   t.rodar("renderShopping = () => {}; shopMonday = '2026-06-08'; kitchenDb.extras = [{ id: 'e1', name: 'Café', checked: false }]");
   const foto = () => t.rodar("JSON.stringify([kitchenDb.shopping, kitchenDb.extras])");
   const antes = foto();

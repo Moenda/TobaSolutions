@@ -432,6 +432,7 @@ function dtRenderPlano() {
         <span class="dt-slot-kcal">${dietFormatNumber(t.kcal)} kcal${t.p ? `<small>${dietFormatNumber(t.p)} g prot.</small>` : ""}</span></div>`;
     }).join("") || (slots.length ? tobaEmpty("🏖️", "Nada nesse dia", "Toca em ＋ Refeição pra pôr.", { compact: true }) : tobaEmpty("📋", "Sem regra ainda", "Põe a primeira refeição com hora e comida."))}</div>
     ${dtTurnHtml(ahead.days, kitchenDb)}
+    ${slots.length ? `<a class="btn btn-secondary dt-wide dt-gap" href="../TobaKitchen/TobaKitchen-Compras.html?dieta=1">🛒 Pôr a semana na lista de compras</a>` : ""}
     <div class="section-title">🤖 Com o Cloba</div>
     <div class="btn-row"><button type="button" class="btn btn-secondary" data-click="dtOpenPaste">📥 Colar plano</button>${slots.length ? `<button type="button" class="btn btn-secondary" data-click="dtCopyPlan">📋 Copiar o meu</button>` : ""}</div>
     ${hasPrev ? `<button type="button" class="btn btn-secondary dt-wide dt-gap" data-click="dtPlanBack">↩ Voltar pro plano anterior</button>` : ""}`;
