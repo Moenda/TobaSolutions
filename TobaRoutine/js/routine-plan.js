@@ -27,6 +27,7 @@ const ROUTINE_DAYPLAN_HTML = `
     <p class="toba-sheet-text">O que já tem dono no seu dia. Com isso o Toba calcula quanto sobra livre e sugere o melhor dia pra cada task.</p>
     <div id="dayPlanBlocks"></div>
     <button type="button" class="btn btn-secondary rt-wide-btn" data-click="dayPlanAddBlock">➕ Outro bloco fixo</button>
+    <label class="check-row rt-holiday-row"><span>🎆 Folgo em feriado nacional</span><input type="checkbox" id="dayPlanHolidays" data-change="dayPlanPreview" /></label>
     <div class="form-group rt-breath-group">
       <label for="dayPlanBreathing">🚿 Respiro por dia</label>
       <select id="dayPlanBreathing" class="form-control" data-change="dayPlanPreview"></select>
@@ -53,6 +54,7 @@ function openDayPlan() {
   if (!ROUTINE_BREATHING_OPTIONS.includes(dayPlanDraft.breathing)) {
     document.getElementById("dayPlanBreathing").insertAdjacentHTML("beforeend", `<option value="${dayPlanDraft.breathing}" selected>${routineFormatMinutes(dayPlanDraft.breathing)}</option>`);
   }
+  document.getElementById("dayPlanHolidays").checked = dayPlanDraft.holidaysOff === true;
   renderDayPlanBlocks();
   closeDataModal();
   openTobaModal("dayPlanSheet");
@@ -100,6 +102,8 @@ function readDayPlanForm() {
     });
   });
   dayPlanDraft.breathing = Number(document.getElementById("dayPlanBreathing").value) || 0;
+  const off = document.getElementById("dayPlanHolidays").checked;
+  if (off || dayPlanDraft.holidaysOff !== undefined) dayPlanDraft.holidaysOff = off;
 }
 
 function dayPlanPreview() {
@@ -186,38 +190,46 @@ function describeOneoffDay(iso, today = toIsoDate()) {
   return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }
 
+// Mexer em task (v3.15): não gravou = a lista volta inteira como estava
+function commitOneoffs(change) {
+  const before = JSON.stringify(routineDb.oneoffs);
+  change();
+  if (saveRoutineDb({ silent: true })) return true;
+  if (isRoutineDbLoaded) routineDb.oneoffs = JSON.parse(before);
+  return false;
+}
+
 // Marcar sessão: vale XP no dia em que marcou. Completou o tempo = task feita.
 function toggleOneoffSession(el) {
   const oneoff = findRoutineOneoff(el.dataset.id);
   const session = oneoff && oneoff.sessions.find((s) => String(s.id) === String(el.dataset.session));
   if (!session) return;
-  const before = JSON.stringify(oneoff);
   const today = toIsoDate();
+  const marking = !session.doneAt;
   let finishedNow = false;
-  if (session.doneAt) {
-    delete session.doneAt;
-    if (oneoff.doneAt && routineOneoffStatus(oneoff, today).doneMin < oneoff.minutes) delete oneoff.doneAt;
-  } else {
-    session.doneAt = Date.now();
-    if (!oneoff.split || routineOneoffStatus({ ...oneoff, doneAt: undefined }, today).doneMin >= oneoff.minutes) {
-      if (!oneoff.doneAt) finishedNow = true;
-      oneoff.doneAt = oneoff.doneAt || Date.now();
-      // Sessões que sobraram no futuro não fazem mais sentido
-      oneoff.sessions = oneoff.sessions.filter((s) => s.doneAt || s.date < today);
+  const ok = commitOneoffs(() => {
+    if (!marking) {
+      delete session.doneAt;
+      if (oneoff.doneAt && routineOneoffStatus(oneoff, today).doneMin < oneoff.minutes) delete oneoff.doneAt;
+      return;
     }
-  }
-  if (!saveRoutineDb({ silent: true })) {
-    Object.assign(oneoff, JSON.parse(before));
-    return;
-  }
-  if (session.doneAt) {
+    session.doneAt = Date.now();
+    if (oneoff.split && routineOneoffStatus({ ...oneoff, doneAt: undefined }, today).doneMin < oneoff.minutes) return;
+    finishedNow = !oneoff.doneAt;
+    oneoff.doneAt = oneoff.doneAt || Date.now();
+    // Sessões que sobraram no futuro não fazem mais sentido
+    oneoff.sessions = oneoff.sessions.filter((s) => s.doneAt || s.date < today);
+  });
+  if (!ok) return;
+  if (marking) {
     floatOneoffXp(el, `+${routineOneoffXp(session.minutes)} XP`);
     tobaPlayerCheck({ reason: finishedNow ? `${oneoff.emoji} ${oneoff.name}: DONE! 🎉` : `${oneoff.emoji} Mais um pedaço de ${oneoff.name}` });
   } else {
     tobaToast("↩ Desmarcada (o XP saiu junto)");
     tobaPlayerCheck();
   }
-  if (typeof onRoutinePlanChanged === "function") setTimeout(onRoutinePlanChanged, session.doneAt ? 350 : 0);
+  if (typeof onOneoffSessionToggled === "function") onOneoffSessionToggled(session.id, { done: marking, finished: finishedNow });
+  else if (typeof onRoutinePlanChanged === "function") setTimeout(onRoutinePlanChanged, marking ? 350 : 0);
 }
 
 function floatOneoffXp(anchor, text) {

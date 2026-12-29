@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../assets/toba-common.css" />
   <link rel="stylesheet" href="../assets/toba-player.css" />
   <link rel="stylesheet" href="css/routine-base.css" />
+  <link rel="stylesheet" href="css/task.css" />
   <title>Toba Routine ⚡ Task</title>
 </head>
 
@@ -33,10 +34,14 @@
       </div>
     </header>
 
-    <section class="card toba-hero rt-hero" id="tkHero"></section>
+    <section class="card tk-card" aria-labelledby="tkSay">
+      <div id="tkTop"></div>
+      <div class="tk-board" id="tkBoard"></div>
+      <div class="tk-day" id="tkDay"></div>
+    </section>
     <div id="tkNotice"></div>
-    <div id="tkPlanned"></div>
     <div id="tkQueue"></div>
+    <div id="tkPlanned"></div>
     <div id="tkDone"></div>
   </div>
 
@@ -66,43 +71,50 @@
         <input type="hidden" id="oneoffId" />
         <div class="rt-name-row">
           <div class="form-group rt-emoji-group">
-            <label for="oneoffEmoji">Emoji</label>
-            <input type="text" id="oneoffEmoji" class="form-control rt-emoji-input" maxlength="8" autocomplete="off" />
+            <label for="oneoffEmojiBtn">Emoji</label>
+            <button type="button" id="oneoffEmojiBtn" class="form-control rt-emoji-input ev-emoji-btn" data-click="toggleOneoffEmojis" aria-expanded="false" aria-controls="oneoffEmojiBox">🛠️</button>
+            <input type="hidden" id="oneoffEmoji" />
           </div>
           <div class="form-group rt-name-group">
             <label for="oneoffName">Task</label>
-            <input type="text" id="oneoffName" class="form-control" maxlength="60" placeholder="Ex: Pintar o quarto" autocomplete="off" data-input="guessOneoff" />
+            <input type="text" id="oneoffName" class="form-control" maxlength="80" placeholder="Ex: Pintar o quarto 3h até sexta" autocomplete="off" data-input="guessOneoff" />
           </div>
         </div>
-        <div class="rt-emoji-picks" id="oneoffEmojiPicks"></div>
+        <div class="ev-emoji-box" id="oneoffEmojiBox" hidden>
+          <div class="rt-emoji-picks" id="oneoffEmojiPicks"></div>
+          <label class="ev-emoji-other"><span>Outro emoji</span><input type="text" id="oneoffEmojiOther" class="form-control" maxlength="8" autocomplete="off" data-input="typeOneoffEmoji" /></label>
+        </div>
+        <p class="tk-read" id="oneoffGuess" aria-live="polite"></p>
 
         <div class="form-group">
-          <label>⏱️ Quanto tempo leva (no total)</label>
-          <div class="rt-time-row">
+          <label id="oneoffTimeLabel">Quanto tempo leva no total</label>
+          <div class="tk-times" id="oneoffTimes" role="group" aria-labelledby="oneoffTimeLabel"></div>
+          <div class="rt-time-row tk-time-other" id="oneoffTimeOther" hidden>
             <select id="oneoffHours" class="form-control" data-change="touchOneoffTime" aria-label="Horas"></select>
             <select id="oneoffMins" class="form-control" data-change="touchOneoffTime" aria-label="Minutos"></select>
           </div>
-          <span class="rt-help" id="oneoffGuess"></span>
         </div>
 
-        <label class="check-row"><span>🍕 Dá pra fazer em pedaços (ex: ler um livro)</span><input type="checkbox" id="oneoffSplit" data-change="updateOneoffForm" /></label>
+        <label class="check-row"><span>🍕 Dá pra fazer em pedaços</span><input type="checkbox" id="oneoffSplit" data-change="touchOneoffSplit" /></label>
         <div class="form-group" id="oneoffChunkGroup">
-          <label for="oneoffChunk">Pedaço num dia de trabalho</label>
-          <select id="oneoffChunk" class="form-control"></select>
-          <span class="rt-help">Em folga e fim de semana o Toba deixa até 3× isso.</span>
+          <label id="oneoffChunkLabel">Pedaço num dia de trampo</label>
+          <div class="tk-times" id="oneoffChunks" role="group" aria-labelledby="oneoffChunkLabel"></div>
+          <span class="rt-help">Na folga o Toba deixa até 3× isso.</span>
         </div>
         <div class="form-group">
-          <label>📅 Melhor fazer quando?</label>
-          <div class="rt-when" id="oneoffWhen">
-            <label class="rt-when-opt"><input type="radio" name="oneoffWhen" value="any" checked /><span>🎲 Tanto faz</span></label>
-            <label class="rt-when-opt"><input type="radio" name="oneoffWhen" value="weekend" /><span>🛋️ No FDS</span></label>
-            <label class="rt-when-opt"><input type="radio" name="oneoffWhen" value="weekday" /><span>💼 Na semana</span></label>
+          <label id="oneoffWhenLabel">Melhor fazer quando</label>
+          <div class="rt-when" id="oneoffWhen" role="radiogroup" aria-labelledby="oneoffWhenLabel">
+            <label class="rt-when-opt"><input type="radio" name="oneoffWhen" value="any" checked data-change="touchOneoffWhen" /><span>🎲 Tanto faz</span></label>
+            <label class="rt-when-opt"><input type="radio" name="oneoffWhen" value="weekend" data-change="touchOneoffWhen" /><span>🛋️ Na folga</span></label>
+            <label class="rt-when-opt"><input type="radio" name="oneoffWhen" value="weekday" data-change="touchOneoffWhen" /><span>💼 Na semana</span></label>
           </div>
-          <span class="rt-help">O Toba prioriza esses dias na sugestão. Se não couber, ele cai pro outro. Folga sem trampo conta como fim de semana.</span>
         </div>
         <div class="form-group">
-          <label for="oneoffDeadline">📌 Prazo (opcional)</label>
-          <input type="date" id="oneoffDeadline" class="form-control" />
+          <label for="oneoffDeadline">Prazo (se tiver)</label>
+          <div class="tk-deadline">
+            <input type="date" id="oneoffDeadline" class="form-control" data-change="touchOneoffDeadline" />
+            <button type="button" class="btn btn-secondary" id="oneoffDeadlineClear" data-click="clearOneoffDeadline" hidden>Sem prazo</button>
+          </div>
         </div>
 
         <div class="toba-sheet-footer">
@@ -126,27 +138,32 @@
       <div class="toba-sheet-footer">
         <div class="btn-row">
           <button type="button" class="btn btn-secondary btn-grow-1" data-click="editOneoffFromDetail">✏️ Editar</button>
-          <button type="button" class="btn btn-primary btn-grow-2" id="detailSuggestBtn" data-click="suggestFromDetail">🔮 Toba, qual dia?</button>
+          <button type="button" class="btn btn-primary btn-grow-2" id="detailMainBtn" data-click="detailMain">🔮 Achar o dia</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Sugestão do Toba -->
+  <!-- Encaixar no dia (sugestão do Toba) -->
   <div class="toba-modal" id="oneoffSuggest" role="dialog" aria-modal="true" aria-labelledby="oneoffSuggestTitle">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
         <h3 id="oneoffSuggestTitle">🔮 O Toba matutou</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
-      <div id="oneoffSuggestBody"></div>
-      <div class="toba-sheet-footer" id="oneoffSuggestFooter"></div>
+      <div class="rt-oracle" id="pickSay" aria-live="polite"></div>
+      <div class="tk-board" id="pickBoard"></div>
+      <div id="pickMore"></div>
+      <div class="toba-sheet-footer"><div class="btn-row" id="pickFooter"></div></div>
     </div>
   </div>
+
+  <div class="undo-bar ev-undo" id="tkUndo" role="status" hidden><span id="tkUndoText"></span><button type="button" data-click="undoTask">Desfazer</button></div>
 
   <script src="../assets/toba-common.js"></script>
   <script src="../assets/toba-cloud.js"></script>
   <script src="js/routine-metrics.js"></script>
+  <script src="js/routine-dates.js"></script>
   <script src="js/garden-metrics.js"></script>
   <script src="js/routine-core.js"></script>
   <script src="../TobaHealth/js/health-metrics.js"></script>
@@ -159,6 +176,8 @@
   <script src="js/routine-alerts.js"></script>
   <script src="js/routine-plan.js"></script>
   <script src="../assets/launcher-feed.js"></script>
+  <script src="js/task-contas.js"></script>
+  <script src="js/task-encaixe.js"></script>
   <script src="js/task.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>

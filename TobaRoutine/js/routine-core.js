@@ -18,6 +18,7 @@
  *              difficulty (cópia na hora de marcar) } ],
  *     // desde v1.42 (módulo Task e Meu dia fixo):
  *     dayPlan: { configured: bool, breathing: minutos de respiro por dia,
+ *                holidaysOff?: bool (v3.15: folga em feriado nacional; ausente = não disse, conta como trabalho),
  *                blocks: [ { id, kind: "sleep"|"work"|"commute"|"custom", name, emoji,
  *                            days: ["MO".."SU"], start: "HH:MM", end: "HH:MM",
  *                            minutes? (só commute: ida + volta) } ] },
@@ -134,6 +135,7 @@ const ROUTINE_BLOCK_KINDS = ["sleep", "work", "commute", "custom"];
 function normalizeRoutineDayPlan(db) {
   const plan = db.dayPlan && typeof db.dayPlan === "object" && !Array.isArray(db.dayPlan) ? db.dayPlan : {};
   plan.configured = plan.configured === true;
+  if (plan.holidaysOff !== undefined) plan.holidaysOff = plan.holidaysOff === true; // v3.15: ausente = ainda não disse
   plan.breathing = Number.isFinite(Number(plan.breathing)) ? Math.min(600, Math.max(0, Math.round(Number(plan.breathing)))) : 90;
   plan.blocks = Array.isArray(plan.blocks) ? plan.blocks.filter((b) => b && typeof b === "object") : routineDefaultBlocks();
   plan.blocks.forEach((block, i) => {
@@ -360,3 +362,9 @@ tobaSetupApp({
 });
 
 if (!isRoutineDbLoaded) showRoutineLockedMessage();
+
+// Voltou pelo "voltar" do navegador com a página guardada (v3.15): o banco dela pode estar
+// velho, e gravar por cima apagaria o que a outra tela fez. Abre de novo.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) location.reload();
+});

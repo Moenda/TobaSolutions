@@ -15,7 +15,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v115";
+const VERSION = "toba-v116";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -158,6 +158,7 @@ const PRECACHE = [
   "./TobaRoutine/css/routine-base.css",
   "./TobaRoutine/css/agenda.css",
   "./TobaRoutine/css/calendar.css",
+  "./TobaRoutine/css/task.css",
   "./TobaRoutine/js/routine-metrics.js",
   "./TobaRoutine/js/routine-core.js",
   "./TobaRoutine/js/routine-alerts.js",
@@ -167,6 +168,8 @@ const PRECACHE = [
   "./TobaRoutine/js/task.js",
   "./TobaRoutine/js/agenda.js",
   "./TobaRoutine/js/routine-dates.js",
+  "./TobaRoutine/js/task-contas.js",
+  "./TobaRoutine/js/task-encaixe.js",
   "./TobaRoutine/js/routine-events.js",
   "./TobaRoutine/js/calendar.js",
   "./TobaRoutine/TobaRoutine-Garden.html",

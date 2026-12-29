@@ -321,28 +321,36 @@ function calcRoutineSummary(data, now = new Date()) {
 const ROUTINE_ONEOFF_XP = { perHour: 20, min: 15, max: 150 };
 const ROUTINE_ONEOFF_BIG = 240; // task de 4 h ou mais = "Pedreiro de fim de semana"
 const ROUTINE_PLAN_DAYS = 14; // a sugestão olha os próximos 14 dias
+const ROUTINE_PLAN_FAR = 42; // não coube em 14 dias: olha até aqui (v3.15)
 // Sem "duração" a tarefa da rotina ocupa isso do dia (pela dificuldade)
 const ROUTINE_DEFAULT_MINUTES = { easy: 15, medium: 30, hard: 60 };
 
-// Palpites do Toba pela palavra do nome (minutos). O 1º que casar vale.
+// Palpites do Toba pela palavra do nome, sem acento (minutos). O 1º que casar vale.
 const ROUTINE_ONEOFF_GUESSES = [
-  { match: /pint/i, minutes: 360, heavy: true },
-  { match: /marmit|congel/i, minutes: 180, heavy: true },
-  { match: /privada|vaso|descarga|torneira|chuveiro|consert|arrum.*(porta|gaveta)/i, minutes: 90 },
-  { match: /mudan[cç]a|faxina|organiz.*(guarda|arm[aá]rio|quarto)|limp.*geral/i, minutes: 240, heavy: true },
-  { match: /livro|ler\b|leitura/i, minutes: 480, split: true },
-  { match: /desenh|pintura|quadro|arte/i, minutes: 120, split: true },
-  { match: /m[oó]vel|montar|estante|prateleira/i, minutes: 120, heavy: true },
-  { match: /curso|estudar|aula/i, minutes: 300, split: true },
-  { match: /mercado|compras|feira/i, minutes: 90 },
-  { match: /m[eé]dico|dentista|exame|consulta/i, minutes: 120 },
-  { match: /lavar o carro|carro/i, minutes: 90 },
-  { match: /jardim|grama|horta/i, minutes: 120, heavy: true },
+  { match: /\b(marmita|congela)/, emoji: "🍱", minutes: 180, heavy: true },
+  { match: /\b(desenh|aquarela|pintura\b|quadro)/, emoji: "🎨", minutes: 120, split: true },
+  { match: /\bpint/, emoji: "🎨", minutes: 360, heavy: true },
+  { match: /\b(privada|descarga|vaso sanitario|entup)/, emoji: "🚽", minutes: 90 },
+  { match: /\b(torneira|chuveiro|consert|lampada|tomada\b)|\barrum\w* .*\b(porta|gaveta)/, emoji: "🔧", minutes: 90 },
+  { match: /\bmudanca/, emoji: "📦", minutes: 240, heavy: true },
+  { match: /\bfaxin|\b(organiz|arrum)\w* .*\b(guarda|armario|quarto)|\blimp\w* .*geral/, emoji: "🧹", minutes: 240, heavy: true },
+  { match: /\b(livro|ler|leitura)\b/, emoji: "📚", minutes: 480, split: true },
+  { match: /\b(movel|moveis|montar|estante|prateleira)\b/, emoji: "🪑", minutes: 120, heavy: true },
+  { match: /\b(curso|estudar|aulas?|prova)\b/, emoji: "✏️", minutes: 300, split: true },
+  { match: /\b(mercado|compras|feira)\b/, emoji: "🛒", minutes: 90 },
+  { match: /\b(medic[oa]|dentista|exames?|consulta)\b/, emoji: "🩺", minutes: 120 },
+  { match: /\bcarro\b/, emoji: "🚗", minutes: 90 },
+  { match: /\b(jardim|grama|horta|vasos?|plantar)\b/, emoji: "🪴", minutes: 120, heavy: true },
+  { match: /\blimp/, emoji: "🧹", minutes: 60 },
+  { match: /\broupas?\b/, emoji: "🧺", minutes: 60 },
 ];
 
+const routinePlain = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/-feira/g, "");
+
 function routineGuessOneoff(name) {
-  const hit = ROUTINE_ONEOFF_GUESSES.find((g) => g.match.test(String(name || "")));
-  return hit ? { minutes: hit.minutes, heavy: Boolean(hit.heavy), split: Boolean(hit.split) } : null;
+  const plain = routinePlain(name);
+  const hit = ROUTINE_ONEOFF_GUESSES.find((g) => g.match.test(plain));
+  return hit ? { emoji: hit.emoji, minutes: hit.minutes, heavy: Boolean(hit.heavy), split: Boolean(hit.split) } : null;
 }
 
 function routineOneoffXp(minutes) {
@@ -378,7 +386,22 @@ function routineDayPlan(db) {
   const plan = db && db.dayPlan && typeof db.dayPlan === "object" ? db.dayPlan : {};
   const blocks = Array.isArray(plan.blocks) ? plan.blocks.filter((b) => b && typeof b === "object") : routineDefaultBlocks();
   const breathing = Number.isFinite(Number(plan.breathing)) ? Math.max(0, Number(plan.breathing)) : 90;
-  return { blocks, breathing, configured: plan.configured === true };
+  return { blocks, breathing, configured: plan.configured === true, holidaysOff: plan.holidaysOff === true };
+}
+
+/* Feriado nacional em que a pessoa folga (v3.15, dayPlan.holidaysOff; ausente = trabalha).
+ * Precisa do routine-dates.js na página; ponto facultativo não conta. */
+function routineHolidayOff(plan, iso) {
+  if (!plan.holidaysOff || typeof calendarHoliday !== "function") return null;
+  const holiday = calendarHoliday(iso);
+  return holiday && !holiday.optional ? holiday : null;
+}
+
+// Os blocos que valem nesse dia (feriado de folga tira trabalho e transporte)
+function routineBlocksOn(plan, iso) {
+  const code = routineWeekCode(iso);
+  const off = routineHolidayOff(plan, iso);
+  return plan.blocks.filter((b) => Array.isArray(b.days) && b.days.includes(code) && !(off && (b.kind === "work" || b.kind === "commute")));
 }
 
 function routineDefaultBlocks() {
@@ -424,8 +447,8 @@ function calcRoutineDayLoad(db, iso, options = {}) {
   const plan = routineDayPlan(db);
   const code = routineWeekCode(iso);
   const items = [];
-  plan.blocks.forEach((block) => {
-    if (!Array.isArray(block.days) || !block.days.includes(code)) return;
+  const dayBlocks = routineBlocksOn(plan, iso);
+  dayBlocks.forEach((block) => {
     const minutes = routineBlockMinutes(block);
     if (minutes > 0) items.push({ kind: block.kind, emoji: block.emoji || "📌", name: block.name || "Bloco", minutes });
   });
@@ -457,22 +480,22 @@ function calcRoutineDayLoad(db, iso, options = {}) {
   const now = options.now instanceof Date ? options.now : null;
   if (now && iso === toIsoDate(now)) {
     const nowMin = now.getHours() * 60 + now.getMinutes();
-    const sleep = plan.blocks.find((b) => b.kind === "sleep" && Array.isArray(b.days) && b.days.includes(code));
+    const sleep = dayBlocks.find((b) => b.kind === "sleep");
     let end = 1440;
     const sleepStart = sleep ? routineTimeToMin(sleep.start) : null;
     if (sleepStart !== null && sleepStart > 12 * 60) end = sleepStart;
     let left = Math.max(0, end - nowMin);
-    plan.blocks.forEach((block) => {
-      if (block.kind === "sleep" || block.kind === "commute" || !Array.isArray(block.days) || !block.days.includes(code)) return;
+    dayBlocks.forEach((block) => {
+      if (block.kind === "sleep" || block.kind === "commute") return;
       const a = routineTimeToMin(block.start);
       const b = routineTimeToMin(block.end);
       if (a === null || b === null || b <= a) return;
       left -= Math.max(0, Math.min(b, end) - Math.max(a, nowMin));
     });
-    const work = plan.blocks.find((b) => b.kind === "work" && Array.isArray(b.days) && b.days.includes(code));
+    const work = dayBlocks.find((b) => b.kind === "work");
     const workEnd = work ? routineTimeToMin(work.end) : null;
     if (workEnd !== null && nowMin < workEnd) {
-      left -= plan.blocks.filter((b) => b.kind === "commute" && Array.isArray(b.days) && b.days.includes(code)).reduce((sum, b) => sum + routineBlockMinutes(b), 0);
+      left -= dayBlocks.filter((b) => b.kind === "commute").reduce((sum, b) => sum + routineBlockMinutes(b), 0);
     }
     const doneKeys = routineDoneKeys(db && db.log);
     left -= tasks.filter((t) => isRoutineTaskDue(t, iso) && !doneKeys.has(`${t.id}|${iso}`)).reduce((sum, t) => sum + routineTaskMinutes(t), 0);
@@ -506,21 +529,30 @@ function routineOneoffWhen(oneoff) {
   return oneoff && oneoff.heavy ? "weekend" : "any";
 }
 
+// Não coube em 14 dias e o prazo deixa? Olha mais pra frente (v3.15)
 function suggestRoutineOneoff(db, oneoff, options = {}) {
+  const near = suggestRoutineOneoffIn(db, oneoff, options, ROUTINE_PLAN_DAYS);
+  if (near.mode === "none" || near.fits) return near;
+  const far = suggestRoutineOneoffIn(db, oneoff, options, ROUTINE_PLAN_FAR);
+  return far.fits || far.mode === "split" ? far : near;
+}
+
+function suggestRoutineOneoffIn(db, oneoff, options, span) {
   const now = options.now instanceof Date ? options.now : new Date();
   const today = toIsoDate(now);
   const status = routineOneoffStatus(oneoff, today);
   const need = Math.max(0, options.minutes || status.toPlan);
   const lastDay = routineIsIso(oneoff.deadline) && oneoff.deadline >= today
-    ? [routineAddDays(today, ROUTINE_PLAN_DAYS - 1), oneoff.deadline].sort()[0]
-    : routineAddDays(today, ROUTINE_PLAN_DAYS - 1);
+    ? [routineAddDays(today, span - 1), oneoff.deadline].sort()[0]
+    : routineAddDays(today, span - 1);
   const when = routineOneoffWhen(oneoff);
   const days = [];
   for (let day = today; day <= lastDay; day = routineAddDays(day, 1)) {
     const load = calcRoutineDayLoad(db, day, { skipOneoff: oneoff.id, now });
     const ownToday = (oneoff.sessions || []).some((s) => s.date === day && !s.doneAt);
     const ahead = days.length;
-    let score = load.free / 60 - ahead * 0.15;
+    // Folga além do que precisa (+2 h) não conta ponto: cabendo igual, o dia mais perto ganha (v3.15)
+    let score = Math.min(load.free, need + 120) / 60 - ahead * 0.15;
     const easyDay = load.weekend || !load.hasWork;
     // Dia preferido (v1.45) vem antes de tudo; os outros só completam a lista
     const preferred = when === "weekend" ? easyDay : when === "weekday" ? !load.weekend : true;
@@ -556,7 +588,7 @@ function suggestRoutineOneoff(db, oneoff, options = {}) {
     : [[false, true], [true, true], [false, false], [true, false]];
   passes.forEach(([allowBusy, onlyPreferred]) => {
     days.forEach((d) => {
-      if (left <= 0 || picked[d.date]) return;
+      if (left <= 0 || picked[d.date] || d.ownToday) return; // já tem um pedaço dela nesse dia (v3.15)
       if (onlyPreferred && !d.preferred) return;
       if (!allowBusy && d.load.oneoffList.some((s) => !s.done)) return;
       const cap = d.easyDay ? chunk * 3 : chunk;
@@ -742,9 +774,8 @@ function routineEventCountdown(event, today = toIsoDate()) {
  * Só cálculo, nada gravado. */
 function calcRoutineDayAgenda(db, iso, today = toIsoDate()) {
   const plan = routineDayPlan(db);
-  const code = routineWeekCode(iso);
-  const prevCode = routineWeekCode(routineAddDays(iso, -1));
-  const onDay = (block, c) => Array.isArray(block.days) && block.days.includes(c);
+  const todayBlocks = routineBlocksOn(plan, iso);
+  const prevBlocks = routineBlocksOn(plan, routineAddDays(iso, -1));
   const blocks = [];
   const timed = [];
   const untimed = [];
@@ -756,15 +787,15 @@ function calcRoutineDayAgenda(db, iso, today = toIsoDate()) {
     if (a === null || b === null || a === b) return;
     const base = { kind: block.kind, emoji: block.emoji || "📌", name: block.name || "Bloco", startAt: a, endAt: b };
     if (b > a) {
-      if (onDay(block, code)) blocks.push({ ...base, start: a, end: b });
+      if (todayBlocks.includes(block)) blocks.push({ ...base, start: a, end: b });
       return;
     }
-    if (onDay(block, code)) blocks.push({ ...base, start: a, end: 1440, toTomorrow: true });
-    if (onDay(block, prevCode)) blocks.push({ ...base, start: 0, end: b, fromYesterday: true });
+    if (todayBlocks.includes(block)) blocks.push({ ...base, start: a, end: 1440, toTomorrow: true });
+    if (prevBlocks.includes(block)) blocks.push({ ...base, start: 0, end: b, fromYesterday: true });
   });
 
   const work = blocks.filter((b) => b.kind === "work" && !b.fromYesterday).sort((x, y) => x.start - y.start)[0];
-  plan.blocks.filter((b) => b.kind === "commute" && onDay(b, code)).forEach((block) => {
+  todayBlocks.filter((b) => b.kind === "commute").forEach((block) => {
     const minutes = routineBlockMinutes(block);
     if (!minutes) return;
     const base = { kind: "commute", emoji: block.emoji || "🚌", name: block.name || "Transporte" };

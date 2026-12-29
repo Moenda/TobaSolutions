@@ -449,7 +449,11 @@ function routineOneoffSessionsOn(iso) {
 function renderRoutineOneoffsToday(today) {
   const box = document.getElementById("rtOneoffs");
   const items = routineOneoffSessionsOn(today).sort((a, b) => Boolean(a.session.doneAt) - Boolean(b.session.doneAt));
-  const missed = (routineDb.oneoffs || []).filter((o) => !o.archivedAt && !o.doneAt && routineOneoffStatus(o, today).missed.length).length;
+  const missed = (routineDb.oneoffs || []).filter((o) => {
+    if (o.archivedAt || o.doneAt) return false;
+    const st = routineOneoffStatus(o, today);
+    return st.missed.length && st.toPlan > 0; // remarcou = não cobra mais (v3.15)
+  }).length;
   box.innerHTML = items.length || missed
     ? `<div class="section-title rt-overdue-title">🛠️ Tasks de hoje <span>fora do teto de XP</span></div>
        ${items.length ? `<div class="rt-list">${items.map(({ oneoff, session }) => renderOneoffSessionRow(oneoff, session, { today })).join("")}</div>` : ""}

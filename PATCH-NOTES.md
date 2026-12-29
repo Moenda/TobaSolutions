@@ -5355,3 +5355,33 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir a Lista, tocar em dois itens e ver o carrinho. Rolar e usar a faixa. No Escolher, escrever "2 leite, pão francês 6". Fechar a compra e desfazer.
 
 **Commit sugerido:** `v3.14 - Lista de compras: carrinho, faixa de corredores, prateleiras, texto colado, fechar compra, item repetido unido e corredor certo`
+
+---
+
+## v3.15 — Task: encaixa a peça no dia
+
+**Arquivos novos/alterados:** `TobaRoutine/js/task-contas.js` (NOVO), `TobaRoutine/js/task-encaixe.js` (NOVO), `TobaRoutine/css/task.css` (NOVO), `testes/task.test.js` (NOVO), `TobaRoutine/TobaRoutine-Task.html`, `TobaRoutine/js/task.js`, `TobaRoutine/js/routine-metrics.js`, `TobaRoutine/js/routine-plan.js`, `TobaRoutine/js/routine-core.js`, `TobaRoutine/js/routine.js`, `TobaRoutine/TobaRoutine-Index.html`, `TobaRoutine/TobaRoutine-Rotina.html`, `TobaRoutine/TobaRoutine-Garden.html`, `TobaRoutine/TobaRoutine-Launcher.html`, `index.html`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/routine.md`.
+
+1. **🧱 Quadro dos próximos 14 dias:** cada dia é um espaço do tamanho do teu tempo livre, e cada task é uma peça do tamanho do tempo dela.
+2. **🔮 Escolher o dia no quadro:** o Toba já deixa a peça no melhor dia. Toca em outro e ela muda na hora, dizendo se cabe ou quanto passa.
+3. **🍕 Em pedaços:** toca nos dias que quiser e ajusta o tempo de cada um.
+4. **✍️ Escreve do teu jeito:** "Pintar o quarto 3h até sexta" já preenche o tempo e o prazo. "Sábado" já escolhe o dia.
+5. **👆 Tocou no dia:** mostra o que já ocupa ele e quais tasks da fila cabem ali.
+6. **📌 Prazo que avisa:** a fila começa pelo prazo mais perto e fica amarela ou vermelha.
+7. **🎄 Feriado:** o Toba pergunta uma vez se você folga em feriado nacional. Dá pra mudar em Meu dia fixo.
+8. **🔁 Fazer de novo:** task feita vira outra igual com um toque.
+9. **↩ Desfazer** no lugar das perguntas.
+10. **🎬 Animações:** a peça cai no dia dela e, quando termina, acende igual linha completa.
+11. **Conserto, "furou" eterno:** task remarcada continuava aparecendo como furada na Rotina.
+12. **Conserto, tempo mudado:** editar a task não mudava o tempo do dia já marcado.
+13. **Conserto, dia repetido:** task em pedaços podia ganhar dois pedaços no mesmo dia.
+14. **Conserto, dia longe demais:** sugeria o sábado da outra semana mesmo cabendo neste.
+15. **Conserto, chute pelo nome:** "segunda-feira" virava compras do mercado e "Pintura" sempre dava 6 horas.
+16. **Conserto, memória cheia:** se não desse pra salvar, a task podia aparecer como feita até fechar a tela.
+17. **Conserto, botão voltar:** voltar pra uma tela do Routine podia trazer dado velho e gravar por cima.
+
+**Dados:** o Meu dia fixo ganhou um campo opcional, `holidaysOff` (folga em feriado). Sem ele tudo conta como antes. As tasks que já existem continuam iguais e backup antigo funciona.
+
+**Como testar:** tocar em + Task, escrever "Pintar o quarto 3h até sexta", salvar, trocar o dia no quadro e encaixar. Tocar num dia do quadro. Marcar uma task como feita.
+
+**Commit sugerido:** `v3.15 - Task: quadro dos proximos dias com pecas, folha de encaixar, texto que vira tempo e prazo, feriado, desfazer e contas consertadas`
