@@ -82,7 +82,7 @@ function watchRecBlocks(from) {
     weeks: top(weeks),
     months: top(months),
     stepStreak: streak((d) => d && Number(d.steps) >= goals.steps),
-    sleepStreak: streak((d) => d && d.sleep && d.sleep.min >= goals.sleepMin),
+    sleepStreak: streak((d) => d && d.sleep && (watchSleepOf(d) || {}).min >= goals.sleepMin),
   };
 }
 

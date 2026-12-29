@@ -4678,3 +4678,18 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** marque e desmarque uma tarefa pela home e pela Rotina, e um item pelo widget e pela Lista de compras.
 
 **Commit sugerido:** `v2.79 - Marcar tarefa e compra com uma regra so`
+
+---
+
+## v2.80 — Recordes contam a noite inteira
+
+**Arquivos novos/alterados:** `TobaHealth/js/relogio-recordes.js`, `testes/sono-recorde.test.js` (NOVO).
+
+1. **Sequência na meta de sono:** quem acorda no meio da noite e volta a dormir não perde mais a sequência. O Hall dos Recordes contava só o pedaço maior do sono, e agora conta a noite inteira, igual ao resto do Raio-X.
+2. **O número pode mudar:** a sequência recorde é recalculada com as noites que já estão guardadas.
+
+**Dados:** Nenhuma mudança no banco. Troféus e Toba RPG seguem como estavam.
+
+**Como testar:** Raio-X › Recordes › confira "seguidos na meta de sono".
+
+**Commit sugerido:** `v2.80 - Recordes: sequencia de sono conta a noite inteira`
