@@ -84,7 +84,7 @@ test("números do dia: 3 dias, só leitura, e página sem a regra não manda o p
   igual(so.rodar("launcherFeed()"), {});
   const cheio = carregar([...DIETA, "TobaRoutine/js/routine-metrics.js", "TobaRoutine/js/garden-metrics.js", "assets/launcher-feed.js"]);
   cheio.memoria.setItem("TOBA_DIET_DB", antes);
-  cheio.memoria.setItem("TOBA_ROUTINE_DB", JSON.stringify({ version: 1, tasks: [{ id: "t1", name: "Regar o cacto", emoji: "🌵", difficulty: "easy", recurrence: { type: "daily" }, createdAt: "2026-01-01" }], log: [], skipped: [], oneoffs: [], events: [] }));
+  cheio.memoria.setItem("TOBA_ROUTINE_DB", JSON.stringify({ version: 1, tasks: [{ id: "t1", name: "Regar o cacto", emoji: "🌵", difficulty: "easy", recurrence: { type: "daily" }, createdAt: "2026-01-01" }], log: [], skipped: [], oneoffs: [{ id: "o1", name: "Pintar o quarto", minutes: 60, sessions: [] }, { id: "o2", name: "Feita", minutes: 60, sessions: [], doneAt: "2026-01-02" }], events: [] }));
   const f = cheio.rodar("launcherFeed()");
   assert.equal(f.meals.length, 3);
   assert.equal(f.meals[0].date, hoje);
@@ -92,6 +92,7 @@ test("números do dia: 3 dias, só leitura, e página sem a regra não manda o p
   assert.match(f.meals[0].sub, /kcal/);
   assert.equal(f.tasks.length, 3);
   assert.equal(f.mealDays.length, 3);
+  assert.equal(f.oneoffs, 1);
   assert.equal(cheio.memoria.getItem("TOBA_DIET_DB"), antes);
 });
 

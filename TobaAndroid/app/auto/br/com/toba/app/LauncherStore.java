@@ -24,7 +24,7 @@ import java.util.Set;
  * próprias ("toba_launcher"). Nada disso vai pro banco do site nem pra nuvem:
  * - favs: ["pacote/classe#usuário"] favoritos, na ordem da tela
  * - drain: { pacote: true|false } apps que sugam escolhidos na mão (ausente = palpite do LauncherLogic)
- * - cfg: { sec, bed: "23:30", wake: "06:00" } (bed/wake só valem sem o 👿 Boss do Sono)
+ * - cfg: { slots: [3 ids de LauncherLogic.TILES], sec, bed: "23:30", wake: "06:00" } (bed/wake só valem sem o 👿 Boss do Sono)
  * - data: { tasks, meals, garden, diet, sleep } o que o site mandou (launcher-feed.js); é só cópia pra mostrar
  * - bites: [{ slotId, date, at }] refeições marcadas aqui esperando o site gravar no TOBA_DIET_DB
  * - brake: { date, saved, opened } · grants: { pacote: até quando (ms) } · put: última vez do "Larguei o celular"
@@ -265,6 +265,9 @@ final class LauncherStore {
             o.put("isDefault", isDefault(c));
             o.put("usage", ScreenReader.granted(c));
             o.put("cfg", cfg(c));
+            JSONArray tiles = new JSONArray(); // o que cabe nos 3 quadrados (desde o APK 4.5)
+            for (String[] t : LauncherLogic.TILES) tiles.put(new JSONObject().put("id", t[0]).put("emoji", t[1]).put("name", t[2]));
+            o.put("tiles", tiles);
             JSONObject b = brakeToday(c);
             o.put("saved", b.optInt("saved"));
             o.put("opened", b.optInt("opened"));

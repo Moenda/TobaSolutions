@@ -5,8 +5,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -36,6 +38,49 @@ final class LauncherLogic {
     // Liga/desliga da tela inicial: chave -> padrão (v2.86, APK 4.4)
     private static final Object[][] FLAGS = {{"sync", true}, {"lock", false}, {"gray", false}, {"alarm", true}, {"events", true},
             {"media", true}, {"badges", true}, {"card", true}, {"foot", true}, {"cloba", true}, {"toba", true}, {"byUse", false}};
+    // Os 3 quadrados de baixo (APK 4.5): id, emoji, nome, página. O id é gravado: nunca renomear nem remover.
+    static final String[][] TILES = {
+            {"rotina", "📌", "Rotina", "TobaRoutine/TobaRoutine-Rotina.html"},
+            {"task", "🎯", "Task", "TobaRoutine/TobaRoutine-Task.html"},
+            {"comi", "🍴", "Comi", "TobaDiet/TobaDiet-Index.html?fora=1"},
+            {"gasto", "💸", "Gastei", "TobaBank/TobaBank-Gastos.html?action=add_expense"},
+            {"plantas", "🌱", "Plantas", "TobaRoutine/TobaRoutine-Garden.html"},
+            {"boss", "👹", "Boss da Dieta", "TobaDiet/TobaDiet-Index.html?boss=1"},
+            {"dieta", "🍽️", "Dieta", "TobaDiet/TobaDiet-Index.html"},
+            {"treino", "🏋️", "Treinar", "TobaFit/TobaFit-Treinos.html"},
+            {"compras", "🛒", "Compras", "TobaKitchen/TobaKitchen-Compras.html"},
+            {"agenda", "📅", "Agenda", "TobaRoutine/TobaRoutine-Agenda.html"},
+            {"raiox", "🩻", "Raio-X", "TobaHealth/TobaHealth-Relogio.html"},
+            {"sono", "👿", "Sono", "TobaHealth/TobaHealth-Boss.html"},
+            {"drive", "🧭", "Drive", "TobaRacing/TobaDrive/TobaDrive.html"}};
+    private static final String[] SLOTS = {"rotina", "plantas", "boss"};
+
+    static String[] tile(String id) {
+        for (String[] t : TILES) if (t[0].equals(id)) return t;
+        return null;
+    }
+
+    // Sempre 3, sem repetir: o que veio torto vira um dos padrões que sobrou
+    static JSONArray slots(JSONArray saved) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < SLOTS.length; i++) {
+            String id = saved == null ? "" : saved.optString(i);
+            out.add(tile(id) != null && !out.contains(id) ? id : "");
+        }
+        for (String d : SLOTS) if (!out.contains(d) && out.contains("")) out.set(out.indexOf(""), d);
+        return new JSONArray(out);
+    }
+
+    // Bota a escolha na posição; se ela já estava em outra, as duas trocam de lugar
+    static JSONArray swapSlot(JSONArray now, int at, String id) {
+        List<String> s = new ArrayList<>();
+        for (int i = 0; i < now.length(); i++) s.add(now.optString(i));
+        int old = s.indexOf(id);
+        if (old >= 0) s.set(old, s.get(at));
+        s.set(at, id);
+        return new JSONArray(s);
+    }
+
     static final String[] PALETTES = {"floresta", "aurora", "oceano", "brasa"};
 
     static JSONObject cfg(JSONObject saved) throws JSONException {
@@ -45,6 +90,7 @@ final class LauncherLogic {
         String pal = saved.optString("pal");
         return out
                 .put("bg", "meu".equals(saved.optString("bg")) ? "meu" : "toba")
+                .put("slots", slots(saved.optJSONArray("slots")))
                 .put("pal", Arrays.asList(PALETTES).contains(pal) ? pal : PALETTES[0])
                 .put("sec", sec == 5 || sec == 20 ? sec : 10)
                 .put("bed", minutes(saved.optString("bed")) >= 0 ? saved.optString("bed") : "23:30")

@@ -5138,3 +5138,21 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir um rolê, dizer quem é você, marcar um Pix e desmarcar. Lançar um gasto em R$ deixando alguém em branco. Tocar em 📤 Mandar no grupo.
 
 **Commit sugerido:** `v3.04 - Raxador: Pix pago, pizza do role, mandar no grupo e centavos certos`
+
+---
+
+## v3.05 — Launcher: os três quadrados são teus e o Cloba cresceu
+
+**Arquivos novos/alterados:** `TobaAndroid/app/auto/br/com/toba/app/HomeActivity.java`, `LauncherLogic.java`, `LauncherStore.java`, `TobaAndroid/app/build.gradle` (APK 4.5), `TobaRoutine/js/launcher.js`, `TobaRoutine/css/launcher.css`, `TobaRoutine/TobaRoutine-Launcher.html`, `TobaRoutine/TobaRoutine-Task.html`, `assets/launcher-feed.js`, `assets/toba-common.js`, `testes/launcher.test.js`, `docs/android.md`
+
+1. **Quadrados de baixo:** agora tu escolhe os três. Segura um deles na tela inicial, ou vai em Routine › Toba Launcher. Tem Rotina, Task, Comi, Gastei, Plantas, Boss da Dieta, Dieta, Treinar, Compras, Agenda, Raio-X, Sono e Drive.
+2. **Comi e Gastei:** um toque e já cai direto no formulário de anotar.
+3. **Task:** mostra quantas tasks tu tem em aberto.
+4. **Botão do Cloba:** bem maior, redondo de verdade e mais pra cima, flutuando em cima da fileira.
+5. **Botão do Toba:** saiu do aperto e virou o fim da fileira, do mesmo tamanho dos outros.
+
+**Dados:** Nenhuma mudança no banco. A escolha dos quadrados fica só no celular; quem não escolher continua com Rotina, Plantas e Boss da Dieta.
+
+**Como testar:** precisa do APK 4.5. Na tela inicial, segura um quadrado e escolhe outro. Depois abre Routine › Toba Launcher e confere que ficou igual lá.
+
+**Commit sugerido:** `v3.05 - Launcher: tres quadrados personalizaveis, Cloba maior e APK 4.5`

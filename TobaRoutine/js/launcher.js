@@ -122,13 +122,30 @@ function launcherMoreHtml(cfg) {
       ${launcherSwitch("byUse", "🔝", "Mais usados primeiro", "Em cada letra, o que tu mais abre vem antes.")}</section>
     <section class="card"><div class="card-title">🏠 O que aparece</div>
       ${launcherSwitch("card", "🍴", "Cartão da vez", "A refeição ou tarefa da hora.")}
-      ${launcherSwitch("foot", "📌", "Rodapé", "Tarefas, plantas e Boss da Dieta.")}
+      ${launcherSwitch("foot", "📌", "Quadrados de baixo", launcherState.tiles ? "Os três são teus: escolhe aqui." : "Tarefas, plantas e Boss da Dieta.")}
+      ${cfg.foot && launcherState.tiles ? launcherSlotsHtml(cfg) : ""}
       ${launcherSwitch("alarm", "⏰", "Despertador", "A hora do Tobarme embaixo do relógio.")}
       ${launcherSwitch("events", "📅", "Próximo evento", "O que vem no Toba Calendar.")}
       ${launcherSwitch("media", "🎵", "Música tocando", "Pausa e pula sem abrir o app.")}
       ${launcherSwitch("badges", "💬", "Mensagens novas", "Quantas tem, do lado do app.")}
-      ${launcherSwitch("toba", "🏰", "Botão do Toba", "Atalhos rápidos: gasto, comida, treino.")}
+      ${launcherSwitch("toba", "🏰", "Botão do Toba", "Mais atalhos, no fim da fileira de baixo.")}
       ${launcherSwitch("cloba", "🤖", "Botão do Cloba", "Um toque e a gente conversa.")}</section>`;
+}
+
+// Os 3 quadrados de baixo, na ordem da tela. A lista do que cabe vem do APK (4.5 em diante)
+function launcherSlotsHtml(cfg) {
+  return `<div class="ln-slots">${cfg.slots.map((id, i) => {
+    const t = launcherState.tiles.find((x) => x.id === id);
+    return `<button type="button" class="ln-slot" data-click="launcherSlot" data-i="${i}" aria-label="Quadrado ${i + 1}: ${escapeHtml(t.name)}. Trocar"><span aria-hidden="true">${t.emoji}</span>${escapeHtml(t.name)}</button>`;
+  }).join("")}</div>`;
+}
+
+let launcherSlotAt = 0;
+
+function renderLauncherSlots() {
+  const now = launcherState.cfg.slots;
+  document.getElementById("launcherSlotList").innerHTML = launcherState.tiles.map((t) => `
+    <button type="button" class="ln-slot${now[launcherSlotAt] === t.id ? " is-on" : ""}" aria-pressed="${now[launcherSlotAt] === t.id}" data-click="launcherSlotPick" data-id="${t.id}"><span aria-hidden="true">${t.emoji}</span>${escapeHtml(t.name)}</button>`).join("");
 }
 
 /* ---------------- Lista de apps (folha) ---------------- */
@@ -250,6 +267,20 @@ tobaActions({
     launcherSave({ [key]: el.checked });
   },
   launcherPal: (el) => launcherSave(el.dataset.v === "meu" ? { bg: "meu" } : { bg: "toba", pal: el.dataset.v }),
+  launcherSlot(el) {
+    launcherSlotAt = Number(el.dataset.i);
+    renderLauncherSlots();
+    openTobaModal("launcherSlotSheet");
+  },
+  // Já tava em outro quadrado = os dois trocam de lugar
+  launcherSlotPick(el) {
+    const slots = [...launcherState.cfg.slots];
+    const old = slots.indexOf(el.dataset.id);
+    if (old >= 0) slots[old] = slots[launcherSlotAt];
+    slots[launcherSlotAt] = el.dataset.id;
+    closeTobaModal("launcherSlotSheet");
+    launcherSave({ slots });
+  },
   launcherList(el) {
     launcherSheet = el.dataset.v;
     document.getElementById("launcherSheetTitle").textContent = LAUNCHER_SHEETS[launcherSheet].title;

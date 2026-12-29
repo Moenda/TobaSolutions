@@ -5,7 +5,7 @@
  * Cada página manda só o que sabe calcular (função que não carregou = pedaço
  * que não vai); o APK junta. Manda ao abrir, ao voltar e ao sair da tela.
  *   tasks/taskDays, meals/mealDays: hoje e mais 2 dias, pra virar a meia-noite
- *   sem abrir o Toba. events (Calendar, desde o APK 4.4). garden, diet (👹), sleep (👿 hora de deitar e acordar).
+ *   sem abrir o Toba. events (Calendar, desde o APK 4.4). oneoffs (quantas do Task em aberto), garden, diet (👹), sleep (👿 hora de deitar e acordar).
  * ===================================================================== */
 const LAUNCHER_DAYS = 3;
 
@@ -40,6 +40,9 @@ function launcherFeed(now = new Date()) {
   if (routine && typeof routineEventsOn === "function") part(() => {
     out.events = days.flatMap((date) => routineEventsOn(routine, date).filter((x) => !x.fromYesterday)
       .map((x) => ({ date, name: x.event.name, emoji: x.event.emoji || "📅", time: x.allDay ? "" : x.event.time, end: x.end })));
+  });
+  if (routine && typeof routineOneoffsOf === "function") part(() => {
+    out.oneoffs = routineOneoffsOf(routine).filter((o) => !o.archivedAt && !o.doneAt).length;
   });
   if (routine && typeof gardenSummary === "function") part(() => {
     const g = gardenSummary(routine, today);

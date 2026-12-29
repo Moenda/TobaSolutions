@@ -13,6 +13,7 @@ import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -46,6 +47,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -79,7 +81,7 @@ public class HomeActivity extends Activity {
     private HomeScene scene;
     private LinearLayout home;
     private Letters letters;
-    private LinearLayout dock;      // botões redondos no canto: Toba e Cloba
+    private LinearLayout dock;      // o Cloba, flutuando em cima da fileira de baixo
     private LauncherMedia media;
     private JSONObject cfg = new JSONObject();
     private Map<String, Long> use;  // uso de 30 dias, só com "mais usados primeiro" ligado
@@ -120,6 +122,7 @@ public class HomeActivity extends Activity {
         root.addView(scene, new FrameLayout.LayoutParams(-1, -1));
         home = new LinearLayout(this);
         home.setOrientation(LinearLayout.VERTICAL);
+        home.setClipToPadding(false); // a fileira de baixo passa por baixo das letras
         root.addView(home, new FrameLayout.LayoutParams(-1, -1));
         overlay = new FrameLayout(this);
         overlay.setVisibility(View.GONE);
@@ -375,6 +378,7 @@ public class HomeActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1);
         lp.topMargin = dp(18);
+        lp.rightMargin = dp(clobaRoom()); // o Cloba flutua do lado das últimas linhas
         home.addView(list, lp);
         int rowDp = song.isEmpty() ? 58 : 52;
         int slept = 0;
@@ -403,10 +407,12 @@ public class HomeActivity extends Activity {
 
         if (!song.isEmpty()) mediaRow(song);
         if (night) {
-            TextView b = pill(home, "Larguei o celular", PURPLE, WHITE);
-            margin(b, 0, 0, dockWidth(), 0);
+            LinearLayout f = bottomRow(58);
+            TextView b = pill(f, "Larguei o celular", PURPLE, WHITE);
+            b.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1));
+            tobaTile(f);
             b.setOnClickListener(v -> showPut());
-        } else if (cfg.optBoolean("foot", true)) {
+        } else if (cfg.optBoolean("foot", true) || cfg.optBoolean("toba", true)) {
             footer(data, today);
         }
     }
@@ -441,13 +447,17 @@ public class HomeActivity extends Activity {
         openToba("TobaHealth/TobaHealth-Despertador.html");
     }
 
+    private int clobaRoom() {
+        return cfg.optBoolean("cloba", true) ? 20 + CLOBA_DP + 10 - 48 : 0;
+    }
+
     private void mediaRow(String song) {
         LinearLayout m = new LinearLayout(this);
         m.setGravity(Gravity.CENTER_VERTICAL);
         m.setPadding(dp(16), 0, dp(4), 0);
         m.setBackground(touch(night ? 0x99080814 : 0xB3041414, 18));
         home.addView(m, new LinearLayout.LayoutParams(-1, dp(46)));
-        margin(m, 0, 4, dockWidth(), 10);
+        margin(m, 0, 4, clobaRoom(), 16);
         TextView t = new TextView(this);
         t.setText("🎵 " + song);
         t.setTextColor(WHITE);
@@ -478,67 +488,107 @@ public class HomeActivity extends Activity {
         return t;
     }
 
-    /* ---------------- Botões do canto: Toba e Cloba ---------------- */
+    /* ---------------- Botões do Toba (na fileira de baixo) e do Cloba (flutua em cima dela) ---------------- */
 
     private static final String CLOBA = "com.anthropic.claude";
-
-    private int dockCount() {
-        return (cfg.optBoolean("toba", true) ? 1 : 0) + (cfg.optBoolean("cloba", true) ? 1 : 0);
-    }
-
-    private int dockWidth() {
-        return dockCount() > 0 ? 26 : 0;
-    }
+    private static final int CLOBA_DP = 72;
 
     private void placeDock() {
-        int bottom = Math.min(bottomInset, dp(48)) + dp(16);
-        dock.setPadding(0, 0, dp(12), bottom);
-        letters.setPadding(0, topInset + dp(150), 0, bottom + dp(dockCount() == 0 ? 20 : dockCount() * 64 + 10));
+        int bottom = Math.min(bottomInset, dp(48)) + dp(16) + dp(night ? 58 : cfg.optBoolean("foot", true) || cfg.optBoolean("toba", true) ? 72 : 0);
+        boolean on = cfg.optBoolean("cloba", true);
+        dock.setPadding(0, 0, dp(20), bottom + dp(16));
+        letters.setPadding(0, topInset + dp(150), 0, bottom + dp(on ? CLOBA_DP + 28 : 14));
         dock.removeAllViews();
-        if (cfg.optBoolean("toba", true)) {
-            Drawable d = null;
-            try {
-                d = getPackageManager().getApplicationIcon(getPackageName());
-            } catch (Exception ignored) {
-                // fica o 🏰
-            }
-            View b = dockButton(d, "🏰", "Atalhos do Toba", v -> showQuick());
-            b.setOnLongClickListener(v -> {
-                openToba("");
-                return true;
-            });
+        if (!on) return;
+        LauncherApp a = null;
+        for (LauncherApp x : apps) if (x.pkg.equals(CLOBA)) a = x;
+        LauncherApp cloba = a;
+        View b;
+        if (cloba != null) {
+            Disc v = new Disc(this);
+            v.setImageDrawable(cloba.icon());
+            tone(v);
+            b = v;
+        } else {
+            TextView t = new TextView(this);
+            t.setText("🤖");
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 36);
+            t.setGravity(Gravity.CENTER);
+            t.setBackground(touch(night ? 0xE614141F : 0xE60B2222, CLOBA_DP / 2));
+            b = t;
         }
-        if (cfg.optBoolean("cloba", true)) {
-            LauncherApp a = null;
-            for (LauncherApp x : apps) if (x.pkg.equals(CLOBA)) a = x;
-            LauncherApp cloba = a;
-            dockButton(a == null ? null : a.icon(), "🤖", "Falar com o Cloba", v -> {
-                if (cloba == null || !cloba.open(this)) open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            });
+        b.setContentDescription("Falar com o Cloba");
+        b.setOnClickListener(v -> {
+            if (cloba == null || !cloba.open(this)) open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        });
+        dock.addView(b, new LinearLayout.LayoutParams(dp(CLOBA_DP), dp(CLOBA_DP)));
+    }
+
+    /** Ícone de app enchendo uma bolinha, seja qual for o formato que o celular dá pra ele. */
+    private final class Disc extends ImageView {
+        private final Path round = new Path();
+        private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Disc(Context c) {
+            super(c);
+            rim.setStyle(Paint.Style.STROKE);
+            rim.setStrokeWidth(dp(2));
+            rim.setColor(0x40FFFFFF);
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int ow, int oh) {
+            round.reset();
+            round.addCircle(w / 2f, h / 2f, w / 2f - 1, Path.Direction.CW);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float r = getWidth() / 2f;
+            c.save();
+            c.clipPath(round);
+            c.drawColor(0xFF0B2222);
+            c.scale(1.12f, 1.12f, r, r); // a margem que o Android deixa em volta do ícone sai
+            super.onDraw(c);
+            c.restore();
+            c.drawCircle(r, r, r - dp(1), rim);
         }
     }
 
-    private View dockButton(Drawable d, String emoji, String say, View.OnClickListener run) {
+    // A fileira de baixo vai de uma ponta à outra: as letras terminam em cima dela
+    private LinearLayout bottomRow(int height) {
+        LinearLayout f = new LinearLayout(this);
+        f.setGravity(Gravity.END);
+        home.addView(f, new LinearLayout.LayoutParams(-1, dp(height)));
+        margin(f, 0, 0, -28, 0);
+        return f;
+    }
+
+    private void tobaTile(LinearLayout f) {
+        if (!cfg.optBoolean("toba", true)) return;
         FrameLayout b = new FrameLayout(this);
-        b.setBackground(touch(night ? 0xE614141F : 0xE60B2222, 27));
-        b.setContentDescription(say);
-        b.setOnClickListener(run);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(54), dp(54));
-        lp.topMargin = dp(10);
-        dock.addView(b, lp);
-        if (d != null) {
+        b.setBackground(touch(night ? 0x99080814 : 0xB3041414, 18));
+        b.setContentDescription("Atalhos do Toba");
+        b.setOnClickListener(v -> showQuick());
+        b.setOnLongClickListener(v -> {
+            openToba("");
+            return true;
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(60), -1);
+        if (f.getChildCount() > 0) lp.leftMargin = dp(8);
+        f.addView(b, lp);
+        try {
             ImageView v = new ImageView(this);
-            v.setImageDrawable(d);
+            v.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName()));
             tone(v);
-            b.addView(v, new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER));
-        } else {
+            b.addView(v, new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER));
+        } catch (Exception e) {
             TextView t = new TextView(this);
-            t.setText(emoji);
-            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 24);
+            t.setText("🏰");
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 26);
             t.setGravity(Gravity.CENTER);
             b.addView(t, new FrameLayout.LayoutParams(-1, -1));
         }
-        return b;
     }
 
     // Atalhos do Toba: um toque pra anotar sem passear pelo app
@@ -644,38 +694,91 @@ public class HomeActivity extends Activity {
     }
 
     private void footer(JSONObject data, String today) {
-        LinearLayout f = new LinearLayout(this);
-        home.addView(f, new LinearLayout.LayoutParams(-1, dp(72)));
-        margin(f, 0, 0, dockWidth(), 0);
-        int open = LauncherLogic.openTasks(data, today, LauncherStore.queued(this));
-        if (pending != null && !pending.meal && open > 0) open--;
-        tile(f, "📌", open < 0 ? "Rotina" : open == 0 ? "tudo feito" : open == 1 ? "1 tarefa" : open + " tarefas", "TobaRoutine/TobaRoutine-Rotina.html");
-        JSONObject g = data.optJSONObject("garden");
-        int water = g == null ? -1 : g.optInt("water");
-        if (g != null && g.optInt("total") > 0) tile(f, "🌱", water == 0 ? "regadas" : water + " com sede", "TobaRoutine/TobaRoutine-Garden.html");
-        JSONObject d = data.optJSONObject("diet");
-        int hp = d == null ? 0 : d.optInt("hp");
-        if (hp > 0) tile(f, d.optString("icon", "🍗"), d.optInt("left") <= 0 ? "derrotado" : "Boss " + Math.max(1, Math.round(100f * d.optInt("left") / hp)) + "%", "TobaDiet/TobaDiet-Index.html?boss=1");
-        else tile(f, "🍽️", "Dieta", "TobaDiet/TobaDiet-Index.html");
+        LinearLayout f = bottomRow(72);
+        JSONArray slots = cfg.optJSONArray("slots");
+        if (cfg.optBoolean("foot", true) && slots != null) {
+            for (int i = 0; i < slots.length(); i++) tile(f, data, today, slots, i);
+        }
+        tobaTile(f);
     }
 
-    private void tile(LinearLayout f, String emoji, String label, String page) {
+    // [emoji, texto] do quadrado: com número quando o Toba já mandou um
+    private String[] live(String id, JSONObject data, String today) {
+        String[] t = LauncherLogic.tile(id);
+        String label = t[2];
+        if (id.equals("rotina")) {
+            int open = LauncherLogic.openTasks(data, today, LauncherStore.queued(this));
+            if (pending != null && !pending.meal && open > 0) open--;
+            if (open >= 0) label = open == 0 ? "tudo feito" : open == 1 ? "1 tarefa" : open + " tarefas";
+        } else if (id.equals("task")) {
+            int open = data.optInt("oneoffs");
+            if (open > 0) label = open == 1 ? "1 task" : open + " tasks";
+        } else if (id.equals("plantas")) {
+            JSONObject g = data.optJSONObject("garden");
+            if (g != null && g.optInt("total") > 0) label = g.optInt("water") == 0 ? "regadas" : g.optInt("water") + " com sede";
+        } else if (id.equals("boss")) {
+            JSONObject d = data.optJSONObject("diet");
+            int hp = d == null ? 0 : d.optInt("hp");
+            if (hp <= 0) return LauncherLogic.tile("dieta").clone();
+            return new String[] {id, d.optString("icon", t[1]), d.optInt("left") <= 0 ? "derrotado" : "Boss " + Math.max(1, Math.round(100f * d.optInt("left") / hp)) + "%", t[3]};
+        }
+        return new String[] {id, t[1], label, t[3]};
+    }
+
+    private void tile(LinearLayout f, JSONObject data, String today, JSONArray slots, int at) {
+        String[] it = live(slots.optString(at), data, today);
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER);
         t.setBackground(touch(0xB3041414, 18));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
-        if (f.getChildCount() > 0) lp.leftMargin = dp(10);
+        if (f.getChildCount() > 0) lp.leftMargin = dp(8);
         f.addView(t, lp);
-        TextView e = text(t, emoji, 0, WHITE);
+        TextView e = text(t, it[1], 0, WHITE);
         e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 20);
         e.setGravity(Gravity.CENTER);
-        TextView l = text(t, label, 0, WHITE);
+        TextView l = text(t, it[2], 0, WHITE);
         l.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
         l.setGravity(Gravity.CENTER);
         l.setSingleLine();
         margin(l, 0, 4, 0, 0);
-        t.setOnClickListener(v -> openToba(page));
+        t.setOnClickListener(v -> openToba(it[3]));
+        t.setOnLongClickListener(v -> {
+            pickTile(slots, at);
+            return true;
+        });
+    }
+
+    // Segurou um quadrado: escolhe o que mora ali
+    private void pickTile(JSONArray slots, int at) {
+        LinearLayout box = menu("O que mora aqui?");
+        LinearLayout row = null;
+        for (String[] t : LauncherLogic.TILES) {
+            if (row == null || row.getChildCount() == 2) {
+                row = new LinearLayout(this);
+                box.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
+            boolean on = t[0].equals(slots.optString(at));
+            TextView o = new TextView(this);
+            o.setText(t[1] + "  " + t[2]);
+            o.setTextColor(WHITE);
+            o.setTextSize(15);
+            o.setSingleLine();
+            o.setEllipsize(TextUtils.TruncateAt.END);
+            o.setPadding(dp(12), dp(13), dp(6), dp(13));
+            o.setBackground(touch(on ? 0xFF22403C : 0, 14));
+            o.setSelected(on);
+            o.setOnClickListener(v -> {
+                try {
+                    LauncherStore.saveCfg(this, new JSONObject().put("slots", LauncherLogic.swapSlot(slots, at, t[0])));
+                } catch (JSONException ignored) {
+                    // chave fixa
+                }
+                closeOverlay();
+            });
+            row.addView(o, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        if (row.getChildCount() == 1) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
     }
 
     /* ================= Abrir apps ================= */
