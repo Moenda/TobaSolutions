@@ -5327,3 +5327,31 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir o Calendar, tocar em outro dia e olhar o nome do mês.
 
 **Commit sugerido:** `v3.13 - Calendar: nome do mes numa linha so`
+
+---
+
+## v3.14 — Lista de compras: o carrinho enche
+
+**Arquivos novos/alterados:** `TobaKitchen/js/compras-contas.js` (NOVO), `TobaKitchen/js/compras-escolher.js` (NOVO), `TobaKitchen/css/compras.css` (NOVO), `testes/compras.test.js` (NOVO), `TobaKitchen/TobaKitchen-Compras.html`, `TobaKitchen/js/compras.js`, `TobaKitchen/js/kitchen-recipes.js`, `TobaKitchen/js/kitchen-core.js`, `TobaKitchen/js/receitas.js`, `TobaKitchen/css/kitchen-base.css`, `testes/marcar.test.js`, `testes/carregar.js`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/kitchen.md`.
+
+1. **🛒 Carrinho no topo:** tocou no item, ele voa pro carrinho e sai da lista. O que falta vai encolhendo.
+2. **🥬 Faixa dos corredores:** fica presa em cima, mostra quanto falta em cada um e leva até ele com um toque.
+3. **🔀 Caminho no mercado:** põe os corredores na ordem em que você passa.
+4. **🧺 Prateleiras em quadradinhos** no Escolher, com a quantidade do último item embaixo.
+5. **✍️ Escreve ou cola:** "2 leite, pão francês 6" ou a lista inteira do WhatsApp entra de uma vez.
+6. **⚖️ Quantidade em qualquer item:** toca nela pra mudar, e nos digitados dá pra trocar o corredor.
+7. **🏠 Confere em casa:** básicos e o que você já tem. Acabou? Um toque e vai pra lista.
+8. **🏁 Fechar a compra:** limpa o carrinho e, se quiser, já abre o gasto preenchido no Toba Bank.
+9. **🔁 Repetir a última compra** com um toque.
+10. **🔆 Tela sempre acesa** no mercado, se você ligar.
+11. **↩ Desfazer** no lugar das perguntas.
+12. **Conserto, item repetido:** frango da receita e frango escolhido viravam duas linhas. Agora é uma só, com o total somado.
+13. **Conserto, corredor errado:** "macarrão integral" caía no hortifruti e "Gatorade" nos pets.
+14. **Conserto, virada da semana:** com a tela aberta, continuava na semana passada.
+15. **Conserto, quantidade grande:** "1000 g" agora é "1 kg".
+
+**Dados:** o Kitchen ganhou dois campos opcionais, `aisleOrder` (ordem dos corredores) e `lastTrip` (última compra fechada). A lista que já existe continua igual e backup antigo funciona.
+
+**Como testar:** abrir a Lista, tocar em dois itens e ver o carrinho. Rolar e usar a faixa. No Escolher, escrever "2 leite, pão francês 6". Fechar a compra e desfazer.
+
+**Commit sugerido:** `v3.14 - Lista de compras: carrinho, faixa de corredores, prateleiras, texto colado, fechar compra, item repetido unido e corredor certo`

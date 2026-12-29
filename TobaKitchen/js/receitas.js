@@ -439,7 +439,7 @@ function storeCookLive(live) {
 function readKitchenPrefs() {
   try {
     const prefs = JSON.parse(localStorage.getItem(KITCHEN_PREFS_KEY) || "{}");
-    return { keepAwake: prefs.keepAwake !== false };
+    return { ...prefs, keepAwake: prefs.keepAwake !== false }; // v3.14: a Compras guarda a dela (shopAwake) aqui também
   } catch (err) {
     return { keepAwake: true };
   }
@@ -742,7 +742,7 @@ function openCookIngredients() {
 
 function cookToggleAwake(el) {
   try {
-    localStorage.setItem(KITCHEN_PREFS_KEY, JSON.stringify({ keepAwake: el.checked }));
+    localStorage.setItem(KITCHEN_PREFS_KEY, JSON.stringify({ ...readKitchenPrefs(), keepAwake: el.checked }));
   } catch (err) {
     console.error("Não consegui salvar a preferência", err);
   }

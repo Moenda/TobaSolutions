@@ -28,7 +28,7 @@ function elemento() {
   return {
     addEventListener: nada, appendChild: nada, setAttribute: nada, remove: nada, insertAdjacentHTML: nada, style: {}, dataset: {},
     classList: { add: nada, remove: nada, toggle: nada, contains: () => false },
-    querySelector: () => null, querySelectorAll: () => [],
+    querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, width: 0, height: 0 }),
   };
 }
 

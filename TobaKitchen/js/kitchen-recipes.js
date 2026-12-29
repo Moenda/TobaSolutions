@@ -928,7 +928,10 @@ const KITCHEN_SHOP_ITEMS = [
 
 // Tudo que dá pra marcar na lista: o catálogo de compras + todo ingrediente das
 // receitas (id "i-<ingrediente>"), sem repetir nome. Ordem: A–Z.
+let kitchenShopCatalogMemo = null; // v3.14: a conta é sempre a mesma e a lista pedia ela a cada item
+
 function kitchenShopCatalog() {
+  if (kitchenShopCatalogMemo) return kitchenShopCatalogMemo.slice();
   const seen = new Set();
   const out = [];
   const push = (item) => {
@@ -953,7 +956,8 @@ function kitchenShopCatalog() {
     if (ing.staple || ing.shop) return;
     push({ id: `ice-${id}`, name: ing.name, emoji: ing.emoji, aisle: ing.aisle || "mercearia" });
   });
-  return out.sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
+  kitchenShopCatalogMemo = out.sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
+  return kitchenShopCatalogMemo.slice();
 }
 
 function kitchenShopItem(itemId) {
@@ -983,33 +987,86 @@ function kitchenExtrasOf(db) {
   return (db && Array.isArray(db.extras) ? db.extras : []).filter((x) => x && typeof x === "object" && String(x.name || "").trim());
 }
 
+// v3.14: corredores na ordem do mercado da pessoa (db.aisleOrder, opcional). Seção nova entra no fim, "Outros" é sempre a última.
+function kitchenAisles(db) {
+  const order = (db && Array.isArray(db.aisleOrder) ? db.aisleOrder : []).filter((key, i, all) => kitchenAisle(key) && key !== "outros" && all.indexOf(key) === i);
+  if (!order.length) return KITCHEN_AISLES;
+  const rest = KITCHEN_AISLES.filter((a) => !order.includes(a.key));
+  return [...order.map(kitchenAisle), ...rest];
+}
+
+// v3.14: o escolhido que é a mesma coisa que o ingrediente da receita ("Peito de frango" dos dois lados = uma linha só)
+function kitchenShopTwin(db, ingredientId) {
+  const info = KITCHEN_INGREDIENTS[ingredientId];
+  if (!info) return null;
+  const norm = kitchenNormalizeText(info.name);
+  return kitchenExtrasOf(db).find((x) => x.itemId === `i-${ingredientId}` || kitchenNormalizeText(x.name) === norm) || null;
+}
+
+// "500 g" -> { n: 500, unit: "g" }; "2" -> { n: 2, unit: "un" }; "2 pés" -> null (não dá pra somar)
+function kitchenReadAmount(text) {
+  const m = String(text || "").trim().toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|un)?$/);
+  if (!m) return null;
+  const n = Number(m[1].replace(",", "."));
+  if (!(n > 0)) return null;
+  if (m[2] === "kg") return { n: n * 1000, unit: "g" };
+  if (m[2] === "l") return { n: n * 1000, unit: "ml" };
+  return { n, unit: m[2] || "un" };
+}
+
+// No mercado é "1,5 kg", não "1500 g"
+function kitchenShopAmount(n, unit) {
+  if (n !== null && n >= 1000 && (unit === "g" || unit === "ml")) return `${String(Math.round(n / 10) / 100).replace(".", ",")} ${unit === "g" ? "kg" : "L"}`;
+  return kitchenFormatAmount(n, unit);
+}
+
 function kitchenShoppingList(db, monday) {
   const pantry = new Set(db && Array.isArray(db.pantry) ? db.pantry : []);
+  const week = db && db.shopping && db.shopping[monday];
+  const checked = new Set(week && Array.isArray(week.checked) ? week.checked : []);
   const items = {};
   kitchenPlanToBuy(db, monday).forEach((entry) => {
     const recipe = kitchenRecipe(entry.recipeId);
     kitchenScaledIngredients(recipe, entry.servings).forEach((ing) => {
-      if (!items[ing.id]) items[ing.id] = { key: ing.id, id: ing.id, info: ing.info, amounts: {}, recipes: [], optional: true };
+      if (!items[ing.id]) items[ing.id] = { key: ing.id, id: ing.id, info: ing.info, amounts: {}, recipes: [], parts: [], optional: true };
       const item = items[ing.id];
       const unit = ing.amount === null ? "gosto" : ing.unit;
       item.amounts[unit] = unit === "gosto" ? null : (item.amounts[unit] || 0) + ing.amount;
+      item.parts.push({ name: recipe.name, emoji: recipe.emoji, text: kitchenShopAmount(ing.amount, unit) }); // quem pediu e quanto
       if (!item.recipes.includes(recipe.name)) item.recipes.push(recipe.name);
       if (!ing.optional) item.optional = false;
     });
   });
   const byName = (a, b) => a.info.name.localeCompare(b.info.name, "pt-BR", { sensitivity: "base" });
   const list = Object.values(items).sort(byName);
+  const joined = new Set();
   list.forEach((item) => {
+    const twin = kitchenShopTwin(db, item.id);
+    let plus = "";
+    if (twin) {
+      item.twinId = String(twin.id);
+      if (!item.info.staple) {
+        joined.add(item.twinId);
+        item.optional = false; // a pessoa escolheu: não é mais opcional
+        // Escolhido que já foi comprado antes não aumenta o que falta agora
+        if (twin.checked !== true || checked.has(item.key)) {
+          const more = kitchenReadAmount(twin.qty);
+          if (more && more.unit in item.amounts) item.amounts[more.unit] += more.n;
+          else plus = String(twin.qty || "").trim();
+        }
+      }
+    }
     const units = Object.keys(item.amounts);
     const counted = units.filter((u) => u !== "gosto");
-    item.amountText = (counted.length ? counted : units).map((u) => kitchenFormatAmount(item.amounts[u], u)).join(" + ");
+    item.amountText = (counted.length ? counted : plus ? [] : units).map((u) => kitchenShopAmount(item.amounts[u], u)).concat(plus || []).join(" + ");
   });
-  const staples = list.filter((i) => i.info.staple);
-  const home = list.filter((i) => !i.info.staple && pantry.has(i.id));
-  const toBuy = list.filter((i) => !i.info.staple && !pantry.has(i.id));
-  const extras = kitchenExtrasOf(db).map((x) => {
+  // Básico ou "já tenho" que a pessoa pôs na lista sai do "confere em casa"
+  const staples = list.filter((i) => i.info.staple && !i.twinId);
+  const home = list.filter((i) => !i.info.staple && pantry.has(i.id) && !i.twinId);
+  const toBuy = list.filter((i) => !i.info.staple && (!pantry.has(i.id) || i.twinId));
+  const extras = kitchenExtrasOf(db).filter((x) => !joined.has(String(x.id))).map((x) => {
     const aisle = kitchenAisle(x.aisle) ? x.aisle : "outros";
-    const known = kitchenShopItem(x.itemId) || kitchenFindIngredientByName(x.name);
+    const known = kitchenShopItem(x.itemId) || kitchenFindIngredientByName(x.name) || kitchenShopLike(x.name);
     return {
       key: String(x.id),
       id: String(x.id),
@@ -1022,9 +1079,15 @@ function kitchenShoppingList(db, monday) {
     };
   });
   const buyAll = [...toBuy, ...extras].sort(byName);
-  const buy = KITCHEN_AISLES.map((aisle) => ({ ...aisle, items: buyAll.filter((i) => (i.info.aisle || "mercearia") === aisle.key) }))
+  const buy = kitchenAisles(db).map((aisle) => ({ ...aisle, items: buyAll.filter((i) => (i.info.aisle || "mercearia") === aisle.key) }))
     .filter((group) => group.items.length);
   return { buy, home, staples, count: buyAll.length, extras: extras.length };
+}
+
+// Item do catálogo que o texto começa dizendo ("Macarrão integral" -> Macarrão), o de nome mais comprido
+function kitchenShopLike(name) {
+  const norm = `${kitchenNormalizeText(name)} `;
+  return kitchenShopCatalog().filter((i) => norm.startsWith(`${kitchenNormalizeText(i.name)} `)).sort((a, b) => b.name.length - a.name.length)[0] || null;
 }
 
 // Regra única de marcar item da lista de compras (v2.79): Compras e widget da home. Não grava.
@@ -1037,11 +1100,14 @@ function kitchenCheckShopItem(db, { key, extra, monday, checked }) {
     x.checked = checked === undefined ? x.checked !== true : checked;
     return x.checked;
   }
+  // v3.14: ingrediente e escolhido iguais são uma linha só, então andam juntos
+  const twin = kitchenShopTwin(db, key);
   if (!db.shopping || typeof db.shopping !== "object" || Array.isArray(db.shopping)) db.shopping = {};
   const week = db.shopping[monday] && typeof db.shopping[monday] === "object" ? db.shopping[monday] : {};
   const list = Array.isArray(week.checked) ? week.checked : [];
   const on = checked === undefined ? !list.includes(key) : checked;
   db.shopping[monday] = { ...week, checked: on ? [...new Set([...list, key])] : list.filter((k) => k !== key) };
+  if (twin) twin.checked = on;
   return on;
 }
 

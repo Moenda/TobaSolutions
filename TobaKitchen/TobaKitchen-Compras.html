@@ -15,6 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="Toba" />
   <link rel="stylesheet" href="../assets/toba-common.css" />
   <link rel="stylesheet" href="css/kitchen-base.css" />
+  <link rel="stylesheet" href="css/compras.css" />
   <title>Toba Kitchen | Lista de compras</title>
 </head>
 
@@ -31,41 +32,88 @@
       </div>
     </header>
 
-    <div class="tab-nav">
+    <div class="tab-nav sh-tabs">
       <button type="button" class="tab-btn" id="tabPick" data-click="shopTab" data-tab="pick">🧺 Escolher</button>
       <button type="button" class="tab-btn" id="tabList" data-click="shopTab" data-tab="list">🛒 Lista</button>
     </div>
 
-    <!-- Escolher: toca nos itens (igual ao "O que tem aí?") -->
+    <!-- 🧺 Escolher: as prateleiras do mercado, um quadradinho por item -->
     <section id="viewPick" hidden>
-      <input type="search" class="form-control kt-search" id="pickSearch" placeholder="🔎 Buscar item" data-input="filterPick" autocomplete="off" />
-      <button type="button" class="btn btn-secondary kt-diet-btn" data-click="openDietShop" data-diet hidden>🍽️ Puxar da dieta</button>
+      <div class="sh-quick" id="pickQuick"></div>
+      <div class="sh-bar" id="pickBar">
+        <form class="sh-search" data-submit="addTyped" autocomplete="off">
+          <textarea class="form-control" id="pickSearch" rows="1" maxlength="2000" placeholder="🔎 Busca ou escreve: 2 leite, pão" data-input="filterPick" enterkeyhint="done" aria-label="Buscar ou escrever itens"></textarea>
+          <button type="button" class="sh-clear" id="pickClear" data-click="clearSearch" aria-label="Limpar busca" hidden>✕</button>
+        </form>
+        <nav class="sh-strip" id="pickStrip" aria-label="Corredores"></nav>
+      </div>
+      <div id="typedBox"></div>
       <div id="pickGroups"></div>
-      <div class="kt-aisle" id="otherTitle">✍️ Outros</div>
-      <form class="kt-other-form" data-submit="addOther" autocomplete="off">
-        <input type="text" class="form-control" id="otherName" maxlength="40" placeholder="Não achou? Digita aqui" enterkeyhint="done" />
-        <button type="submit" class="btn kt-btn-fire">➕</button>
-      </form>
-      <div class="kt-chips is-wrap" id="otherChips"></div>
-      <button type="button" class="btn kt-btn-fire kt-pantry-go" id="pickGo" data-click="shopTab" data-tab="list">🛒 Ver a lista</button>
+      <div class="sh-dock" id="pickDock"></div>
     </section>
 
-    <!-- Lista: o que levar, com a semana das receitas -->
+    <!-- 🛒 Lista: o que levar, corredor por corredor -->
     <section id="viewList" hidden>
-      <div class="kt-week-nav">
-        <button type="button" class="round-btn" data-click="moveShopWeek" data-dir="-1" aria-label="Semana anterior">‹</button>
-        <span class="kt-week-label" id="shopWeekLabel"></span>
-        <button type="button" class="round-btn" data-click="moveShopWeek" data-dir="1" aria-label="Próxima semana">›</button>
+      <section class="card sh-hero" id="shopHero"></section>
+      <div class="sh-bar" id="listBar" hidden>
+        <nav class="sh-strip" id="listStrip" aria-label="Corredores"></nav>
       </div>
-      <section class="card toba-hero" id="shopHero" hidden></section>
       <div id="shopList"></div>
-      <button type="button" class="btn btn-secondary kt-diet-btn" data-click="openDietShop" data-diet hidden>🍽️ Puxar da dieta</button>
-      <button type="button" class="btn btn-secondary kt-clear-extras" id="clearExtrasBtn" data-click="clearBoughtExtras" hidden>🧹 Tirar comprados da lista</button>
-      <div class="btn-row">
-        <button type="button" class="btn btn-secondary" data-click="uncheckAll">↺ Desmarcar tudo</button>
-        <button type="button" class="btn kt-btn-fire" data-click="copyShopping">📤 Mandar lista</button>
-      </div>
+      <div id="shopCart"></div>
+      <div id="shopHome"></div>
+      <div class="sh-tools" id="shopTools"></div>
     </section>
+  </div>
+
+  <div class="undo-bar sh-undo" id="undoBar" role="status" hidden>
+    <span id="undoText"></span>
+    <button type="button" data-click="undoShop">Desfazer</button>
+  </div>
+
+  <!-- Um item: quem pediu, quanto levar, corredor -->
+  <div class="toba-modal" id="itemSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="itemTitle"></h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="itemBody"></div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn kt-btn-fire" data-close>Pronto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔀 Ordem dos corredores -->
+  <div class="toba-modal" id="orderSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>🔀 Caminho no mercado</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="toba-sheet-text">Põe na ordem em que você passa. A lista segue junto.</p>
+      <div id="orderRows"></div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn kt-btn-fire" data-close>Pronto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🏁 Fechar a compra -->
+  <div class="toba-modal" id="closeSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>🏁 Fechar a compra</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div id="closeBody"></div>
+      <label class="form-label" for="closeTotal">Quanto deu? (opcional)</label>
+      <input type="text" inputmode="numeric" id="closeTotal" class="form-control smart-money" placeholder="0,00" autocomplete="off" />
+      <div class="toba-sheet-footer sh-close-btns">
+        <button type="button" class="btn btn-secondary" data-click="closeTrip">Só fechar</button>
+        <button type="button" class="btn kt-btn-fire" data-click="closeTrip" data-spend="1">💸 Fechar e pôr no Gastos</button>
+      </div>
+    </div>
   </div>
 
   <!-- 🍽️ O plano do Ozemtoba vira lista (v2.88) -->
@@ -92,6 +140,8 @@
   <script src="../TobaDiet/js/diet-metrics.js"></script>
   <script src="../TobaDiet/js/diet-shopping.js"></script>
   <script src="js/kitchen-core.js"></script>
+  <script src="js/compras-contas.js"></script>
+  <script src="js/compras-escolher.js"></script>
   <script src="js/compras.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>
