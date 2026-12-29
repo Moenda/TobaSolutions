@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../assets/toba-common.css" />
   <link rel="stylesheet" href="../assets/toba-player.css" />
   <link rel="stylesheet" href="css/kitchen-base.css" />
+  <link rel="stylesheet" href="css/semana.css" />
   <title>Toba Kitchen | Semana</title>
 </head>
 
@@ -32,41 +33,50 @@
       </div>
     </header>
 
-    <!-- Programação: semana de seg a dom -->
-    <section class="app-view active" id="viewWeek">
+    <!-- 🧲 Quadro da geladeira (v3.11): 7 dias lado a lado, uma linha por refeição -->
+    <main class="app-view active" id="viewWeek">
       <div class="kt-week-nav">
         <button type="button" class="round-btn" data-click="moveWeek" data-dir="-1" aria-label="Semana anterior">‹</button>
-        <span class="kt-week-label" id="weekLabel"></span>
+        <button type="button" class="wk-label" id="weekLabel" data-click="goToday"></button>
         <button type="button" class="round-btn" data-click="moveWeek" data-dir="1" aria-label="Próxima semana">›</button>
       </div>
-      <section class="card toba-hero" id="weekStats"></section>
-      <button type="button" class="btn kt-btn-fire kt-shop-btn" id="shopBtn" data-click="openShopping">🛒 Gerar lista de compras</button>
-      <button type="button" class="btn btn-secondary kt-copy-btn" id="copyWeekBtn" data-click="copyLastWeek" hidden>📋 Copiar da semana anterior</button>
-      <div id="weekDays"></div>
-    </section>
+      <section class="wk-board" id="weekBoard" aria-label="Quadro da semana"></section>
+      <section class="wk-day" id="weekDay" aria-live="polite"></section>
+      <div class="wk-links">
+        <button type="button" class="wk-link" id="copyWeekBtn" data-click="copyLastWeek" hidden></button>
+        <button type="button" class="wk-link" id="shopBtn" data-click="openShopping" hidden></button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ↩ Desfazer -->
+  <div class="undo-bar wk-undo" id="undoBar" role="status" hidden>
+    <span id="undoText"></span>
+    <button type="button" data-click="undoWeek">Desfazer</button>
   </div>
 
   <div id="tobaSettingsExtra" hidden></div>
 
-  <!-- Escolher receita pra um dia -->
+  <!-- Pôr na semana: dia e refeição em cima, comida embaixo. Fica aberta pra montar vários -->
   <div class="toba-modal" id="pickerSheet">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
-        <h3 id="pickerTitle">➕ Receita</h3>
+        <h3 id="pickerTitle"></h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
-      <input type="search" class="form-control kt-search" id="pickerSearch" placeholder="🔎 Buscar receita" data-input="filterPicker" autocomplete="off" />
-      <div class="kt-chips" id="pickerMeals"></div>
-      <div class="kt-picker-hint text-muted">Toca pra pôr no dia (de novo tira). As marcadas ficam em amarelo. Fecha no ✕.</div>
+      <div class="wk-days" id="pickerDays"></div>
+      <div class="wk-meals" id="pickerMeals"></div>
+      <input type="search" class="form-control kt-search" id="pickerSearch" placeholder="🔎 Buscar ou escrever outra coisa" data-input="filterPicker" autocomplete="off" maxlength="40" aria-label="Buscar receita ou escrever outra coisa" />
+      <div class="wk-quick" id="pickerQuick"></div>
       <div class="kt-picker-list" id="pickerList"></div>
     </div>
   </div>
 
-  <!-- Uma receita do dia -->
+  <!-- Um rango do quadro -->
   <div class="toba-modal" id="entrySheet">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
-        <h3 id="entryTitle">🍽️ Receita</h3>
+        <h3 id="entryTitle">🍽️ Rango</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
       <div id="entryBody"></div>
@@ -84,6 +94,7 @@
   <script src="../assets/toba-rpg.js"></script>
   <script src="../assets/toba-player.js"></script>
   <script src="js/kitchen-core.js"></script>
+  <script src="js/semana-contas.js"></script>
   <script src="js/semana.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>

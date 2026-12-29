@@ -5259,3 +5259,30 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir o Garden, tocar no 💧 de quem tá no topo e ver a rega. Tocar em Desfazer. Tocar num dia da semana. Abrir uma planta e olhar as últimas 4 semanas.
 
 **Commit sugerido:** `v3.10 - Garden: vasos com nivel da agua, prateleira por comodo, rega animada, desfazer e contas consertadas`
+
+---
+
+## v3.11 — Semana: o quadro da geladeira
+
+**Arquivos novos/alterados:** `TobaKitchen/js/semana-contas.js` (NOVO), `TobaKitchen/css/semana.css` (NOVO), `testes/semana.test.js` (NOVO), `TobaKitchen/TobaKitchen-Semana.html`, `TobaKitchen/js/semana.js`, `TobaKitchen/js/kitchen-core.js`, `TobaKitchen/js/kitchen-recipes.js`, `TobaKitchen/js/receitas.js`, `TobaKitchen/css/kitchen-base.css`, `TobaDiet/js/diet-shopping.js`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/kitchen.md`.
+
+1. **🧲 A semana inteira numa tela:** 7 dias lado a lado, uma linha por refeição, cada rango um ímã. Feito acende com ✓. Passou e não saiu fica apagado.
+2. **📆 O dia por extenso** embaixo do quadro: toca no dia e aparecem os nomes, com o ✓ do lado. Hoje destaca o próximo rango e já tem o botão de cozinhar.
+3. **➕ Pôr comida:** toca no + daquele dia e daquela refeição. Dá pra trocar de dia sem fechar e montar a semana de uma vez.
+4. **✍️ Sem receita também vale:** Comer fora, Sobra ou o que você escrever.
+5. **🎲 Cloba escolhe:** sorteia um rango, ou monta o dia inteiro. Puxa pro que ainda não tá na semana e pro que falta menos coisa em casa.
+6. **🔁 Repetir ou mudar de dia:** abre o ímã e acende ou apaga os dias.
+7. **↩ Desfazer** em tirar, marcar, copiar e sortear. Os pedidos de confirmação saíram.
+8. **✨ Movimento:** o ímã gruda, cai quando sai, leva carimbo quando fica pronto, e o sorteio roda feito caça-níquel. Arrastar o quadro de lado troca a semana.
+9. **👨‍🍳 Terminou de cozinhar** um rango da semana? Tem botão pra voltar e ver o ímã carimbado.
+10. **Conserto, lista de compras:** ingrediente de receita já feita continuava como "pra pegar".
+11. **Conserto, marcar atrasado:** marcar hoje o rango de segunda contava como feito hoje. Agora conta na segunda.
+12. **Conserto, copiar semana:** copiava também pros dias que já tinham passado.
+13. **Conserto, cozinhar e marcar:** marcar na Semana e depois terminar o passo a passo contava duas vezes.
+14. **Conserto, memória cheia:** refeição, porção e "tirar" apareciam como salvos sem estar, e o backup dizia "restaurado" sem ter cabido.
+
+**Dados:** a programação ganhou um tipo novo de item, a comida sem receita (com nome no lugar da receita). Nada do que existe muda, e backup antigo continua funcionando.
+
+**Como testar:** abrir a Semana, tocar num + e pôr um rango, trocar de dia lá em cima e pôr outro. Tocar num ímã e acender outro dia. Marcar ✓ e desfazer. Tocar em 🎲.
+
+**Commit sugerido:** `v3.11 - Semana: quadro da geladeira com 7 dias, comida sem receita, sorteio, desfazer e contas consertadas`

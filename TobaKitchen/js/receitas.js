@@ -389,7 +389,7 @@ function renderPlanSheet() {
     <button type="button" class="chip-btn kt-chip${planMeal === m.key ? " is-on" : ""}" data-click="pickPlanMeal" data-meal="${m.key}">${m.icon} ${m.short}</button>`).join("");
   const today = toIsoDate();
   document.getElementById("planDays").innerHTML = Array.from({ length: 7 }, (_, i) => kitchenAddDays(today, i)).map((day, i) => {
-    const count = kitchenDb.plan.filter((p) => p.date === day).length;
+    const count = kitchenDb.plan.filter((p) => p.date === day && kitchenPlanLook(p)).length;
     const label = i === 0 ? "Hoje" : i === 1 ? "Amanhã" : kitchenWeekdayShort(day);
     return `<button type="button" class="kt-day-btn" data-click="addToPlan" data-date="${day}">
       <strong>${label}</strong><span>${isoToBrDate(day).slice(0, 5)}</span><span class="text-muted">${count ? `${count} já` : "livre"}</span>
@@ -404,8 +404,8 @@ function kitchenWeekdayShort(iso) {
 function addToPlan(date) {
   const recipe = kitchenRecipe(recipeId);
   if (!recipe) return;
-  kitchenDb.plan.push({ id: kitchenNewId("p"), date, recipeId: recipe.id, meal: planMeal, servings: recipeServings });
-  if (!saveKitchenDb({ silent: true })) return;
+  const entry = { id: kitchenNewId("p"), date, recipeId: recipe.id, meal: planMeal, servings: recipeServings };
+  if (!kitchenCommit((db) => db.plan.push(entry))) return;
   closeTobaModal("planSheet");
   tobaSaved(`📅 ${kitchenWeekdayShort(date)} ${isoToBrDate(date).slice(0, 5)}: ${recipe.name}`);
 }
@@ -638,13 +638,24 @@ async function finishCook() {
     return;
   }
   const improvised = await kitchenAskImprovised(recipe);
+  if (live.planId) { // v3.11: já marcada na Semana enquanto cozinhava = não conta duas vezes
+    kitchenDb = loadKitchenDb();
+    kitchenDb.cooked = kitchenDb.cooked.filter((c) => String(c.planId || "") !== String(live.planId));
+  }
   const entry = kitchenMarkCooked(recipe.id, { servings: live.servings, planId: live.planId, improvised });
   if (!entry) return; // não gravou: o modo cozinha continua guardado
   storeCookLive(null);
   stopCookTicker();
   const count = kitchenCookedCount(kitchenDb, recipe.id);
   openRecipe(recipe.id);
-  await showPageMessage(`${recipe.emoji} ${recipe.name} saiu! ${kitchenCookedQuip(count)}`, { title: "Chef Toba 👨‍🍳", icon: "🍽️" });
+  const quip = `${recipe.emoji} ${recipe.name} saiu! ${kitchenCookedQuip(count)}`;
+  if (live.planId && kitchenDb.plan.some((p) => String(p.id) === String(live.planId))) {
+    // v3.11: veio da Semana = dá pra voltar e ver o ímã carimbado
+    const back = await showPageMessage(quip, { title: "Chef Toba 👨‍🍳", icon: "🍽️", confirm: true, danger: false, confirmLabel: "📅 Ver a semana", cancelLabel: "Ficar aqui" });
+    if (back) return void (window.location.href = `TobaKitchen-Semana.html?ok=${encodeURIComponent(live.planId)}`);
+  } else {
+    await showPageMessage(quip, { title: "Chef Toba 👨‍🍳", icon: "🍽️" });
+  }
   kitchenPlayerCheck();
 }
 

@@ -22,6 +22,7 @@ function createEmptyKitchenDb() {
     //            improvised: [id do ingrediente] que faltou e você fez mesmo assim (conquista "Gambiarra gourmet")
     pantry: [], // [ids de ingrediente] marcados em "O que tem aí?"
     plan: [], // [{ id: "p-<ts>-<rand4>", date: "AAAA-MM-DD", recipeId, meal, servings }]
+    //            v3.11: "outra coisa" (Fora, Sobra...) = { id, date, meal, name, emoji, servings: 1, done? }, sem recipeId
     shopping: {}, // { "<segunda AAAA-MM-DD>": { checked: [ids de ingrediente] } }
     extras: [], // v1.53: itens escolhidos da lista [{ id: "x-<ts>-<rand4>", itemId?, name, aisle, qty, checked, addedAt }] (sem itemId = digitado no Outros)
     extrasRecent: [], // v1.53: digitados no Outros que saíram da lista [{ name, aisle }] (seguem como chip; até 24)
@@ -115,6 +116,7 @@ function loadKitchenDb() {
     return db;
   } catch (err) {
     console.error("Banco do Kitchen ilegível; gravação travada.", err);
+    isKitchenDbLoaded = false; // v3.11: vale também quando relê com a página aberta
     return createEmptyKitchenDb();
   }
 }
@@ -136,6 +138,15 @@ function saveKitchenDb(options = {}) {
   return true;
 }
 
+/* v3.11: mudança no banco com volta atrás. Não gravou = tudo como estava, devolve false. */
+function kitchenCommit(change) {
+  const before = JSON.stringify(kitchenDb);
+  change(kitchenDb);
+  if (saveKitchenDb({ silent: true })) return true;
+  kitchenDb = JSON.parse(before);
+  return false;
+}
+
 function kitchenNewId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -152,6 +163,11 @@ function kitchenMarkCooked(recipeId, options = {}) {
     servings: Number(options.servings) || recipe.servings,
   };
   if (options.planId) entry.planId = String(options.planId);
+  // v3.11: marcou hoje o que era de um dia que já passou = conta no dia certo (meio-dia, sem hora inventada de madrugada)
+  if (options.date && options.date < entry.date) {
+    entry.date = options.date;
+    entry.doneAt = new Date(`${options.date}T12:00:00`).getTime();
+  }
   if (Array.isArray(options.improvised) && options.improvised.length) entry.improvised = options.improvised.map(String);
   kitchenDb.cooked.push(entry);
   if (!saveKitchenDb({ silent: true })) {
@@ -209,9 +225,15 @@ async function importKitchenBackup(text) {
     showPageMessage("Esse arquivo não é um backup do Toba Kitchen.", { title: "Arquivo inválido", icon: "🤨" });
     return;
   }
+  const before = kitchenDb;
+  const wasLoaded = isKitchenDbLoaded;
   kitchenDb = normalizeKitchenDb(data);
   isKitchenDbLoaded = true;
-  saveKitchenDb({ silent: true });
+  if (!saveKitchenDb({ silent: true })) { // v3.11: não coube = não diz que restaurou
+    kitchenDb = before;
+    isKitchenDbLoaded = wasLoaded;
+    return;
+  }
   closeDataModal();
   onKitchenDataReplaced();
   showPageMessage("Backup restaurado!", { title: "Tudo de volta", icon: "✅" });

@@ -107,7 +107,7 @@ function dietShopping(db, today, { kitchenDb = null, span = DIET_SHOP_DAYS } = {
   }
 
   const pantry = new Set(kitchenDb && Array.isArray(kitchenDb.pantry) ? kitchenDb.pantry.map((id) => `i-${id}`) : []);
-  const planned = kitchenDb ? kitchenPlanOfWeek(kitchenDb, kitchenWeekMonday(today)).flatMap((e) => (kitchenRecipe(e.recipeId) || { ingredients: [] }).ingredients.map((x) => `i-${x.id}`)) : [];
+  const planned = kitchenDb ? kitchenPlanToBuy(kitchenDb, kitchenWeekMonday(today)).flatMap((e) => (kitchenRecipe(e.recipeId) || { ingredients: [] }).ingredients.map((x) => `i-${x.id}`)) : [];
   const listed = new Set(kitchenExtrasOf(kitchenDb).filter((x) => x.checked !== true).flatMap((x) => [x.itemId, kitchenNormalizeText(x.name)]).filter(Boolean).concat(planned));
   return [...rows.values()].map((r) => {
     const text = (a) => (a.unit === "g" || a.unit === "ml" ? dietShopWeight(a.total, a.liquid) : `${dietFormatNumber(Math.ceil(a.total - 0.05), 0)} ${Math.ceil(a.total - 0.05) > 1 ? a.names[1] : a.names[0]}`);

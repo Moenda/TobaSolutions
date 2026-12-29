@@ -805,6 +805,29 @@ function kitchenPlanOfWeek(db, monday) {
     .filter((p) => p && p.date >= monday && p.date <= sunday && kitchenRecipe(p.recipeId));
 }
 
+/* v3.11: o que está programado pode ser receita do livro ou "outra coisa" escrita
+ * à mão (Fora, Sobra...): { id, date, meal, name, emoji, servings, done? }, sem recipeId.
+ * Devolve { name, emoji, free } ou null (receita que saiu do livro). */
+function kitchenPlanLook(entry) {
+  if (!entry) return null;
+  const recipe = kitchenRecipe(entry.recipeId);
+  if (recipe) return recipe;
+  const name = entry.recipeId ? "" : String(entry.name || "").trim();
+  return name ? { name, emoji: String(entry.emoji || "🍽️"), free: true } : null;
+}
+
+function kitchenPlanDone(db, entry) {
+  if (!entry) return false;
+  if (!entry.recipeId) return entry.done === true;
+  return kitchenCookedOf(db).some((c) => String(c.planId || "") === String(entry.id));
+}
+
+// O que ainda precisa de ingrediente: receita já feita não pede mais nada do mercado
+function kitchenPlanToBuy(db, monday) {
+  const done = new Set(kitchenCookedOf(db).map((c) => String(c.planId || "")));
+  return kitchenPlanOfWeek(db, monday).filter((p) => !done.has(String(p.id)));
+}
+
 /* Lista de compras da semana: soma por ingrediente (cada unidade à parte:
  * "2 colheres de sopa + 1 colher de chá"). key = id do ingrediente.
  * Devolve { buy: [por seção], home: [...], staples: [...], count }.
@@ -963,7 +986,7 @@ function kitchenExtrasOf(db) {
 function kitchenShoppingList(db, monday) {
   const pantry = new Set(db && Array.isArray(db.pantry) ? db.pantry : []);
   const items = {};
-  kitchenPlanOfWeek(db, monday).forEach((entry) => {
+  kitchenPlanToBuy(db, monday).forEach((entry) => {
     const recipe = kitchenRecipe(entry.recipeId);
     kitchenScaledIngredients(recipe, entry.servings).forEach((ing) => {
       if (!items[ing.id]) items[ing.id] = { key: ing.id, id: ing.id, info: ing.info, amounts: {}, recipes: [], optional: true };
@@ -1057,15 +1080,18 @@ function calcKitchenSummary(data, today = toIsoDate()) {
   const topId = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
   const todayPlan = (Array.isArray(db.plan) ? db.plan : [])
     .filter((p) => p && p.date === today)
-    .map((p) => kitchenRecipe(p.recipeId))
+    .sort((a, b) => KITCHEN_MEALS.findIndex((m) => m.key === a.meal) - KITCHEN_MEALS.findIndex((m) => m.key === b.meal))
+    .map(kitchenPlanLook)
     .filter(Boolean);
+  const monday = kitchenWeekMonday(today);
   return {
     cookedTotal: cooked.length,
     cookedMonth: cooked.filter((c) => String(c.date || "").startsWith(month)).length,
     distinct: Object.keys(counts).length,
     top: topId ? { recipe: kitchenRecipe(topId), count: counts[topId] } : null,
     todayPlan,
-    weekPlanned: kitchenPlanOfWeek(db, kitchenWeekMonday(today)).length,
+    weekPlanned: (Array.isArray(db.plan) ? db.plan : [])
+      .filter((p) => p && p.date >= monday && p.date <= kitchenAddDays(monday, 6) && kitchenPlanLook(p)).length,
   };
 }
 

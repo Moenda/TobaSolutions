@@ -498,87 +498,6 @@
   font-size: 0.95rem;
 }
 
-#weekStats {
-  margin-bottom: 12px;
-}
-
-.kt-day {
-  margin-bottom: 10px;
-  padding: 0.75rem 0.85rem;
-}
-
-.kt-day.is-today {
-  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 14%, var(--surface-2)), var(--surface-2) 70%);
-  border-color: rgba(255, 123, 114, 0.6);
-}
-
-.kt-day.is-past {
-  opacity: 0.6;
-}
-
-.kt-day-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.kt-day-name {
-  font-weight: 800;
-  font-size: 0.9rem;
-}
-
-.kt-day-kcal {
-  font-size: 0.72rem;
-  color: var(--muted);
-  font-weight: 700;
-}
-
-.kt-plan-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.kt-add-day {
-  margin-top: 6px;
-  width: 100%;
-  justify-content: center;
-  border-style: dashed;
-}
-
-/* v2.75: dia vazio cabe numa linha só */
-.kt-day.is-empty {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0.5rem 0.6rem 0.5rem 0.85rem;
-}
-
-.kt-day.is-empty .kt-day-head {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-}
-
-.kt-day.is-empty .kt-plan-list {
-  display: none;
-}
-
-.kt-day.is-empty .kt-add-day {
-  flex: 0 0 auto;
-  width: auto;
-  margin: 0;
-}
-
-.kt-shop-btn {
-  margin-top: 12px;
-  min-height: 50px;
-  font-size: 1rem;
-  margin-bottom: 1rem;
-}
-
 /* Lista de compras */
 .kt-shop-item {
   cursor: pointer;
@@ -685,24 +604,9 @@
   background: rgba(227, 179, 65, 0.08);
 }
 
-.kt-recipe.is-picked .toba-hub-chevron,
-.kt-picked-tag {
+.kt-recipe.is-picked .toba-hub-chevron {
   color: var(--gold-2);
   font-weight: 800;
-}
-
-.kt-picker-hint {
-  font-size: 0.72rem;
-  margin: -0.3rem 0 0.6rem;
-}
-
-.kt-copy-btn {
-  width: 100%;
-  margin-bottom: 1rem;
-}
-
-.kt-shop-btn:not([hidden]) + .kt-copy-btn {
-  margin-top: -0.5rem;
 }
 
 .kt-hero-author {
