@@ -15,6 +15,7 @@ let routineEventYearlyTouched = false;
 let routineEventAllDayTouched = false;
 let routineEventWhenTouched = false; // escolheu dia ou hora na mão: o texto do nome não manda mais
 let routineEventRead = null; // dia e hora lidos do nome, esperando o toque no botão
+let routineEventPlace = ""; // id do lugar do Toba Places (v3.17), quando o evento veio de lá
 let routineEventUndo = null;
 let routineEventUndoTimer = 0;
 
@@ -76,6 +77,7 @@ const ROUTINE_EVENT_HTML = `
         <textarea id="eventNote" class="form-control" rows="2" maxlength="300" placeholder="Ex: jejum de 8 h, levar os exames"></textarea>
       </div>
 
+      <a class="btn btn-secondary ev-share" id="eventPlaceLink" hidden>🎟️ Abrir no Toba Places</a>
       <button type="button" class="btn btn-secondary ev-share" id="eventShareBtn" data-click="shareRoutineEvent" hidden>📤 Mandar no grupo</button>
 
       <div class="toba-sheet-footer">
@@ -129,6 +131,9 @@ function openEventSheet(event = null, date = "") {
   document.getElementById("eventShareBtn").hidden = !event;
   routineEventEmojiTouched = routineEventBusyTouched = routineEventYearlyTouched = routineEventAllDayTouched = routineEventWhenTouched = Boolean(event);
   routineEventRead = null;
+  routineEventPlace = event ? event.place || "" : "";
+  document.getElementById("eventPlaceLink").hidden = !routineEventPlace;
+  document.getElementById("eventPlaceLink").href = `../TobaTurism/TobaTurism-Places.html?lugar=${encodeURIComponent(routineEventPlace)}`;
   hideEventUndo();
   updateEventForm();
   renderEventRead();
@@ -372,7 +377,7 @@ function saveRoutineEvent() {
       return;
     }
   } else {
-    const event = { id: newRoutineEventId(), ...data, createdAt: toIsoDate() };
+    const event = { id: newRoutineEventId(), ...data, ...(routineEventPlace ? { place: routineEventPlace } : {}), createdAt: toIsoDate() };
     id = event.id;
     routineDb.events.push(event);
     if (!saveRoutineDb()) {

@@ -798,11 +798,13 @@ const WG_BODY = {
     const listById = Object.fromEntries(lists.map((l) => [String(l.id), l]));
     const want = places.filter((p) => p.status !== "been" && listById[String(p.listId)]);
     if (!want.length) return wgEmpty("📌 Lista vazia: bora garimpar rolê");
-    const dayNum = Math.floor(ctx.now.getTime() / 86400000);
-    const p = want[dayNum % want.length];
+    // v3.17: o mesmo lugar do "Bora hoje?" do Places (marcado pra hoje no Calendar ganha; chuva pula o ar livre)
+    const plans = placesPlans(ctx.routineDb ? routineUpcomingEvents(ctx.routineDb, ctx.now) : [], want);
+    const p = placesOfDay(want, { plans, today: ctx.today, wet: placesWet(wgReadDb("toba_garden_weather"), ctx.today, ctx.now.getTime()) });
     const l = listById[String(p.listId)];
-    const where = [l && l.city, l && l.name].filter(Boolean)[0] || "";
-    return `<span class="wg-push"></span>${wgBig(p.name, "", " is-sm")}${wgSub(`📍 ${where ? `${where} · ` : ""}${want.length} na lista`)}`;
+    const where = [p.region, l && l.city, l && l.name].filter(Boolean)[0] || "";
+    const plan = plans[p.id];
+    return `<span class="wg-push"></span>${plan && plan.date <= ctx.today ? '<span class="wg-accent">🎉 É hoje!</span>' : ""}${wgBig(p.name, "", " is-sm")}${wgSub(plan ? `📅 ${placePlanText(plan, ctx.today)}${where ? ` · ${where}` : ""}` : `📍 ${where ? `${where} · ` : ""}${want.length} na lista`)}`;
   },
   tr_conta(w, ctx) {
     if (typeof calcTurismSummary !== "function") return wgEmpty("Tourism não carregou");

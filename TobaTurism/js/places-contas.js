@@ -16,6 +16,8 @@ const PLACES_MOODS = [
   { key: "pet", label: "🐾 Aceita pet", ok: (p) => p.tags.includes("pet") },
 ];
 const PLACES_FAR_KM = 80;
+const PLACES_OPEN_AIR = ["parque", "mirante", "trilha", "praia", "feira", "esporte"]; // chuva estraga
+const PLACES_WEEK = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
 function turismHasPin(p) {
   return Boolean(p) && p.lat !== null && p.lng !== null && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng));
@@ -232,13 +234,62 @@ function placesWanted(db, { city = null, mood = null } = {}) {
   });
 }
 
-function placesSuggestOrder(places, { me = null, day = 0 } = {}) {
+// wet = vai chover hoje: o que é ao ar livre vai pro fim da fila.
+function placesSuggestOrder(places, { me = null, day = 0, wet = false } = {}) {
+  if (wet) {
+    const dry = places.filter((p) => !PLACES_OPEN_AIR.includes(p.kind));
+    if (dry.length && dry.length < places.length) return [...placesSuggestOrder(dry, { me, day }), ...placesSuggestOrder(places.filter((p) => !dry.includes(p)), { me, day })];
+  }
   if (me && places.some((p) => turismHasPin(p))) {
     return places.slice().sort((a, b) => (placeKm(a, me) ?? Infinity) - (placeKm(b, me) ?? Infinity) || (a.addedAt || 0) - (b.addedAt || 0));
   }
   const old = places.slice().sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
   const at = old.length ? day % old.length : 0;
   return [...old.slice(at), ...old.slice(0, at)];
+}
+
+// O lugar do dia: o que tá marcado pra hoje no Calendar manda; senão, a fila. A home e o Places usam a mesma conta.
+function placesOfDay(places, { plans = {}, today = toIsoDate(), ...order } = {}) {
+  const now = places.filter((p) => plans[p.id] && plans[p.id].date <= today);
+  if (now.length) return now.sort((a, b) => String(plans[a.id].time).localeCompare(String(plans[b.id].time)))[0];
+  return placesSuggestOrder(places, { ...order, day: Math.floor(new Date(`${today}T12:00:00`).getTime() / 864e5) })[0] || null;
+}
+
+/* ---------------------------------------------------------------------
+ * 📅 e ☔: o que os outros Tobas sabem (só leitura do que chega por parâmetro)
+ * ------------------------------------------------------------------- */
+// { idDoLugar: próximo evento do Calendar }. Liga pelo lugar gravado no evento ou pelo nome igual.
+function placesPlans(events, places) {
+  const out = {};
+  const byName = new Map();
+  places.forEach((p) => byName.set(turismNorm(p.name), byName.has(turismNorm(p.name)) ? null : p.id)); // nome repetido não vale
+  const ids = new Set(places.map((p) => p.id));
+  (Array.isArray(events) ? events : []).forEach((e) => {
+    const id = ids.has(String(e.place || "")) ? String(e.place) : byName.get(turismNorm(e.name));
+    if (id && !out[id]) out[id] = e;
+  });
+  return out;
+}
+
+// "hoje, 20h", "amanhã", "sábado, 13h30", "14/02"
+function placePlanText(event, today) {
+  const days = Math.round((new Date(`${event.date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 864e5);
+  const day = days <= 0 ? "hoje" : days === 1 ? "amanhã" : days < 7 ? PLACES_WEEK[new Date(`${event.date}T12:00:00`).getDay()] : `${event.date.slice(8)}/${event.date.slice(5, 7)}`;
+  const m = String(event.time || "").match(/^(\d{2}):(\d{2})$/);
+  return m ? `${day}, ${Number(m[1])}h${m[2] === "00" ? "" : m[2]}` : day;
+}
+
+// Previsão guardada pelo Garden diz chuva hoje? Só vale se foi buscada há menos de 1 dia e meio.
+function placesWet(weather, today, now) {
+  const row = weather && weather.days && weather.days[today];
+  if (!Array.isArray(row) || !(now - Number(weather.at) < 36 * 36e5)) return false;
+  return Number(row[4]) >= 60 && Number(row[1]) >= 1;
+}
+
+// Categoria do Bank pro gasto do rolê
+function placeBankCategory(kind) {
+  if (["boteco", "drinks"].includes(kind) || turismKind(kind)?.group === "passeio") return kind === "hotel" ? "viagens" : "role";
+  return "comida";
 }
 
 // Sorteio: nunca repete o que já tá na tela. Com GPS, sorteia só na redondeza (os 5 mais perto).

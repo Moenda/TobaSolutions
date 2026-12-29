@@ -5407,3 +5407,21 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Tourism › Places. Gira o 🎲, toca em Fui num ingresso e depois em Desfazer, toca no mapa pequeno, busca um bairro e abre um Roteiro.
 
 **Commit sugerido:** `v3.16 - Places: ingresso e carimbo, sugestao do dia, mapa no comeco, busca, fui de novo, roteiro por distancia, desfazer e pinos protegidos`
+
+---
+
+## v3.17 — 🔗 Places conversando com os outros Tobas
+
+**Arquivos novos/alterados:** `TobaTurism/js/places-contas.js`, `TobaTurism/js/places-tela.js`, `TobaTurism/js/places.js`, `TobaTurism/TobaTurism-Places.html`, `TobaTurism/css/places.css`, `TobaRoutine/js/routine-events.js`, `TobaRoutine/js/calendar.js`, `TobaBank/js/raxador.js`, `assets/portal-widgets.js`, `index.html`, `testes/places.test.js`, `sw.js`, `assets/toba-common.js`, `docs/turism.md`, `docs/routine.md`
+
+1. **📅 Dia marcado no ingresso:** marcou o rolê no Calendar? O ingresso mostra "sábado, 13h30". O evento também ganha um botão que abre o lugar no Places.
+2. **🎉 É hoje!:** no dia marcado, esse lugar vira o destaque da tela.
+3. **☔ Olha a chuva:** se a previsão que o Garden já buscou diz que vai chover, a sugestão deixa parque, praia e mirante pro fim.
+4. **💸 E a conta?:** ao marcar Fui, dá pra escolher lançar no Gastos ou rachar no Raxador. Abre preenchido com nome e dia, e você só põe o valor.
+5. **🏠 Widget Próximo rolê:** mostra o mesmo lugar do "Bora hoje?" e avisa quando é hoje.
+
+**Dados:** o evento do Calendar ganhou um campo opcional, `place` (de qual lugar ele veio). Evento antigo continua igual e também aparece no ingresso, se tiver o mesmo nome do lugar.
+
+**Como testar:** abrir um lugar no Places, tocar em Marcar dia, escolher sábado e salvar. Voltar no Places e ver o dia no ingresso. Marcar Fui com "Lançar no Gastos".
+
+**Commit sugerido:** `v3.17 - Places ligado no Calendar, Gastos, Raxador, previsao do tempo e widget da home`

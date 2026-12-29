@@ -75,3 +75,19 @@ test("memória cheia: turismCommit volta tudo e o banco gravado não muda", () =
   assert.equal(t.rodar("turismDb.lists.length"), 1);
   assert.equal(t.memoria.getItem("TOBA_TURISM_DB"), antes);
 });
+
+test("lugar do dia: evento marcado ganha, chuva deixa o ar livre pro fim, sem previsão nada muda", () => {
+  const t = abrir();
+  const places = [lugar("a", { name: "Parque do Gon", kind: "parque", addedAt: 1 }), lugar("b", { name: "Café do Cloba", kind: "cafe", addedAt: 2 }), lugar("c", { name: "Praia", kind: "praia", addedAt: 3 })];
+  const eventos = [{ id: "e1", name: "CAFE do cloba", date: "2026-12-19", time: "13:30" }, { id: "e2", name: "Rolê", place: "c", date: "2026-12-17", time: "" }];
+  const plans = t.rodar("placesPlans(eventos, places)", { eventos, places });
+  igual(Object.fromEntries(Object.entries(plans).map(([k, e]) => [k, e.id])), { b: "e1", c: "e2" });
+  igual(t.rodar("placesPlans(eventos, places)", { places: [lugar("x", { name: "Rolê" }), lugar("y", { name: "Rolê" })] }), {});
+  assert.equal(t.rodar("placesOfDay(places, { plans, today: '2026-12-17' })", { places, plans }).id, "c");
+  igual(["2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"].map((today) => t.rodar("placesOfDay(places, { today, wet: true })", { today }).id), ["b", "b", "b", "b"]);
+  igual(["2026-12-17", "2026-12-18", "2026-12-10", "2026-12-01"].map((today) => t.rodar("placePlanText(eventos[0], today)", { today, eventos })), ["sábado, 13h30", "amanhã, 13h30", "19/12, 13h30", "19/12, 13h30"]);
+  const now = 1e12;
+  const clima = (at, mm, chance) => t.rodar("placesWet(w, '2026-12-17', now)", { now, w: { at, days: { "2026-12-17": [4, mm, 25, 63, chance] } } });
+  igual([clima(now, 9, 90), clima(now, 0.2, 90), clima(now, 9, 20), clima(now - 2 * DIA, 9, 90), t.rodar("placesWet(null, '2026-12-17', now)")], [true, false, false, false, false]);
+  igual(["cafe", "boteco", "parque", "hotel", null].map((kind) => t.rodar("placeBankCategory(kind)", { kind })), ["comida", "role", "role", "viagens", "comida"]);
+});

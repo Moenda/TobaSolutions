@@ -23,6 +23,22 @@ let placesUndoTimer = 0;
 
 const placesCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// 📅 Eventos do Calendar e ☔ previsão do Garden: lidos ao abrir a página, nunca gravados daqui
+let placesPlan = {};
+let placesRain = false;
+
+function readPlacesWorld() {
+  const read = (key) => {
+    try {
+      return JSON.parse(localStorage.getItem(key) || "null");
+    } catch (err) {
+      return null;
+    }
+  };
+  placesPlan = placesPlans(routineUpcomingEvents(read("TOBA_ROUTINE_DB")), turismDb.places);
+  placesRain = placesWet(read("toba_garden_weather"), toIsoDate(), Date.now());
+}
+
 const placesHere = () => placesState.me || placesState.hint;
 
 /* ---------------------------------------------------------------------
@@ -61,6 +77,7 @@ function putPlaceBack(copy) {
  * Qual tela
  * ------------------------------------------------------------------- */
 function renderAll() {
+  readPlacesWorld();
   if (placesState.listId && !turismFindList(placesState.listId)) placesState.listId = null;
   const list = turismFindList(placesState.listId);
   const big = placesState.mode === "map";
@@ -153,12 +170,16 @@ function renderSuggest() {
     return;
   }
   const pool = placesWanted(turismDb, { city: placesState.city, mood: placesState.mood });
-  const day = Math.floor(new Date(`${toIsoDate()}T12:00:00`).getTime() / 864e5);
+  const today = toIsoDate();
   let pick = pool.find((p) => p.id === placesState.pickId);
-  if (!pick) pick = placesSuggestOrder(pool, { me: placesState.me, day })[0];
+  if (!pick) pick = placesOfDay(pool, { me: placesState.me, wet: placesRain, plans: placesPlan, today });
   placesState.pickId = pick.id;
+  const isToday = placesPlan[pick.id] && placesPlan[pick.id].date <= today;
+  const outside = PLACES_OPEN_AIR.includes(pick.kind);
+  const rain = !placesRain || isToday ? "" : outside ? "☔ Hoje deve chover, e esse é ao ar livre" : pool.some((p) => PLACES_OPEN_AIR.includes(p.kind)) ? "☔ Hoje deve chover, então fui de lugar coberto" : "";
   setPlacesHtml("suggestBox", `
-    <div class="pl-bora-head"><h2>Bora hoje?</h2>${pool.length > 1 ? '<button type="button" class="pl-dice" data-click="drawPlace">🎲 Outro</button>' : ""}</div>
+    <div class="pl-bora-head"><h2>${isToday ? "É hoje! 🎉" : "Bora hoje?"}</h2>${pool.length > 1 ? '<button type="button" class="pl-dice" data-click="drawPlace">🎲 Outro</button>' : ""}</div>
+    ${rain ? `<p class="pl-rain">${rain}</p>` : ""}
     ${placeTicketHtml(pick, { big: true, showList: true })}
     <div class="tr-chips pl-moods">${nearChipHtml()}${moods.length > 1 ? moods.map((m) => chipHtml({ label: m.label, on: placesState.mood === m.key, action: "pickMood", data: { key: m.key } })).join("") : ""}</div>`);
 }
@@ -291,7 +312,7 @@ function placeTicketHtml(p, { big = false, showList = false } = {}) {
         <b class="pl-ticket-name">${escapeHtml(p.name)}</b>
         ${where ? `<span class="pl-ticket-where">${escapeHtml(where)}</span>` : ""}
         ${p.note ? `<span class="pl-ticket-note">📝 ${escapeHtml(p.note)}</span>` : ""}
-        <span class="pl-ticket-facts">${km ? `<b>📍 ${km}</b>` : ""}${showList && list ? `<span>${escapeHtml(list.emoji)} ${escapeHtml(list.name)}</span>` : ""}${tags.map((t) => `<span>${t.icon} ${t.label}</span>`).join("")}${wait ? `<span>⏳ ${wait}</span>` : ""}</span>
+        <span class="pl-ticket-facts">${placesPlan[p.id] ? `<b class="pl-when">📅 ${placePlanText(placesPlan[p.id], toIsoDate())}</b>` : ""}${km ? `<b>📍 ${km}</b>` : ""}${showList && list ? `<span>${escapeHtml(list.emoji)} ${escapeHtml(list.name)}</span>` : ""}${tags.map((t) => `<span>${t.icon} ${t.label}</span>`).join("")}${wait ? `<span>⏳ ${wait}</span>` : ""}</span>
       </span>
     </div>
     <div class="pl-stub">
@@ -439,6 +460,7 @@ function openPlace(el) {
       <span class="pl-card-what"><b>${kind ? kind.label : been ? "Já fui" : "Quero ir"}</b><span>${escapeHtml(list?.emoji || "")} ${escapeHtml(list?.name || "")}</span>${placeKm(p, placesHere()) !== null ? `<span>📍 a ${placeKmText(placeKm(p, placesHere()))}</span>` : ""}</span>
     </div>
     <ul class="pl-facts">
+      ${placesPlan[p.id] ? line("📅", `<b>Marcado: ${placePlanText(placesPlan[p.id], toIsoDate())}</b>`) : ""}
       ${line("🏘️", escapeHtml(p.region))}
       ${line("📍", escapeHtml(p.address))}
       ${line("📝", escapeHtml(p.note))}
@@ -451,7 +473,7 @@ function openPlace(el) {
       ${turismHasPin(p)
     ? `<button type="button" data-click="placeToDrive" data-id="${id}"><i>🧭</i>Toba Drive</button>`
     : `<button type="button" data-click="placeSetPin" data-id="${id}"><i>📌</i>Pôr no mapa</button>`}
-      <button type="button" data-click="placeToCalendar" data-id="${id}"><i>📅</i>Marcar dia</button>
+      <button type="button" data-click="placeToCalendar" data-id="${id}"><i>📅</i>${placesPlan[p.id] ? "Ver o dia" : "Marcar dia"}</button>
       <button type="button" data-click="editPlace" data-id="${id}"><i>✏️</i>Editar</button>
     </div>`;
   document.getElementById("placeCardFoot").innerHTML = `
@@ -471,9 +493,13 @@ function placeToDrive(el) {
 function placeToCalendar(el) {
   const p = turismFindPlace(el.dataset.id);
   if (!p) return;
+  if (placesPlan[p.id]) {
+    location.href = `../TobaRoutine/TobaRoutine-Calendar.html?date=${placesPlan[p.id].date}`;
+    return;
+  }
   const where = p.address || [p.region, turismFindList(p.listId)?.city].filter(Boolean).join(", ");
   const note = [where && `📍 ${where}`, p.note].filter(Boolean).join("\n").slice(0, 300);
-  location.href = `../TobaRoutine/TobaRoutine-Calendar.html?${new URLSearchParams({ novo: p.name, emoji: turismKind(p.kind)?.icon || "📍", nota: note })}`;
+  location.href = `../TobaRoutine/TobaRoutine-Calendar.html?${new URLSearchParams({ novo: p.name, emoji: turismKind(p.kind)?.icon || "📍", nota: note, lugar: p.id })}`;
 }
 
 function placeSetPin(el) {
@@ -492,7 +518,7 @@ function openRate(el) {
   closeTobaModal("placeCard");
   closeTobaModal("drawSheet");
   const again = p.status === "been";
-  placesState.rate = { id: p.id, repeat: again, rating: again ? p.rating : null, value: again ? p.value : null, again: again ? p.again : null, date: toIsoDate() };
+  placesState.rate = { id: p.id, repeat: again, rating: again ? p.rating : null, value: again ? p.value : null, again: again ? p.again : null, bill: null, date: toIsoDate() };
   document.getElementById("rateReview").value = p.review || "";
   renderReviewChips("rateReview");
   document.getElementById("rateSheetTitle").textContent = `${again ? "🔁 De novo no" : "✅ Fui no"} ${p.name}`;
@@ -514,6 +540,9 @@ function renderRate() {
     .join("");
   document.getElementById("rateAgainChips").innerHTML = TURISM_AGAIN
     .map((x) => chipHtml({ label: `${x.icon} ${x.label}`, on: r.again === x.key, action: "pickRate", data: { field: "again", key: x.key } }))
+    .join("");
+  document.getElementById("rateBillChips").innerHTML = PLACES_BILLS
+    .map((x) => chipHtml({ label: x.label, on: r.bill === x.key, action: "pickRate", data: { field: "bill", key: x.key } }))
     .join("");
   const other = r.date !== today && r.date !== yesterday;
   document.getElementById("rateDayChips").innerHTML = chipHtml({ label: "Hoje", on: r.date === today, action: "pickRateDay", data: { date: today } })
@@ -571,10 +600,25 @@ function saveRate() {
   if (!ok) return; // já avisou; a folha fica aberta com tudo que foi escrito
   closeTobaModal("rateSheet");
   stampPlace(p.id, () => {
+    if (r.bill) {
+      placeToBill(p, r);
+      return;
+    }
     renderAll();
     offerPlacesUndo(r.repeat ? `🔁 ${placeVisits(turismFindPlace(p.id)).length}ª vez no ${p.name}` : p.rating === "nem" ? "💩 Anotado, nunca mais!" : `🛂 Carimbado: ${p.name}`, () => putPlaceBack(copy));
     turismPlayerCheck();
   });
+}
+
+// 💸 A conta do rolê: depois de carimbar, abre o Gastos ou o Raxador preenchido (quem grava é ele)
+const PLACES_BILLS = [
+  { key: "gastos", label: "👛 Lançar no Gastos" },
+  { key: "rachar", label: "🍕 Rachar no Raxador" },
+];
+
+function placeToBill(p, r) {
+  const query = r.bill === "rachar" ? { novo: p.name, data: r.date } : { action: "add_expense", nome: p.name, data: r.date, cat: placeBankCategory(p.kind) };
+  location.href = `../TobaBank/TobaBank-${r.bill === "rachar" ? "Raxador" : "Gastos"}.html?${new URLSearchParams(query)}`;
 }
 
 // O canhoto rasga e o carimbo bate em cima do ingresso; só depois a tela redesenha

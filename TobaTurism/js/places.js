@@ -794,6 +794,9 @@ window.addEventListener("pageshow", (event) => {
       }, () => {}, { maximumAge: 600000, timeout: 8000 });
     }).catch(() => {});
   }
+  // v3.17: o Calendar abre a ficha do lugar marcado (?lugar=<id>)
+  const cardPlace = turismFindPlace(params.get("lugar"));
+  if (cardPlace && !fuiPlace) openPlace({ dataset: { id: cardPlace.id } });
   if (fuiPlace) {
     try {
       history.replaceState(null, "", window.location.pathname + (placesState.listId ? `?lista=${encodeURIComponent(placesState.listId)}` : ""));

@@ -48,7 +48,8 @@ Arquivo: [TobaRoutine/js/routine-core.js](../TobaRoutine/js/routine-core.js). Va
 //       time: "HH:MM" | "" /* "" = dia inteiro */, end: "HH:MM" | "" /* só com time; vazio = 1 h; antes do time = passa da meia-noite */,
 //       endDate: "AAAA-MM-DD" | "" /* só dia inteiro: vários dias */, busy: bool /* só dia inteiro: dia tomado */,
 //       remind: bool /* padrão true */, note: texto até 300, createdAt,
-//       yearly?: true /* v3.12: cai todo ano; ausente = uma vez só */ } ]
+//       yearly?: true /* v3.12: cai todo ano; ausente = uma vez só */,
+       place?: "p-..." /* v3.17: id do lugar do Toba Places de onde veio (só pra abrir de volta) */ } ]
 // garden (desde v2.45, módulo 🌱 Toba Garden; ausente = jardim vazio em normalizeRoutineGarden):
 //   { plants: [ { id: "g-<ts>-<rand4>", name /* apelido, pode ser "" */, emoji, kind /* key de GARDEN_KINDS */,
 //                 thirst?: "high"|"mid"|"low" /* só kind "outro" */, pot: "S"|"M"|"L", material: "plastic"|"clay"|"self",

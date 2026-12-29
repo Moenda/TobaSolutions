@@ -492,6 +492,7 @@ syncRoutineAlerts(isRoutineDbLoaded ? routineDb : null);
   openEventSheet(null, params.get("date") || "");
   document.getElementById("eventName").value = name.slice(0, 60);
   document.getElementById("eventNote").value = (params.get("nota") || "").slice(0, 300);
+  routineEventPlace = (params.get("lugar") || "").slice(0, 60); // v3.17: veio do Toba Places
   if (params.get("emoji")) {
     setEventEmoji(params.get("emoji").slice(0, 8));
     routineEventEmojiTouched = true;

@@ -745,4 +745,11 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("DOMContentLoaded", () => {
   loadDatabase();
   switchView("splitter");
+  // v3.17: o Toba Places manda o rolê pronto (?novo=<nome>&data=). Só preenche: gravar é no Criar rolê
+  const params = new URLSearchParams(window.location.search);
+  if (!params.get("novo") || !isDbLoaded) return;
+  window.history.replaceState({}, document.title, window.location.pathname);
+  openGroupSheet(null);
+  raxEl("groupName").value = params.get("novo").slice(0, 60);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(params.get("data") || "")) raxEl("groupDate").value = params.get("data");
 });
