@@ -5,7 +5,7 @@
  * Cada página manda só o que sabe calcular (função que não carregou = pedaço
  * que não vai); o APK junta. Manda ao abrir, ao voltar e ao sair da tela.
  *   tasks/taskDays, meals/mealDays: hoje e mais 2 dias, pra virar a meia-noite
- *   sem abrir o Toba. garden, diet (👹), sleep (👿 hora de deitar e acordar).
+ *   sem abrir o Toba. events (Calendar, desde o APK 4.4). garden, diet (👹), sleep (👿 hora de deitar e acordar).
  * ===================================================================== */
 const LAUNCHER_DAYS = 3;
 
@@ -37,6 +37,10 @@ function launcherFeed(now = new Date()) {
       .map(({ id, name, emoji, time, done }) => ({ id, date, name, emoji, time, done })));
     Object.assign(out, { tasks, taskDays: days });
   });
+  if (routine && typeof routineEventsOn === "function") part(() => {
+    out.events = days.flatMap((date) => routineEventsOn(routine, date).filter((x) => !x.fromYesterday)
+      .map((x) => ({ date, name: x.event.name, emoji: x.event.emoji || "📅", time: x.allDay ? "" : x.event.time, end: x.end })));
+  });
   if (routine && typeof gardenSummary === "function") part(() => {
     const g = gardenSummary(routine, today);
     out.garden = { total: g.total, water: g.water.length };
@@ -63,8 +67,8 @@ function launcherFeed(now = new Date()) {
     const w = boss.current;
     out.sleep = w ? {
       at: now.getTime(), bed: sleepBossClock(w.target), wake: boss.plan && Number(boss.plan.wake) > 0 ? sleepBossClock(boss.plan.wake) : "",
-      icon: w.form.icon, left: w.won ? 0 : w.left, hp: SLEEP_BOSS_HP,
-    } : {};
+      icon: w.form.icon, left: w.won ? 0 : w.left, hp: SLEEP_BOSS_HP, on: true,
+    } : { on: Boolean(boss.active) }; // on sem hora = luta marcada pra começar
   });
   return out;
 }

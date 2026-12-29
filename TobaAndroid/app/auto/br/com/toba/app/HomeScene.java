@@ -26,7 +26,28 @@ final class HomeScene extends View {
             {0xFF1A1638, 0xFFA8503F, 0x88FF9A5A, 0xFFFFB877, 0xFF6A3348, 0xFF3A1F3D, 0xFF130D22},
             {0xFF04040C, 0xFF16142C, 0x668F8BA8, 0xFF9C97B0, 0xFF131126, 0xFF0C0B1A, 0xFF050509},
     };
+    // v2.86 (APK 4.4): outras cores da mesma cena. A de cima é a "floresta"
+    private static final int[][] AURORA = {
+            {0xFF231A4A, 0xFFB0628F, 0x88FFB0D0, 0xFFFFD6E6, 0xFF6A4576, 0xFF3F2C5C, 0xFF171230},
+            {0xFF120B33, 0xFF6A4BB0, 0x88C9A8F0, 0xFFE4D3FA, 0xFF553C96, 0xFF33256A, 0xFF120C2E},
+            {0xFF1B0F38, 0xFFA2437E, 0x88FF8FC0, 0xFFFFC0DA, 0xFF662F6C, 0xFF3A1D4C, 0xFF130A24},
+            {0xFF05030E, 0xFF1C1238, 0x66A48BC8, 0xFFA99BC4, 0xFF17102E, 0xFF0E0A1E, 0xFF06040C},
+    };
+    private static final int[][] OCEANO = {
+            {0xFF16305A, 0xFFC48A78, 0x88FFD0A0, 0xFFFFE2BE, 0xFF4A6686, 0xFF294664, 0xFF0D1C30},
+            {0xFF062040, 0xFF2F86B0, 0x88A8DCF0, 0xFFD8F0F8, 0xFF23698E, 0xFF14466A, 0xFF061C33},
+            {0xFF141C48, 0xFFA8607A, 0x88FFB08A, 0xFFFFCCA8, 0xFF45477A, 0xFF252B56, 0xFF0B1028},
+            {0xFF02060E, 0xFF0C1C34, 0x668BA2B8, 0xFF97A8B8, 0xFF0B182C, 0xFF07101E, 0xFF03060B},
+    };
+    private static final int[][] BRASA = {
+            {0xFF33203C, 0xFFD07A50, 0x99FFD08A, 0xFFFFE2B0, 0xFF7E4A48, 0xFF4A2B34, 0xFF1C1018},
+            {0xFF3A1A14, 0xFFC0703A, 0x99FFD79A, 0xFFFFE6BE, 0xFF8E4A2A, 0xFF56291E, 0xFF20100D},
+            {0xFF2A0F1E, 0xFFC2452E, 0x99FF9A4A, 0xFFFFBE7A, 0xFF7A2A2A, 0xFF44181F, 0xFF180810},
+            {0xFF080304, 0xFF2A1212, 0x66B08A78, 0xFFB49A8C, 0xFF1F0E0F, 0xFF130809, 0xFF080304},
+    };
     private int light = -1;
+    private String pal = "";
+    private boolean mine; // papel de parede da pessoa atrás: aqui só o véu escuro
     private Bitmap cache;
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect dst = new Rect();
@@ -40,9 +61,16 @@ final class HomeScene extends View {
         return hour < 8 ? DAWN : hour < 17 ? DAY : DUSK;
     }
 
-    void setLight(int next) {
-        if (next == light) return;
+    static int[] palette(String pal, int light) {
+        int[][] all = pal.equals("aurora") ? AURORA : pal.equals("oceano") ? OCEANO : pal.equals("brasa") ? BRASA : PAL;
+        return all[Math.max(0, light)];
+    }
+
+    void setLight(int next, String nextPal, boolean nextMine) {
+        if (next == light && nextPal.equals(pal) && nextMine == mine) return;
         light = next;
+        pal = nextPal;
+        mine = nextMine;
         cache = null;
         invalidate();
     }
@@ -50,13 +78,17 @@ final class HomeScene extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         if (getWidth() == 0 || getHeight() == 0) return;
+        if (mine) {
+            canvas.drawColor(light == NIGHT ? 0xB8000006 : 0x66000000);
+            return;
+        }
         int w = Math.max(1, getWidth() / 2), h = Math.max(1, getHeight() / 2);
-        if (cache == null || cache.getWidth() != w || cache.getHeight() != h) cache = paint(w, h, PAL[Math.max(0, light)]);
+        if (cache == null || cache.getWidth() != w || cache.getHeight() != h) cache = paint(w, h, palette(pal, light));
         dst.set(0, 0, getWidth(), getHeight());
         canvas.drawBitmap(cache, null, dst, paint);
     }
 
-    private Bitmap paint(int w, int h, int[] pal) {
+    static Bitmap paint(int w, int h, int[] pal) {
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);

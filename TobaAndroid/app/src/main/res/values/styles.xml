@@ -6,4 +6,10 @@
         <item name="android:navigationBarColor">@color/toba_bg</item>
         <item name="android:colorAccent">@color/toba_green</item>
     </style>
+    <!-- v2.86 (APK 4.4): 📱 Toba Launcher. O papel de parede do celular fica atrás (a cena do Toba cobre quando é ela a escolhida) -->
+    <style name="TobaHome" parent="TobaTheme">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowShowWallpaper">true</item>
+    </style>
 </resources>

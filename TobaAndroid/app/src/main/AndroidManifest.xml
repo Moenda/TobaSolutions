@@ -64,6 +64,8 @@
 
     <!-- v2.82 (APK 4.3): 📱 Toba Launcher, puxar pra baixo abre as notificações -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- v2.86 (APK 4.4): 🔒 a tela de bloqueio acompanha a cena do Toba Launcher (só se a pessoa ligar) -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
     <application
         android:allowBackup="true"
@@ -169,7 +171,7 @@
             android:screenOrientation="portrait"
             android:stateNotNeeded="true"
             android:taskAffinity=""
-            android:theme="@style/TobaTheme"
+            android:theme="@style/TobaHome"
             android:windowSoftInputMode="adjustResize|stateHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

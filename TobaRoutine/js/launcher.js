@@ -45,30 +45,134 @@ function launcherFixesHtml(s) {
     <div class="ln-fix"><span><strong>${title}</strong><small>${body}</small></span><button type="button" class="btn btn-primary btn-sm" data-click="${act}">Arrumar</button></div>`).join("")}</section>` : "";
 }
 
+/* ---------------- Peças ---------------- */
+
+// Ajustes novos precisam do APK 4.4; no 4.3 aparece só o que ele entende
+const launcherIs44 = () => typeof TOBA_NATIVE.launcherApps === "function";
+
+const LAUNCHER_PALS = [["floresta", "Floresta"], ["aurora", "Aurora"], ["oceano", "Oceano"], ["brasa", "Brasa"]];
+
+const launcherSwitch = (key, icon, title, body, on = launcherState.cfg[key]) => `
+  <label class="ln-row"><span class="ln-ico" aria-hidden="true">${icon}</span>
+    <span class="ln-txt"><strong>${title}</strong><small>${body}</small></span>
+    <input type="checkbox" data-change="launcherFlag" data-k="${key}"${on ? " checked" : ""} /></label>`;
+
+const launcherLink = (what, icon, title, body, count) => `
+  <button type="button" class="ln-row" data-click="launcherList" data-v="${what}"><span class="ln-ico" aria-hidden="true">${icon}</span>
+    <span class="ln-txt"><strong>${title}</strong><small>${body}</small></span>
+    <span class="ln-count">${count} ›</span></button>`;
+
+function launcherNightHtml(cfg) {
+  const boss = launcherFeed().sleep;
+  const live = Boolean(boss && boss.bed);
+  if (live && cfg.sync !== false) {
+    return `<div class="ln-sync"><span class="ln-boss" aria-hidden="true">${boss.icon}</span><span><strong>Sincronizado com o Boss do Sono</strong>
+      <small>Deita ${boss.bed}${boss.wake ? `, acorda ${boss.wake}` : ""}. O Boss mudou, aqui muda junto.</small></span></div>
+      ${launcherIs44() ? `<button type="button" class="btn btn-secondary" data-click="launcherSync" data-v="0">Escolher os horários na mão</button>` : ""}`;
+  }
+  return `<button type="button" class="btn btn-primary" data-click="launcherSync" data-v="1">👿 Sincronizar com o Boss do Sono</button>
+    <p class="ln-gap">${live ? `O Boss quer: deita ${boss.bed}${boss.wake ? `, acorda ${boss.wake}` : ""}.` : "Sem luta rolando ainda. O botão te leva pro desafio, e os horários vêm de lá."}</p>
+    <div class="ln-hours"><label>Deitar<input type="time" class="form-control" value="${escapeHtml(cfg.bed)}" data-change="launcherHour" data-k="bed" /></label>
+    <label>Acordar<input type="time" class="form-control" value="${escapeHtml(cfg.wake)}" data-change="launcherHour" data-k="wake" /></label></div>`;
+}
+
+function launcherLookHtml(cfg) {
+  const mine = cfg.bg === "meu";
+  return `<section class="card"><div class="card-title">🎨 Visual</div>
+    <div class="ln-pals">${LAUNCHER_PALS.map(([id, name]) => `<button type="button" class="ln-pal ln-pal-${id}${!mine && cfg.pal === id ? " is-on" : ""}" aria-pressed="${!mine && cfg.pal === id}" data-click="launcherPal" data-v="${id}"><span>${name}</span></button>`).join("")}
+      <button type="button" class="ln-pal ln-pal-meu${mine ? " is-on" : ""}" aria-pressed="${mine}" data-click="launcherPal" data-v="meu"><span>🖼️ Meu papel de parede</span></button></div>
+    ${mine ? `<p class="ln-gap">Fica o papel de parede do teu celular, com um véu escuro pra ler bem.</p>` : launcherSwitch("lock", "🔒", "Tela de bloqueio junto", "Mesma cena, mudando com a hora.")}
+    ${launcherSwitch("gray", "🩶", "Ícones sem cor", "Colorido chama o dedo. Cinza não.")}</section>`;
+}
+
+function launcherMoreHtml(cfg) {
+  const apps = launcherAppList();
+  const favs = launcherFavList().filter((k) => apps.some((a) => a.key === k));
+  return `${launcherLookHtml(cfg)}
+    <section class="card"><div class="card-title">📱 Apps</div>
+      ${launcherLink("favs", "⭐", "Na tela inicial", "Quais aparecem e em que ordem.", favs.length)}
+      ${launcherLink("hidden", "🙈", "Escondidos", "Somem da lista. A busca ainda acha.", apps.filter((a) => a.hidden).length)}
+      ${launcherSwitch("byUse", "🔝", "Mais usados primeiro", "Em cada letra, o que tu mais abre vem antes.")}</section>
+    <section class="card"><div class="card-title">🏠 O que aparece</div>
+      ${launcherSwitch("card", "🍴", "Cartão da vez", "A refeição ou tarefa da hora.")}
+      ${launcherSwitch("foot", "📌", "Rodapé", "Tarefas, plantas e Boss da Dieta.")}
+      ${launcherSwitch("alarm", "⏰", "Despertador", "A hora do Tobarme embaixo do relógio.")}
+      ${launcherSwitch("events", "📅", "Próximo evento", "O que vem no Toba Calendar.")}
+      ${launcherSwitch("media", "🎵", "Música tocando", "Pausa e pula sem abrir o app.")}
+      ${launcherSwitch("badges", "💬", "Mensagens novas", "Quantas tem, do lado do app.")}
+      ${launcherSwitch("toba", "🏰", "Botão do Toba", "Atalhos rápidos: gasto, comida, treino.")}
+      ${launcherSwitch("cloba", "🤖", "Botão do Cloba", "Um toque e a gente conversa.")}</section>`;
+}
+
+/* ---------------- Lista de apps (folha) ---------------- */
+
+let launcherApps = null;
+let launcherSheet = "";
+
+function launcherAppList() {
+  if (launcherApps) return launcherApps;
+  try {
+    launcherApps = JSON.parse(TOBA_NATIVE.launcherApps());
+  } catch (err) {
+    console.error("launcher", err);
+    launcherApps = [];
+  }
+  return launcherApps;
+}
+
+function launcherFavList(next) {
+  try {
+    return JSON.parse(TOBA_NATIVE.launcherFavs(next ? JSON.stringify(next) : null));
+  } catch (err) {
+    console.error("launcher", err);
+    return [];
+  }
+}
+
+const LAUNCHER_SHEETS = {
+  drain: { title: "✋ Apps com freio", hint: "Liga nos que te sugam." },
+  hidden: { title: "🙈 Apps escondidos", hint: "Liga nos que tu não quer ver na lista." },
+  favs: { title: "⭐ Na tela inicial", hint: "Cabem 5. De noite ficam os 4 primeiros." },
+};
+
+const launcherFold = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function renderLauncherSheet() {
+  const what = launcherSheet;
+  const q = launcherFold(document.getElementById("launcherSearch").value.trim());
+  const favs = what === "favs" ? launcherFavList() : [];
+  const on = (a) => (what === "favs" ? favs.includes(a.key) : a[what]);
+  const list = launcherAppList().filter((a) => !(what === "drain" && a.lock) && (!q || launcherFold(a.name).includes(q)));
+  // ligados primeiro (favoritos na ordem da tela)
+  const rank = (a) => (what === "favs" && on(a) ? favs.indexOf(a.key) : on(a) ? 50 : 100);
+  const rows = [...list].sort((a, b) => rank(a) - rank(b)).map((a) => `<div class="ln-app"><label><span>${escapeHtml(a.name)}</span>
+    <input type="checkbox" data-change="launcherApp" data-id="${escapeHtml(what === "favs" ? a.key : a.pkg)}"${on(a) ? " checked" : ""} /></label>
+    ${what === "favs" && favs.indexOf(a.key) > 0 ? `<button type="button" class="toba-icon-btn" data-click="launcherUp" data-id="${escapeHtml(a.key)}" aria-label="Subir ${escapeHtml(a.name)}">⬆️</button>` : ""}</div>`);
+  document.getElementById("launcherSheetList").innerHTML = rows.join("") || tobaEmpty("🔎", "Não achei esse app", "Tenta outro pedaço do nome.");
+}
+
+/* ---------------- Página ---------------- */
+
 function renderLauncher() {
   const body = document.getElementById("launcherBody");
   if (!launcherState) {
-    body.innerHTML = tobaEmpty("🏠", "Precisa do APK 4.3", TOBA_NATIVE ? "Instala o APK novo por cima do Toba e volta aqui." : "Tela inicial só existe no app Android.");
+    body.innerHTML = tobaEmpty("🏠", "Precisa do APK 4.4", TOBA_NATIVE ? "Instala o APK novo por cima do Toba e volta aqui." : "Tela inicial só existe no app Android.");
     return;
   }
   const s = launcherState;
-  const boss = launcherFeed().sleep;
-  const hours = boss && boss.bed
-    ? `<p>Vem do teu 👿 Boss do Sono: deita às <strong>${boss.bed}</strong>${boss.wake ? ` e acorda às <strong>${boss.wake}</strong>` : ""}. Mudou lá, muda aqui.</p>`
-    : `<div class="ln-hours"><label>Deitar<input type="time" class="form-control" value="${escapeHtml(s.cfg.bed)}" data-change="launcherHour" data-k="bed" /></label>
-       <label>Acordar<input type="time" class="form-control" value="${escapeHtml(s.cfg.wake)}" data-change="launcherHour" data-k="wake" /></label></div>`;
   body.innerHTML = `${launcherTopHtml(s)}${launcherFixesHtml(s)}
+    <section class="card"><div class="card-title">🌙 Modo noite</div>${launcherNightHtml(s.cfg)}</section>
     <section class="card"><div class="card-title">✋ Freio</div>
       <p>Quantos segundos o app que suga espera antes de abrir?</p>
       <div class="ln-chips">${[5, 10, 20].map((n) => `<button type="button" class="chip-btn${n === s.cfg.sec ? " is-on" : ""}" aria-pressed="${n === s.cfg.sec}" data-click="launcherSec" data-v="${n}">${n} s</button>`).join("")}</div>
-      <p style="margin-top: 0.8rem">Pra escolher quais apps têm freio, segura o app na lista do launcher.</p></section>
-    <section class="card"><div class="card-title">🌙 Modo noite</div>${hours}</section>`;
+      ${launcherIs44() ? launcherLink("drain", "🧲", "Apps com freio", "Quem te suga e quem tá liberado.", launcherAppList().filter((a) => a.drain).length)
+      : `<p class="ln-gap">Pra escolher quais apps têm freio, segura o app na lista do launcher.</p>`}</section>
+    ${launcherIs44() ? launcherMoreHtml(s.cfg) : `<section class="card"><p>🎁 No APK 4.4 chegam aqui: cores, tela de bloqueio, favoritos, apps escondidos, música e os botões do Toba e do Cloba.</p></section>`}`;
 }
 
 function launcherSave(patch) {
   const ok = TOBA_NATIVE.launcherCfg(JSON.stringify({ ...launcherState.cfg, ...patch }));
-  launcherRead();
-  renderLauncher();
+  launcherRefresh();
   if (ok) tobaSaved();
 }
 
@@ -94,7 +198,69 @@ tobaActions({
   launcherNotif: () => TOBA_NATIVE.openNotificationAccess(),
   launcherSec: (el) => launcherSave({ sec: Number(el.dataset.v) }),
   launcherHour: (el) => { if (el.value) launcherSave({ [el.dataset.k]: el.value }); },
+  // Sem luta: liga a sincronia e leva pro desafio (os horários aparecem sozinhos quando ela começar)
+  launcherSync(el) {
+    const on = el.dataset.v === "1";
+    const boss = launcherFeed().sleep;
+    if (on && !(boss && boss.bed)) {
+      launcherSave({ sync: true });
+      location.href = "../TobaHealth/TobaHealth-Boss.html";
+      return;
+    }
+    // na mão começa dos horários do Boss, não do zero
+    launcherSave(on || !boss ? { sync: on } : { sync: false, bed: boss.bed, ...(boss.wake ? { wake: boss.wake } : {}) });
+  },
+  async launcherFlag(el) {
+    const key = el.dataset.k;
+    if (key === "lock" && el.checked) {
+      const ok = await showPageMessage("A foto que tá hoje na tela de bloqueio sai pra entrar a cena do Toba. Desligando aqui, ela passa a mostrar o papel de parede do celular. Se quiser a foto de antes, é só escolher ela de novo na galeria.", { title: "Trocar a tela de bloqueio?", icon: "🔒", confirm: true, confirmLabel: "Trocar", danger: false });
+      if (!ok) {
+        el.checked = false;
+        return;
+      }
+    }
+    launcherSave({ [key]: el.checked });
+  },
+  launcherPal: (el) => launcherSave(el.dataset.v === "meu" ? { bg: "meu" } : { bg: "toba", pal: el.dataset.v }),
+  launcherList(el) {
+    launcherSheet = el.dataset.v;
+    document.getElementById("launcherSheetTitle").textContent = LAUNCHER_SHEETS[launcherSheet].title;
+    document.getElementById("launcherSheetHint").textContent = LAUNCHER_SHEETS[launcherSheet].hint;
+    document.getElementById("launcherSearch").value = "";
+    renderLauncherSheet();
+    openTobaModal("launcherSheet");
+  },
+  launcherFind: () => renderLauncherSheet(),
+  launcherApp(el) {
+    const id = el.dataset.id;
+    if (launcherSheet === "favs") {
+      const known = launcherAppList().map((a) => a.key);
+      const favs = launcherFavList().filter((k) => k !== id && known.includes(k)); // app desinstalado não ocupa vaga
+      if (el.checked && favs.length >= 5) {
+        el.checked = false;
+        tobaToast("Cabem 5. Tira um antes.");
+        return;
+      }
+      launcherFavList(el.checked ? [...favs, id] : favs);
+      renderLauncherSheet();
+    } else {
+      TOBA_NATIVE.launcherMark(id, launcherSheet, el.checked);
+      launcherAppList().forEach((a) => { if (a.pkg === id) a[launcherSheet] = el.checked; });
+    }
+    renderLauncher();
+    tobaSaved();
+  },
+  launcherUp(el) {
+    const favs = launcherFavList();
+    const i = favs.indexOf(el.dataset.id);
+    if (i > 0) [favs[i - 1], favs[i]] = [favs[i], favs[i - 1]];
+    launcherFavList(favs);
+    renderLauncherSheet();
+  },
 });
 
-window.onTobaAppResume = launcherRefresh;
+window.onTobaAppResume = () => {
+  launcherApps = null; // pode ter instalado app novo
+  launcherRefresh();
+};
 launcherRefresh();

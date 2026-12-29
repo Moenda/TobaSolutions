@@ -18,12 +18,13 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.content.res.ColorStateList;
+import android.net.Uri;
+import android.animation.ValueAnimator;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.UserHandle;
-import android.provider.AlarmClock;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -78,6 +79,10 @@ public class HomeActivity extends Activity {
     private HomeScene scene;
     private LinearLayout home;
     private Letters letters;
+    private LinearLayout dock;      // botões redondos no canto: Toba e Cloba
+    private LauncherMedia media;
+    private JSONObject cfg = new JSONObject();
+    private Map<String, Long> use;  // uso de 30 dias, só com "mais usados primeiro" ligado
     private FrameLayout overlay;   // lista de apps, freio, menu ou "larguei o celular"
     private String overlayKind = "";
     private AppList appList;
@@ -120,13 +125,17 @@ public class HomeActivity extends Activity {
         overlay.setVisibility(View.GONE);
         overlay.setClickable(true);
         root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+        dock = new LinearLayout(this);
+        dock.setOrientation(LinearLayout.VERTICAL);
+        root.addView(dock, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.BOTTOM));
+        root.setClipChildren(false); // a onda das letras sai da faixa delas
         letters = new Letters(this);
         root.addView(letters, new FrameLayout.LayoutParams(dp(40), -1, Gravity.END));
         root.setOnApplyWindowInsetsListener((v, in) -> {
             topInset = in.getSystemWindowInsetTop();
             bottomInset = in.getSystemWindowInsetBottom();
             home.setPadding(dp(26), topInset + dp(26), dp(48), Math.min(bottomInset, dp(48)) + dp(16));
-            letters.setPadding(0, topInset + dp(190), 0, Math.min(bottomInset, dp(48)) + dp(100));
+            placeDock();
             overlay.setPadding(0, topInset, 0, bottomInset);
             return in;
         });
@@ -147,6 +156,9 @@ public class HomeActivity extends Activity {
             return true;
         });
 
+        media = new LauncherMedia(this, handler, () -> {
+            if (resumed) render();
+        });
         LauncherApps la = getSystemService(LauncherApps.class);
         if (la != null) la.registerCallback(packages, handler);
         loadApps();
@@ -177,6 +189,10 @@ public class HomeActivity extends Activity {
         super.onResume();
         if (root == null) return;
         resumed = true;
+        cfg = LauncherStore.cfg(this);
+        if (cfg.optBoolean("media")) media.start();
+        orderApps();
+        LauncherLock.sync(this);
         IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
         f.addAction(Intent.ACTION_TIME_CHANGED);
         f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
@@ -196,6 +212,7 @@ public class HomeActivity extends Activity {
             // saiu da tela sem cair: também conta como abertura boa
             LauncherStore.prefs(this).edit().putInt("boots", 0).apply();
             PurchaseListener.onChange = null;
+            media.stop();
             unregisterReceiver(clock);
             commitPending();
         }
@@ -276,7 +293,30 @@ public class HomeActivity extends Activity {
         if (!LauncherStore.prefs(this).contains(LauncherStore.KEY_FAVS) && !apps.isEmpty()) {
             LauncherStore.setFavs(this, LauncherApp.firstFavs(this, apps));
         }
-        letters.setApps(apps);
+        orderApps();
+    }
+
+    // Escondidos saem das letras; com "mais usados primeiro" a conta do uso roda fora da tela
+    private void orderApps() {
+        cfg = LauncherStore.cfg(this);
+        boolean byUse = cfg.optBoolean("byUse");
+        LauncherApp.sort(apps, byUse ? use : null);
+        List<LauncherApp> seen = new ArrayList<>();
+        for (LauncherApp a : apps) if (!hidden(a)) seen.add(a);
+        letters.setApps(seen);
+        if (!byUse || use != null) return;
+        use = new HashMap<>();
+        new Thread(() -> {
+            Map<String, Long> month = ScreenReader.month(this);
+            handler.post(() -> {
+                use = month;
+                LauncherApp.sort(apps, use);
+            });
+        }).start();
+    }
+
+    private boolean hidden(LauncherApp a) {
+        return LauncherStore.obj(this, LauncherStore.KEY_HIDDEN).optBoolean(a.pkg);
     }
 
     private LauncherApp find(String key) {
@@ -285,7 +325,7 @@ public class HomeActivity extends Activity {
     }
 
     private boolean drains(LauncherApp a) {
-        if (a.pkg.equals(getPackageName()) || a.pkg.equals(LauncherApp.dialer(this))) return false;
+        if (a.free(this)) return false;
         return LauncherLogic.drains(LauncherStore.obj(this, LauncherStore.KEY_DRAIN), a.pkg, a.game);
     }
 
@@ -308,41 +348,46 @@ public class HomeActivity extends Activity {
         nowMin = t.getHour() * 60 + t.getMinute();
         String today = LocalDate.now().toString();
         JSONObject data = LauncherStore.obj(this, LauncherStore.KEY_DATA);
-        JSONObject cfg = config();
+        cfg = LauncherStore.cfg(this);
         hours = LauncherLogic.hours(data, cfg, now);
         int bed = LauncherLogic.minutes(hours[0]), wake = LauncherLogic.minutes(hours[1]);
         night = LauncherLogic.isNight(nowMin, bed, wake);
-        scene.setLight(HomeScene.lightAt(t.getHour(), night));
+        scene.setLight(HomeScene.lightAt(t.getHour(), night), cfg.optString("pal"), cfg.optString("bg").equals("meu"));
+        placeDock();
 
         home.removeAllViews();
         TextView big = text(home, t.format(DateTimeFormatter.ofPattern("HH:mm")), 0, WHITE);
         big.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 78);
         big.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         big.setIncludeFontPadding(false);
-        big.setOnClickListener(v -> open(new Intent(AlarmClock.ACTION_SHOW_ALARMS)));
+        big.setOnClickListener(v -> openAlarm());
         String date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", new Locale("pt", "BR")));
         TextView sub = text(home, night ? LauncherLogic.bedText(nowMin, bed) : date, 16, SOFT);
-        margin(sub, 2, 6, 0, 22);
+        sub.setOnClickListener(v -> openToba("TobaRoutine/TobaRoutine-Calendar.html"));
+        margin(sub, 2, 6, 0, 0);
+        infoLine(data, today, now);
 
         if (night) nightCard(data);
-        else dayCard(data, today);
+        else if (cfg.optBoolean("card", true) || pending != null) dayCard(data, today);
+        String song = media.title();
 
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1);
         lp.topMargin = dp(18);
         home.addView(list, lp);
-        if (night) alarmRow(list, now);
+        int rowDp = song.isEmpty() ? 58 : 52;
         int slept = 0;
         for (LauncherApp a : apps) if (drains(a)) slept++;
         int shown = 0;
         for (String key : LauncherStore.favs(this)) {
             LauncherApp a = find(key);
-            if (a == null || (night && drains(a)) || shown >= (night ? 3 : LauncherLogic.MAX_FAVS)) continue;
+            if (a == null || (night && drains(a)) || shown >= (night ? LauncherLogic.MAX_FAVS - 1 : LauncherLogic.MAX_FAVS)) continue;
             shown++;
-            Integer n = notices.get(a.pkg);
+            Integer n = cfg.optBoolean("badges", true) ? notices.get(a.pkg) : null;
             String side = n == null ? "" : n == 1 ? "1 nova" : n + " novas";
             View row = row(list, icon(a), a.name, side);
+            row.getLayoutParams().height = dp(rowDp);
             row.setOnClickListener(v -> launch(a));
             row.setOnLongClickListener(v -> {
                 showAppMenu(a);
@@ -356,20 +401,156 @@ public class HomeActivity extends Activity {
         }
         if (shown == 0 && !night) text(list, "Segura um app na lista de letras e bota ele aqui.", 15, SOFT);
 
+        if (!song.isEmpty()) mediaRow(song);
         if (night) {
             TextView b = pill(home, "Larguei o celular", PURPLE, WHITE);
+            margin(b, 0, 0, dockWidth(), 0);
             b.setOnClickListener(v -> showPut());
-        } else {
+        } else if (cfg.optBoolean("foot", true)) {
             footer(data, today);
         }
     }
 
-    private JSONObject config() {
-        try {
-            return LauncherLogic.cfg(LauncherStore.obj(this, LauncherStore.KEY_CFG));
-        } catch (JSONException e) {
-            return new JSONObject();
+    // Embaixo da data: ⏰ próximo despertador e o próximo evento do Calendar
+    private void infoLine(JSONObject data, String today, long now) {
+        LinearLayout line = new LinearLayout(this);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setMinimumHeight(dp(24));
+        home.addView(line, new LinearLayout.LayoutParams(-1, -2));
+        margin(line, 2, 0, 0, 14);
+        long at = cfg.optBoolean("alarm", true) ? LauncherStore.nextAlarm(this) : 0;
+        if (at > 0 && at - now < 86400000L) small(line, "⏰ " + Wake.clock(at), 0).setOnClickListener(v -> openAlarm());
+        else if (night && cfg.optBoolean("alarm", true)) small(line, "⏰ sem alarme", 0).setOnClickListener(v -> openAlarm());
+        String event = cfg.optBoolean("events", true) ? LauncherLogic.event(data, today, LocalDate.now().plusDays(1).toString(), nowMin) : "";
+        if (!event.isEmpty()) small(line, event, 1).setOnClickListener(v -> openToba("TobaRoutine/TobaRoutine-Calendar.html"));
+    }
+
+    private TextView small(LinearLayout line, String s, int weight) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextColor(SOFT);
+        t.setTextSize(14);
+        t.setSingleLine();
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setPadding(0, dp(7), dp(14), dp(7));
+        line.addView(t, new LinearLayout.LayoutParams(weight > 0 ? 0 : -2, -2, weight));
+        return t;
+    }
+
+    private void openAlarm() {
+        openToba("TobaHealth/TobaHealth-Despertador.html");
+    }
+
+    private void mediaRow(String song) {
+        LinearLayout m = new LinearLayout(this);
+        m.setGravity(Gravity.CENTER_VERTICAL);
+        m.setPadding(dp(16), 0, dp(4), 0);
+        m.setBackground(touch(night ? 0x99080814 : 0xB3041414, 18));
+        home.addView(m, new LinearLayout.LayoutParams(-1, dp(46)));
+        margin(m, 0, 4, dockWidth(), 10);
+        TextView t = new TextView(this);
+        t.setText("🎵 " + song);
+        t.setTextColor(WHITE);
+        t.setTextSize(14);
+        t.setSingleLine();
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        m.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        m.addView(mediaButton(media.playing() ? "Pausar" : "Tocar", media.playing() ? "❚❚" : "▶", v -> media.toggle()), new LinearLayout.LayoutParams(dp(44), -1));
+        m.addView(mediaButton("Próxima", "▶❙", v -> media.next()), new LinearLayout.LayoutParams(dp(44), -1));
+        m.setOnClickListener(v -> {
+            for (LauncherApp a : apps) {
+                if (a.pkg.equals(media.pkg())) {
+                    launch(a);
+                    return;
+                }
+            }
+        });
+    }
+
+    private TextView mediaButton(String say, String s, View.OnClickListener run) {
+        TextView t = new TextView(this);
+        t.setText(s + "\uFE0E"); // símbolo liso, não o emoji azul
+        t.setTextColor(WHITE);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+        t.setGravity(Gravity.CENTER);
+        t.setContentDescription(say);
+        t.setOnClickListener(run);
+        return t;
+    }
+
+    /* ---------------- Botões do canto: Toba e Cloba ---------------- */
+
+    private static final String CLOBA = "com.anthropic.claude";
+
+    private int dockCount() {
+        return (cfg.optBoolean("toba", true) ? 1 : 0) + (cfg.optBoolean("cloba", true) ? 1 : 0);
+    }
+
+    private int dockWidth() {
+        return dockCount() > 0 ? 26 : 0;
+    }
+
+    private void placeDock() {
+        int bottom = Math.min(bottomInset, dp(48)) + dp(16);
+        dock.setPadding(0, 0, dp(12), bottom);
+        letters.setPadding(0, topInset + dp(150), 0, bottom + dp(dockCount() == 0 ? 20 : dockCount() * 64 + 10));
+        dock.removeAllViews();
+        if (cfg.optBoolean("toba", true)) {
+            Drawable d = null;
+            try {
+                d = getPackageManager().getApplicationIcon(getPackageName());
+            } catch (Exception ignored) {
+                // fica o 🏰
+            }
+            View b = dockButton(d, "🏰", "Atalhos do Toba", v -> showQuick());
+            b.setOnLongClickListener(v -> {
+                openToba("");
+                return true;
+            });
         }
+        if (cfg.optBoolean("cloba", true)) {
+            LauncherApp a = null;
+            for (LauncherApp x : apps) if (x.pkg.equals(CLOBA)) a = x;
+            LauncherApp cloba = a;
+            dockButton(a == null ? null : a.icon(), "🤖", "Falar com o Cloba", v -> {
+                if (cloba == null || !cloba.open(this)) open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            });
+        }
+    }
+
+    private View dockButton(Drawable d, String emoji, String say, View.OnClickListener run) {
+        FrameLayout b = new FrameLayout(this);
+        b.setBackground(touch(night ? 0xE614141F : 0xE60B2222, 27));
+        b.setContentDescription(say);
+        b.setOnClickListener(run);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(54), dp(54));
+        lp.topMargin = dp(10);
+        dock.addView(b, lp);
+        if (d != null) {
+            ImageView v = new ImageView(this);
+            v.setImageDrawable(d);
+            tone(v);
+            b.addView(v, new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER));
+        } else {
+            TextView t = new TextView(this);
+            t.setText(emoji);
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 24);
+            t.setGravity(Gravity.CENTER);
+            b.addView(t, new FrameLayout.LayoutParams(-1, -1));
+        }
+        return b;
+    }
+
+    // Atalhos do Toba: um toque pra anotar sem passear pelo app
+    private void showQuick() {
+        LinearLayout box = menu("🏰 Bora, rapidinho");
+        option(box, "💸 Lançar um gasto", () -> openToba("TobaBank/TobaBank-Gastos.html?action=add_expense"));
+        option(box, "🍴 Comi fora da dieta", () -> openToba("TobaDiet/TobaDiet-Index.html?fora=1"));
+        option(box, "🏋️ Treinar", () -> openToba("TobaFit/TobaFit-Treinos.html"));
+        option(box, "🧭 Toba Drive", () -> openToba("TobaRacing/TobaDrive/TobaDrive.html"));
+        option(box, "🛒 Lista de compras", () -> openToba("TobaKitchen/TobaKitchen-Compras.html"));
+        option(box, "🏰 Abrir o Toba", () -> openToba(""));
+        option(box, "⚙️ Ajustes do launcher", () -> openToba("TobaRoutine/TobaRoutine-Launcher.html"));
     }
 
     private LinearLayout card() {
@@ -401,7 +582,7 @@ public class HomeActivity extends Activity {
         if (it == null) {
             boolean known = LauncherLogic.knows(data, "taskDays", today) || LauncherLogic.knows(data, "mealDays", today);
             title(col, known ? "Tudo em dia 😎" : "Bom te ver");
-            text(col, known ? "Nada pendente agora." : "Abre o Toba uma vez pra eu saber do teu dia.", 14, SOFT);
+            text(col, known ? LauncherLogic.line(LocalDate.now().toEpochDay(), nowMin) : "Abre o Toba uma vez pra eu saber do teu dia.", 14, SOFT);
             c.setOnClickListener(v -> openToba(""));
             return;
         }
@@ -443,7 +624,7 @@ public class HomeActivity extends Activity {
         int hp = s == null ? 0 : s.optInt("hp"), left = s == null ? 0 : s.optInt("left");
         if (hp <= 0) {
             title(col, "👿 Boss do Sono");
-            text(col, "Ele tá solto. Toca pra começar a luta.", 14, SOFT);
+            text(col, s == null ? "Abre o Toba uma vez pra eu achar ele." : s.optBoolean("on") ? "A luta começa na próxima noite." : "Sem luta rolando. Toca pra desafiar ele.", 14, SOFT);
         } else {
             title(col, s.optString("icon", "👿") + " " + (left > 0 ? "Boss do Sono" : "Boss derrotado! 🏆"));
             text(col, left > 0 ? "Vida " + left + " de " + hp + ". Dormir é o golpe." : "Agora segura o trono.", 14, SOFT);
@@ -462,21 +643,10 @@ public class HomeActivity extends Activity {
         c.setOnClickListener(v -> openToba("TobaHealth/TobaHealth-Boss.html"));
     }
 
-    private void alarmRow(LinearLayout list, long now) {
-        long at = LauncherStore.nextAlarm(this);
-        TextView ic = new TextView(this);
-        ic.setText("⏰");
-        ic.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 22);
-        ic.setGravity(Gravity.CENTER);
-        ic.setBackground(shape(0xFF2B2947, 13));
-        String when = at <= 0 ? "nenhum" : at - now < 86400000L ? Wake.clock(at) : "só depois";
-        View row = row(list, ic, "Alarme", when);
-        row.setOnClickListener(v -> open(new Intent(AlarmClock.ACTION_SHOW_ALARMS)));
-    }
-
     private void footer(JSONObject data, String today) {
         LinearLayout f = new LinearLayout(this);
         home.addView(f, new LinearLayout.LayoutParams(-1, dp(72)));
+        margin(f, 0, 0, dockWidth(), 0);
         int open = LauncherLogic.openTasks(data, today, LauncherStore.queued(this));
         if (pending != null && !pending.meal && open > 0) open--;
         tile(f, "📌", open < 0 ? "Rotina" : open == 0 ? "tudo feito" : open == 1 ? "1 tarefa" : open + " tarefas", "TobaRoutine/TobaRoutine-Rotina.html");
@@ -553,6 +723,7 @@ public class HomeActivity extends Activity {
         overlay.setVisibility(View.VISIBLE);
         overlayKind = kind;
         letters.setVisibility(kind.equals("apps") ? View.VISIBLE : View.GONE);
+        dock.setVisibility(View.GONE);
         // o que está atrás não aparece por baixo do vidro escuro
         home.setVisibility(kind.equals("menu") ? View.VISIBLE : View.INVISIBLE);
     }
@@ -568,6 +739,7 @@ public class HomeActivity extends Activity {
         overlayKind = "";
         home.setVisibility(View.VISIBLE);
         letters.setVisibility(View.VISIBLE);
+        dock.setVisibility(View.VISIBLE);
         brightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
         render();
     }
@@ -657,6 +829,8 @@ public class HomeActivity extends Activity {
                     if (n.startsWith(q)) rows.add(last.isEmpty() ? 0 : countStarts(q), a);
                     else if (n.contains(q)) rows.add(a);
                     last = "x";
+                } else if (hidden(a)) {
+                    continue; // só a busca acha
                 } else if (night && drains(a)) {
                     asleep.add(a);
                 } else {
@@ -735,7 +909,7 @@ public class HomeActivity extends Activity {
     private void showBrake(LauncherApp a) {
         showOverlay("brake", 0xF507070F);
         int run = brakeRun;
-        int sec = night ? LauncherLogic.NIGHT_SEC : config().optInt("sec", 10);
+        int sec = cfg.optInt("sec", 10); // o tempo escolhido vale de dia e de noite
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER);
@@ -877,12 +1051,17 @@ public class HomeActivity extends Activity {
             });
         }
         boolean on = drains(a);
-        if (!a.pkg.equals(getPackageName()) && !a.pkg.equals(LauncherApp.dialer(this))) {
+        if (!a.free(this)) {
             option(box, on ? "✋ Tirar o freio" : "✋ Esse me suga: botar freio", () -> {
                 LauncherStore.setDrain(this, a.pkg, !on);
                 render();
             });
         }
+        boolean off = hidden(a);
+        option(box, off ? "👁️ Mostrar na lista" : "🙈 Esconder da lista", () -> {
+            LauncherStore.mark(this, LauncherStore.KEY_HIDDEN, a.pkg, !off);
+            orderApps();
+        });
         option(box, "ℹ️ Informações e desinstalar", () -> a.openInfo(this));
     }
 
@@ -972,13 +1151,17 @@ public class HomeActivity extends Activity {
     private View icon(LauncherApp a) {
         ImageView v = new ImageView(this);
         v.setImageDrawable(a.icon());
-        if (night) {
-            ColorMatrix m = new ColorMatrix();
-            m.setSaturation(0.25f);
-            v.setColorFilter(new ColorMatrixColorFilter(m));
-            v.setAlpha(0.8f);
-        }
+        tone(v);
         return v;
+    }
+
+    // De noite (ou com "ícones apagados") a cor sai: colorido chama o dedo
+    private void tone(ImageView v) {
+        if (!night && !cfg.optBoolean("gray")) return;
+        ColorMatrix m = new ColorMatrix();
+        m.setSaturation(night ? 0.25f : 0f);
+        v.setColorFilter(new ColorMatrixColorFilter(m));
+        v.setAlpha(night ? 0.8f : 0.9f);
     }
 
     private View row(LinearLayout parent, View icon, String name, String side) {
@@ -1013,6 +1196,8 @@ public class HomeActivity extends Activity {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private String all = "★";
         private char at = 0;
+        private float wave = 0, finger = 0;
+        private ValueAnimator anim;
 
         Letters(Context c) {
             super(c);
@@ -1037,26 +1222,50 @@ public class HomeActivity extends Activity {
             return getPaddingTop() + (room - step() * all.length()) / 2;
         }
 
+        // 🌊 A onda: as letras fogem do dedo e a da vez aparece numa bolinha do lado
         @Override
         protected void onDraw(Canvas c) {
+            float step = step(), top = top(), reach = dp(70);
             for (int i = 0; i < all.length(); i++) {
                 boolean on = all.charAt(i) == at;
+                float y = top + step * (i + 0.5f), d = (y - finger) / reach;
+                float x = getWidth() / 2f - wave * dp(62) * (float) Math.exp(-d * d);
                 p.setColor(on ? GREEN : 0xCCFFFFFF);
-                p.setTextSize(on ? dp(20) : Math.min(dp(13), step() * 0.8f));
-                c.drawText(String.valueOf(all.charAt(i)), getWidth() / 2f, top() + step() * (i + 0.75f), p);
+                p.setTextSize(Math.min(dp(13), step * 0.8f) * (on ? 1.25f : 1f));
+                c.drawText(String.valueOf(all.charAt(i)), x, y - (p.ascent() + p.descent()) / 2, p);
+                if (!on) continue;
+                float bx = x - dp(42) * wave;
+                p.setColor(0xE60B2222);
+                c.drawCircle(bx, y, dp(23) * wave, p);
+                p.setColor(WHITE);
+                p.setTextSize(dp(22) * wave);
+                c.drawText(String.valueOf(all.charAt(i)), bx, y - (p.ascent() + p.descent()) / 2, p);
             }
+        }
+
+        private void waveTo(float to) {
+            if (anim != null) anim.cancel();
+            anim = ValueAnimator.ofFloat(wave, to).setDuration(170);
+            anim.addUpdateListener(a -> {
+                wave = (float) a.getAnimatedValue();
+                if (wave == 0f) at = 0;
+                invalidate();
+            });
+            anim.start();
         }
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
             int act = e.getActionMasked();
             if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
-                at = 0;
-                invalidate();
+                waveTo(0);
                 return true;
             }
             float y = (e.getY() - top()) / step();
             if (act == MotionEvent.ACTION_DOWN && (y < -1 || y > all.length() + 1)) return false;
+            finger = e.getY();
+            if (act == MotionEvent.ACTION_DOWN) waveTo(1);
+            invalidate();
             char now = all.charAt(Math.max(0, Math.min(all.length() - 1, (int) y)));
             if (now == at) return true;
             at = now;

@@ -33,6 +33,8 @@ final class Alarms {
     private static final int REST_CODE = 9001;
     static final String TYPE_LAUNCHER = "launcher";
     private static final int LAUNCHER_CODE = 9002;
+    static final String TYPE_LAUNCHER_LIGHT = "launcherLight";
+    private static final int LAUNCHER_LIGHT_CODE = 9004;
     private static final String[] DAY_CODES = {"SU", "MO", "TU", "WE", "TH", "FR", "SA"}; // Calendar.SUNDAY = 1
 
     private Alarms() {}
@@ -72,6 +74,14 @@ final class Alarms {
         i.putExtra(EXTRA_ID, pkg);
         i.putExtra("name", name);
         setExact(c, at, PendingIntent.getBroadcast(c, LAUNCHER_CODE, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    // v2.86: hora de trocar a luz da tela de bloqueio. Sem acordar o celular: chega quando ele acordar
+    static void scheduleLauncherLight(Context c, long at) {
+        Intent i = new Intent(c, AlarmReceiver.class);
+        i.putExtra(EXTRA_TYPE, TYPE_LAUNCHER_LIGHT);
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        if (am != null) am.set(AlarmManager.RTC, at, PendingIntent.getBroadcast(c, LAUNCHER_LIGHT_CODE, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
     }
 
     static void cancelRest(Context c) {

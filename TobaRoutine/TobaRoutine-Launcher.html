@@ -44,13 +44,31 @@
         <div><strong>🔤 Letras na lateral</strong><p>Desliza o dedo e a lista vai junto.</p><p>A ★ volta pra tela inicial.</p></div>
         <div><strong>👆 Puxar pra cima</strong><p>Abre a busca de apps.</p></div>
         <div><strong>👇 Puxar pra baixo</strong><p>Abre as notificações.</p></div>
-        <div><strong>✊ Segurar um app</strong><p>Bota ou tira da tela inicial.</p><p>Liga ou tira o freio dele.</p></div>
+        <div><strong>✊ Segurar um app</strong><p>Bota ou tira da tela inicial.</p><p>Liga ou tira o freio dele.</p><p>Esconde da lista.</p></div>
         <div><strong>✋ Freio</strong><p>App que suga faz contagem antes de abrir.</p><p>Só vale abrindo pelo launcher. Notificação e apps recentes passam direto.</p></div>
-        <div><strong>🌙 De noite</strong><p>Começa 30 minutos antes da tua hora de deitar.</p><p>Ficam só o alarme e os 3 primeiros favoritos.</p><p>Os que sugam vão pro fim da lista, em 💤, com freio de 20 segundos.</p></div>
+        <div><strong>🏰 Botão do Toba</strong><p>Um toque abre os atalhos.</p><p>Segurando, abre o Toba.</p></div>
+        <div><strong>🤖 Botão do Cloba</strong><p>Abre o app do Claude.</p></div>
+        <div><strong>⏰ Relógio</strong><p>Tocar nele abre o Tobarme.</p></div>
+        <div><strong>🌙 De noite</strong><p>Começa 30 minutos antes da tua hora de deitar.</p><p>Ficam os 4 primeiros favoritos.</p><p>Os que sugam vão pro fim da lista, em 💤.</p></div>
         <div><strong>↩️ Enjoou?</strong><p>Segura o fundo da tela e toca em "Voltar pro launcher antigo".</p></div>
       </div>
       <div class="toba-sheet-footer">
         <button type="button" class="btn btn-primary" data-close>Bora 👊</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toba-modal" id="launcherSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3 id="launcherSheetTitle"></h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="ln-hint" id="launcherSheetHint"></p>
+      <input type="search" class="form-control" id="launcherSearch" data-input="launcherFind" placeholder="Achar app" aria-label="Achar app" />
+      <div id="launcherSheetList"></div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn btn-primary" data-close>Pronto</button>
       </div>
     </div>
   </div>

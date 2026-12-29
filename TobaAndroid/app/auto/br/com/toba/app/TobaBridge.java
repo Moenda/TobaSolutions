@@ -44,7 +44,7 @@ final class TobaBridge {
 
     @JavascriptInterface
     public int version() {
-        return 23; // 23 = APK 4.3 (launcher*: 📱 Toba Launcher); 22 = APK 4.2 (wakeStatus/wakeSet/wakeTest/wakeFix: ⏰ Despertador com desafio); 21 = APK 3.8 (healthRead: exercises[].sa = 1 quando o Samsung diz que o relógio detectou sozinho, 🤖 "Caminhada (autom.)"; samsung.autoEx = quantos); 20 = APK 3.5 (autoReports/autoReportsDone: 📍 Marcar pra conferir radar/limite no Android Auto, corrige no 🧭 Toba Drive do celular; + mapa dos treinos pelo SDK do Samsung (samsungRoute)); 19 = APK 3.4 (autoTuning: ✏ correções de limite e 🧠 Fator Rafa do 🧭 Toba Drive pro Android Auto; viagens do carro com limitS/overS/eta); 18 = APK 3.3 (healthWorkout/healthRoute: 🔬 Raio-X do treino, batimento/velocidade/cadência/voltas/VO₂/mapa de um exercício; exercises do healthRead com hcId/rec/hasRoute); 17 = APK 3.1 (screenStatus/screenAsk/screenRead/screenIcons: 📱 Toba Screen, tempo de tela pelo Acesso ao uso); 16 = APK 2.9 (voz do celular liga sozinha: speak funciona fora do 🧭 Drive, no 🧘 Alongamento e 🏠 Treinos em casa; + speakReady); 15 = APK 2.7 (autoTrips: viagens feitas só no Android Auto entram no histórico do 🧭 Toba Drive); 14 = APK 2.6 (healthRead: sono com a linha do tempo das fases + FC/oxigênio/respiração/HRV/temperatura de dentro da noite, + samsung com temperatura da pele/Energy Score/nota de sono pelo SDK do Samsung; samsungStatus/samsungAsk; 😴 Sono turbinado); 13 = APK 2.5 (healthRead: + HRV, oxigenação, respiração da noite e andares; 🩻 RAIO ULTRA X); 12 = APK 2.4 (healthRead: passos/km/kcal de UMA fonte por dia, sem somar celular + Samsung Health; manda "sources"); 11 = APK 2.3 (exercícios do healthRead com kcal/km/passos/FC da sessão, pro mesclar); 10 = APK 2.2 (healthStatus/healthAsk/healthRead: ⌚ Relógio do Toba Health); 9 = APK 2.1 (clipboardText: 📋 Colar do Maps no Places); 8 = APK 1.8 (autoFavorites: ⭐ no Android Auto); 7 = APK 1.7 (autoOn/autoRoute: rota junta com o Android Auto); 6 = APK 1.6 (navKeepAlive/speak); 3 = APK 1.3 (clearTaskNotice); 2 = APK 1.2 (avisos do Toba Routine)
+        return 24; // 24 = APK 4.4 (launcherApps/launcherMark/launcherFavs e ajustes novos no launcherCfg); 23 = APK 4.3 (launcher*: 📱 Toba Launcher); 22 = APK 4.2 (wakeStatus/wakeSet/wakeTest/wakeFix: ⏰ Despertador com desafio); 21 = APK 3.8 (healthRead: exercises[].sa = 1 quando o Samsung diz que o relógio detectou sozinho, 🤖 "Caminhada (autom.)"; samsung.autoEx = quantos); 20 = APK 3.5 (autoReports/autoReportsDone: 📍 Marcar pra conferir radar/limite no Android Auto, corrige no 🧭 Toba Drive do celular; + mapa dos treinos pelo SDK do Samsung (samsungRoute)); 19 = APK 3.4 (autoTuning: ✏ correções de limite e 🧠 Fator Rafa do 🧭 Toba Drive pro Android Auto; viagens do carro com limitS/overS/eta); 18 = APK 3.3 (healthWorkout/healthRoute: 🔬 Raio-X do treino, batimento/velocidade/cadência/voltas/VO₂/mapa de um exercício; exercises do healthRead com hcId/rec/hasRoute); 17 = APK 3.1 (screenStatus/screenAsk/screenRead/screenIcons: 📱 Toba Screen, tempo de tela pelo Acesso ao uso); 16 = APK 2.9 (voz do celular liga sozinha: speak funciona fora do 🧭 Drive, no 🧘 Alongamento e 🏠 Treinos em casa; + speakReady); 15 = APK 2.7 (autoTrips: viagens feitas só no Android Auto entram no histórico do 🧭 Toba Drive); 14 = APK 2.6 (healthRead: sono com a linha do tempo das fases + FC/oxigênio/respiração/HRV/temperatura de dentro da noite, + samsung com temperatura da pele/Energy Score/nota de sono pelo SDK do Samsung; samsungStatus/samsungAsk; 😴 Sono turbinado); 13 = APK 2.5 (healthRead: + HRV, oxigenação, respiração da noite e andares; 🩻 RAIO ULTRA X); 12 = APK 2.4 (healthRead: passos/km/kcal de UMA fonte por dia, sem somar celular + Samsung Health; manda "sources"); 11 = APK 2.3 (exercícios do healthRead com kcal/km/passos/FC da sessão, pro mesclar); 10 = APK 2.2 (healthStatus/healthAsk/healthRead: ⌚ Relógio do Toba Health); 9 = APK 2.1 (clipboardText: 📋 Colar do Maps no Places); 8 = APK 1.8 (autoFavorites: ⭐ no Android Auto); 7 = APK 1.7 (autoOn/autoRoute: rota junta com o Android Auto); 6 = APK 1.6 (navKeepAlive/speak); 3 = APK 1.3 (clearTaskNotice); 2 = APK 1.2 (avisos do Toba Routine)
     }
 
     /* ---------------- v1.87 (APK 2.2): ⌚ Relógio (Health Connect) ---------------- */
@@ -551,15 +551,56 @@ final class TobaBridge {
         });
     }
 
-    // { sec: 5|10|20, bed: "23:30", wake: "06:00" }
+    // Só os campos mandados mudam (chaves em LauncherLogic.cfg)
     @JavascriptInterface
     public boolean launcherCfg(String json) {
         try {
-            LauncherStore.put(app, LauncherStore.KEY_CFG, LauncherLogic.cfg(new JSONObject(json)));
+            LauncherStore.saveCfg(app, new JSONObject(json));
             return true;
         } catch (JSONException e) {
             return false;
         }
+    }
+
+    // v2.86 (APK 4.4): [{ key, pkg, name, drain, hidden, lock }] de todos os apps; lock = nunca tem freio
+    @JavascriptInterface
+    public String launcherApps() {
+        JSONArray out = new JSONArray();
+        JSONObject picked = LauncherStore.obj(app, LauncherStore.KEY_DRAIN), hidden = LauncherStore.obj(app, LauncherStore.KEY_HIDDEN);
+        try {
+            for (LauncherApp a : LauncherApp.load(app)) {
+                boolean free = a.free(app);
+                out.put(new JSONObject().put("key", a.key).put("pkg", a.pkg).put("name", a.name).put("lock", free)
+                        .put("drain", !free && LauncherLogic.drains(picked, a.pkg, a.game)).put("hidden", hidden.optBoolean(a.pkg)));
+            }
+        } catch (JSONException ignored) {
+            // chaves fixas
+        }
+        return out.toString();
+    }
+
+    // what: "drain" (✋ freio) ou "hidden" (🙈 fora da lista)
+    @JavascriptInterface
+    public boolean launcherMark(String pkg, String what, boolean on) {
+        if (pkg == null || !(LauncherStore.KEY_DRAIN.equals(what) || LauncherStore.KEY_HIDDEN.equals(what))) return false;
+        LauncherStore.mark(app, what, pkg, on);
+        return true;
+    }
+
+    // Favoritos na ordem: ["pacote/classe#usuário"]; json null = só lê
+    @JavascriptInterface
+    public String launcherFavs(String json) {
+        try {
+            if (json != null) {
+                JSONArray in = new JSONArray(json);
+                java.util.List<String> favs = new java.util.ArrayList<>();
+                for (int i = 0; i < in.length() && favs.size() < LauncherLogic.MAX_FAVS; i++) if (!favs.contains(in.optString(i))) favs.add(in.optString(i));
+                LauncherStore.setFavs(app, favs);
+            }
+        } catch (JSONException ignored) {
+            // lista torta: fica como estava
+        }
+        return new JSONArray(LauncherStore.favs(app)).toString();
     }
 
     // Cópia dos números do dia (launcher-feed.js); junta com o que as outras páginas mandaram

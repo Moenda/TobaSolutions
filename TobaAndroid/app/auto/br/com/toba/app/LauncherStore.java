@@ -28,11 +28,14 @@ import java.util.Set;
  * - data: { tasks, meals, garden, diet, sleep } o que o site mandou (launcher-feed.js); é só cópia pra mostrar
  * - bites: [{ slotId, date, at }] refeições marcadas aqui esperando o site gravar no TOBA_DIET_DB
  * - brake: { date, saved, opened } · grants: { pacote: até quando (ms) } · put: última vez do "Larguei o celular"
+ * - hidden: { pacote: true } apps escondidos da lista (a busca ainda acha)
+ * - lockKey: cena que o Toba pôs na tela de bloqueio (LauncherLock)
  * - boots: aberturas seguidas que não chegaram a ficar de pé (ver HomeActivity)
  */
 final class LauncherStore {
     static final String KEY_FAVS = "favs";
     static final String KEY_DRAIN = "drain";
+    static final String KEY_HIDDEN = "hidden";
     static final String KEY_CFG = "cfg";
     static final String KEY_DATA = "data";
     static final String KEY_BITES = "bites";
@@ -82,6 +85,27 @@ final class LauncherStore {
         c.getPackageManager().setComponentEnabledSetting(home(c),
                 on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP);
+        LauncherLock.sync(c); // desligou: a tela de bloqueio volta a ser a do celular
+    }
+
+    static JSONObject cfg(Context c) {
+        try {
+            return LauncherLogic.cfg(obj(c, KEY_CFG));
+        } catch (JSONException e) {
+            return new JSONObject();
+        }
+    }
+
+    // Só os campos que vieram mudam (site velho não conhece os novos)
+    static void saveCfg(Context c, JSONObject in) throws JSONException {
+        JSONObject all = obj(c, KEY_CFG);
+        Iterator<String> keys = in.keys();
+        while (keys.hasNext()) {
+            String k = keys.next();
+            all.put(k, in.get(k));
+        }
+        put(c, KEY_CFG, LauncherLogic.cfg(all));
+        LauncherLock.sync(c);
     }
 
     static boolean isDefault(Context c) {
@@ -183,8 +207,12 @@ final class LauncherStore {
     }
 
     static void setDrain(Context c, String pkg, boolean on) {
+        mark(c, KEY_DRAIN, pkg, on);
+    }
+
+    static void mark(Context c, String key, String pkg, boolean on) {
         try {
-            put(c, KEY_DRAIN, obj(c, KEY_DRAIN).put(pkg, on));
+            put(c, key, obj(c, key).put(pkg, on));
         } catch (JSONException ignored) {
             // chave fixa
         }
@@ -221,8 +249,10 @@ final class LauncherStore {
         return now < until && until - now <= 11 * 60000L; // relógio voltou no tempo não vira passe livre
     }
 
-    // Próximo despertador do celular (o do Toba também entra: usa setAlarmClock). 0 = nenhum
+    // Próximo despertador: o do Toba manda (v2.86); sem ele, o de qualquer outro app. 0 = nenhum
     static long nextAlarm(Context c) {
+        JSONObject toba = Wake.state(c).optJSONObject("next");
+        if (toba != null && toba.optLong("at") > System.currentTimeMillis()) return toba.optLong("at");
         AlarmManager am = c.getSystemService(AlarmManager.class);
         AlarmManager.AlarmClockInfo next = am == null ? null : am.getNextAlarmClock();
         return next == null ? 0 : next.getTriggerTime();
@@ -234,7 +264,7 @@ final class LauncherStore {
             o.put("on", isOn(c));
             o.put("isDefault", isDefault(c));
             o.put("usage", ScreenReader.granted(c));
-            o.put("cfg", LauncherLogic.cfg(obj(c, KEY_CFG)));
+            o.put("cfg", cfg(c));
             JSONObject b = brakeToday(c);
             o.put("saved", b.optInt("saved"));
             o.put("opened", b.optInt("opened"));

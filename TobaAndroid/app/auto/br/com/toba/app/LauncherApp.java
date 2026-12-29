@@ -52,11 +52,22 @@ final class LauncherApp {
                 // perfil trancado: segue com os outros
             }
         }
-        out.sort((x, y) -> {
+        sort(out, null);
+        return out;
+    }
+
+    // use = uso por pacote (null = só alfabética). Dentro da letra, o mais usado primeiro
+    static void sort(List<LauncherApp> list, java.util.Map<String, Long> use) {
+        list.sort((x, y) -> {
             int l = Character.compare(x.letter == '#' ? '~' : x.letter, y.letter == '#' ? '~' : y.letter);
+            if (l == 0 && use != null) l = Long.compare(use.getOrDefault(y.pkg, 0L), use.getOrDefault(x.pkg, 0L));
             return l != 0 ? l : LauncherLogic.fold(x.name).compareTo(LauncherLogic.fold(y.name));
         });
-        return out;
+    }
+
+    // Telefone e o próprio Toba nunca têm freio
+    boolean free(Context c) {
+        return pkg.equals(c.getPackageName()) || pkg.equals(dialer(c));
     }
 
     static void forgetIcons() {

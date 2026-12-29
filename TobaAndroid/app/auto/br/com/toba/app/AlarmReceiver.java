@@ -24,6 +24,10 @@ public class AlarmReceiver extends BroadcastReceiver {
             }
             return;
         }
+        if (Alarms.TYPE_LAUNCHER_LIGHT.equals(type)) {
+            LauncherLock.sync(c);
+            return;
+        }
         if (Alarms.TYPE_LAUNCHER.equals(type)) {
             // já saiu do app sozinho? Então não enche o saco
             String front = ScreenReader.front(c);

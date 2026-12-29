@@ -4781,3 +4781,26 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** com planta com sede, abrir a Rotina, marcar "Regar" e conferir o Garden. Desmarcar e ver a sede voltar. Regar pelo Garden e ver a tarefa riscada.
 
 **Commit sugerido:** `v2.85 - Rega do Garden vira tarefa do dia e Bank negativo em vermelho`
+
+---
+
+## v2.86 — Launcher NiagaraCloba (APK 4.4)
+
+**Arquivos novos/alterados:** `TobaRoutine/TobaRoutine-Launcher.html`, `TobaRoutine/js/launcher.js`, `TobaRoutine/css/launcher.css`, `TobaRoutine/TobaRoutine-Agenda.html`, `TobaRoutine/TobaRoutine-Calendar.html`, `assets/launcher-feed.js`, `assets/toba-common.js`, `sw.js`, `testes/launcher.test.js`, `docs/android.md`, `docs/routine.md`, `CLAUDE.md` e no `TobaAndroid/`: `LauncherLock.java` (NOVO), `LauncherMedia.java` (NOVO), `HomeActivity`, `HomeScene`, `Launcher*`, `TobaBridge`, `Alarms`, `AlarmReceiver`, `ScreenReader`, manifest, `styles.xml`, `build.gradle` (4.4 / 35).
+
+1. **👿 Sincronizar com o Boss do Sono:** um botão nos ajustes e o modo noite usa as horas da luta. Mudou lá, muda aqui. Sem luta, ele te leva pra começar uma.
+2. **✋ Freio obedece:** escolheu 5 segundos, são 5 segundos. De dia e de noite.
+3. **⏰ Alarme pequeno:** virou uma linha embaixo da data, e abre o Tobarme.
+4. **🏰 Botão do Toba:** atalhos pra lançar gasto, anotar comida, treinar, abrir o Drive e a lista de compras. Segurando, abre o Toba.
+5. **🤖 Botão do Cloba:** abre o app do Claude.
+6. **🎛️ Ajustes dentro do Toba:** liga e desliga cada coisa da tela, escolhe e ordena os favoritos, esconde app e escolhe quem tem freio.
+7. **🎨 Quatro cores:** Floresta, Aurora, Oceano e Brasa. Ou o teu papel de parede.
+8. **🔒 Tela de bloqueio junto:** a mesma cena, mudando com a hora. Começa desligado.
+9. **📅 Próximo evento e 🎵 música tocando** na tela inicial.
+10. **🌊 Letras em onda:** passa o dedo e elas acompanham, igual no Niagara.
+
+**Dados:** nenhuma mudança no banco. Os ajustes moram no APK deste celular.
+
+**Como testar:** precisa do APK 4.4, instalado por cima do antigo. Depois: Routine › Toba Launcher. Trocar a cor, ligar a tela de bloqueio, escolher 5 s e abrir um app com freio. Com o APK 4.3 a página segue funcionando com os ajustes de antes.
+
+**Commit sugerido:** `v2.86 - Launcher estilo Niagara com Boss do Sono, tela de bloqueio e botoes do Toba e do Cloba (APK 4.4)`

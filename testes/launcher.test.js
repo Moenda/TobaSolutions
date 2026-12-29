@@ -94,3 +94,22 @@ test("números do dia: 3 dias, só leitura, e página sem a regra não manda o p
   assert.equal(f.mealDays.length, 3);
   assert.equal(cheio.memoria.getItem("TOBA_DIET_DB"), antes);
 });
+
+test("v2.86: eventos do Calendar e a luta marcada do Boss do Sono vão pro launcher", () => {
+  const t = carregar(["assets/toba-common.js", "TobaHealth/js/health-metrics.js", "TobaRoutine/js/routine-metrics.js", "assets/launcher-feed.js"], { native: apk([]) });
+  const hoje = t.rodar("toIsoDate()");
+  const longe = t.rodar(`tobaAddDays("${hoje}", 5)`);
+  const evento = (id, date, extra) => ({ id, name: id, emoji: "🦷", date, time: "15:00", duration: 60, ...extra });
+  t.memoria.setItem("TOBA_ROUTINE_DB", JSON.stringify({ version: 1, tasks: [], log: [], events: [evento("Dentista", hoje), evento("Festa", hoje, { time: "" }), evento("Longe", longe)] }));
+  const luta = (start) => t.memoria.setItem("TOBA_HEALTH_DB", JSON.stringify({ version: 1, weighIns: [], workouts: [], sleepBoss: { v: 1, runs: [{ start, from: 750, goal: 690, step: 20, wake: 1080, need: 390 }] } }));
+  const feed = () => JSON.parse(t.rodar("JSON.stringify(launcherFeed(new Date()))"));
+  assert.equal(feed().sleep, undefined); // sem banco do Health: não diz nada
+  luta(hoje);
+  const f = feed();
+  assert.deepEqual(f.events.map((e) => [e.name, e.date, e.time]).sort(), [["Dentista", hoje, "15:00"], ["Festa", hoje, ""]]);
+  assert.equal(f.events.find((e) => e.name === "Dentista").end, 960);
+  assert.equal(f.sleep.on, true);
+  assert.match(f.sleep.bed, /^\d\d:\d\d$/);
+  t.memoria.setItem("TOBA_HEALTH_DB", JSON.stringify({ version: 1, weighIns: [], workouts: [] }));
+  assert.deepEqual(feed().sleep, { on: false });
+});

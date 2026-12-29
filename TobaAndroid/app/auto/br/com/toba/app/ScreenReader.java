@@ -219,6 +219,20 @@ final class ScreenReader {
         }
     }
 
+    // v2.86: uso dos últimos 30 dias por app (ms), pra ordem "mais usado primeiro" do 📱 Toba Launcher
+    static java.util.Map<String, Long> month(Context c) {
+        java.util.Map<String, Long> out = new java.util.HashMap<>();
+        if (!granted(c)) return out;
+        try {
+            long now = System.currentTimeMillis();
+            ((UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE)).queryAndAggregateUsageStats(now - 30L * 86400000L, now)
+                    .forEach((pkg, s) -> out.put(pkg, s.getTotalTimeInForeground()));
+        } catch (Exception ignored) {
+            // fica a ordem alfabética
+        }
+        return out;
+    }
+
     // v2.82: app que está na frente agora (último que abriu nas últimas 3 h); "" = não sei
     static String front(Context c) {
         if (!granted(c)) return "";

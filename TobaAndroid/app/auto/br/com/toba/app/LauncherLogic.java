@@ -13,7 +13,6 @@ import java.util.Set;
 /** v2.82 (APK 4.3): 📱 regras puras do Toba Launcher (sem tela, sem Context). */
 final class LauncherLogic {
     static final int NIGHT_BEFORE = 30; // mesma regra do 📵 do Boss do Sono: celular fora 30 min antes de deitar
-    static final int NIGHT_SEC = 20;    // à noite o freio é mais comprido
     static final int GRANT_MIN = 10;    // "Só 10 minutinhos"
     static final int MAX_FAVS = 5;
     private static final int DUE_AHEAD = 45;   // refeição/tarefa "da vez": até 45 min antes (dietCurrentSlot)
@@ -34,9 +33,19 @@ final class LauncherLogic {
         String id, date, time, name, sub, emoji;
     }
 
+    // Liga/desliga da tela inicial: chave -> padrão (v2.86, APK 4.4)
+    private static final Object[][] FLAGS = {{"sync", true}, {"lock", false}, {"gray", false}, {"alarm", true}, {"events", true},
+            {"media", true}, {"badges", true}, {"card", true}, {"foot", true}, {"cloba", true}, {"toba", true}, {"byUse", false}};
+    static final String[] PALETTES = {"floresta", "aurora", "oceano", "brasa"};
+
     static JSONObject cfg(JSONObject saved) throws JSONException {
         int sec = saved.optInt("sec", 10);
-        return new JSONObject()
+        JSONObject out = new JSONObject();
+        for (Object[] f : FLAGS) out.put((String) f[0], saved.optBoolean((String) f[0], (Boolean) f[1]));
+        String pal = saved.optString("pal");
+        return out
+                .put("bg", "meu".equals(saved.optString("bg")) ? "meu" : "toba")
+                .put("pal", Arrays.asList(PALETTES).contains(pal) ? pal : PALETTES[0])
                 .put("sec", sec == 5 || sec == 20 ? sec : 10)
                 .put("bed", minutes(saved.optString("bed")) >= 0 ? saved.optString("bed") : "23:30")
                 .put("wake", minutes(saved.optString("wake")) >= 0 ? saved.optString("wake") : "06:00");
@@ -52,7 +61,7 @@ final class LauncherLogic {
     static String[] hours(JSONObject data, JSONObject cfg, long now) {
         JSONObject s = data.optJSONObject("sleep");
         String bed = cfg.optString("bed", "23:30"), wake = cfg.optString("wake", "06:00");
-        if (s != null && now - s.optLong("at") < SLEEP_OLD_MS) {
+        if (cfg.optBoolean("sync", true) && s != null && now - s.optLong("at") < SLEEP_OLD_MS) {
             if (minutes(s.optString("bed")) >= 0) bed = s.optString("bed");
             if (minutes(s.optString("wake")) >= 0) wake = s.optString("wake");
         }
@@ -62,6 +71,41 @@ final class LauncherLogic {
     static boolean isNight(int nowMin, int bed, int wake) {
         int start = Math.floorMod(bed - NIGHT_BEFORE, 1440);
         return start <= wake ? nowMin >= start && nowMin < wake : nowMin >= start || nowMin < wake;
+    }
+
+    // Luz da cena nesta hora (HomeScene.DAWN...)
+    static int light(int nowMin, int bed, int wake) {
+        return HomeScene.lightAt(nowMin / 60, isNight(nowMin, bed, wake));
+    }
+
+    // Daqui a quantos minutos a luz muda
+    static int nextLight(int nowMin, int bed, int wake) {
+        int now = light(nowMin, bed, wake);
+        for (int i = 1; i < 1440; i++) if (light((nowMin + i) % 1440, bed, wake) != now) return i;
+        return 1440;
+    }
+
+    /* Próximo evento do Calendar: o de hoje que ainda não acabou, senão o primeiro de amanhã. "" = nenhum */
+    static String event(JSONObject data, String today, String tomorrow, int nowMin) {
+        JSONArray list = data.optJSONArray("events");
+        for (String day : new String[] {today, tomorrow}) {
+            for (int i = 0; list != null && i < list.length(); i++) {
+                JSONObject x = list.optJSONObject(i);
+                if (x == null || !day.equals(x.optString("date")) || (day.equals(today) && nowMin >= x.optInt("end", 1440))) continue;
+                String when = x.optString("time");
+                return x.optString("emoji", "📅") + " " + x.optString("name") + (day.equals(tomorrow) ? " amanhã" : "") + (when.isEmpty() ? "" : " " + when);
+            }
+        }
+        return "";
+    }
+
+    private static final String[] LINES = {
+            "Nada pendente. O celular pode descansar também.", "Zerou o dia. Vai ver o sol 😎", "Tudo feito. Um cafezinho agora caía bem ☕",
+            "Sem missão agora. Olha pela janela um pouco.", "Limpo e lindo. Nunca foi sorte 🙏", "Nada aqui. O mundo lá fora tem gráfico melhor."};
+
+    // Frase do Cloba quando não tem nada na vez: troca de 3 em 3 horas
+    static String line(long day, int nowMin) {
+        return LINES[(int) Math.floorMod(day * 8 + nowMin / 180, (long) LINES.length)];
     }
 
     // "cama em 20 minutos" / "hora de estar na cama"
