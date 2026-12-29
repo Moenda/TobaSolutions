@@ -65,6 +65,7 @@ function renderRoutineTask(task, date, { done = false, overdue = false, streak =
     `${diff.icon} ${diff.name}`,
     streak >= 2 ? `🔥 ${streak}` : "",
     !done && !routineCarriesOver(task) ? "⌛ só hoje" : "",
+    routineAutoOf(task) ? "🤖 sozinha" : "",
   ].filter(Boolean).join(" · ");
   const card = `
     <div class="toba-row rt-task${done ? " is-done" : ""}${overdue ? " is-late" : ""}${next ? " is-now" : ""}${highlight ? " is-highlight" : ""}" style="--rc:${tobaTimeColor(task.time)}" id="rt-${escapeHtml(task.id)}-${date}">
@@ -782,7 +783,12 @@ window.onTobaAppResume = () => {
   renderRoutine();
 };
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") renderRoutine();
+  if (document.visibilityState !== "visible") return;
+  routineAbsorbAuto();
+  renderRoutine();
+});
+document.addEventListener("toba:cloud-ok", () => {
+  if (routineAbsorbAuto()) renderRoutine();
 });
 
 // Veio da notificação: ?task=<id>&date=AAAA-MM-DD
@@ -795,6 +801,7 @@ document.addEventListener("visibilitychange", () => {
 })();
 
 importNativeRoutineDone();
+routineAbsorbAuto(); // 🤖 v2.92
 gardenWeatherQuiet(isRoutineDbLoaded ? routineDb : null, () => { renderRoutine(); syncRoutineAlerts(routineDb); });
 showRoutineView("viewToday");
 syncRoutineAlerts(isRoutineDbLoaded ? routineDb : null);

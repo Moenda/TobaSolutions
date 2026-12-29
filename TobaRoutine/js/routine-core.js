@@ -94,6 +94,7 @@ function normalizeRoutineDb(db) {
     if (task.nag === undefined) task.nag = true;
     task.carryOver = task.carryOver !== false; // desde v1.42; as antigas continuam passando pro dia seguinte
     if (!routineIsIso(task.createdAt)) task.createdAt = toIsoDate();
+    if (task.auto !== undefined && (!task.auto || typeof task.auto !== "object" || !routineIsIso(task.auto.from))) delete task.auto; // v2.92: 🤖 ausente = marca na mão
     if (task.minutes !== undefined) {
       const minutes = Math.round(Number(task.minutes) || 0);
       if (minutes > 0) task.minutes = Math.min(1440, minutes);

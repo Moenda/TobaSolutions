@@ -4898,3 +4898,23 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir Gastos e passar pelas 4 abas, tocar numa categoria pra filtrar. Abrir Investimentos e Raxador. Os valores têm que ser os mesmos de antes.
 
 **Commit sugerido:** `v2.91 - A cara do Toba no Bank: anel do mes, da carteira e linhas novas`
+
+---
+
+## v2.92 — A tarefa que se marca sozinha
+
+**Arquivos novos/alterados:** `TobaRoutine/js/routine-metrics.js`, `TobaRoutine/js/routine-core.js`, `TobaRoutine/js/routine-task-sheet.js`, `TobaRoutine/js/routine.js`, `TobaRoutine/js/agenda.js`, `TobaRoutine/TobaRoutine-Rotina.html`, `TobaRoutine/TobaRoutine-Agenda.html`, `assets/portal.js`, `assets/toba-cloud.js`, `assets/toba-common.js`, `testes/tarefa-sozinha.test.js` (NOVO), `docs/routine.md`, `CLAUDE.md`.
+
+1. **🤖 Marcar sozinha:** na edição da tarefa da Rotina tem uma escolha nova. Tu faz a coisa no outro app e ela aparece feita, com o XP.
+2. **🏋️ Treinar:** treino no Toba Fit.
+3. **🚶 Caminhar ou pedalar:** do relógio ou anotado.
+4. **⚖️ Me pesar:** pesagem no Toba Health.
+5. **🍽️ Anotar as refeições:** todas do dia, no Ozemtoba.
+6. **🌙 Deitar na hora:** o relógio confere de manhã, pela hora do Boss do Sono.
+7. **Tu manda:** vem desligado em toda tarefa. Desmarcou na mão, ela não teima.
+
+**Dados:** campo novo `auto` na tarefa (só existe se tu ligar) e a marquinha `via` no feito. Banco e backup antigos seguem funcionando. Com conta na nuvem, ela espera a nuvem conferir antes de marcar.
+
+**Como testar:** Rotina › toca numa tarefa de treino › 🤖 Marcar sozinha › Quando eu treinar › Salvar. Registra um treino e volta na Rotina ou na home.
+
+**Commit sugerido:** `v2.92 - Tarefa da rotina que se marca sozinha`

@@ -58,6 +58,12 @@ const ROUTINE_TASK_SHEET_HTML = `
       <label class="check-row" id="taskCarryRow"><span>↪️ Se não fizer, passa pro dia seguinte</span><input type="checkbox" id="taskCarry" /></label>
       <span class="rt-help rt-carry-help">Desligado, ela expira à meia-noite (ex: dormir na hora). Ligado, vira atrasada e vale metade do XP.</span>
 
+      <div class="form-group" id="taskAutoGroup">
+        <label for="taskAuto">🤖 Marcar sozinha</label>
+        <select id="taskAuto" class="form-control" data-change="updateTaskForm"></select>
+        <span class="rt-help" id="taskAutoHelp"></span>
+      </div>
+
       <div class="form-group" id="taskMinutesGroup">
         <label for="taskMinutes">⏱️ Quanto tempo leva</label>
         <select id="taskMinutes" class="form-control"></select>
@@ -86,6 +92,7 @@ function ensureTaskSheet() {
   if (document.getElementById("taskSheet")) return;
   document.body.insertAdjacentHTML("beforeend", ROUTINE_TASK_SHEET_HTML);
   document.getElementById("taskTime").addEventListener("input", updateTaskForm);
+  document.getElementById("taskName").addEventListener("change", updateTaskForm);
 }
 
 function findRoutineTask(id) {
@@ -146,6 +153,9 @@ function openTaskSheet(task = null) {
       <span class="rt-diff-icon">${d.icon}</span>
       <span class="rt-diff-text"><strong>${d.name} · +${d.xp} XP</strong><small>${d.tag}</small></span>
     </label>`).join("");
+  const auto = routineAutoOf(task);
+  document.getElementById("taskAuto").innerHTML = `<option value="">Não, eu marco</option>${Object.entries(ROUTINE_AUTO)
+    .map(([key, a]) => `<option value="${key}"${auto && auto.kind === key ? " selected" : ""}>${a.icon} ${a.name}</option>`).join("")}`;
   document.getElementById("deleteTaskBtn").hidden = !task;
   updateTaskForm();
   openTobaModal("taskSheet");
@@ -162,6 +172,12 @@ function updateTaskForm() {
   document.getElementById("taskNagRow").hidden = situational || !hasTime;
   document.getElementById("taskCarryRow").hidden = situational;
   document.getElementById("taskMinutesGroup").hidden = situational;
+  // 🤖 v2.92: explica o escolhido ou dá a dica pelo nome
+  document.getElementById("taskAutoGroup").hidden = situational;
+  const auto = ROUTINE_AUTO[document.getElementById("taskAuto").value];
+  const name = document.getElementById("taskName").value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const tip = Object.values(ROUTINE_AUTO).find((a) => a.words.some((w) => name.includes(w)));
+  document.getElementById("taskAutoHelp").textContent = auto ? `${auto.hint} Desmarcou na mão, ela respeita.` : tip ? `💡 Essa dá: "${tip.icon} ${tip.name}".` : "Tu faz no outro app e a tarefa aparece feita aqui.";
   const editing = Boolean(document.getElementById("taskId").value);
   document.getElementById("taskCalendarBtn").hidden = !(editing && routineAlertMode() === "browser" && hasTime && (type === "daily" || type === "weekly"));
 }
@@ -200,6 +216,10 @@ function saveTask() {
     return;
   }
   const existing = findRoutineTask(document.getElementById("taskId").value);
+  // 🤖 mesma escolha = guarda desde quando vale e os dias já marcados; trocou = vale de hoje em diante
+  const kind = data.recurrence.type === "situational" ? "" : document.getElementById("taskAuto").value;
+  if (existing && !kind) delete existing.auto;
+  else if (kind && !(existing && existing.auto && existing.auto.kind === kind)) data.auto = { kind, from: toIsoDate(), seen: [] };
   const minutes = data.minutes;
   delete data.minutes; // sem duração escolhida = campo ausente (chute pela dificuldade)
   if (minutes !== null) data.minutes = minutes;

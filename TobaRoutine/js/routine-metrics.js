@@ -915,6 +915,95 @@ function routineAbsorbNativeDone() {
   return result.added + result.watered;
 }
 
+/* ---------------------------------------------------------------------
+ * 🤖 Tarefa que se marca sozinha (v2.92). task.auto = { kind, from, seen: [dias] }
+ * from = dia em que ligou (não mexe pra trás); seen = dias que ela já marcou: desmarcou
+ * na mão, não volta a marcar. `key` é gravada: nunca renomear.
+ * done(dia, { health, diet, kitchen }): fez de verdade naquele dia? Só lê os outros bancos.
+ * ------------------------------------------------------------------- */
+const routineAutoWorkout = (types, inside) => (iso, { health }) => (Array.isArray(health && health.workouts) ? health.workouts : [])
+  .some((w) => w && w.date === iso && types.includes(w.type) === inside);
+const ROUTINE_AUTO_CARDIO = ["walking", "bike", "elliptical"];
+const ROUTINE_AUTO = {
+  treino: { icon: "🏋️", name: "Quando eu treinar", hint: "Força, elástico, Saitama, treino em casa ou alongamento no Toba Fit. Caminhada não conta aqui.", words: ["trein", "academia", "muscula", "malhar"], done: routineAutoWorkout(ROUTINE_AUTO_CARDIO, false) },
+  cardio: { icon: "🚶", name: "Quando eu caminhar ou pedalar", hint: "Caminhada, corrida, bike ou elíptico, do relógio ou anotado.", words: ["caminha", "correr", "corrida", "bike", "pedal", "cardio", "esteira"], done: routineAutoWorkout(ROUTINE_AUTO_CARDIO, true) },
+  pesagem: { icon: "⚖️", name: "Quando eu me pesar", hint: "Pesagem anotada no Toba Health.", words: ["pesar", "pesagem", "balanca"], done: (iso, { health }) => (Array.isArray(health && health.weighIns) ? health.weighIns : []).some((w) => w && w.date === iso) },
+  dieta: {
+    icon: "🍽️", name: "Quando eu anotar as refeições", hint: "Todas as refeições do plano do dia anotadas no Ozemtoba.", words: ["dieta", "refeic", "comida", "ozemtoba"],
+    done: (iso, { diet, kitchen }) => {
+      if (!diet || typeof dietDay !== "function") return false;
+      const day = dietDay(diet, iso, { kitchenDb: kitchen });
+      return day.due > 0 && day.logged === day.due;
+    },
+  },
+  sono: {
+    icon: "🌙", name: "Quando eu deitar na hora", hint: "O relógio confere de manhã, pela hora do Boss do Sono. Precisa de uma luta em andamento.", words: ["dormir", "deitar", "sono"],
+    // a noite do dia X é a que acaba no X+1
+    done: (iso, { health }) => {
+      if (!health || typeof calcSleepBoss !== "function") return false;
+      const wake = routineAddDays(iso, 1);
+      return calcSleepBoss(health).weeks.some((w) => w.nights.some((n) => n.date === wake && n.night && n.night.bed === 10));
+    },
+  },
+};
+const ROUTINE_AUTO_KEEP = 14; // dias guardados em `seen` (só olha hoje e ontem)
+
+const routineAutoOf = (task) => (task && task.auto && typeof task.auto === "object" && ROUTINE_AUTO[task.auto.kind] && routineIsIso(task.auto.from) ? { ...ROUTINE_AUTO[task.auto.kind], ...task.auto } : null);
+
+// Regra pura: marca no banco recebido (não grava) o que foi feito hoje e ontem. Devolve as tarefas marcadas.
+// O feito leva a hora de agora ou o fim do dia dele: foi feito no dia, então não vale metade.
+function routineApplyAuto(db, sources, now = Date.now()) {
+  const marked = [];
+  const today = toIsoDate(new Date(now));
+  const doneKeys = routineDoneKeys(db.log);
+  (Array.isArray(db.tasks) ? db.tasks : []).forEach((task) => {
+    const auto = task && !task.archivedAt ? routineAutoOf(task) : null;
+    if (!auto) return;
+    const seen = Array.isArray(auto.seen) ? auto.seen : [];
+    [routineAddDays(today, -1), today].forEach((day) => {
+      if (day < auto.from || seen.includes(day) || !isRoutineTaskDue(task, day) || !auto.done(day, sources)) return;
+      seen.push(day);
+      task.auto.seen = seen.filter((d) => d > routineAddDays(today, -ROUTINE_AUTO_KEEP));
+      if (doneKeys.has(`${task.id}|${day}`)) return; // já tinha marcado na mão
+      routineMarkDone(db, task, day, Math.min(now, new Date(`${day}T23:59:00`).getTime())).via = "auto";
+      marked.push(task);
+    });
+  });
+  return marked;
+}
+
+/* EXCEÇÃO QUE GRAVA (v2.92), mesmo jeito do routineAbsorbNativeDone. Home, Rotina e Agenda chamam
+ * antes de desenhar. Com conta na ☁️ só marca depois que a nuvem conferiu: aparelho parado há dias
+ * não pode gravar por cima do que é mais novo. Devolve quantas marcou. */
+function routineAbsorbAuto() {
+  if (typeof tobaCloudSettled === "function" && !tobaCloudSettled()) return 0;
+  const read = (key) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || "null");
+      return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+    } catch (err) {
+      return null;
+    }
+  };
+  const live = typeof routineDb !== "undefined" && typeof saveRoutineDb === "function";
+  if (live && !isRoutineDbLoaded) return 0;
+  const db = live ? routineDb : read("TOBA_ROUTINE_DB");
+  if (!db || !Array.isArray(db.tasks) || !db.tasks.some((t) => t && !t.archivedAt && routineAutoOf(t))) return 0;
+  const before = live ? JSON.stringify([db.log, db.skipped, db.tasks.map((t) => t.auto)]) : "";
+  const marked = routineApplyAuto(db, { health: read("TOBA_HEALTH_DB"), diet: read("TOBA_DIET_DB"), kitchen: read("TOBA_KITCHEN_DB") });
+  if (!marked.length) return 0; // só `seen` mudou: vai junto na próxima gravação
+  if (live ? !saveRoutineDb({ silent: true }) : !tobaStoreDb("TOBA_ROUTINE_DB", "TOBA_ROUTINE_DB_AUTO_BACKUP", JSON.stringify(db))) {
+    if (live) {
+      const [log, skipped, autos] = JSON.parse(before);
+      Object.assign(db, { log, skipped });
+      db.tasks.forEach((t, i) => { if (autos[i]) t.auto = autos[i]; });
+    }
+    return 0;
+  }
+  if (typeof tobaPlayerCheck === "function") tobaPlayerCheck({ reason: `🤖 ${marked.length === 1 ? `${marked[0].emoji || "✅"} ${marked[0].name}: o Toba já marcou` : `O Toba marcou ${marked.length} tarefas`}` });
+  return marked.length;
+}
+
 // Já entra no load (antes do routine-core ler o banco e antes do portal/Perfil
 // desenharem) e de novo sempre que o app volta pra frente. Os ouvintes daqui
 // são registrados antes dos das páginas, então elas já redesenham com o feito.

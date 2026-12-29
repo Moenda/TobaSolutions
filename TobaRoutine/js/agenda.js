@@ -493,7 +493,12 @@ function onRoutineDataSaved() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") renderAgenda();
+  if (document.visibilityState !== "visible") return;
+  routineAbsorbAuto();
+  renderAgenda();
+});
+document.addEventListener("toba:cloud-ok", () => {
+  if (routineAbsorbAuto()) renderAgenda();
 });
 
 tobaActions({
@@ -509,5 +514,6 @@ tobaActions({
 });
 
 bindAgendaSwipe();
+routineAbsorbAuto(); // 🤖 v2.92
 renderAgenda();
 startAgendaClock();

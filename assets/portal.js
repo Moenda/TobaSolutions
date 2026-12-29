@@ -875,6 +875,7 @@ function renderPortalPending() {
 }
 
 function renderPortalPanels() {
+  routineAbsorbAuto(); // 🤖 v2.92: treinou, pesou, anotou a dieta = a tarefa já aparece feita
   renderPortalPending();
   renderBankCard(getBankCardConfig());
   const healthCfg = getHealthCardConfig();
@@ -1095,6 +1096,9 @@ document.addEventListener("DOMContentLoaded", () => {
 // reaproveitar a página antiga; redesenha os números dos cards.
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) renderPortalPanels();
+});
+document.addEventListener("toba:cloud-ok", () => {
+  if (routineAbsorbAuto()) renderPortalPanels();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") renderPortalPanels();

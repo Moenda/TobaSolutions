@@ -106,6 +106,13 @@ function tobaCloudWriteState(state) {
   }
 }
 
+// v2.92: dá pra gravar SOZINHO (sem toque da pessoa) sem risco de passar por cima da nuvem?
+// Sem conta: sim. Com conta: só se conferiu com ela agora há pouco (o conflito é "o mais novo ganha").
+function tobaCloudSettled() {
+  if (!tobaCloudReadState().uid) return true;
+  return TOBA_CLOUD.status === "ok" && Date.now() - (Number(TOBA_CLOUD.lastSync) || 0) < 120000;
+}
+
 /* ---------------------------------------------------------------------
  * Percebe gravações nas chaves sincronizadas (sem mexer nos cores)
  * ------------------------------------------------------------------- */
@@ -573,6 +580,7 @@ async function tobaCloudRunSync(reason) {
   TOBA_CLOUD.status = "ok";
   tobaCloudRender();
 
+  if (!pulled) document.dispatchEvent(new Event("toba:cloud-ok")); // v2.92 (desceu algo = a página recarrega)
   if (pulled) tobaCloudReloadAfterPull(plan.conflictCopy.length > 0);
   else if (reason === "manual") tobaToast("☁️ Tudo em dia com a nuvem");
 }
