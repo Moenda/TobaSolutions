@@ -31,7 +31,8 @@
   --gold-2: #e3b341;
   --coral: #ff7b72;
   --btn-green: #238636;
-  --btn-green-hover: #2ea043;
+  --btn-green-hover: #2ea043; /* só borda e brilho: letra branca nele não passa de 3,4 de contraste */
+  --btn-green-2: #1b6f2d;
   --btn-red: #da3633;
 
   --accent: var(--blue);
@@ -230,7 +231,7 @@ a {
   gap: 4px;
   padding: 0 0.8rem;
   border-radius: var(--radius);
-  background: linear-gradient(180deg, var(--btn-green-hover), var(--btn-green));
+  background: linear-gradient(180deg, var(--btn-green), var(--btn-green-2));
   border: 1px solid var(--btn-green-hover);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(46, 160, 67, 0.22);
   color: #fff;
@@ -248,7 +249,7 @@ a {
 }
 
 .toba-add-btn:hover {
-  background: var(--btn-green-hover);
+  background: var(--btn-green);
 }
 
 /* ---------------------------------------------------------------------
@@ -281,11 +282,11 @@ a {
 
 .btn:hover,
 .btn-primary:hover {
-  background: var(--btn-green-hover);
+  background: var(--btn-green);
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, var(--btn-green-hover), var(--btn-green));
+  background: linear-gradient(180deg, var(--btn-green), var(--btn-green-2));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   color: #fff;
 }

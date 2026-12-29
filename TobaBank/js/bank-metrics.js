@@ -58,6 +58,18 @@ function calcBankActiveInstallments(bankDb, monthKey) {
   return result;
 }
 
+// Orçamento por dia de um mês (v2.99): o do próprio mês; se ele ainda não tem,
+// vale o do último mês que teve (virou o mês, o orçamento continua).
+// Zero gravado de propósito é zero: não puxa o de antes.
+// Devolve { value, from }: from = "AAAA-MM" de onde veio, ou "" se é do próprio mês.
+function calcBankDailyBudget(bankDb, monthKey) {
+  const months = bankDb.months || {};
+  const has = (key) => months[key] && months[key].dailyBudget !== undefined && months[key].dailyBudget !== null;
+  if (has(monthKey)) return { value: Number(months[monthKey].dailyBudget) || 0, from: "" };
+  const from = Object.keys(months).filter((key) => key < monthKey && has(key)).sort().pop() || "";
+  return { value: from ? Number(months[from].dailyBudget) || 0 : 0, from };
+}
+
 // Resumo do mês atual (o mesmo que aparece no topo do Gastos).
 function calcBankMonthSummary(bankDb, now = new Date()) {
   const year = now.getFullYear();
@@ -68,8 +80,7 @@ function calcBankMonthSummary(bankDb, now = new Date()) {
   const totalDaysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const effectiveDays = calcBankEffectiveDays(bankDb, year, monthIndex);
 
-  const baseDailyBudget =
-    Number((bankDb.months || {})[monthKey]?.dailyBudget) || 0;
+  const baseDailyBudget = calcBankDailyBudget(bankDb, monthKey).value;
   const grossMonthlyBudget = baseDailyBudget * effectiveDays;
 
   const activeInstallments = calcBankActiveInstallments(bankDb, monthKey);
@@ -181,7 +192,7 @@ function calcBankMonthSummary(bankDb, now = new Date()) {
     baseDailyBudget, grossMonthlyBudget, netDailyBudget,
     activeInstallments, monthInstallmentsTotal,
     fixedTotal, dailyFixedDeduction, dailyInstallmentDeduction,
-    monthTransactions, monthlySpentVista, todaySpent,
+    monthTransactions, monthlySpentVista, todaySpent, spentByDay,
     varSpent, totalMonthlySpent,
     diasPassados, diasRestantes, mediaDiariaVista, mediaDiariaTotal,
     projecaoRestanteVista, projecaoTotalMes, sobraPrevista,

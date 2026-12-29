@@ -33,7 +33,7 @@
     </header>
 
     <nav class="tab-nav" aria-label="Seções do Gastos">
-      <button type="button" class="tab-btn active" id="tabBtnCurrent" data-click="switchTab" data-tab="current">📅 Mês</button>
+      <button type="button" class="tab-btn active" id="tabBtnCurrent" aria-current="true" data-click="switchTab" data-tab="current">📅 Mês</button>
       <button type="button" class="tab-btn" id="tabBtnInstallments" data-click="switchTab" data-tab="installments">💳 Parcelas</button>
       <button type="button" class="tab-btn" id="tabBtnFixed" data-click="switchTab" data-tab="fixed">🔄 Fixos</button>
       <button type="button" class="tab-btn" id="tabBtnHistory" data-click="switchTab" data-tab="history">📜 Meses</button>
@@ -47,77 +47,80 @@
         <span class="month-days" id="dashHeaderRestantes">-- dias pela frente</span>
       </div>
 
-      <div class="advice-banner" id="adviceBanner" role="status">
-        <span>🦶</span>
-        <div id="adviceText">Economize nos próximos dias para voltar pro verde!</div>
+      <!-- Mês novo: o orçamento continua o do mês passado, e aqui dá pra trocar -->
+      <div class="budget-note" id="budgetNote" hidden>
+        <p id="budgetNoteText"></p>
+        <button type="button" class="budget-note-btn" data-click="editBudget">Trocar</button>
+        <button type="button" class="budget-note-btn is-ok" data-click="keepBudget">Tá certo</button>
       </div>
 
-      <!-- Card principal: sobra prevista do mês -->
-      <div class="card toba-hero hero-card" id="heroCard">
-        <div class="toba-hero-main">
-          <!-- Anel do mês: uma fatia por categoria, o vazio é o que sobra do orçamento -->
-          <div id="heroRing"></div>
-          <div class="toba-hero-side">
-            <div class="toba-hero-top">
-              <span class="toba-hero-label">Vai sobrar</span>
-              <button type="button" class="round-btn" data-click="openSobraHelp" aria-label="Como calculamos a sobra?">?</button>
-            </div>
-            <div class="toba-hero-big hero-value" id="dashSobraHero">R$ 0,00</div>
-            <div class="toba-hero-line">Gasto médio <b id="dashSobraSubHero">R$ 0,00/dia</b></div>
+      <!-- Sem orçamento (primeiro uso) ou trocando ele -->
+      <form class="card budget-ask" id="budgetAsk" data-submit="saveBudgetAsk" hidden>
+        <label for="budgetAskInput">Quanto dá pra gastar por dia?</label>
+        <div class="money-field">
+          <span aria-hidden="true">R$</span>
+          <input type="text" inputmode="numeric" id="budgetAskInput" class="smart-money" placeholder="0,00" autocomplete="off" data-input="previewBudget" />
+        </div>
+        <p id="budgetAskPreview" role="status"></p>
+        <p id="budgetAskSpent"></p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-grow-1" id="budgetAskCancel" data-click="cancelBudget" hidden>Deixa assim</button>
+          <button type="submit" class="btn btn-primary btn-grow-2" id="budgetAskSave">Começar a contar</button>
+        </div>
+      </form>
+
+      <!-- 👛 Carteira de hoje -->
+      <section class="card wallet" id="heroCard" aria-labelledby="walletTitle">
+        <h2 class="wallet-title" id="walletTitle">Hoje dá pra gastar</h2>
+        <div class="wallet-amount" id="walletAmount">R$ 0,00</div>
+        <p class="wallet-line" id="walletLine"></p>
+
+        <div class="wallet-days" id="walletDays">
+          <div class="wallet-plot">
+            <div class="wallet-limit" id="walletLimit"></div>
+            <div class="wallet-cols" id="walletCols" aria-hidden="true"></div>
+            <span class="wallet-picked" id="walletPicked" aria-hidden="true"></span>
+            <input type="range" class="wallet-range" id="walletRange" min="1" max="31" step="1" aria-label="Ver o gasto de um dia do mês" data-input="pickWalletDay" />
+          </div>
+          <div class="wallet-foot">
+            <span id="walletDayInfo"></span>
+            <span id="walletFits"></span>
           </div>
         </div>
 
-        <div class="hero-progress" data-click="openSobraHelp" role="button" aria-label="Ver o ritmo do orçamento">
-          <div class="hero-progress-row">
-            <span><b id="dashVarSpentHero">R$ 0,00</b> gastos</span>
+        <button type="button" class="hero-progress" data-click="openSobraHelp">
+          <span class="hero-progress-row">
+            <span><b id="dashVarSpentHero">R$ 0,00</b> no mês</span>
             <span id="dashLimitHero">de R$ 0,00</span>
-          </div>
+          </span>
           <!-- v2.07: risquinho = onde o gasto devia estar hoje (ritmo do orçamento) -->
-          <div class="hero-bar">
-            <div class="progress-track">
-              <div class="progress-fill" id="heroProgressBar"></div>
-              <div class="hero-bar-over" id="heroProgressOver"></div>
-            </div>
-            <div class="hero-pace-mark" id="heroPaceMark" hidden></div>
-          </div>
-          <div class="hero-pace" id="heroPaceLine" hidden>
-            <span class="hero-pace-target">📍 Devia estar em <b id="heroPaceValue">R$ 0,00</b></span>
-            <span class="hero-pace-diff" id="heroPaceDiff"></span>
-          </div>
-        </div>
-
-        <div class="toba-stats hero-stats">
-          <div class="toba-stat">
-            <span class="toba-stat-label">💵 Livre hoje</span>
-            <span class="toba-stat-value" id="dashAvailableHero">R$ 0,00</span>
-          </div>
-          <div class="toba-stat">
-            <span class="toba-stat-label">🐖 Cofre do mês</span>
-            <span class="toba-stat-value text-green" id="dashVaultHero">R$ 0,00</span>
-          </div>
-          <div class="toba-stat">
-            <span class="toba-stat-label">💳 Parcelas/dia</span>
-            <span class="toba-stat-value text-red" id="dashDailyInstHero">-R$ 0,00</span>
-          </div>
-          <div class="toba-stat">
-            <span class="toba-stat-label">🔄 Fixos/dia</span>
-            <span class="toba-stat-value text-red" id="dashDailyFixedHero">-R$ 0,00</span>
-          </div>
-        </div>
-      </div>
+          <span class="hero-bar">
+            <span class="progress-track">
+              <span class="progress-fill" id="heroProgressBar"></span>
+              <span class="hero-bar-over" id="heroProgressOver"></span>
+            </span>
+            <span class="hero-pace-mark" id="heroPaceMark" hidden></span>
+          </span>
+          <span class="hero-pace" id="heroPaceLine" hidden>📍 Pelo ritmo, devia estar em <b id="heroPaceValue">R$ 0,00</b></span>
+          <span class="wallet-row"><span>🐖 Cofre até hoje<small id="dashVaultHint"></small></span><b id="dashVaultHero">R$ 0,00</b></span>
+          <span class="wallet-row"><span>🔮 Previsão pro dia <i id="dashLastDay">30</i><small id="dashSobraHint"></small></span><b id="dashSobraHero">R$ 0,00</b></span>
+          <span class="wallet-more">Ver a conta toda</span>
+        </button>
+      </section>
 
       <div class="acc-card expanded" id="homeCatCard">
-        <button type="button" class="acc-header" data-click="toggleCard" data-target="homeCatCard">
+        <button type="button" class="acc-header" data-click="toggleCard" data-target="homeCatCard" aria-expanded="true">
           <span class="acc-title">📊 Gastos por categoria</span>
           <span class="acc-arrow">▼</span>
         </button>
         <div class="acc-body">
           <div id="categoryBarsContainer"></div>
+          <p class="cat-note" id="categoryNote">Parte de cada categoria nas compras e parcelas do mês. As contas fixas ficam fora.</p>
         </div>
       </div>
 
       <div class="acc-card" id="homeInstCard">
-        <button type="button" class="acc-header" data-click="toggleCard" data-target="homeInstCard">
+        <button type="button" class="acc-header" data-click="toggleCard" data-target="homeInstCard" aria-expanded="false">
           <span class="acc-title">💳 Parcelas do mês <span class="acc-count" id="homeInstCount">0</span></span>
           <span class="acc-arrow">▼</span>
         </button>
@@ -127,7 +130,7 @@
       </div>
 
       <div class="acc-card expanded" id="homeTransCard">
-        <button type="button" class="acc-header" data-click="toggleCard" data-target="homeTransCard">
+        <button type="button" class="acc-header" data-click="toggleCard" data-target="homeTransCard" aria-expanded="true">
           <span class="acc-title">💸 Lançamentos do mês <span class="acc-count" id="homeTransCount">0</span></span>
           <span class="acc-arrow">▼</span>
         </button>
@@ -141,7 +144,7 @@
     <section class="tab-content" id="tabInstallments">
       <div class="toba-stats section-stats">
         <div class="toba-stat">
-          <span class="toba-stat-label">Parcelas deste mês</span>
+          <span class="toba-stat-label">Parcelas do mês</span>
           <span class="toba-stat-value text-red" id="instMonthlyTotal">R$ 0,00</span>
           <span class="toba-stat-sub" id="instDailyDeductionSub">-R$ 0,00/dia</span>
         </div>
@@ -189,6 +192,13 @@
       <div class="section-title is-first">📂 Meses fechados</div>
       <div id="historyContainer"></div>
     </section>
+  </div>
+
+  <button type="button" class="floating-add" id="floatingAdd" data-click="newExpense" hidden>+ Gasto</button>
+
+  <div class="undo-bar" id="undoBar" role="status" hidden>
+    <span id="undoText"></span>
+    <button type="button" data-click="undoDeleteExpense">Desfazer</button>
   </div>
 
   <!-- Itens da página que aparecem na ⚙️ (o resto vem do toba-common.js) -->
@@ -285,7 +295,7 @@
   <div class="toba-modal" id="modalSobra">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
-        <h3>🧮 Como calculamos a sobra?</h3>
+        <h3>🧮 De onde vem essa conta?</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
       <div id="detalhesMathSobra"></div>
@@ -348,13 +358,27 @@
         <p class="pending-form-hint" id="expensePendingHint" hidden></p>
 
         <div class="form-group">
-          <label for="expenseDescInput">Descrição</label>
-          <input type="text" id="expenseDescInput" class="form-control" placeholder="Ex: Almoço, Uber..." required />
+          <label for="expenseAmountInput" id="amountLabel">Quanto foi?</label>
+          <div class="money-field">
+            <span aria-hidden="true">R$</span>
+            <input type="text" inputmode="numeric" id="expenseAmountInput" class="smart-money" placeholder="0,00" autocomplete="off" required data-input="updateInstallmentPreview" />
+          </div>
         </div>
 
         <div class="form-group">
-          <label for="expenseAmountInput" id="amountLabel">Valor do gasto (R$)</label>
-          <input type="text" inputmode="numeric" id="expenseAmountInput" class="form-control smart-money" placeholder="0,00" required data-input="updateInstallmentPreview" />
+          <label>Categoria</label>
+          <input type="hidden" id="expenseCategorySelect" value="comida" />
+          <button type="button" class="category-field" data-click="pickExpenseCategory" data-target="expenseCategorySelect"></button>
+        </div>
+
+        <div class="form-group">
+          <label for="expenseDescInput">Descrição <small>(se quiser)</small></label>
+          <input type="text" id="expenseDescInput" class="form-control" placeholder="Ex: Almoço com a tropa" autocomplete="off" data-input="guessWhileTyping" />
+        </div>
+
+        <div class="form-group">
+          <label for="expenseDateInput" id="expenseDateLabel">Quando foi?</label>
+          <input type="date" id="expenseDateInput" class="form-control" required />
         </div>
 
         <div class="form-group" id="installmentCheckboxGroup">
@@ -370,17 +394,6 @@
             <input type="number" id="installmentCountInput" class="form-control" min="2" max="72" value="2" placeholder="Ex: 10" data-input="updateInstallmentPreview" />
           </div>
           <div class="installment-preview" id="installmentCalcPreview">Valor de cada parcela: R$ 0,00</div>
-        </div>
-
-        <div class="form-group">
-          <label>Categoria</label>
-          <input type="hidden" id="expenseCategorySelect" value="comida" />
-          <button type="button" class="category-field" data-click="openCategoryPicker" data-target="expenseCategorySelect"></button>
-        </div>
-
-        <div class="form-group">
-          <label for="expenseDateInput">Data do gasto / 1ª parcela</label>
-          <input type="date" id="expenseDateInput" class="form-control" required />
         </div>
 
         <div class="toba-sheet-footer">

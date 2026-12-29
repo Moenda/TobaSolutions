@@ -317,6 +317,22 @@ document.addEventListener("submit", (event) => {
   runTobaAction(form.dataset.submit, form, event);
 });
 
+// Com uma folha aberta, o Tab dá a volta dentro dela em vez de ir pra tela de trás.
+function keepTabInModal(event) {
+  const sheet = [...document.querySelectorAll(".toba-modal.active > .toba-sheet")].pop();
+  if (!sheet) return;
+  const items = [...sheet.querySelectorAll("a[href], button, input, select, textarea, [tabindex='0']")]
+    .filter((el) => !el.disabled && el.type !== "hidden" && el.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const inside = sheet.contains(document.activeElement);
+  if (event.shiftKey ? !inside || document.activeElement === first : !inside || document.activeElement === last) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+}
+
 // Elementos clicáveis que não são <button>/<a> (cards, linhas) também
 // respondem ao Enter/Espaço do teclado.
 document.addEventListener("keydown", (event) => {
@@ -327,6 +343,10 @@ document.addEventListener("keydown", (event) => {
       if (top.id === "tobaDialog") resolveTobaDialog(false);
       else closeTobaModal(top.id);
     }
+    return;
+  }
+  if (event.key === "Tab") {
+    keepTabInModal(event);
     return;
   }
   if (event.key !== "Enter" && event.key !== " ") return;
@@ -364,7 +384,16 @@ function openTobaModal(id) {
   document.body.appendChild(modal);
   modal.classList.add("active");
   const sheet = modal.querySelector(".toba-sheet");
-  if (sheet) sheet.scrollTop = 0;
+  if (!sheet) return;
+  sheet.scrollTop = 0;
+  // Leitor de tela: anuncia que é uma janela e o nome dela
+  sheet.setAttribute("role", "dialog");
+  sheet.setAttribute("aria-modal", "true");
+  const title = sheet.querySelector("h3");
+  if (title) {
+    if (!title.id) title.id = `${id}Title`;
+    sheet.setAttribute("aria-labelledby", title.id);
+  }
 }
 
 function closeTobaModal(id) {
@@ -449,6 +478,7 @@ function tobaToast(text) {
 // Várias gravações seguidas (digitando o orçamento) viram um aviso só.
 function tobaSaved(text = "Salvo ✓") {
   clearTimeout(tobaSavedTimer);
+  if (!text) return; // quem chamou já deu o recado do jeito dele
   tobaSavedTimer = setTimeout(() => tobaToast(text), 250);
 }
 
@@ -869,7 +899,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v2.99";
+const TOBA_PATCH_VERSION = "v3.00";
 
 // v2.21: faxina de chave que ninguém lê mais (só apaga, nunca é dado do usuário).
 // toba_mapbox_state = plano B do mapa clássico do Drive (v1.69), sem uso desde v1.70.

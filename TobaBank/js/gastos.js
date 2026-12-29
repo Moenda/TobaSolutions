@@ -43,7 +43,12 @@ function getActiveInstallmentsForMonth(monthKey) {
 function switchTab(tabName) {
   document
     .querySelectorAll(".tab-btn")
-    .forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
+    .forEach((btn) => {
+      const on = btn.dataset.tab === tabName;
+      btn.classList.toggle("active", on);
+      if (on) btn.setAttribute("aria-current", "true");
+      else btn.removeAttribute("aria-current");
+    });
   document
     .querySelectorAll(".tab-content")
     .forEach((tab) => tab.classList.remove("active"));
@@ -63,147 +68,302 @@ function switchTab(tabName) {
   }
 }
 
-// Faixa vermelha em cima do card: Livre hoje negativo = quantos dias sem
-// gastar até voltar pro verde (recoveryDays em bank-metrics.js).
-function renderJacaBanner(summary) {
-  const banner = document.getElementById("adviceBanner");
-  const text = document.getElementById("adviceText");
-  if (!banner || !text) return;
-  const { todayAvailable, recoveryDays, recoveryInMonth, diasRestantes } = summary;
-  banner.classList.toggle("active", todayAvailable < 0);
-  if (todayAvailable >= 0) return;
-  const debt = formatCurrency(-todayAvailable);
-  if (!recoveryDays) {
-    text.innerHTML = `<b>Eita pai, pisou na jaca.</b> Tá ${debt} no vermelho hoje. Segura a carteira 🫣`;
-  } else if (recoveryInMonth) {
-    const days = recoveryDays === 1 ? "1 dia" : `${recoveryDays} dias`;
-    text.innerHTML = `<b>Eita pai, pisou na jaca.</b> Economize por ${days} pra voltar pro verdin 🤑`;
-  } else {
-    const left = diasRestantes === 1 ? "1 dia" : `${diasRestantes} dias`;
-    text.innerHTML = `<b>Eita pai, pisou na jaca.</b> Nem zerando os gastos dá pra voltar pro verdin esse mês. Só a virada te salva (faltam ${left}) 🙏`;
+// Muda o banco e grava. Não gravou? Volta tudo como estava, pra tela nunca
+// mostrar uma coisa que não foi salva. Devolve true se gravou.
+function bankCommit(change) {
+  if (!isDbLoaded) {
+    showPageMessage("O banco deste aparelho não abriu direito, então nada foi gravado.", { title: "Não salvou", icon: "🛡️" });
+    return false;
   }
+  const before = JSON.stringify(db);
+  change();
+  if (saveDatabase()) return true;
+  db = JSON.parse(before);
+  onBankDataSaved();
+  return false;
+}
+
+// Virou o mês: o orçamento do último mês continua valendo. Fica no mês novo com
+// budgetFrom = de onde veio (pro aviso) e vai pro banco na próxima gravação.
+function inheritMonthBudget(monthKey) {
+  const { value, from } = calcBankDailyBudget(db, monthKey);
+  if (!from || value <= 0) return;
+  if (!db.months[monthKey]) db.months[monthKey] = {};
+  db.months[monthKey].dailyBudget = value;
+  db.months[monthKey].budgetFrom = from;
 }
 
 function renderDashboard() {
   const now = new Date();
   const currentMonthKey = getCurrentMonthKey();
-  const monthFormatted = formatMonthYearLabel(
-    now.getFullYear(),
-    now.getMonth(),
-  );
 
   // Mantém o snapshot dos gastos fixos do mês (usado pelo histórico).
   getFixedExpensesForMonth(currentMonthKey);
+  inheritMonthBudget(currentMonthKey);
 
   // Mesmo cálculo do card do Toba Bank no portal (bank-metrics.js).
   const summary = calcBankMonthSummary(db, now);
-  const {
-    monthlySpentVista, monthInstallmentsTotal, fixedTotal, grossMonthlyBudget,
-    diasPassados, diasRestantes, mediaDiariaVista, mediaDiariaTotal,
-    dailyFixedDeduction, dailyInstallmentDeduction,
-    projecaoRestanteVista, projecaoTotalMes, sobraPrevista,
-    totalMonthlySpent, vaultBalance, todayAvailable,
-    netDailyBudget, ritmoHoje, ritmoDiff,
-  } = summary;
-  const currentMonthTransactions = summary.monthTransactions;
-  const activeInstallmentsMonth = summary.activeInstallments;
+  window.dadosSobra = summary;
 
-  window.dadosSobra = {
-    monthlySpentVista, monthInstallmentsTotal, fixedTotal, grossMonthlyBudget,
-    diasPassados, diasRestantes, mediaDiariaVista, mediaDiariaTotal,
-    dailyFixedDeduction, dailyInstallmentDeduction,
-    projecaoRestanteVista, projecaoTotalMes, sobraPrevista,
-    totalMonthlySpent, netDailyBudget, ritmoHoje, ritmoDiff,
-  };
+  setText("dashMonthBadge", formatMonthYearLabel(now.getFullYear(), now.getMonth()));
+  const left = summary.diasRestantes;
+  setText("dashHeaderRestantes", left === 0 ? "Último dia do mês!" : left === 1 ? "Falta 1 dia" : `Faltam ${left} dias`);
 
-  document.getElementById("dashMonthBadge").innerText = monthFormatted;
+  renderBudgetNote(currentMonthKey, summary);
+  renderBudgetAsk(summary);
+  renderWallet(summary);
 
-  // ==============================================
-  // INJEÇÃO DE DADOS NO CARD REI (HERO CARD)
-  // ==============================================
-
-  // 1. Sobra Prevista Hero (Topo)
-  const sobraHeroEl = document.getElementById("dashSobraHero");
-  sobraHeroEl.innerText = formatCurrency(sobraPrevista);
-  sobraHeroEl.classList.toggle("is-long", sobraHeroEl.innerText.length > 12);
-  sobraHeroEl.style.color = sobraPrevista >= 0 ? '#3fb950' : '#f85149';
-
-  document.getElementById("heroCard").style.setProperty("--accent", sobraPrevista >= 0 ? "var(--green)" : "var(--red)");
-
-  // Subtexto da Sobra e Dias Restantes no Topo
-  document.getElementById("dashSobraSubHero").innerText = `${formatCurrency(mediaDiariaTotal)}/dia`;
-  document.getElementById("dashHeaderRestantes").innerText =
-    diasRestantes === 1 ? "último dia do mês!" : `${diasRestantes} dias pela frente`;
-
-  // 2. Barra de Progresso (Orçamento Total)
-  document.getElementById("dashVarSpentHero").innerText = formatCurrency(totalMonthlySpent);
-  document.getElementById("dashLimitHero").innerText = `de ${formatCurrency(grossMonthlyBudget)}`;
-
-  const percentGasto = grossMonthlyBudget > 0 ? (totalMonthlySpent / grossMonthlyBudget) * 100 : 0;
-  const barraEl = document.getElementById("heroProgressBar");
-  barraEl.style.width = `${Math.min(percentGasto, 100)}%`;
-
-  renderHeroPace(summary, percentGasto);
-
-  // Faixa "pisou na jaca" em cima do card (Livre hoje negativo)
-  renderJacaBanner(summary);
-
-  // 3. Pílulas Inferiores
-  const availableHeroEl = document.getElementById("dashAvailableHero");
-  if (availableHeroEl) {
-    availableHeroEl.innerText = formatCurrency(todayAvailable);
-    availableHeroEl.className = `toba-stat-value ${todayAvailable >= 0 ? "text-neutral" : "text-red"}`;
-  }
-
-  // Facada Diária com números em vermelho e rótulos brancos em PT-BR
-  const dailyInstEl = document.getElementById("dashDailyInstHero");
-  if (dailyInstEl) {
-    dailyInstEl.innerText = `${dailyInstallmentDeduction > 0 ? "-" : ""}${formatCurrency(dailyInstallmentDeduction)}`;
-  }
-
-  const dailyFixedEl = document.getElementById("dashDailyFixedHero");
-  if (dailyFixedEl) {
-    dailyFixedEl.innerText = `${dailyFixedDeduction > 0 ? "-" : ""}${formatCurrency(dailyFixedDeduction)}`;
-  }
-
-  const vaultHeroEl = document.getElementById("dashVaultHero");
-  if (vaultHeroEl) {
-    vaultHeroEl.innerText = formatCurrency(vaultBalance);
-    vaultHeroEl.className = `toba-stat-value ${vaultBalance >= 0 ? "text-green" : "text-red"}`;
-  }
-
-  // RENDERIZAÇÃO OBRIGATÓRIA DAS SANFONAS E HISTÓRICOS ABAIXO
   // v1.83: parcelas do mês também entram no "Gastos por categoria"
   // (igual ao histórico dos meses). Só conta, nada é gravado.
   const monthCategoryItems = [
-    ...currentMonthTransactions,
-    ...activeInstallmentsMonth.map((p) => ({ category: p.category, amount: p.amount })),
+    ...summary.monthTransactions,
+    ...summary.activeInstallments.map((p) => ({ category: p.category, amount: p.amount })),
   ];
-  renderHeroRing(monthCategoryItems, summary);
-  renderCategoryBars(monthCategoryItems, monthlySpentVista + monthInstallmentsTotal, "categoryBarsContainer");
-  renderExpenseListWithInstallments(currentMonthTransactions, activeInstallmentsMonth);
+  renderCategoryBars(monthCategoryItems, summary.varSpent, "categoryBarsContainer");
+  document.getElementById("categoryNote").hidden = summary.varSpent <= 0;
+  renderExpenseListWithInstallments(summary.monthTransactions, summary.activeInstallments);
 }
 
-// 🍩 Anel do mês: categorias da maior pra menor (da 7ª em diante juntas) + os fixos.
-// O pedaço vazio é o que ainda sobra do orçamento.
-function renderHeroRing(items, summary) {
-  const byColor = {};
-  items.forEach((t) => {
-    const look = bankCategoryLook(t.category);
-    const slice = (byColor[look.name] = byColor[look.name] || { value: 0, color: look.color });
-    slice.value += Number(t.amount) || 0;
+/* ---------------------------------------------------------------------
+ * 👛 Carteira de hoje (v2.99): quanto dá pra gastar hoje, os dias do mês
+ * em colunas e a barra do mês. Só lê o resumo do bank-metrics.js.
+ * ------------------------------------------------------------------- */
+let budgetEditing = false; // "Trocar" tocado: mostra o campo do orçamento no lugar da carteira
+let walletDay = 0; // dia escolhido nas colunas (0 = hoje)
+
+function renderBudgetNote(monthKey, summary) {
+  const note = document.getElementById("budgetNote");
+  const from = (db.months[monthKey] || {}).budgetFrom;
+  note.hidden = !from || budgetEditing || summary.baseDailyBudget <= 0;
+  if (note.hidden) return;
+  const [y, m] = from.split("-").map(Number);
+  const name = formatMonthYearLabel(y, m - 1).split("/")[0].toLowerCase();
+  setText("budgetNoteText", `Mês novo, mesmo orçamento de ${name}: ${formatCurrency(summary.baseDailyBudget)} por dia.`);
+}
+
+// Sem orçamento não tem conta pra fazer: pergunta ali mesmo, sem bronca.
+function renderBudgetAsk(summary) {
+  const show = budgetEditing || summary.baseDailyBudget <= 0;
+  document.getElementById("budgetAsk").hidden = !show;
+  document.getElementById("heroCard").hidden = show;
+  if (!show) return;
+  document.getElementById("budgetAskCancel").hidden = !budgetEditing;
+  setText("budgetAskSave", budgetEditing ? "Salvar" : "Começar a contar");
+  setText("budgetAskSpent", summary.totalMonthlySpent > 0 ? `Esse mês já foram ${formatCurrency(summary.totalMonthlySpent)}, contando fixos e parcelas.` : "");
+  previewBudget();
+}
+
+function previewBudget() {
+  const now = new Date();
+  const value = getMoney("budgetAskInput");
+  const days = getEffectiveDaysInMonth(now.getFullYear(), now.getMonth());
+  setText("budgetAskPreview", value > 0
+    ? `Dá ${formatCurrency(value * days)} no mês (${days} dias).`
+    : "Conta tudo junto: aluguel, mercado, rolê. O Toba separa os fixos e as parcelas.");
+}
+
+function editBudget() {
+  budgetEditing = true;
+  const current = calcBankDailyBudget(db, getCurrentMonthKey()).value;
+  document.getElementById("budgetAskInput").value = current > 0 ? formatMoneyInput(current) : "";
+  renderDashboard();
+  document.getElementById("budgetAskInput").focus();
+}
+
+function cancelBudget() {
+  budgetEditing = false;
+  renderDashboard();
+}
+
+function setMonthBudget(value) {
+  const monthKey = getCurrentMonthKey();
+  if (!db.months[monthKey]) db.months[monthKey] = {};
+  db.months[monthKey].dailyBudget = value;
+  delete db.months[monthKey].budgetFrom;
+}
+
+function saveBudgetAsk() {
+  const value = getMoney("budgetAskInput");
+  if (value <= 0) {
+    showPageMessage("Quanto cabe por dia? Um chute já serve, dá pra mudar depois.", { title: "Faltou o valor", icon: "✍️" });
+    return;
+  }
+  const wasEditing = budgetEditing;
+  budgetEditing = false;
+  if (!bankCommit(() => setMonthBudget(value))) {
+    budgetEditing = wasEditing;
+    renderDashboard();
+  }
+}
+
+function keepBudget() {
+  bankCommit(() => { delete db.months[getCurrentMonthKey()].budgetFrom; });
+}
+
+// O valor grande rola do número antigo até o novo, pra dar pra ver o gasto saindo.
+let rollFrame = 0;
+let rollShown = null;
+let walletWasBroke = null;
+
+function rollMoney(el, to) {
+  cancelAnimationFrame(rollFrame);
+  const from = rollShown === null ? 0 : rollShown;
+  if (Math.abs(to - from) < 0.005 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    rollShown = to;
+    el.textContent = formatCurrency(to);
+    return;
+  }
+  let start = 0;
+  const step = (now) => {
+    start = start || now;
+    const t = Math.min((now - start) / 520, 1);
+    rollShown = t === 1 ? to : from + (to - from) * (1 - (1 - t) ** 4);
+    el.textContent = formatCurrency(rollShown);
+    if (t < 1) rollFrame = requestAnimationFrame(step);
+  };
+  el.textContent = formatCurrency(from);
+  rollFrame = requestAnimationFrame(step);
+}
+
+function renderWallet(summary) {
+  const {
+    todayAvailable, netDailyBudget, carryDebt, recoveryDays, recoveryInMonth, diasRestantes,
+    totalMonthlySpent, grossMonthlyBudget, sobraPrevista, vaultBalance,
+  } = summary;
+  const isBroke = todayAvailable < -0.005;
+  const card = document.getElementById("heroCard");
+  card.classList.toggle("is-broke", isBroke);
+
+  const amount = formatCurrency(isBroke ? todayAvailable : Math.max(todayAvailable, 0));
+  setText("walletTitle", isBroke ? "Eita pai, pisou na jaca 🦶" : todayAvailable < 0.005 ? "Hoje já deu" : "Hoje dá pra gastar");
+  const amountEl = document.getElementById("walletAmount");
+  rollMoney(amountEl, isBroke ? todayAvailable : Math.max(todayAvailable, 0));
+  // Acabou de estourar com este gasto: a carteira leva o pisão. Voltou pro verdin: respira.
+  if (walletWasBroke !== null && walletWasBroke !== isBroke) {
+    card.classList.remove("is-stomped", "is-relieved");
+    void card.offsetWidth; // recomeça a animação
+    card.classList.add(isBroke ? "is-stomped" : "is-relieved");
+  }
+  walletWasBroke = isBroke;
+  amountEl.classList.toggle("is-long", amount.length > 11);
+
+  let line;
+  if (isBroke) {
+    if (recoveryInMonth) {
+      line = `<b>${recoveryDays === 1 ? "1 dia" : `${recoveryDays} dias`} sem gastar</b> e volta pro verdin 🤑`;
+    } else if (recoveryDays) {
+      line = diasRestantes ? "Nem zerando os gastos volta pro verdin esse mês. Só a virada te salva 🙏" : "Amanhã vira o mês e a conta zera 🙏";
+    } else {
+      line = "Fixos e parcelas já comem o orçamento todo. Segura a carteira 🫣";
+    }
+  } else if (netDailyBudget <= 0) {
+    line = "Fixos e parcelas já comem o orçamento todo.";
+  } else if (carryDebt < -0.005) {
+    line = `Já tirei ${formatCurrency(-carryDebt)} que estourou nos dias de antes.`;
+  } else {
+    line = `dos <b>${formatCurrency(netDailyBudget)}</b> que cabem por dia`;
+  }
+  document.getElementById("walletLine").innerHTML = line;
+
+  renderWalletDays(summary);
+
+  // Barra do mês + risquinho do ritmo
+  setText("dashVarSpentHero", formatCurrency(totalMonthlySpent));
+  setText("dashLimitHero", `de ${formatCurrency(grossMonthlyBudget)}`);
+  const percentGasto = grossMonthlyBudget > 0 ? (totalMonthlySpent / grossMonthlyBudget) * 100 : 0;
+  document.getElementById("heroProgressBar").style.width = `${Math.min(percentGasto, 100)}%`;
+  renderHeroPace(summary, percentGasto);
+
+  setMoneyTone("dashVaultHero", vaultBalance);
+  setMoneyTone("dashSobraHero", sobraPrevista);
+  const now = new Date();
+  setText("dashLastDay", new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+  setText("dashVaultHint", vaultBalance < -0.005 ? "o que já passou do orçamento" : "o que já sobrou do orçamento");
+  setText("dashSobraHint", sobraPrevista < -0.005 ? "o que vai faltar nesse ritmo" : "o que vai sobrar nesse ritmo");
+}
+
+function setMoneyTone(id, value) {
+  const el = document.getElementById(id);
+  el.textContent = formatCurrency(Math.abs(value) < 0.005 ? 0 : value);
+  el.classList.toggle("text-red", value < -0.005);
+  el.classList.toggle("text-green", value >= -0.005);
+}
+
+const dayFits = (spent, net) => spent <= net + 0.005;
+
+// Uma coluna por dia. A linha tracejada é quanto cabe por dia: passou dela, estourou.
+// O <input type="range"> transparente por cima escolhe o dia (dedo, teclado e leitor de tela).
+function renderWalletDays(summary) {
+  const { totalDaysInMonth: total, spentByDay, monthKey, todayIso, netDailyBudget: net, diasPassados } = summary;
+  const box = document.getElementById("walletDays");
+  box.hidden = diasPassados <= 0;
+  if (box.hidden) return;
+  const today = Number(todayIso.slice(8));
+  const first = today - diasPassados + 1;
+  const spentOn = (d) => spentByDay[`${monthKey}-${String(d).padStart(2, "0")}`] || 0;
+  const biggest = Math.max(...Array.from({ length: today - first + 1 }, (_, i) => spentOn(first + i)), 0);
+  // Um dia gigante não pode achatar os outros: a coluna para em 2,5x o que cabe.
+  const top = net > 0 ? Math.min(Math.max(biggest, net * 1.6), net * 2.5) : biggest || 1;
+
+  const cols = document.getElementById("walletCols");
+  cols.style.setProperty("--n", total);
+  if (cols.children.length !== total) cols.innerHTML = "<i><b></b></i>".repeat(total);
+  let fits = 0;
+  [...cols.children].forEach((col, i) => {
+    const d = i + 1;
+    const spent = spentOn(d);
+    const lived = d >= first && d <= today;
+    const over = lived && !dayFits(spent, net);
+    if (lived && !over) fits += 1;
+    col.className = !lived ? "is-off" : over ? "is-over" : spent > 0 ? "is-ok" : "is-zero";
+    col.classList.toggle("is-today", d === today);
+    col.style.setProperty("--i", Math.max(d - first, 0));
+    col.firstChild.style.height = lived && spent > 0 ? `${Math.max((Math.min(spent, top) / top) * 100, 7)}%` : "";
   });
-  const slices = Object.values(byColor).sort((a, b) => b.value - a.value);
-  const parts = slices.slice(0, 6);
-  const others = slices.slice(6).reduce((sum, x) => sum + x.value, 0);
-  if (others > 0) parts.push({ value: others, color: "var(--muted)" });
-  if (summary.fixedTotal > 0) parts.push({ value: summary.fixedTotal, color: "color-mix(in srgb, var(--c-azul) 45%, var(--surface-3))" });
-  const budget = summary.grossMonthlyBudget;
-  const pct = budget > 0 ? `${Math.round((summary.totalMonthlySpent / budget) * 100)}%` : "--";
-  document.getElementById("heroRing").innerHTML = tobaRing({
-    parts, total: budget, top: "Gastou", value: pct, bottom: budget > 0 ? "do mês" : "sem orçamento",
-    label: `${formatCurrency(summary.totalMonthlySpent)} gastos de ${formatCurrency(budget)}`,
-  });
+  const limit = document.getElementById("walletLimit");
+  limit.hidden = net <= 0;
+  limit.style.bottom = `${(net / top) * 100}%`;
+
+  setText("walletFits", `${fits} de ${diasPassados} no verdin`);
+
+  const range = document.getElementById("walletRange");
+  range.max = total;
+  if (walletDay < first || walletDay > today) walletDay = 0;
+  range.value = walletDay || today;
+  renderWalletDay(summary);
+}
+
+function pickWalletDay(input) {
+  const today = Number(window.dadosSobra.todayIso.slice(8));
+  const first = today - window.dadosSobra.diasPassados + 1;
+  const day = Math.min(Math.max(Number(input.value), first), today);
+  input.value = day; // futuro ainda não tem o que contar
+  walletDay = day === today ? 0 : day;
+  renderWalletDay(window.dadosSobra);
+}
+
+function renderWalletDay({ monthKey, todayIso, spentByDay, netDailyBudget: net, totalDaysInMonth: total }) {
+  const today = Number(todayIso.slice(8));
+  const day = walletDay || today;
+  const iso = `${monthKey}-${String(day).padStart(2, "0")}`;
+  const spent = spentByDay[iso] || 0;
+  [...document.getElementById("walletCols").children].forEach((col, i) => col.classList.toggle("is-picked", i + 1 === day));
+  const mark = document.getElementById("walletPicked");
+  mark.textContent = day;
+  mark.style.left = `${((day - 0.5) / total) * 100}%`;
+  const verdict = spent <= 0 ? "zero gasto 😎" : dayFits(spent, net) ? `${formatCurrency(spent)}, coube` : `${formatCurrency(spent)}, passou ${formatCurrency(spent - Math.max(net, 0))}`;
+  const text = `${dayLabel(iso)}: ${verdict}`;
+  setText("walletDayInfo", text);
+  document.getElementById("walletRange").setAttribute("aria-valuetext", text);
+}
+
+// "Hoje", "Ontem" ou "Sáb, 12/12"
+function dayLabel(iso) {
+  const today = toIsoDate();
+  if (iso === today) return "Hoje";
+  if (iso === tobaAddDays(today, -1)) return "Ontem";
+  const week = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date(`${iso}T12:00:00`).getDay()];
+  return `${week}, ${isoToBrDate(iso).slice(0, 5)}`;
 }
 
 // v1.48: categoria tocada no "Gastos por categoria" da tela inicial filtra
@@ -309,10 +469,7 @@ function renderExpenseListWithInstallments(
     } else {
       transContainer.innerHTML = filtered.length === 0
         ? tobaEmpty("🧾", "Só parcela nessa categoria", "Nenhuma compra à vista dela no mês.", { compact: true })
-        : [...filtered]
-          .sort((a, b) => new Date(b.date) - new Date(a.date))
-          .map(transactionItemHtml)
-          .join("");
+        : transactionListHtml(filtered);
     }
   }
 
@@ -377,14 +534,27 @@ function setText(id, value) {
   if (el) el.textContent = value;
 }
 
+// Gastos à vista separados por dia, com o total quando tem mais de um. Mais novo primeiro.
+function transactionListHtml(list) {
+  const byDay = {};
+  [...list].reverse().forEach((t) => (byDay[t.date] = byDay[t.date] || []).push(t));
+  return Object.keys(byDay).sort().reverse().map((iso) => `
+    <div class="expense-day"><span>${dayLabel(iso)}</span>${byDay[iso].length > 1 ? `<b>${formatCurrency(byDay[iso].reduce((sum, t) => sum + (Number(t.amount) || 0), 0))}</b>` : ""}</div>
+    ${byDay[iso].map(transactionItemHtml).join("")}`).join("");
+}
+
 // Linha de um gasto à vista (abre a edição ao tocar)
 function transactionItemHtml(t) {
+  // Gasto sem descrição leva o nome da categoria: não repete embaixo
+  const cat = BANK_CATEGORIES[t.category];
+  const catName = cat ? cat.short || cat.name : bankCategoryLook(t.category).name;
+  const meta = catName === t.description ? "" : `<span class="expense-meta">${escapeHtml(catName)}</span>`;
   return `
     <div class="expense-item" role="button" tabindex="0" data-click="editExpense" data-id="${escapeHtml(t.id)}">
       ${bankCategoryIcon(t.category)}
       <div class="expense-details">
         <span class="expense-desc">${escapeHtml(t.description)}</span>
-        <span class="expense-meta">${escapeHtml(bankCategoryLook(t.category).name)} • ${isoToBrDate(t.date).slice(0, 5)}</span>
+        ${meta}
       </div>
       <span class="expense-amount-value">-${formatCurrency(t.amount)}</span>
     </div>`;
@@ -525,6 +695,39 @@ function renderInstallments() {
   }
 }
 
+// Rascunho do gasto novo: só na memória, até salvar ou sair da página.
+let expenseDraft = null;
+let expenseSaved = false;
+
+function keepExpenseDraft() {
+  if (document.getElementById("expenseIdInput").value) return; // editando: o gasto já tá guardado
+  const value = (inputId) => document.getElementById(inputId).value;
+  const hasText = value("expenseAmountInput") || value("expenseDescInput").trim();
+  expenseDraft = expenseSaved || !hasText ? null : {
+    amount: value("expenseAmountInput"),
+    desc: value("expenseDescInput"),
+    date: value("expenseDateInput"),
+    category: value("expenseCategorySelect"),
+    parcel: document.getElementById("isInstallmentCheckbox").checked,
+    count: value("installmentCountInput"),
+  };
+}
+
+// Categoria escolhida no dedo não muda mais sozinha com a descrição.
+let expenseCategoryTouched = false;
+
+function setExpenseCategory(category, touched = false) {
+  expenseCategoryTouched = touched;
+  setCategoryField("expenseCategorySelect", category);
+}
+
+// Escreveu "uber"? A categoria acompanha, até você escolher uma no dedo.
+function guessWhileTyping(input) {
+  if (expenseCategoryTouched || document.getElementById("expenseIdInput").value || input.value.trim().length < 3) return;
+  const guess = guessExpenseCategory(input.value);
+  if (guess !== "outros") setExpenseCategory(guess);
+}
+
 function openExpenseModal(id = null, presetDateIso = null) {
   const modal = document.getElementById("expenseModal");
   const title = document.getElementById("expenseModalTitle");
@@ -545,7 +748,7 @@ function openExpenseModal(id = null, presetDateIso = null) {
     idInput.value = item.id;
     descInput.value = item.description;
     amountInput.value = formatMoneyInput(item.amount);
-    setCategoryField("expenseCategorySelect", item.category);
+    setExpenseCategory(item.category);
     dateInput.value = item.date;
     instGroupEl.hidden = true;
     isInstCheckbox.checked = false;
@@ -555,40 +758,76 @@ function openExpenseModal(id = null, presetDateIso = null) {
     idInput.value = "";
     descInput.value = "";
     amountInput.value = "";
-    setCategoryField("expenseCategorySelect", "comida");
+    setExpenseCategory("comida");
     dateInput.value = presetDateIso || toIsoDate();
     instGroupEl.hidden = false;
     isInstCheckbox.checked = false;
     if (deleteBtn) deleteBtn.hidden = true;
   }
 
+  // Fechou sem querer no meio do preenchimento? Volta de onde parou.
+  if (!id && !presetDateIso && expenseDraft) {
+    amountInput.value = expenseDraft.amount;
+    descInput.value = expenseDraft.desc;
+    dateInput.value = expenseDraft.date;
+    isInstCheckbox.checked = expenseDraft.parcel;
+    document.getElementById("installmentCountInput").value = expenseDraft.count;
+    setExpenseCategory(expenseDraft.category, true);
+    const hint = document.getElementById("expensePendingHint");
+    hint.textContent = "📝 Voltou de onde você parou.";
+    hint.hidden = false;
+  }
+  expenseSaved = false;
+
   toggleInstallmentFields();
   openTobaModal(modal.id);
-  setTimeout(() => descInput.focus(), 100);
+  setTimeout(() => amountInput.focus(), 100);
 }
 
-async function deleteExpenseFromModal() {
+// Apaga na hora e deixa o "Desfazer" por uns segundos.
+let undoExpense = null; // { item, index }
+let undoTimer = null;
+
+function deleteExpenseFromModal() {
   const id = document.getElementById("expenseIdInput").value;
-  if (!id) return;
-  const confirmed = await showPageMessage("Esse gasto vai sumir do mês. Bora?", {
-    title: "Apagar gasto?", icon: "🗑️", confirm: true, confirmLabel: "Apagar",
-  });
-  if (!confirmed) return;
-  db.transactions = db.transactions.filter(
-    (t) => String(t.id) !== String(id),
-  );
-  saveDatabase();
+  const index = db.transactions.findIndex((t) => String(t.id) === String(id));
+  if (!id || index === -1) return;
+  const item = db.transactions[index];
+  if (!bankCommit(() => db.transactions.splice(index, 1))) return;
   closeTobaModal("expenseModal");
+  tobaSaved(""); // o aviso com Desfazer já diz tudo
+  undoExpense = { item, index };
+  setText("undoText", `Apagou ${formatCurrency(item.amount)} · ${item.description}`);
+  document.getElementById("undoBar").hidden = false;
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndo, 7000);
+}
+
+function hideUndo() {
+  clearTimeout(undoTimer);
+  undoExpense = null;
+  document.getElementById("undoBar").hidden = true;
+}
+
+function undoDeleteExpense() {
+  if (!undoExpense) return;
+  const { item, index } = undoExpense;
+  if (bankCommit(() => db.transactions.splice(index, 0, item))) {
+    hideUndo();
+    tobaSaved("Voltou ✓");
+  }
 }
 
 function toggleCard(cardId) {
   const card = document.getElementById(cardId);
-  if (card) card.classList.toggle("expanded");
+  if (!card) return;
+  const open = card.classList.toggle("expanded");
+  card.querySelector(".acc-header")?.setAttribute("aria-expanded", String(open));
 }
 
 function saveExpense() {
   const id = document.getElementById("expenseIdInput").value;
-  const desc = document.getElementById("expenseDescInput").value;
+  const typedDesc = document.getElementById("expenseDescInput").value.trim();
   const rawAmount = getMoney("expenseAmountInput");
   const category = document.getElementById("expenseCategorySelect").value;
   const startDate = document.getElementById("expenseDateInput").value;
@@ -597,57 +836,54 @@ function saveExpense() {
   ).checked;
   const pendingId = document.getElementById("expensePendingId").value;
 
-  if (!desc || rawAmount <= 0 || !startDate) {
-    showPageMessage("Faltou a descrição, o valor ou a data.", { title: "Quase lá", icon: "✍️" });
+  if (rawAmount <= 0 || !startDate) {
+    showPageMessage(rawAmount <= 0 ? "Faltou o valor do gasto." : "Faltou a data.", { title: "Quase lá", icon: "✍️" });
     return;
   }
+  // Sem descrição, o gasto leva o nome da categoria
+  const cat = getBankCategory(category);
+  const desc = typedDesc || cat.short || cat.name;
 
-  if (isInstallment && !id) {
-    const totalInstallments =
-      parseInt(
-        document.getElementById("installmentCountInput").value,
-        10,
-      ) || 2;
-    db.installments.push({
-      id: Date.now().toString(),
-      description: desc,
-      totalAmount: rawAmount,
-      totalInstallments: totalInstallments,
-      startDate: startDate,
-      category: category,
-    });
-  } else {
-    if (id) {
-      const index = db.transactions.findIndex(
-        (t) => String(t.id) === String(id),
-      );
-      if (index !== -1) {
-        // Mantém campos extras do gasto (notifId, oldCategory)
-        db.transactions[index] = {
-          ...db.transactions[index],
-          id,
-          description: desc,
-          amount: rawAmount,
-          category,
-          date: startDate,
-        };
-      }
-    } else {
-      const transaction = {
+  const saved = bankCommit(() => {
+    if (isInstallment && !id) {
+      const totalInstallments = Math.max(parseInt(document.getElementById("installmentCountInput").value, 10) || 2, 1);
+      db.installments.push({
         id: Date.now().toString(),
         description: desc,
-        amount: rawAmount,
+        totalAmount: rawAmount,
+        totalInstallments,
+        startDate,
         category,
-        date: startDate,
-      };
+      });
+    } else if (id) {
+      // Mantém campos extras do gasto (notifId, oldCategory)
+      const index = db.transactions.findIndex((t) => String(t.id) === String(id));
+      if (index !== -1) {
+        db.transactions[index] = { ...db.transactions[index], id, description: desc, amount: rawAmount, category, date: startDate };
+      }
+    } else {
+      const transaction = { id: Date.now().toString(), description: desc, amount: rawAmount, category, date: startDate };
       if (pendingId) transaction.notifId = pendingId; // veio da notificação (não entra duas vezes)
       db.transactions.push(transaction);
     }
-  }
+  });
+  if (!saved) return; // a folha fica aberta com tudo que foi digitado
 
-  const saved = saveDatabase();
+  expenseSaved = true;
   closeTobaModal("expenseModal");
-  if (saved && pendingId && !id) finishPendingLaunch(pendingId); // só tira da fila depois de gravar
+  if (!id && !isInstallment) tobaSaved(expenseSavedText(startDate));
+  if (pendingId && !id) finishPendingLaunch(pendingId); // só tira da fila depois de gravar
+}
+
+// "Salvo ✓" que já responde quanto sobrou.
+function expenseSavedText(date) {
+  const summary = calcBankMonthSummary(db);
+  if (!date.startsWith(summary.monthKey)) {
+    const [y, m] = date.split("-").map(Number);
+    return `Salvo em ${formatMonthYearLabel(y, m - 1)} ✓`;
+  }
+  if (summary.baseDailyBudget <= 0) return "Salvo ✓";
+  return summary.todayAvailable > 0.005 ? `Salvo ✓ Ainda dá ${formatCurrency(summary.todayAvailable)} hoje` : "Salvo ✓ Por hoje já deu";
 }
 
 function openEditInstallmentModal(instId) {
@@ -669,16 +905,17 @@ function openEditInstallmentModal(instId) {
 function saveEditedInstallment() {
   const id = document.getElementById("editInstId").value;
   const inst = db.installments.find((i) => String(i.id) === String(id));
-  if (inst) {
-    const totalAmount = getMoney("editInstTotalAmount");
-    const totalCount =
-      parseInt(document.getElementById("editInstCount").value, 10) || 1;
-    inst.description = document.getElementById("editInstDesc").value;
-    inst.totalAmount = totalAmount;
-    inst.totalInstallments = totalCount;
-    inst.startDate = document.getElementById("editInstStartDate").value;
-    inst.category = document.getElementById("editInstCategory").value;
-    saveDatabase();
+  if (!inst) return;
+  const description = document.getElementById("editInstDesc").value.trim();
+  const totalAmount = getMoney("editInstTotalAmount");
+  const totalInstallments = parseInt(document.getElementById("editInstCount").value, 10) || 0;
+  const startDate = document.getElementById("editInstStartDate").value;
+  if (!description || totalAmount <= 0 || totalInstallments < 1 || !startDate) {
+    showPageMessage("Confere o nome, o valor, o número de parcelas e a data.", { title: "Quase lá", icon: "✍️" });
+    return;
+  }
+  const category = document.getElementById("editInstCategory").value;
+  if (bankCommit(() => Object.assign(inst, { description, totalAmount, totalInstallments, startDate, category }))) {
     closeTobaModal("editInstallmentModal");
   }
 }
@@ -690,11 +927,9 @@ async function deleteInstallmentFromEditModal() {
     title: "Apagar parcelamento?", icon: "🗑️", confirm: true, confirmLabel: "Apagar",
   });
   if (!confirmed) return;
-  db.installments = db.installments.filter(
-    (i) => String(i.id) !== String(id),
-  );
-  saveDatabase();
-  closeTobaModal("editInstallmentModal");
+  if (bankCommit(() => { db.installments = db.installments.filter((i) => String(i.id) !== String(id)); })) {
+    closeTobaModal("editInstallmentModal");
+  }
 }
 
 function renderFixedExpenses() {
@@ -731,7 +966,7 @@ function renderFixedExpenses() {
           ${bankCategoryIcon(item.category)}
           <div class="expense-details">
             <span class="expense-desc">${escapeHtml(item.name)}</span>
-            <span class="expense-meta">${escapeHtml(bankCategoryLook(item.category).name)} • <span class="is-nowrap">-${formatCurrency(dailyItemRate)}/dia</span></span>
+            <span class="expense-meta">${formatCurrency(dailyItemRate)} por dia</span>
           </div>
           <span class="expense-amount-value">-${formatCurrency(item.amount)}</span>
         </div>`;
@@ -759,11 +994,8 @@ function saveFixedExpense() {
     showPageMessage("Nome ou valor inválido!", { title: "Opa", icon: "🤨" });
     return;
   }
-  item.name = newName;
-  item.amount = newAmount;
-  item.category = document.getElementById("editFixedCategory").value;
-  saveDatabase();
-  closeTobaModal("editFixedModal");
+  const category = document.getElementById("editFixedCategory").value;
+  if (bankCommit(() => Object.assign(item, { name: newName, amount: newAmount, category }))) closeTobaModal("editFixedModal");
 }
 
 function addFixedExpense() {
@@ -776,17 +1008,13 @@ function addFixedExpense() {
     return;
   }
 
-  if (!db.config.fixedExpenses) db.config.fixedExpenses = [];
-  db.config.fixedExpenses.push({
-    id: Date.now().toString(),
-    name,
-    amount,
-    category,
+  const ok = bankCommit(() => {
+    if (!db.config.fixedExpenses) db.config.fixedExpenses = [];
+    db.config.fixedExpenses.push({ id: Date.now().toString(), name, amount, category });
   });
-
+  if (!ok) return;
   document.getElementById("fixedNameInput").value = "";
   document.getElementById("fixedAmountInput").value = "";
-  saveDatabase();
 }
 
 async function deleteFixedFromModal() {
@@ -795,16 +1023,16 @@ async function deleteFixedFromModal() {
     title: "Apagar gasto fixo?", icon: "🗑️", confirm: true, confirmLabel: "Apagar",
   });
   if (!confirmed) return;
-  db.config.fixedExpenses = (db.config.fixedExpenses || []).filter(
-    (item) => String(item.id) !== String(id),
-  );
-  saveDatabase();
-  closeTobaModal("editFixedModal");
+  if (bankCommit(() => { db.config.fixedExpenses = (db.config.fixedExpenses || []).filter((item) => String(item.id) !== String(id)); })) {
+    closeTobaModal("editFixedModal");
+  }
 }
 
 function renderHistory() {
   const container = document.getElementById("historyContainer");
   if (!container) return;
+  // Redesenhar (editou um gasto) não fecha o mês que tava aberto
+  const openCards = [...container.querySelectorAll(".acc-card.expanded")].map((card) => card.id);
   container.innerHTML = "";
   const currentMonthKey = getCurrentMonthKey();
   const monthKeysSet = new Set();
@@ -843,20 +1071,21 @@ function renderHistory() {
       mActiveInstallments.reduce((acc, p) => acc + p.amount, 0) +
       mFixedTotal;
 
-    const monthConfig = db.months[mKey] || {};
     const dailyBudget =
-      monthConfig.dailyBudget ||
+      calcBankDailyBudget(db, mKey).value ||
       (db.months[currentMonthKey] || {}).dailyBudget ||
       0;
+    // Mês do 1º uso conta só os dias usados, igual ele contava quando era o mês atual
     const monthlyBudget =
-      dailyBudget * getDaysInMonth(yearNum, monthIndex);
+      dailyBudget * (getEffectiveDaysInMonth(yearNum, monthIndex) || getDaysInMonth(yearNum, monthIndex));
     const vaultBalance = monthlyBudget - totalSpent;
 
     const card = document.createElement("div");
-    card.className = "acc-card";
     card.id = `historyCard-${mKey}`;
+    const isOpen = openCards.includes(card.id);
+    card.className = `acc-card${isOpen ? " expanded" : ""}`;
     card.innerHTML = `
-      <button type="button" class="acc-header" data-click="toggleCard" data-target="historyCard-${mKey}">
+      <button type="button" class="acc-header" data-click="toggleCard" data-target="historyCard-${mKey}" aria-expanded="${isOpen}">
         <span class="acc-title">📂 ${monthFormatted}</span>
         <span class="bank-card-side">
           <span class="bank-card-side-label">Cofre</span>
@@ -884,13 +1113,13 @@ function renderHistory() {
       </div>
     `;
     container.appendChild(card);
-    renderHistoryMonthBody(mKey, mTransactions, mActiveInstallments, totalSpent);
+    renderHistoryMonthBody(mKey, mTransactions, mActiveInstallments);
   });
 }
 
 // v1.85: categorias + lançamentos + parcelas de um mês do histórico, com o
 // filtro de categoria daquele mês (igual à tela inicial: soma as parcelas).
-function renderHistoryMonthBody(mKey, mTransactions, mActiveInstallments, totalSpent) {
+function renderHistoryMonthBody(mKey, mTransactions, mActiveInstallments) {
   const inFilter = (t) => getCleanCategory(t.category) === historyCategoryFilter[mKey];
   if (historyCategoryFilter[mKey] !== undefined && !mTransactions.some(inFilter) && !mActiveInstallments.some(inFilter)) {
     delete historyCategoryFilter[mKey];
@@ -901,7 +1130,9 @@ function renderHistoryMonthBody(mKey, mTransactions, mActiveInstallments, totalS
   mActiveInstallments.forEach((p) =>
     combined.push({ category: p.category, amount: p.amount }),
   );
-  renderCategoryBars(combined, totalSpent, `catBars-${mKey}`, { month: mKey, selected });
+  // Mesma base da tela do mês: compras + parcelas, sem as contas fixas
+  const buysTotal = combined.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  renderCategoryBars(combined, buysTotal, `catBars-${mKey}`, { month: mKey, selected });
 
   const filtered = selected === null ? mTransactions : mTransactions.filter(inFilter);
   const filteredInst = selected === null ? mActiveInstallments : mActiveInstallments.filter(inFilter);
@@ -916,10 +1147,7 @@ function renderHistoryMonthBody(mKey, mTransactions, mActiveInstallments, totalS
         ? tobaEmpty("🧾", "Nenhum gasto à vista", "", { compact: true })
         : filtered.length === 0
           ? tobaEmpty("🧾", "Só parcela nessa categoria", "Nenhuma compra à vista dela no mês.", { compact: true })
-          : [...filtered]
-            .sort((a, b) => new Date(b.date) - new Date(a.date))
-            .map(transactionItemHtml)
-            .join("");
+          : transactionListHtml(filtered);
   }
 
   const instList = document.getElementById(`historyInstList-${mKey}`);
@@ -937,11 +1165,7 @@ function renderHistoryMonthBody(mKey, mTransactions, mActiveInstallments, totalS
 function refreshHistoryMonth(mKey) {
   const mTransactions = db.transactions.filter((t) => t.date && t.date.startsWith(mKey));
   const mActiveInstallments = getActiveInstallmentsForMonth(mKey);
-  const totalSpent =
-    mTransactions.reduce((acc, t) => acc + t.amount, 0) +
-    mActiveInstallments.reduce((acc, p) => acc + p.amount, 0) +
-    getFixedTotalForMonth(mKey);
-  renderHistoryMonthBody(mKey, mTransactions, mActiveInstallments, totalSpent);
+  renderHistoryMonthBody(mKey, mTransactions, mActiveInstallments);
 }
 
 function filterHistoryCategory(el) {
@@ -964,11 +1188,12 @@ function toggleInstallmentFields() {
 
   container.hidden = !isChecked;
   if (isChecked) {
-    amountLabel.innerText = "Valor TOTAL da compra (R$)";
+    amountLabel.innerText = "Quanto custou no TOTAL?";
     updateInstallmentPreview();
   } else {
-    amountLabel.innerText = "Valor do gasto (R$)";
+    amountLabel.innerText = "Quanto foi?";
   }
+  setText("expenseDateLabel", isChecked ? "Data da 1ª parcela" : "Quando foi?");
 }
 
 function updateInstallmentPreview() {
@@ -1050,21 +1275,11 @@ function renderHeroPace(summary, percentGasto) {
   const pacePct = Math.min(Math.max((summary.ritmoHoje / budget) * 100, 0), 100);
   // Centavo de diferença não conta como estouro.
   const isOver = summary.ritmoDiff > 0.005;
-  const diffAbs = Math.abs(summary.ritmoDiff);
 
   markEl.hidden = false;
   markEl.style.left = `${pacePct}%`;
   lineEl.hidden = false;
   document.getElementById("heroPaceValue").innerText = formatCurrency(summary.ritmoHoje);
-
-  const diffEl = document.getElementById("heroPaceDiff");
-  if (isOver) {
-    diffEl.innerText = `🔥 ${formatCurrency(diffAbs)} acima`;
-    diffEl.className = "hero-pace-diff is-over";
-  } else {
-    diffEl.innerText = `😎 ${formatCurrency(diffAbs)} abaixo`;
-    diffEl.className = "hero-pace-diff is-under";
-  }
 
   if (percentGasto >= 100) {
     barraEl.style.background = "#f85149"; // Estourou o mês inteiro
@@ -1089,6 +1304,15 @@ function openSobraHelp() {
   const d = window.dadosSobra;
 
   document.getElementById("detalhesMathSobra").innerHTML = `
+    <div class="sobra-block kv-list">
+      <div class="kv-row"><span>💰 Orçamento por dia</span><span>${formatCurrency(d.baseDailyBudget)}</span></div>
+      <div class="kv-row"><span>🔒 Contas fixas por dia</span><span>-${formatCurrency(d.dailyFixedDeduction)}</span></div>
+      <div class="kv-row"><span>💳 Parcelas por dia</span><span>-${formatCurrency(d.dailyInstallmentDeduction)}</span></div>
+      <div class="kv-row is-total text-green"><span>👛 Cabe por dia</span><span>${formatCurrency(d.netDailyBudget)}</span></div>
+    </div>
+
+    <hr class="divider" />
+
     <div class="sobra-block kv-list">
       <div class="kv-row"><span>💸 Gastos à vista</span><span>${formatCurrency(d.monthlySpentVista)}</span></div>
       <div class="kv-row"><span>📅 Dias que passaram</span><span>${d.diasPassados}</span></div>
@@ -1161,9 +1385,7 @@ function onBankDataSaved() {
 
 function saveDailyBudget(input) {
   const val = parseFloat(input.value.replace(/\./g, "").replace(",", ".")) || 0;
-  const currentMonthKey = getCurrentMonthKey();
-  if (!db.months[currentMonthKey]) db.months[currentMonthKey] = {};
-  db.months[currentMonthKey].dailyBudget = val;
+  setMonthBudget(val);
   updateMonthlyProjection();
   saveDatabase();
 }
@@ -1568,7 +1790,7 @@ function refreshNativeAutoSection() {
   section.hidden = false;
   const ok = TOBA_NATIVE.hasNotificationAccess();
   document.getElementById("nativeAccessDesc").textContent = ok
-    ? "✅ Ligado: compras no cartão entram sozinhas"
+    ? "✅ Ligado: compras no cartão esperam seu ok"
     : "Desligado: toque para dar acesso";
   document.getElementById("nativeRestrictedBtn").hidden = ok;
 }
@@ -1696,6 +1918,15 @@ tobaActions({
   toggleStartDateArea,
   saveDailyBudget,
   saveStartDate,
+  previewBudget,
+  editBudget,
+  cancelBudget,
+  saveBudgetAsk,
+  keepBudget,
+  pickWalletDay,
+  guessWhileTyping,
+  pickExpenseCategory: () => openCategoryPickerFor(document.getElementById("expenseCategorySelect").value, (id) => setExpenseCategory(id, true)),
+  undoDeleteExpense,
   saveExpense,
   deleteExpenseFromModal,
   saveEditedInstallment,
@@ -1710,6 +1941,11 @@ tobaActions({
 document.addEventListener("DOMContentLoaded", () => {
   loadDatabase();
   renderDashboard();
+  document.getElementById("expenseModal").addEventListener("toba:close", keepExpenseDraft);
+  // O "+ Gasto" de baixo aparece quando o do cabeçalho some da tela
+  new IntersectionObserver(([entry]) => {
+    document.getElementById("floatingAdd").hidden = entry.isIntersecting;
+  }).observe(document.querySelector(".toba-add-btn"));
 
   // Atalho do portal: TobaBank-Gastos.html?action=add_expense
   const urlParams = new URLSearchParams(window.location.search);
@@ -1718,7 +1954,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // v2.94: outro app do Toba pode mandar o gasto pronto (?nome=&valor=&data=&cat=). Só preenche: gravar é no Salvar
     if (urlParams.get("nome")) document.getElementById("expenseDescInput").value = urlParams.get("nome").slice(0, 60);
     if (Number(urlParams.get("valor")) > 0) document.getElementById("expenseAmountInput").value = formatMoneyInput(Number(urlParams.get("valor")));
-    if (urlParams.get("cat")) setCategoryField("expenseCategorySelect", urlParams.get("cat"));
+    if (urlParams.get("cat")) setExpenseCategory(urlParams.get("cat"), true);
     window.history.replaceState({}, document.title, window.location.pathname);
   }
   refreshPendingPurchases();

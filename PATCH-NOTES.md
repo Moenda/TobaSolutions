@@ -5038,3 +5038,26 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Pesagem › 📥 Colar do Cloba, colar o texto, conferir e tocar em ✓ Anotar. Colar o mesmo texto de novo: não pode duplicar.
 
 **Commit sugerido:** `v2.99 - Pesagem por texto: cola o que o Cloba leu do print da balanca, com previa e sem repetir`
+
+---
+
+## v3.00 — Gastos: carteira de hoje
+
+**Arquivos novos/alterados:** `TobaBank/TobaBank-Gastos.html`, `TobaBank/css/gastos.css`, `TobaBank/js/gastos.js`, `TobaBank/js/bank-metrics.js`, `assets/toba-common.css`, `assets/toba-common.js`, `testes/gastos-orcamento.test.js` (NOVO), `CLAUDE.md`.
+
+1. **Carteira de hoje:** a rodela saiu. No lugar, quanto dá pra gastar hoje, bem grande, e uma coluna por dia do mês. Passou da linha tracejada, estourou. Toque num dia pra ver quanto foi.
+2. **Virou o mês, o orçamento continua:** antes o mês novo abria com orçamento zero. Agora vale o do mês passado, com aviso e botão pra trocar.
+3. **Lançar gasto ficou rápido:** começa pelo valor e a descrição é opcional. A categoria segue como sempre: tocou, abre a tela com os quadradinhos. Ao salvar, o Toba diz quanto ainda dá pra hoje.
+4. **Nada se perde:** se não salvar, a folha fica aberta com o que você digitou. Fechou sem querer? O rascunho volta. Apagou? Tem Desfazer.
+5. **Animações:** o mês cresce na tela, o valor rola quando muda e a carteira leva um pisão quando você pisa na jaca. Quem pediu menos animação no celular não vê.
+6. **Primeiro uso sem bronca:** sem orçamento, o Toba pergunta quanto dá pra gastar por dia.
+7. **Lançamentos por dia:** com o total de cada dia e o mais novo em cima. O botão + Gasto acompanha a rolagem.
+8. **Cofre e previsão se explicam:** o Cofre é o que já sobrou (ou passou) até hoje; a previsão é o que sobra (ou falta) no fim do mês se seguir nesse ritmo.
+9. **Consertos:** "Último dia do mês" aparece no dia certo, parcela não aceita mais valor zero, editar um gasto antigo não fecha o mês aberto e o Cofre do mês do 1º uso conta só os dias usados.
+10. **Em todos os apps:** o verde dos botões ficou um pouco mais escuro pra dar leitura, e as folhas funcionam melhor com teclado e leitor de tela.
+
+**Dados:** campo novo e opcional `budgetFrom` no mês do Toba Bank (de qual mês veio o orçamento). Bancos e backups antigos continuam funcionando.
+
+**Como testar:** abrir Gastos, tocar nos dias, lançar um gasto só com valor e categoria, apagar e desfazer. Conferir se o card do Bank na home bate com o Livre hoje.
+
+**Commit sugerido:** `v3.00 - Gastos: carteira de hoje, orcamento continua no mes novo e lancamento rapido`
