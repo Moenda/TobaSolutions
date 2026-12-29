@@ -61,13 +61,13 @@ function renderSplitterScreen() {
     const cardHtml = `
       <div class="bank-card${g.isFinished ? " is-done" : ""}" role="button" tabindex="0" data-click="openGroup" data-id="${escapeHtml(g.id)}">
         <div class="bank-card-top" style="margin-bottom: 0">
-          <span class="bank-card-title">${escapeHtml(catEmoji)} ${escapeHtml(g.name)}</span>
+          <span class="expense-icon" style="--cc:${tobaColorOf(g.category || "🍕")}" aria-hidden="true">${escapeHtml(catEmoji)}</span>
+          <span class="bank-card-title">${escapeHtml(g.name)}<small>👥 ${membersCount} ${membersCount === 1 ? "participante" : "participantes"}</small></span>
           <span class="bank-card-side">
+            <span class="bank-card-side-value">${formatCurrency(totalSpent)}</span>
             <span class="bank-card-side-label">${isoToBrDate(g.date)}</span>
-            <span class="bank-card-side-value text-blue">${formatCurrency(totalSpent)}</span>
           </span>
         </div>
-        <div class="bank-card-note"><span>👥 ${membersCount} ${membersCount === 1 ? "participante" : "participantes"}</span></div>
       </div>`;
 
     if (g.isFinished) {
@@ -413,11 +413,12 @@ function renderSplitterExpensesAndSettlement(g) {
       .forEach((e) => {
         listEl.insertAdjacentHTML("beforeend", `
           <div class="expense-item" role="button" tabindex="0" data-click="editSplitterExpense" data-id="${escapeHtml(e.id)}">
+            <span class="expense-icon" style="--cc:${tobaColorOf(e.payer)}" aria-hidden="true">${escapeHtml(String(e.payer || "?").trim().charAt(0).toUpperCase())}</span>
             <div class="expense-details">
               <span class="expense-desc">${escapeHtml(e.desc)}</span>
               <span class="expense-meta">Pago por <i>${escapeHtml(e.payer)}</i> • ${isoToBrDate(e.date || g.date)}</span>
             </div>
-            <span class="expense-amount-value text-neutral">${formatCurrency(e.amount)}</span>
+            <span class="expense-amount-value">${formatCurrency(e.amount)}</span>
           </div>`);
       });
   }

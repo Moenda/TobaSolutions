@@ -125,13 +125,13 @@ function renderDashboard() {
   // 1. Sobra Prevista Hero (Topo)
   const sobraHeroEl = document.getElementById("dashSobraHero");
   sobraHeroEl.innerText = formatCurrency(sobraPrevista);
+  sobraHeroEl.classList.toggle("is-long", sobraHeroEl.innerText.length > 12);
   sobraHeroEl.style.color = sobraPrevista >= 0 ? '#3fb950' : '#f85149';
 
-  // Efeito Glow Neon no fundo
-  document.getElementById("heroGlow").style.background = sobraPrevista >= 0 ? 'rgba(63, 185, 80, 0.12)' : 'rgba(248, 81, 73, 0.12)';
+  document.getElementById("heroCard").style.setProperty("--accent", sobraPrevista >= 0 ? "var(--green)" : "var(--red)");
 
   // Subtexto da Sobra e Dias Restantes no Topo
-  document.getElementById("dashSobraSubHero").innerText = `Gasto médio: ${formatCurrency(mediaDiariaTotal)}/dia`;
+  document.getElementById("dashSobraSubHero").innerText = `${formatCurrency(mediaDiariaTotal)}/dia`;
   document.getElementById("dashHeaderRestantes").innerText =
     diasRestantes === 1 ? "último dia do mês!" : `${diasRestantes} dias pela frente`;
 
@@ -179,8 +179,31 @@ function renderDashboard() {
     ...currentMonthTransactions,
     ...activeInstallmentsMonth.map((p) => ({ category: p.category, amount: p.amount })),
   ];
+  renderHeroRing(monthCategoryItems, summary);
   renderCategoryBars(monthCategoryItems, monthlySpentVista + monthInstallmentsTotal, "categoryBarsContainer");
   renderExpenseListWithInstallments(currentMonthTransactions, activeInstallmentsMonth);
+}
+
+// 🍩 Anel do mês: categorias da maior pra menor (da 7ª em diante juntas) + os fixos.
+// O pedaço vazio é o que ainda sobra do orçamento.
+function renderHeroRing(items, summary) {
+  const byColor = {};
+  items.forEach((t) => {
+    const look = bankCategoryLook(t.category);
+    const slice = (byColor[look.name] = byColor[look.name] || { value: 0, color: look.color });
+    slice.value += Number(t.amount) || 0;
+  });
+  const slices = Object.values(byColor).sort((a, b) => b.value - a.value);
+  const parts = slices.slice(0, 6);
+  const others = slices.slice(6).reduce((sum, x) => sum + x.value, 0);
+  if (others > 0) parts.push({ value: others, color: "var(--muted)" });
+  if (summary.fixedTotal > 0) parts.push({ value: summary.fixedTotal, color: "color-mix(in srgb, var(--c-azul) 45%, var(--surface-3))" });
+  const budget = summary.grossMonthlyBudget;
+  const pct = budget > 0 ? `${Math.round((summary.totalMonthlySpent / budget) * 100)}%` : "--";
+  document.getElementById("heroRing").innerHTML = tobaRing({
+    parts, total: budget, top: "Gastou", value: pct, bottom: budget > 0 ? "do mês" : "sem orçamento",
+    label: `${formatCurrency(summary.totalMonthlySpent)} gastos de ${formatCurrency(budget)}`,
+  });
 }
 
 // v1.48: categoria tocada no "Gastos por categoria" da tela inicial filtra
@@ -210,11 +233,11 @@ function renderCategoryBars(
   }
 
   const catMap = {};
-  const catColor = {};
+  const catLook = {};
   transactions.forEach((t) => {
     let cleanCat = getCleanCategory(t.category);
     catMap[cleanCat] = (catMap[cleanCat] || 0) + t.amount;
-    catColor[cleanCat] = bankCategoryLook(t.category).color;
+    catLook[cleanCat] = catLook[cleanCat] || t.category;
   });
 
   Object.entries(catMap)
@@ -226,7 +249,7 @@ function renderCategoryBars(
       );
       const itemEl = document.createElement("div");
       itemEl.className = "category-item";
-      itemEl.style.setProperty("--cc", catColor[category]);
+      itemEl.style.setProperty("--cc", bankCategoryLook(catLook[category]).color);
       if (canFilter) {
         itemEl.classList.add("is-filter");
         itemEl.classList.toggle("is-selected", selected === category);
@@ -239,9 +262,10 @@ function renderCategoryBars(
         itemEl.setAttribute("aria-pressed", String(selected === category));
       }
       itemEl.innerHTML = `
+                ${bankCategoryIcon(catLook[category])}
                 <div class="category-info">
-                    <span>${escapeHtml(category)}</span>
-                    <span>${formatCurrency(amount)} (${percentage}%)</span>
+                    <span>${escapeHtml(bankCategoryLook(catLook[category]).name)} <em>${percentage}%</em></span>
+                    <b>${formatCurrency(amount)}</b>
                 </div>
                 <div class="progress-track">
                     <div class="progress-fill" style="width: ${percentage}%;"></div>
@@ -373,7 +397,7 @@ function installmentItemHtml(p) {
       ${bankCategoryIcon(p.category)}
       <div class="expense-details">
         <span class="expense-desc">${escapeHtml(p.description)}</span>
-        <span class="expense-meta">${escapeHtml(bankCategoryLook(p.category).name)} • Parcela ${p.currentParcel}/${p.totalInstallments}</span>
+        <span class="expense-meta">${escapeHtml(bankCategoryLook(p.category).name)} • <em>Parcela ${p.currentParcel}/${p.totalInstallments}</em></span>
       </div>
       <span class="expense-amount-value">-${formatCurrency(p.amount)}</span>
     </div>`;
@@ -462,8 +486,9 @@ function renderInstallments() {
       );
 
       activeContainer.insertAdjacentHTML("beforeend", `
-        <div class="bank-card" role="button" tabindex="0" data-click="editInstallment" data-id="${escapeHtml(inst.id)}">
+        <div class="bank-card" style="--cc:${bankCategoryLook(inst.category).color}" role="button" tabindex="0" data-click="editInstallment" data-id="${escapeHtml(inst.id)}">
           <div class="bank-card-top">
+            ${bankCategoryIcon(inst.category)}
             <span class="bank-card-title">${escapeHtml(inst.description)}</span>
             <span class="bank-card-side">
               <span class="bank-card-side-label">Parcela</span>
@@ -488,7 +513,8 @@ function renderInstallments() {
       finishedContainer.insertAdjacentHTML("beforeend", `
         <div class="bank-card is-done" role="button" tabindex="0" data-click="editInstallment" data-id="${escapeHtml(inst.id)}">
           <div class="bank-card-top" style="margin-bottom: 0">
-            <span class="bank-card-title text-muted">✅ ${escapeHtml(inst.description)}</span>
+            ${bankCategoryIcon(inst.category)}
+            <span class="bank-card-title text-muted">${escapeHtml(inst.description)}</span>
             <span class="bank-card-side">
               <span class="bank-card-side-label">Pago em ${inst.totalInstallments}x</span>
               <span class="bank-card-side-value">${formatCurrency(inst.totalAmount)}</span>
@@ -705,7 +731,7 @@ function renderFixedExpenses() {
           ${bankCategoryIcon(item.category)}
           <div class="expense-details">
             <span class="expense-desc">${escapeHtml(item.name)}</span>
-            <span class="expense-meta">${escapeHtml(bankCategoryLook(item.category).name)} • -${formatCurrency(dailyItemRate)}/dia</span>
+            <span class="expense-meta">${escapeHtml(bankCategoryLook(item.category).name)} • <span class="is-nowrap">-${formatCurrency(dailyItemRate)}/dia</span></span>
           </div>
           <span class="expense-amount-value">-${formatCurrency(item.amount)}</span>
         </div>`;

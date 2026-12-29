@@ -4879,3 +4879,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** a cara nova e o cochilo já funcionam no APK de hoje. O resto precisa do 4.4: Despertador › Desafio › escolher o código, ligar 2 desafios, e depois Testar › Daqui 20 s com o celular bloqueado. No meio da conta, larga o celular por 30 segundos e vê o som voltar. Tirar uma foto de planta no Garden: agora ele pede a câmera uma vez.
 
 **Commit sugerido:** `v2.90 - Despertador: som baixo no desafio, codigo longe da cama, fila de desafios e cara nova (APK 4.4)`
+
+---
+
+## v2.91 — A cara do Toba: Bank
+
+**Arquivos novos/alterados:** `TobaBank/TobaBank-Gastos.html`, `TobaBank/TobaBank-Investimento.html`, `TobaBank/css/bank-base.css`, `TobaBank/css/gastos.css`, `TobaBank/css/investimento.css`, `TobaBank/js/gastos.js`, `TobaBank/js/investimento.js`, `TobaBank/js/raxador.js`, `assets/toba-common.js`.
+
+1. **Gastos com o anel do mês:** cada fatia é uma categoria na cor dela, os fixos entram juntos e o vazio é o que ainda sobra do orçamento. A barra com o risquinho do ritmo continua embaixo.
+2. **Sobra em destaque:** do lado do anel, verde ou vermelha. Se for pro vermelho, o card inteiro acompanha.
+3. **Categorias em linha:** ícone na cor, porcentagem colorida e o valor na direita.
+4. **Lançamentos, parcelas e fixos:** mesma linha da dieta, com o valor em branco pra ler melhor.
+5. **Investimentos:** anel com um pedaço por investimento e quanto a carteira rendeu no meio. Cada cartão usa a cor da fatia dele e ficou mais curto.
+6. **Raxador:** rolê com ícone colorido e a inicial de quem pagou em cada gasto.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir Gastos e passar pelas 4 abas, tocar numa categoria pra filtrar. Abrir Investimentos e Raxador. Os valores têm que ser os mesmos de antes.
+
+**Commit sugerido:** `v2.91 - A cara do Toba no Bank: anel do mes, da carteira e linhas novas`

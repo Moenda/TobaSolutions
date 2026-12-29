@@ -817,6 +817,14 @@ function renderInvestmentsScreen() {
   const globalProjPct = globalTotalBalance > 0 ? (globalProjectedProfitSum / globalTotalBalance) * 100 : 0;
 
   document.getElementById("invTotalBalance").innerText = formatCurrency(globalTotalBalance);
+  document.getElementById("invTotalBalance").classList.toggle("is-long", formatCurrency(globalTotalBalance).length > 12);
+  document.getElementById("invRing").innerHTML = tobaRing({
+    parts: activeFunds.map((f) => ({ value: f.isCofrinho ? getCofrinhoNumbers(f).totalDeposited : getFundStats(f).balance, color: investFundColor(f) })),
+    top: "Rendeu", value: activeFunds.length ? `${globalRealProfit >= 0 ? "+" : ""}${globalProfitPct.toFixed(1).replace(".", ",")}%` : "--", bottom: "na carteira",
+  });
+  document.getElementById("invHeroLine").textContent = activeFunds.length
+    ? `em ${activeFunds.length} ${activeFunds.length === 1 ? "lugar" : "lugares"} rendendo pra tu`
+    : "O primeiro real é o mais difícil 🌱";
   document.getElementById("invTotalDeposited").innerText = formatCurrency(globalTotalDeposited);
 
   const profitClass = globalRealProfit >= 0 ? "text-green" : "text-red";
@@ -858,8 +866,9 @@ function finishedRowHtml(fund, n) {
   else if (n.ir > 0) meta.push(`IR ${formatRate(Math.round(n.irEff * 10) / 10)}`);
   return `
     <div class="inv-done-row" role="button" tabindex="0" data-click="openFinishedFund" data-id="${escapeHtml(fund.id)}">
+      <span class="expense-icon" style="--cc:${investFundColor(fund)}" aria-hidden="true">${fund.isCofrinho ? "🐷" : "🏁"}</span>
       <span class="inv-done-main">
-        <span class="inv-done-name">${fund.isCofrinho ? "🐷" : "🏁"} ${escapeHtml(fund.name)}</span>
+        <span class="inv-done-name">${escapeHtml(fund.name)}</span>
         <span class="inv-done-meta">${meta.join(" · ")}</span>
       </span>
       <span class="inv-done-side">
@@ -880,6 +889,12 @@ function irMiniHtml(est) {
   return `<span class="toba-stat-value text-coral">-${formatCurrency(est.ir + est.iof)}</span><span class="toba-stat-sub">${sub}</span>`;
 }
 
+// Cor do investimento: a mesma na fatia do anel e no cartão (pela ordem de criação)
+function investFundColor(fund) {
+  const index = (db.investmentFunds || []).findIndex((f) => String(f.id) === String(fund.id));
+  return TOBA_COLORS[(Math.max(index, 0) + 2) % TOBA_COLORS.length];
+}
+
 function createCardHtml(fund) {
   if (fund.isCofrinho) {
     const c = getCofrinhoNumbers(fund);
@@ -890,6 +905,7 @@ function createCardHtml(fund) {
     return `
       <div class="bank-card" role="button" tabindex="0" data-click="openFund" data-id="${escapeHtml(fund.id)}">
         <div class="bank-card-top">
+          <span class="expense-icon" style="--cc:${investFundColor(fund)}" aria-hidden="true">🐷</span>
           <span class="bank-card-title">${escapeHtml(fund.name)}</span>
           <span class="bank-card-side">
             <span class="bank-card-side-label">Saldo base</span>
@@ -926,22 +942,12 @@ function createCardHtml(fund) {
   return `
     <div class="bank-card" role="button" tabindex="0" data-click="openFund" data-id="${escapeHtml(fund.id)}">
       <div class="bank-card-top">
-        <span class="bank-card-title">${escapeHtml(fund.name)}${fund.irExempt ? ' <span class="inv-tag">🛡️ isento</span>' : ""}</span>
+        <span class="expense-icon" style="--cc:${investFundColor(fund)}" aria-hidden="true">${fund.irExempt ? "🛡️" : "📈"}</span>
+        <span class="bank-card-title">${escapeHtml(fund.name)} <em class="${profitClass}">${signedPct(stats.profitPct)}</em><small>Investido ${formatCurrency(stats.netInvested)}</small></span>
         <span class="bank-card-side">
-          <span class="bank-card-side-label">Saldo atual</span>
           <span class="bank-card-side-value">${formatCurrency(stats.balance)}</span>
+          <span class="bank-card-side-label ${profitClass}">${signedMoney(stats.profit)}</span>
         </span>
-      </div>
-      <div class="toba-stats invest-card-stats">
-        <div class="toba-stat">
-          <span class="toba-stat-label">Investido</span>
-          <span class="toba-stat-value">${formatCurrency(stats.netInvested)}</span>
-        </div>
-        <div class="toba-stat">
-          <span class="toba-stat-label">Rendimento</span>
-          <span class="toba-stat-value ${profitClass}">${signedMoney(stats.profit)}</span>
-          <span class="toba-stat-sub ${profitClass}">${signedPct(stats.profitPct)}</span>
-        </div>
       </div>
       <div class="toba-stats is-3 invest-card-stats inv-card-mini">
         <div class="toba-stat">

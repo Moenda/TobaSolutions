@@ -41,13 +41,18 @@
         </span>
       </div>
 
-      <div class="card invest-summary-card">
-        <div class="invest-summary-top">
-          <div style="min-width: 0">
-            <div class="card-title">Patrimônio investido</div>
-            <div class="invest-total text-green" id="invTotalBalance">R$ 0,00</div>
+      <div class="card toba-hero invest-summary-card">
+        <div class="toba-hero-main">
+          <!-- Anel da carteira: uma fatia por investimento, na cor do cartão dele -->
+          <div id="invRing"></div>
+          <div class="toba-hero-side">
+            <div class="toba-hero-top">
+              <span class="toba-hero-label">Patrimônio</span>
+              <button type="button" class="btn-open-chart" data-click="openPatrimonyChart" aria-label="Abrir gráficos">📊</button>
+            </div>
+            <div class="toba-hero-big invest-total" id="invTotalBalance">R$ 0,00</div>
+            <div class="toba-hero-line" id="invHeroLine"></div>
           </div>
-          <button type="button" class="btn-open-chart" data-click="openPatrimonyChart" aria-label="Abrir gráficos">📊</button>
         </div>
 
         <div class="toba-stats">

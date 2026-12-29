@@ -5,36 +5,33 @@
   border-color: var(--border);
 }
 
-.invest-summary-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 0.8rem;
+.invest-summary-card .toba-stats {
+  margin-top: 0.8rem;
 }
 
 .invest-total {
-  font-size: clamp(1.5rem, 7.5vw, 1.9rem);
-  font-weight: 800;
-  letter-spacing: -0.8px;
+  font-size: clamp(1.2rem, 6.4vw, 1.55rem);
+  letter-spacing: -0.03em;
   white-space: nowrap;
-  line-height: 1.15;
-  margin-top: 2px;
+  overflow-wrap: normal;
+}
+
+.invest-total.is-long {
+  font-size: clamp(1rem, 5.1vw, 1.2rem);
 }
 
 .btn-open-chart {
   flex: 0 0 42px;
   width: 42px;
   height: 42px;
-  background: #1f6feb;
-  border: none;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.2rem;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(31, 111, 235, 0.4);
   transition: transform 0.2s ease;
 }
 
@@ -426,6 +423,7 @@
 }
 
 .inv-done-main {
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   min-width: 0;
