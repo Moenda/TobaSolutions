@@ -16,6 +16,7 @@ const FILES = [
   "assets/toba-player.js",
   "assets/toba-social.js",
   "TobaHealth/js/hall-shared.js",
+  "assets/amigos-contas.js",
   "assets/amigos.js",
 ];
 const HTML = "<img src=x onerror=alert(1)>";

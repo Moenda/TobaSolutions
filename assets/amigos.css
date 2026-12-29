@@ -1,6 +1,5 @@
-/* Toba · Toba dos amigos (Toba-Amigos.html, desde v1.61) */
+/* Toba · Toba dos amigos (Toba-Amigos.html, desde v1.61; corrida e cabo de guerra na v3.24) */
 
-/* v1.62: botões pequenos no topo (antes eram dois cartões grandes) */
 .am-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -10,200 +9,652 @@
 
 .am-action {
   min-width: 0;
-  height: 40px;
+  min-height: 44px;
   padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: linear-gradient(135deg, rgba(88, 166, 255, 0.16), rgba(88, 166, 255, 0.04));
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
   color: var(--text);
   font: inherit;
-  font-size: 0.84rem;
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 700;
   text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.am-action.is-share {
-  background: linear-gradient(135deg, rgba(63, 185, 80, 0.16), rgba(63, 185, 80, 0.04));
-}
-
-.am-action:active {
-  transform: scale(0.97);
-}
-
-.am-count {
-  color: var(--muted);
-  font-weight: 600;
-  margin-left: 4px;
-}
-
 .am-gate {
-  text-align: center;
-  display: grid;
-  gap: 8px;
-  justify-items: center;
-}
-
-.am-gate p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.am-gate-icon {
-  font-size: 2.4rem;
-}
-
-/* Aviso compacto (sem conta, sem internet, carregando) */
-.am-gate.is-mini {
   display: flex;
   align-items: center;
   gap: 10px;
-  text-align: left;
-  padding: 10px 12px;
   margin-bottom: 0.9rem;
-  border: 1px solid var(--border-soft);
+  padding: 10px 12px;
   border-radius: var(--radius);
   background: var(--surface);
 }
 
-.am-gate.is-mini > span {
+.am-gate > span {
   font-size: 1.3rem;
 }
 
-.am-gate.is-mini p {
+.am-gate p {
   flex: 1;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.am-gate .chip-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+}
+
+.am-request {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.am-request-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.am-request-text small {
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.am-request-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.am-request-btns .btn {
+  width: auto;
+  margin: 0;
+  padding-inline: 14px;
+}
+
+/* ---------- A corrida ---------- */
+.am-answer {
+  margin: 0 2px 12px;
+}
+
+.am-answer p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.am-answer p b {
+  color: var(--text);
+}
+
+.am-answer .am-big {
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.am-big b {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.am-races .tab-btn,
+.am-tabs .tab-btn {
+  min-height: 44px;
   font-size: 0.82rem;
 }
 
-.am-gate.is-mini .chip-btn {
-  flex: 0 0 auto;
+.am-races {
+  margin-bottom: 8px;
 }
 
-/* 👻 Cloba fantasma */
-.am-friend.is-ghost {
-  border-color: rgba(126, 231, 135, 0.35);
-  background: linear-gradient(135deg, rgba(126, 231, 135, 0.1), rgba(165, 243, 252, 0.04)), var(--surface-2);
+/* Pista: linha de chegada quadriculada na direita, igual pra todas as raias */
+.am-track {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
 }
 
-.am-ghost-tag {
-  display: inline-block;
-  margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(126, 231, 135, 0.18);
-  color: #7ee787;
-  font-size: 0.65rem;
-  font-weight: 800;
-  vertical-align: middle;
-}
-
-.am-ghost-invite {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.am-lane {
+  position: relative;
+  display: block;
   width: 100%;
-  margin-bottom: 10px;
-  padding: 14px;
-  border: 1px dashed rgba(126, 231, 135, 0.5);
-  background: linear-gradient(135deg, rgba(126, 231, 135, 0.1), rgba(188, 140, 255, 0.06));
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
   color: var(--text);
   font: inherit;
   text-align: left;
+}
+
+.am-lane + .am-lane {
+  border-top: 1px dashed var(--border);
+}
+
+button.am-lane {
   cursor: pointer;
 }
 
-.am-ghost-invite.is-small {
-  padding: 10px 12px;
+button.am-lane:active {
+  background: var(--surface-3);
 }
 
-.am-ghost-invite-icon {
-  font-size: 2rem;
-  animation: am-float 3s ease-in-out infinite;
+.am-lane.is-me {
+  background: color-mix(in srgb, var(--rc) 9%, transparent);
 }
 
-.am-ghost-invite.is-small .am-ghost-invite-icon {
-  font-size: 1.4rem;
+.am-lane-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.85rem;
 }
 
-.am-ghost-invite-text {
-  flex: 1;
+.am-lane-top b {
+  min-width: 22px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.am-lane-top strong {
+  flex: 0 1 auto;
   min-width: 0;
-  display: grid;
-  gap: 4px;
+  overflow: hidden;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.am-ghost-invite-text small {
-  color: var(--muted);
+.am-lane-top span {
+  flex: 1 0 auto;
+  color: var(--text-2);
+  text-align: right;
+}
+
+.is-first .am-lane-top b,
+.is-first .am-lane-top span {
+  color: var(--gold-2);
+  font-weight: 700;
+}
+
+.am-lane.is-out .am-lane-top span {
+  flex: 1 1 auto;
+}
+
+/* --at vai de 0 (largada) a 1 (quem lidera) */
+.am-lane-run {
+  position: relative;
+  display: block;
+  height: 46px;
+  margin: 8px 18px 0 4px;
+  container-type: inline-size;
+}
+
+.am-lane-run::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -16px;
+  bottom: 0;
+  width: 10px;
+  background: repeating-conic-gradient(var(--text-2) 0 25%, transparent 0 50%) 0 0 / 10px 10px;
+  opacity: 0.55;
+}
+
+.am-lane-run i {
+  position: absolute;
+  top: 19px;
+  right: 20px;
+  left: 0;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--rc) 65%, var(--surface-2));
+  transform-origin: 0 50%;
+}
+
+.am-runner {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 40px;
+  transform: translateX(calc(var(--at) * (100cqw - 40px)));
+}
+
+.am-lane.is-out .am-runner {
+  filter: grayscale(0.9);
+}
+
+.am-lane.is-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+}
+
+.am-lane.is-empty > span:first-child {
+  font-size: 1.5rem;
+}
+
+.am-lane.is-empty > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.am-lane.is-empty small {
+  color: var(--text-2);
   font-size: 0.8rem;
   line-height: 1.35;
 }
 
-.am-ghost-invite-go {
-  font-size: 1.2rem;
+.am-request-btns .btn,
+.am-tease,
+#amAddBtn {
+  min-height: 44px;
 }
 
-.am-ghost-note {
-  border-left-color: #7ee787;
+#amAddModal form {
+  margin-top: 12px;
 }
 
-@keyframes am-float {
-  50% { transform: translateY(-4px) rotate(-6deg); }
+.am-cached,
+.am-stale {
+  margin: 8px 2px 0;
+  color: var(--text-2);
+  font-size: 0.82rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .am-ghost-invite-icon {
-    animation: none;
-  }
+/* Novidades e quem tá fora da pista */
+.am-news {
+  margin-bottom: 1rem;
 }
 
-/* Duelo por módulo (v1.62) */
-.am-mod {
-  margin-bottom: 12px;
-  padding-top: 10px;
-}
-
-.am-mod-head {
+.am-new {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 8px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--border-soft);
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  text-align: left;
 }
 
-.am-mod-title {
-  font-weight: 900;
-  font-size: 0.98rem;
+button.am-new {
+  cursor: pointer;
+}
+
+.am-new + .am-new {
+  border-top: 1px solid var(--border-soft);
+}
+
+.am-new > span:not(.tp-medal) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.am-new .tp-medal {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  font-size: 1.15rem;
+}
+
+.am-new small {
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.am-more {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Duelo: cabo de guerra ---------- */
+.am-arena {
+  margin-bottom: 6px;
+  padding: 6px 2px 0;
+}
+
+.am-arena-top {
+  display: grid;
+  grid-template-columns: 96px 1fr 96px;
+  align-items: center;
+}
+
+.am-side {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  min-width: 0;
+}
+
+.am-side strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-side:not(.is-win) strong {
+  color: var(--text-2);
+}
+
+.am-score {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.am-score b {
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.am-score .is-win {
+  color: var(--gold-2);
+}
+
+.am-verdict {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Corda trançada, com a marca do meio e o nó de pano */
+.am-rope {
+  position: relative;
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(115deg, #d9b382 0 4px, #a37d4d 4px 7px);
+}
+
+.am-rope::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--text-2);
+}
+
+.am-rope i {
+  position: absolute;
+  top: -4px;
+  width: 9px;
+  height: 13px;
+  margin-left: -4.5px;
+  border-radius: 3px;
+  background: var(--red);
+}
+
+.am-rope.is-big {
+  height: 9px;
+  margin: 18px 4px 20px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(115deg, #d9b382 0 7px, #a37d4d 7px 12px);
+}
+
+.am-rope.is-big::before {
+  top: -9px;
+  bottom: -9px;
+}
+
+.am-rope.is-big i {
+  top: -7px;
+  width: 16px;
+  height: 23px;
+  margin-left: -8px;
+  border-radius: 4px 4px 7px 7px;
+}
+
+.am-tabs {
+  margin: 0.9rem 0;
+}
+
+/* O que falta pra virar */
+.am-chase {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--gold-2) 11%, var(--surface));
+}
+
+.am-chase h3 {
+  margin: 0 0 4px;
+  font-size: 0.92rem;
+}
+
+.am-chase ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.am-chase li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 0.88rem;
+}
+
+.am-chase li b {
+  color: var(--gold-2);
+  white-space: nowrap;
+}
+
+/* Um app por linha: a cordinha já diz quem puxa */
+.am-mods {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.am-mod + .am-mod {
+  border-top: 1px solid var(--border-soft);
+}
+
+.am-mod summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 54px;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.am-mod summary::-webkit-details-marker {
+  display: none;
+}
+
+.am-mod-name {
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .am-mod-score {
-  font-size: 0.9rem;
-  color: var(--muted);
+  color: var(--text-2);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
   white-space: nowrap;
 }
 
 .am-mod-score b {
-  font-size: 1.05rem;
-  color: var(--text-2);
+  font-size: 1rem;
 }
 
-.am-mod-score b.is-win {
+.am-mod-score .is-win {
   color: var(--gold-2);
 }
 
-.am-mod-score.is-hidden {
-  font-size: 0.78rem;
+.am-mod-hidden {
+  grid-column: 2 / 4;
+  color: var(--text-2);
+  font-size: 0.82rem;
+  text-align: right;
 }
 
-.am-mod .am-duel {
-  padding: 0;
-  border: 0;
-  background: none;
-  margin: 0;
+.am-duel {
+  padding: 0 14px 8px;
+}
+
+.am-duel-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 7px 0;
+}
+
+.am-duel-label {
+  color: var(--text-2);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.am-duel-val {
+  color: var(--text-2);
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.am-duel-val small {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.am-duel-val.is-right {
+  text-align: right;
+}
+
+.is-me .am-duel-val:first-child,
+.is-him .am-duel-val.is-right {
+  color: var(--gold-2);
+}
+
+/* Dois tons: quanto de cada um no total dos dois */
+.am-split {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--c1, var(--text-2)) 0 calc(var(--me) - 1px), var(--surface-2) 0 calc(var(--me) + 1px), var(--c2, var(--text-2)) 0);
+  opacity: 0.75;
+}
+
+.is-me .am-split {
+  --c1: var(--gold-2);
+  --c2: var(--surface-3);
+}
+
+.is-him .am-split {
+  --c1: var(--surface-3);
+  --c2: var(--gold-2);
+}
+
+.am-tease {
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* ---------- Troféus ---------- */
+.am-medals {
+  width: 100%;
+  margin-bottom: 12px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.am-medals td,
+.am-medals th {
+  padding: 7px 2px;
+  text-align: center;
+}
+
+.am-medals tbody th {
+  max-width: 92px;
+  overflow: hidden;
+  font-size: 0.88rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-medals tbody tr {
+  border-top: 1px solid var(--border-soft);
+}
+
+.am-medals .is-zero {
+  color: var(--muted);
+}
+
+.am-medal-sum {
+  font-weight: 800;
+}
+
+.am-medal-sum small {
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.am-filters .tc-chip {
+  min-height: 44px;
+}
+
+.am-updated {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 0.8rem;
 }
 
 .am-heat {
@@ -269,53 +720,6 @@
   text-align: center;
 }
 
-.am-request,
-.am-friend {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.am-friend[role="button"] {
-  cursor: pointer;
-}
-
-.am-friend.is-dim {
-  opacity: 0.8;
-}
-
-.am-request-text,
-.am-friend-body {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.am-request-text small,
-.am-friend-body small {
-  color: var(--muted);
-  font-size: 0.8rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.am-request-btns {
-  display: flex;
-  gap: 6px;
-}
-
-.am-request-btns .btn {
-  width: auto;
-  padding-inline: 12px;
-}
-
-.am-friend-go {
-  font-size: 1.4rem;
-}
-
 .am-at-field {
   display: flex;
   align-items: center;
@@ -373,124 +777,8 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- VS (estilo comparar troféus) ---------- */
-.am-vs {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  padding: 16px 10px;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(88, 166, 255, 0.22), transparent 55%),
-    radial-gradient(circle at 100% 0%, rgba(248, 81, 73, 0.2), transparent 55%),
-    var(--surface);
-  overflow: hidden;
-}
-
-.am-side {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  text-align: center;
-  min-width: 0;
-}
-
-.am-side-name {
-  font-size: 1rem;
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.am-side-title {
-  font-size: 0.72rem;
-  color: var(--muted);
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.am-side-trophies {
-  font-size: 1.5rem;
-  font-weight: 900;
-  color: var(--gold-2, #e3b341);
-  text-shadow: 0 0 14px rgba(227, 179, 65, 0.35);
-}
-
-.am-tiers {
-  display: grid;
-  grid-template-columns: repeat(2, auto);
-  justify-content: center;
-  gap: 3px;
-}
-
-.am-tier {
-  font-size: 0.64rem;
-  font-weight: 700;
-  white-space: nowrap;
-  padding: 1px 4px;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-}
-
-.am-tier-lenda { border-color: #bc8cff; }
-.am-tier-ouro { border-color: #e3b341; }
-.am-tier-prata { border-color: #c9d1d9; }
-.am-tier-bronze { border-color: #cd7f32; }
-
-.am-pct {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-}
-
-.am-pct .tp-bar {
-  flex: 1;
-}
-
-.am-pct small {
-  font-weight: 800;
-  font-size: 0.75rem;
-}
-
-.am-vs-badge {
-  position: absolute;
-  left: 50%;
-  top: 46px;
-  transform: translateX(-50%);
-  font-weight: 900;
-  font-style: italic;
-  font-size: 1.1rem;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--coral);
-}
-
 .am-tabs {
   margin: 0.9rem 0;
-}
-
-.am-filters {
-  margin-bottom: 0.6rem;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.am-filters .tc-chip {
-  flex: 0 0 auto;
-}
-
-.am-filters .tc-chip {
-  min-height: 32px;
-  padding: 4px 10px;
-  font-size: 0.8rem;
 }
 
 .am-cat {
@@ -519,16 +807,6 @@
   gap: 8px;
 }
 
-.am-cat-total {
-  flex: 0 0 auto;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
 .am-cat-bars {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -547,7 +825,7 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 4px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -591,7 +869,7 @@
 }
 
 .am-cat-cols {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -646,7 +924,7 @@
 }
 
 .am-trow-name small {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -657,7 +935,7 @@
 }
 
 .am-cell small {
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -689,112 +967,20 @@
   font-size: 0.85rem;
 }
 
-/* ---------- Duelo de números ---------- */
-.am-score {
-  display: grid;
-  grid-template-columns: 64px 1fr 64px;
-  align-items: center;
-  text-align: center;
-  margin-bottom: 10px;
-}
-
-.am-score-num {
-  font-size: 2rem;
-  font-weight: 900;
-  color: var(--muted);
-}
-
-.am-score-num.is-win {
-  color: var(--gold-2, #e3b341);
-}
-
-.am-score-mid {
-  display: block;
-  font-weight: 800;
-}
-
-.am-score-mid small {
-  display: block;
-  margin-top: 4px;
-}
-
-.am-score-mid small {
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 0.78rem;
-}
-
-.am-duel {
-  padding: 4px 10px;
-}
-
-.am-duel-row {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 8px;
-  align-items: center;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.am-duel-row:last-child {
-  border-bottom: 0;
-}
-
-.am-duel-label {
-  font-size: 0.75rem;
-  color: var(--muted);
-  text-align: center;
-  white-space: nowrap;
-}
-
-.am-duel-val {
-  font-weight: 800;
-  font-size: 0.95rem;
-  white-space: nowrap;
-}
-
-.am-duel-val small {
-  font-size: 0.7rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.am-duel-val.is-right {
-  text-align: right;
-}
-
-.am-duel-val.is-win {
-  color: var(--gold-2, #e3b341);
-}
-
-.am-hero .am-updated {
-  color: var(--muted);
-  font-size: 0.75rem;
-  margin-top: 6px;
-}
-
-.am-stats {
-  margin-top: 0.6rem;
-}
-
 .am-unfriend {
+  min-height: 44px;
   margin-top: 1.4rem;
 }
 
-@media (max-width: 370px) {
-  .am-cat-cols,
-  .am-trow {
-    grid-template-columns: auto 1fr 50px 50px;
-    gap: 6px;
-  }
-  .am-duel-label {
-    font-size: 0.7rem;
-  }
+/* ❔ ajuda */
+.am-help-btn::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
 }
 
-/* ❔ ajuda */
 .am-help-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -814,16 +1000,6 @@
   display: flex;
   align-items: center;
   gap: 2px;
-}
-
-.am-help-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 0.8rem;
-  margin-bottom: 8px;
 }
 
 .am-help p {

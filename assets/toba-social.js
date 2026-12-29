@@ -133,6 +133,23 @@ function socialSetGhost(on) {
   if (on) socialNoteFact("ghostAt");
 }
 
+// v3.24: última lista de amigos vista (só as vitrines), pra tela abrir na hora e sem
+// internet. toba_social_state.friends = { uid: minha conta, at: ms, list: [...] }.
+// Só vale pra conta que está neste aparelho; saiu ou trocou de conta, não aparece.
+function socialSavedFriends() {
+  const saved = socialReadState().friends;
+  const uid = typeof tobaCloudReadState === "function" ? tobaCloudReadState().uid : null;
+  if (!uid || !saved || saved.uid !== uid || !Array.isArray(saved.list)) return null;
+  return { at: Number(saved.at) || 0, list: saved.list.filter((f) => f && f.uid && f.vitrine && typeof f.vitrine === "object").map((f) => ({ ...f, status: "ok" })) };
+}
+
+function socialSaveFriends(list) {
+  const uid = socialMe();
+  if (!uid) return;
+  const ok = list.filter((f) => f.status === "ok" && f.vitrine).map((f) => ({ uid: f.uid, name: f.name, vitrine: f.vitrine }));
+  socialWriteState({ ...socialReadState(), friends: { uid, at: Date.now(), list: ok } });
+}
+
 // Estado da conta logada agora (estado de outra conta no mesmo aparelho não vale).
 function socialMyState() {
   const user = typeof TOBA_CLOUD !== "undefined" ? TOBA_CLOUD.user : null;
@@ -383,7 +400,7 @@ async function socialDisable() {
   if (!uid) return;
   await socialProfileRef(uid).delete();
   if (state.username) await socialDb().collection("usernames").doc(state.username.toLowerCase()).delete().catch(() => {});
-  socialWriteState({ ...state, on: false, username: "", hash: "", at: 0 });
+  socialWriteState({ ...state, on: false, username: "", hash: "", at: 0, friends: null });
 }
 
 function socialHash(obj) {
@@ -460,7 +477,8 @@ async function socialRemove(friendUid) {
     socialProfileRef(friendUid).collection("requests").doc(uid).delete(),
     socialProfileRef(uid).collection("requests").doc(friendUid).delete(),
   ];
-  await Promise.allSettled(tries);
+  const [mine] = await Promise.allSettled(tries);
+  return mine.status === "fulfilled"; // a minha linha é a que tira o acesso dele
 }
 
 // Lista de amigos com a vitrine de cada um (ou o motivo de não ter).

@@ -5564,3 +5564,26 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Routine › Agenda. Na Semana, tocar no sábado. No Dia, marcar uma rotina na bolinha, segurar um evento e arrastar, tocar em Desfazer e tocar num pedaço verde.
 
 **Commit sugerido:** `v3.23 - Agenda: tempo livre no topo, noite dobrada, faixa dos 7 dias, marcar no bloco, segurar e arrastar e evento na brecha`
+
+---
+
+## v3.24 — 🏁 Toba dos amigos virou corrida
+
+**Arquivos novos/alterados:** `assets/amigos-contas.js` (NOVO), `testes/amigos-corrida.test.js` (NOVO), `Toba-Amigos.html`, `assets/amigos.js`, `assets/amigos.css`, `assets/toba-social.js`, `assets/toba-common.js`, `index.html`, `testes/amigos-seguro.test.js`, `sw.js`, `CLAUDE.md`, `docs/cloud.md`
+
+1. **🏁 Corrida do mês:** cada amigo tem uma raia na pista, na ordem de quem tem mais XP no mês. No dia 1º zera pra todo mundo. Dá pra trocar pra treinos, streak ou vida toda, e a tropa muda de lugar na tua frente.
+2. **🥈 Tua posição:** o topo diz em que lugar tu tá e quanto falta pra encostar em quem tá na frente.
+3. **📣 Novidades da tropa:** os troféus que os amigos pegaram nas últimas duas semanas. Troféu secreto continua secreto.
+4. **🪢 Duelo no cabo de guerra:** o nó vai pro lado de quem tem mais coroa. Cada app tem a cordinha dele e abre com os números.
+5. **👑 Coroa mais perto de virar:** o que falta pouco pra tu passar o amigo, com o número certo.
+6. **📣 Zoar no grupo:** um botão manda o placar pronto, ou pede revanche se tu tá perdendo.
+7. **🏅 Quadro de medalhas:** arco-íris, lendária, ouro, prata e bronze dos dois, um embaixo do outro.
+8. **⚡ Abre na hora:** a tropa aparece do jeito que tu viu da última vez enquanto a nuvem responde, e funciona sem internet.
+9. **Raia livre:** sem amigo ainda, a pista convida a chamar alguém ou o Cloba fantasma.
+10. **Consertos:** amigo que sumiu no mês passado ainda ganhava ponto de "no mês" e de streak. Desfazer amizade sem internet não avisava que não deu certo.
+
+**Dados:** Nenhuma mudança nos bancos. A última lista de amigos fica guardada só neste celular.
+
+**Como testar:** Perfil › Amigos. Trocar entre XP do mês, Treinos e Streak, tocar na raia de alguém (ou do Cloba fantasma), abrir um app na lista e tocar em Zoar.
+
+**Commit sugerido:** `v3.24 - Amigos: corrida do mes, novidades da tropa, duelo no cabo de guerra, coroa mais perto de virar e lista que abre na hora`
