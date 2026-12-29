@@ -5516,3 +5516,29 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Toba Fit › Treinos. Tocar num treino, Começar, mexer no peso do supino com barra e marcar a série. Depois abrir um mês do histórico, entrar num treino, excluir e desfazer.
 
 **Commit sugerido:** `v3.21 - Treinos: escolher pelo boneco, anilhas na barra, recorde na hora, mes dia por dia, historico enxuto e desfazer`
+
+---
+
+## v3.22 — 📖 Receitas com cara de cozinha
+
+**Arquivos novos/alterados:** `TobaKitchen/js/receitas-contas.js` (NOVO), `TobaKitchen/js/cozinha.js` (NOVO), `TobaKitchen/css/receitas.css` (NOVO), `testes/receitas.test.js` (NOVO), `TobaKitchen/TobaKitchen-Receitas.html`, `TobaKitchen/js/receitas.js`, `TobaKitchen/js/kitchen-recipes.js`, `TobaKitchen/js/chas.js`, `TobaKitchen/js/sorvetes.js`, `TobaKitchen/css/kitchen-base.css`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/kitchen.md`
+
+1. **📖 Livro em quadradinhos:** cada receita mostra os ingredientes dela. Aceso é o que tu tem em casa, apagado é o que falta.
+2. **✅ Sai agora, 🤏 Falta pouco, 🛒 Pede mercado:** com a despensa marcada, o livro se arruma nessa ordem sozinho.
+3. **🗂️ Quatro livros em cima:** Receitas, Básico, Chás e Sorvetes, sem arrastar nada pro lado. Café, almoço, lanche, janta e doce ficam logo embaixo.
+4. **🧺 O que tem aí?:** os ingredientes viraram quadradinhos, e a receita que passa a dar certo cai no balcão de baixo na hora.
+5. **🧺 Ingredientes que respondem:** na receita aberta, tocar no ingrediente diz que tu tem.
+6. **🛒 Pôr os que faltam na lista:** um toque manda o que falta pra lista de compras, na quantidade das porções, sem repetir o que já tá lá.
+7. **👨‍🍳 Modo cozinha maior:** letra grande, e cada passo mostra o que entra nele e quanto. Embaixo dá pra ver o que vem depois.
+8. **⏲️ Vários timers juntos:** batata no forno e frango na frigideira ao mesmo tempo. O timer do passo anterior sobe pra fila de cima e continua contando. Tem +1 min.
+9. **🔔 O timer chama de verdade:** toca um sino, avisa mesmo se tu saiu pra ver outra receita e, no app do celular, toca com a tela apagada.
+10. **⏱️ Do começo ao prato:** terminou, ele diz quanto tempo levou.
+11. **🍦 Sorvetes:** o freezer vem primeiro, e o tamanho do pote e o leite ficaram recolhidos numa linha.
+12. **↩ Desfazer:** limpar a despensa, largar a receita e tirar uma vez do contador não perguntam mais, fazem na hora e deixam voltar.
+13. **Consertos:** começar um timer apagava o que já tava rodando. Marcar ingrediente com a memória cheia parecia que tinha salvo. Tocar duas vezes no Terminei podia contar duas vezes. "1 receitas" virou "1 sai agora".
+
+**Dados:** Nenhuma mudança no banco. O modo cozinha guarda os timers num formato novo e ainda lê o antigo.
+
+**Como testar:** Kitchen › Receitas. Marcar uns ingredientes no 🧺, voltar e ver a ordem. Abrir o frango com batata-doce, Bora cozinhar, ligar o timer do forno e seguir até o da frigideira.
+
+**Commit sugerido:** `v3.22 - Receitas: livro em quadradinhos na ordem da despensa, ingrediente em cada passo, varios timers juntos e o que falta na lista`

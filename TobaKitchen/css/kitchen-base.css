@@ -4,11 +4,6 @@
   --accent: var(--coral);
 }
 
-.kt-small {
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-
 /* Chips de refeição / ingrediente (linha que rola ou quebra) */
 .kt-chips {
   display: flex;
@@ -191,49 +186,9 @@
   max-width: 45%;
 }
 
-.kt-ing-flag {
-  flex: 0 0 18px;
-  text-align: center;
-  font-size: 0.8rem;
-}
-
 .kt-legend {
   font-size: 0.7rem;
   margin: 0.4rem 0 0.9rem;
-}
-
-.kt-steps {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.kt-step-preview {
-  display: flex;
-  gap: 10px;
-  font-size: 0.86rem;
-  line-height: 1.45;
-  color: var(--text-2);
-}
-
-.kt-step-num {
-  flex: 0 0 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface-3);
-  color: var(--coral);
-  font-weight: 800;
-  font-size: 0.76rem;
-}
-
-.kt-timer-tag {
-  white-space: nowrap;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--gold-2);
 }
 
 .kt-history {
@@ -242,25 +197,6 @@
 }
 
 /* Continuar receita em andamento */
-.kt-resume {
-  margin-bottom: 12px;
-  padding: 0.9rem;
-  background: #2a1513;
-  border: 1px solid rgba(255, 123, 114, 0.6);
-  border-radius: var(--radius);
-}
-
-.kt-resume-title {
-  font-weight: 800;
-  font-size: 0.95rem;
-}
-
-.kt-resume-sub {
-  font-size: 0.78rem;
-  color: var(--muted);
-  margin: 4px 0 10px;
-}
-
 /* Despensa */
 .kt-pantry-top {
   display: flex;
@@ -284,14 +220,6 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin: 0.4rem 0 0.5rem;
-}
-
-.kt-pantry-go {
-  position: sticky;
-  bottom: 12px;
-  margin-top: 0.6rem;
-  min-height: 48px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
 }
 
 /* Folha "Pôr na semana" */
@@ -327,160 +255,6 @@
 /* ---------------------------------------------------------------------
  * Modo cozinha
  * ------------------------------------------------------------------- */
-.kt-cook {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.kt-cook-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.kt-cook-title {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-weight: 800;
-  font-size: 0.9rem;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.kt-cook-progress {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.kt-fill {
-  background: var(--coral);
-}
-
-.kt-dots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.kt-dot {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: 0.74rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.kt-dot.is-done {
-  background: rgba(63, 185, 80, 0.18);
-  border-color: rgba(63, 185, 80, 0.6);
-  color: var(--green);
-}
-
-.kt-dot.is-current {
-  border-color: var(--coral);
-  color: var(--text);
-  box-shadow: 0 0 0 2px rgba(255, 123, 114, 0.35);
-}
-
-.kt-step-card {
-  position: relative;
-  padding: 1.4rem 1.1rem 1.2rem;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  min-height: 34vh;
-  display: flex;
-  align-items: center;
-}
-
-.kt-step-card.is-done {
-  border-color: rgba(63, 185, 80, 0.5);
-}
-
-.kt-step-big-num {
-  position: absolute;
-  top: 8px;
-  left: 12px;
-  font-size: 0.8rem;
-  font-weight: 900;
-  color: var(--coral);
-}
-
-.kt-step-text {
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.45;
-}
-
-.kt-timer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 0.9rem;
-  background: #2a2210;
-  border: 1px solid rgba(210, 153, 34, 0.5);
-  border-radius: var(--radius);
-}
-
-.kt-timer.is-running {
-  border-color: var(--gold-2);
-}
-
-.kt-timer-label {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--gold-2);
-}
-
-.kt-timer-value {
-  font-size: 2.6rem;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 1px;
-}
-
-.kt-timer .btn-row {
-  width: 100%;
-}
-
-.kt-timer-chip {
-  align-self: flex-start;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(210, 153, 34, 0.6);
-  background: #2a2210;
-  color: var(--gold-2);
-  font-size: 0.78rem;
-  font-weight: 800;
-  cursor: pointer;
-  font-variant-numeric: tabular-nums;
-}
-
-.kt-cook-nav .btn {
-  min-height: 54px;
-  font-size: 0.95rem;
-}
-
-.kt-cook-nav .btn:disabled {
-  opacity: 0.4;
-}
-
-.kt-awake {
-  font-size: 0.8rem;
-  color: var(--muted);
-  justify-content: center;
-}
-
 /* ---------------------------------------------------------------------
  * Programação da semana
  * ------------------------------------------------------------------- */
@@ -489,13 +263,6 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 0.9rem;
-}
-
-.kt-week-label {
-  flex: 1 1 auto;
-  text-align: center;
-  font-weight: 800;
-  font-size: 0.95rem;
 }
 
 /* Lista de compras */
@@ -579,13 +346,6 @@
 .kt-shop-item.is-checked .kt-shop-qty {
   color: var(--muted);
   text-decoration: line-through;
-}
-
-.kt-shop-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 10px;
 }
 
 .kt-picker-list {
@@ -1085,13 +845,6 @@
 }
 
 /* v2.33: 🥛 leite em pó nos sorvetes */
-.kt-ice-milk-tag {
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: #58a6ff;
-  white-space: nowrap;
-}
-
 .kt-ice-milk-note {
   margin: -0.3rem 0 0.6rem;
   line-height: 1.4;
@@ -1122,6 +875,3 @@
   color: var(--muted);
 }
 
-.kt-picks {
-  justify-content: center;
-}

@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../assets/toba-common.css" />
   <link rel="stylesheet" href="../assets/toba-player.css" />
   <link rel="stylesheet" href="css/kitchen-base.css" />
+  <link rel="stylesheet" href="css/receitas.css" />
   <title>Toba Kitchen | Receitas</title>
 </head>
 
@@ -32,37 +33,25 @@
       </div>
     </header>
 
-    <!-- Livro: busca, categorias e lista -->
+    <!-- Livro: 4 livros, despensa, refeição e os quadradinhos -->
     <section class="app-view active" id="viewBook">
+      <div class="rc-tabs" id="bookTabs" role="group" aria-label="Qual livro"></div>
       <div id="cookResume"></div>
-      <button type="button" class="kt-launch" id="pantryLaunch" data-click="openPantry">
-        <span class="kt-launch-icon">🧺</span>
-        <span class="kt-launch-copy">
-          <span class="kt-launch-title">O que tem aí na geladeira?</span>
-          <span class="kt-launch-detail" id="pantryLaunchDetail">Marca os ingredientes e o Toba diz o que dá pra fazer.</span>
-        </span>
+      <input type="search" class="form-control kt-search" id="bookSearch" placeholder="🔎 Receita ou ingrediente" aria-label="Buscar no livro" data-input="filterBook" autocomplete="off" />
+      <button type="button" class="rc-pantry" id="pantryLaunch" data-click="openPantry">
+        <i>🧺</i>
+        <span><b id="pantryLaunchText">O que tem aí?</b><small id="pantryLaunchBits"></small></span>
+        <em>›</em>
       </button>
-      <input type="search" class="form-control kt-search" id="bookSearch" placeholder="🔎 Buscar receita ou ingrediente" data-input="filterBook" autocomplete="off" />
-      <div class="kt-chips" id="bookMeals"></div>
-      <div class="toba-list" id="bookList"></div>
+      <div class="rc-meals" id="bookMeals" role="group" aria-label="Refeição"></div>
+      <div id="bookList"></div>
     </section>
 
     <!-- O que tem aí? (busca por ingredientes) -->
     <section class="app-view" id="viewPantry">
-      <div class="tab-nav">
-        <button type="button" class="tab-btn active" id="pantryTabHave" data-click="pantryTab" data-tab="have">🧺 Tenho</button>
-        <button type="button" class="tab-btn" id="pantryTabCan" data-click="pantryTab" data-tab="can">🍳 Dá pra fazer</button>
-      </div>
-      <div id="pantryHave">
-        <div class="kt-pantry-top">
-          <input type="search" class="form-control kt-search" id="pantrySearch" placeholder="🔎 Filtrar ingrediente" data-input="filterPantry" autocomplete="off" />
-          <button type="button" class="chip-btn" data-click="clearPantry">🧽 Limpar</button>
-        </div>
-        <div class="hint-box kt-hint">Sal, açúcar, óleo, azeite e temperos o Toba já conta que você tem 🧂</div>
-        <div id="pantryGroups"></div>
-        <button type="button" class="btn kt-btn-fire kt-pantry-go" id="pantryGo" data-click="pantryTab" data-tab="can">🍳 Ver o que dá pra fazer</button>
-      </div>
-      <div id="pantryCan" hidden></div>
+      <input type="search" class="form-control kt-search" id="pantrySearch" placeholder="🔎 Ingrediente" aria-label="Filtrar ingrediente" data-input="filterPantry" autocomplete="off" />
+      <div class="rc-pantry-note"><span>Sal, óleo e tempero eu já conto que tem</span><button type="button" class="btn-text" id="pantryClear" data-click="clearPantry" hidden>Limpar</button></div>
+      <div id="pantryGroups"></div>
     </section>
 
     <!-- Detalhe da receita -->
@@ -76,9 +65,17 @@
     <section class="app-view" id="viewIceGuide"></section>
   </div>
 
+  <!-- 🧺 Balcão: o que já sai com o que tá marcado -->
+  <div class="rc-dock is-pantry" id="pantryDock" hidden></div>
+
+  <div class="undo-bar rc-undo" id="undoBar" role="status" hidden>
+    <span id="undoText"></span>
+    <button type="button" data-click="undoRecipe">Desfazer</button>
+  </div>
+
   <!-- Modo cozinha (passo a passo, tela cheia) -->
   <div class="toba-fullpage" id="viewCook">
-    <div class="toba-fullpage-body kt-cook" id="cookBody"></div>
+    <div class="toba-fullpage-body ck" id="cookBody"></div>
   </div>
 
   <div id="tobaSettingsExtra" hidden></div>
@@ -102,7 +99,7 @@
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
       <p class="toba-sheet-text" id="planSheetText"></p>
-      <div class="kt-chips is-wrap" id="planMeals"></div>
+      <div class="rc-meals" id="planMeals"></div>
       <div class="kt-day-pick" id="planDays"></div>
     </div>
   </div>
@@ -202,6 +199,8 @@
   <script src="../assets/toba-rpg.js"></script>
   <script src="../assets/toba-player.js"></script>
   <script src="js/kitchen-core.js"></script>
+  <script src="js/receitas-contas.js"></script>
+  <script src="js/cozinha.js"></script>
   <script src="js/receitas.js"></script>
   <script src="js/chas.js"></script>
   <script src="js/sorvetes.js"></script>

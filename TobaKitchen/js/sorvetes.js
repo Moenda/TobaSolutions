@@ -124,6 +124,8 @@ function iceFreezerHtml() {
     }).join("")}</div>`;
 }
 
+let iceSetupOpen = false; // tamanho do pote e leite abertos (só nesta visita)
+
 function renderIceBook(query) {
   const q = kitchenNormalize(String(query || "").trim());
   const size = iceSizeNow();
@@ -132,31 +134,25 @@ function renderIceBook(query) {
   const protein = fixed.filter((r) => r.line !== "fruta");
   const fruit = fixed.filter((r) => r.line === "fruta");
   const show = (key) => iceFilter === "all" || iceFilter === key;
-  const filterChips = [["all", "📚 Todos"], ["proteico", "💪 Proteicos"], ["fruta", "🍓 Só fruta"], ["meus", "🧑‍🍳 Meus"]].map(([key, label]) => `
-    <button type="button" class="chip-btn kt-chip${iceFilter === key ? " is-on" : ""}" data-click="iceFilterPick" data-key="${key}">${label}</button>`).join("");
+  const filterChips = [["all", "📚", "Todos"], ["proteico", "💪", "Proteicos"], ["fruta", "🍓", "Só fruta"], ["meus", "🧑‍🍳", "Meus"]].map(([key, icon, label]) => `
+    <button type="button" class="${iceFilter === key ? "is-on" : ""}" data-click="iceFilterPick" data-key="${key}" aria-pressed="${iceFilter === key}"><i>${icon}</i>${label}</button>`).join("");
   const sortChips = [["prot", "💪 Mais proteína"], ["kcal", "🔥 Menos kcal"], ["az", "🔤 A–Z"]].map(([key, label]) => `
     <button type="button" class="chip-btn kt-chip${iceSort === key ? " is-on" : ""}" data-click="iceSortPick" data-key="${key}">${label}</button>`).join("");
   const sizeChips = Object.values(KITCHEN_ICE_SIZES).map((s) => `
     <button type="button" class="chip-btn kt-chip${size.key === s.key ? " is-on" : ""}" data-click="iceSizePick" data-key="${s.key}">${s.icon} ${s.name} ${s.short}</button>`).join("");
-  let html = `
-    <button type="button" class="kt-launch kt-ice-launch" data-click="newIce">
-      <span class="kt-launch-icon">🍦</span>
-      <span class="kt-launch-copy">
-        <span class="kt-launch-title">Montar meu pote</span>
-        <span class="kt-launch-detail">Toca nos ingredientes e o Toba faz a conta de kcal e proteína do pote na hora.</span>
-      </span>
-    </button>
-    <button type="button" class="kt-launch kt-ice-guide-launch" data-click="openIceGuide">
-      <span class="kt-launch-icon">🌀</span>
-      <span class="kt-launch-copy">
-        <span class="kt-launch-title">Guia da Ninja</span>
-        <span class="kt-launch-detail">Como bater sem dar ruim: Lite → Re-spin → Mix-in, e o 🆘 pra quando sair farelento.</span>
-      </span>
-    </button>`;
-  html += iceFreezerHtml();
-  html += `<div class="kt-aisle">🫙 Meu pote</div><div class="kt-chips">${sizeChips}</div>`;
-  html += `<div class="kt-aisle">🥛 Meu leite</div><div class="kt-chips">${iceMilkChips()}</div>`; // v2.33
-  html += `<div class="kt-chips">${filterChips}</div><div class="kt-chips">${sortChips}</div>`;
+  // v3.22: freezer primeiro; pote e leite (escolheu uma vez, fica) recolhidos numa linha
+  let html = iceFreezerHtml();
+  html += `
+    <div class="rc-duo">
+      <button type="button" class="kt-launch kt-ice-launch" data-click="newIce"><span class="kt-launch-title">🍦 Montar meu pote</span></button>
+      <button type="button" class="kt-launch kt-ice-guide-launch" data-click="openIceGuide"><span class="kt-launch-title">🌀 Guia da Ninja</span></button>
+    </div>
+    <details class="rc-pot"${iceSetupOpen ? " open" : ""}>
+      <summary>${size.icon} ${size.short} · ${iceMilkNow().icon} ${iceMilkNow().name}</summary>
+      <div class="kt-aisle">🫙 Meu pote</div><div class="kt-chips">${sizeChips}</div>
+      <div class="kt-aisle">🥛 Meu leite</div><div class="kt-chips">${iceMilkChips()}</div>
+    </details>`;
+  html += `<div class="rc-meals is-4">${filterChips}</div><div class="kt-chips">${sortChips}</div>`;
   let any = false;
   if (show("meus")) {
     html += '<div class="section-title">🧑‍🍳 Meus potes</div>';
@@ -178,6 +174,8 @@ function renderIceBook(query) {
   if (!any && iceFilter !== "meus") html += tobaEmpty("🤷", "Nenhum sorvete com isso", "Tenta outra palavra (ou outra fruta).");
   html += `<div class="hint-box kt-hint kt-ice-note">📏 Números por <b>pote inteiro</b> (${size.short}), já no tamanho escolhido. É estimativa com rótulo médio: teu whey é outro? <button type="button" class="kt-ice-link" data-click="openIceLabels">✏️ Ajustar rótulos</button></div>`;
   document.getElementById("bookList").innerHTML = html;
+  const setup = document.querySelector("#bookList .rc-pot");
+  setup.addEventListener("toggle", () => { iceSetupOpen = setup.open; });
 }
 
 // Re-desenha a contagem do freezer a cada minuto enquanto o chip tá aberto

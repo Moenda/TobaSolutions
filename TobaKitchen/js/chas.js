@@ -71,7 +71,7 @@ function renderTeaBook(query) {
       <span class="kt-launch-icon">🍵</span>
       <span class="kt-launch-copy">
         <span class="kt-launch-title">Novo blend</span>
-        <span class="kt-launch-detail">Toca nas ervas, diz quantas partes de cada e o Toba faz a conta do pote.</span>
+        <span class="kt-launch-detail">Toca nas ervas e nas partes de cada uma</span>
       </span>
     </button>`;
   html += `<div class="section-title is-first">🍵 Meus blends</div>`;
