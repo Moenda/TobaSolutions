@@ -158,12 +158,12 @@ function renderDashboard() {
   // Facada Diária com números em vermelho e rótulos brancos em PT-BR
   const dailyInstEl = document.getElementById("dashDailyInstHero");
   if (dailyInstEl) {
-    dailyInstEl.innerText = `-${formatCurrency(dailyInstallmentDeduction)}`;
+    dailyInstEl.innerText = `${dailyInstallmentDeduction > 0 ? "-" : ""}${formatCurrency(dailyInstallmentDeduction)}`;
   }
 
   const dailyFixedEl = document.getElementById("dashDailyFixedHero");
   if (dailyFixedEl) {
-    dailyFixedEl.innerText = `-${formatCurrency(dailyFixedDeduction)}`;
+    dailyFixedEl.innerText = `${dailyFixedDeduction > 0 ? "-" : ""}${formatCurrency(dailyFixedDeduction)}`;
   }
 
   const vaultHeroEl = document.getElementById("dashVaultHero");

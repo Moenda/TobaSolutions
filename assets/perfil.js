@@ -269,7 +269,7 @@ function renderProfileAchievements(state) {
     }).join("");
     if (!cats) return "";
     return `
-    <div class="pf-album-app">
+    <div class="pf-album-app is-${g.id}">
       <div class="pf-album-app-title"><span>${g.name}</span><span>${gDone}/${gItems.length}</span></div>
       ${cats}
     </div>`;

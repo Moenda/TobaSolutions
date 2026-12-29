@@ -337,7 +337,7 @@ function renderBossMap(boss) {
       <div class="card-title">🗺️ Caminho até o trono</div>
       <div class="bs-path"><span>${sleepBossClock(from)}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><span>${sleepBossClock(goal)} 👑</span></div>
       <div class="toba-stats is-3">
-        <div class="toba-stat is-center"><span class="toba-stat-label">Derrotados</span><span class="toba-stat-value">${boss.wins}</span></div>
+        <div class="toba-stat is-center"><span class="toba-stat-label">Vitórias</span><span class="toba-stat-value">${boss.wins}</span></div>
         <div class="toba-stat is-center"><span class="toba-stat-label">Defesas</span><span class="toba-stat-value">${boss.defends}</span></div>
         <div class="toba-stat is-center"><span class="toba-stat-label">Sono/noite</span><span class="toba-stat-value">${diff === null ? "--" : `${diff >= 0 ? "+" : "−"}${bossMin(Math.abs(diff))}`}</span></div>
       </div>

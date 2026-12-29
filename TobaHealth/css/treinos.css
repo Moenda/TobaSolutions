@@ -1652,3 +1652,11 @@
   margin: 0;
   color: var(--gold);
 }
+
+#workoutMonthTitle {
+  margin-top: 0.9rem;
+}
+
+.toba-sheet .hub-title:not(:first-child) {
+  margin-top: 0.9rem;
+}

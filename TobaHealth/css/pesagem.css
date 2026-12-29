@@ -66,11 +66,34 @@
   color: var(--muted);
 }
 
+.history-side {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
 .history-weight {
   font-size: 1.05rem;
   font-weight: 800;
-  color: var(--green);
+  color: var(--text);
   white-space: nowrap;
+}
+
+.history-step {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Sobrou 1 quadradinho na última linha: ele ocupa a linha toda */
+#metricsGrid > .toba-stat:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
+}
+
+/* Rótulo que quebra em 2 linhas não desalinha os campos */
+#dynamicFormFields .form-group {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-bottom: 0;
 }
 
 /* Comparativo */
@@ -693,4 +716,14 @@
   font-size: 0.68rem;
   font-weight: 700;
   margin-right: 8px;
+}
+
+/* Data e hora precisam de mais espaço que o peso */
+.grid-2:has(> .form-group > #wDate) {
+  grid-template-columns: 2fr 3fr;
+}
+
+/* Sem pesagem, título de histórico sozinho não diz nada */
+.section-title:has(+ #historyList:empty) {
+  display: none;
 }

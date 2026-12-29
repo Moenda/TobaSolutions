@@ -4627,3 +4627,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Toba Drive › olha os botões › 🛠️ › Combustível › Toba Places.
 
 **Commit sugerido:** `v2.76 - Lindamento 5: Racing, Drive e Tourism`
+
+---
+
+## v2.77 — Lindamento parte 6: Health, Fit e Perfil
+
+**Arquivos novos/alterados:** `TobaHealth/js/pesagem.js`, `TobaHealth/css/pesagem.css`, `TobaHealth/js/boss-sono.js`, `TobaHealth/css/treinos.css`, `TobaBank/js/gastos.js`, `assets/perfil.js`, `assets/perfil.css`, `assets/toba-common.css`, `assets/toba-common.js`.
+
+1. **Pesagem com cor:** gordura, músculo, água e basal ganharam quadradinho da própria cor, e o histórico mostra quanto o peso subiu ou desceu desde a pesagem anterior.
+2. **Nova pesagem alinhada:** a data e hora ganhou mais espaço e os campos ficaram na mesma linha.
+3. **Álbum de conquistas colorido:** cada app do álbum tem a sua cor, com o ícone num quadradinho, e os nomes compridos não ficam mais cortados.
+4. **Hall no Perfil:** os ícones não encostam mais nos números e o quadradinho do Saitama não tem mais aquele vazio.
+5. **Menus e ⚙️:** os ícones dos menus pegam a cor do app.
+6. **Detalhes de TOC:** mais respiro entre os títulos do Treinos, nada de "-R$ 0,00" no Gastos zerado e nada de "Histórico" sem histórico na Pesagem.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abra a Pesagem (e o + Pesagem), os Treinos (e o + Treino) e o Perfil, descendo até o álbum.
+
+**Commit sugerido:** `v2.77 - Lindamento 6: Health, Fit e Perfil`

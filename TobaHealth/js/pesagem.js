@@ -1204,10 +1204,10 @@ function renderWeighIns() {
     </div>
   `;
 
-  const tile = (key, label, value, colorStyle = "") => `
-    <button type="button" class="toba-stat is-center" data-click="openMetric" data-key="${key}">
+  const tile = (key, label, value, color = "") => `
+    <button type="button" class="toba-stat is-center"${color ? ` style="--st: ${color}"` : ""} data-click="openMetric" data-key="${key}">
       <span class="toba-stat-label">${escapeHtml(label)}</span>
-      <span class="toba-stat-value"${colorStyle}>${value}</span>
+      <span class="toba-stat-value"${color ? ` style="color: ${color}"` : ""}>${value}</span>
     </button>
   `;
 
@@ -1221,8 +1221,7 @@ function renderWeighIns() {
     const raw = latest[m.key];
     const has = raw !== null && raw !== undefined;
     const valDisplay = has ? `${formatMetricValue(raw, m.type)}${m.unit || ""}` : "--";
-    const colorStyle = has && m.color ? ` style="color: ${m.color}"` : "";
-    activeGridHtml += tile(m.key, meta.short, valDisplay, colorStyle);
+    activeGridHtml += tile(m.key, meta.short, valDisplay, has && m.color ? escapeHtml(m.color) : "");
   });
 
   metricsGrid.innerHTML = activeGridHtml;
@@ -1230,7 +1229,13 @@ function renderWeighIns() {
 
   const fatMetric = healthDb.metricsOrder.find((m) => m.key === "fat");
   historyList.innerHTML = sortedWeighIns
-    .map((w) => {
+    .map((w, i) => {
+      // v2.77: quanto mudou da pesagem de antes pra esta
+      const before = sortedWeighIns[i + 1];
+      const step = before && Number(before.weight) > 0 ? w.weight - before.weight : 0;
+      const stepHtml = Math.abs(step) >= 0.005
+        ? `<div class="history-step ${step < 0 ? "text-green" : "text-red"}">${step < 0 ? "▼" : "▲"} ${formatDec2(Math.abs(step))}</div>`
+        : "";
       const fatInfo = w.fat && fatMetric && fatMetric.active ? `${formatDec1(w.fat)}% gordura` : "";
       return `
         <div class="toba-list-item" role="button" tabindex="0" data-click="editWeighIn" data-id="${escapeHtml(String(w.id))}">
@@ -1238,7 +1243,10 @@ function renderWeighIns() {
             <div class="history-date">${formatWeighDate(w.date)}</div>
             ${fatInfo ? `<div class="history-extra">${fatInfo}</div>` : ""}
           </div>
-          <div class="history-weight">${formatDec2(w.weight)} kg</div>
+          <div class="history-side">
+            <div class="history-weight">${formatDec2(w.weight)} kg</div>
+            ${stepHtml}
+          </div>
         </div>
       `;
     })

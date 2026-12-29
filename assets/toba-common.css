@@ -1199,9 +1199,9 @@ button.toba-stat:active,
   align-items: center;
   justify-content: center;
   font-size: 1.1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 11px;
 }
 
 .toba-menu-text {
