@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     private static final int REQ_HEALTH = 13;
     private static final int REQ_ROUTE = 14; // v2.10: "sim" pro mapa de um treino (Health Connect)
     private static final int REQ_CAMERA = 15; // v2.56 (APK 4.1): 📷 foto da planta (<input capture>)
+    private static final int REQ_CAMERA_OK = 16; // APK 4.4: "Permitir câmera" antes da foto (o 📷 código do ⏰ Despertador declarou CAMERA)
     private String routeAskId = "";
     private long routeAskStart = 0;
     static final String RELOGIO_PAGE = "TobaHealth/TobaHealth-Relogio.html";
@@ -267,9 +268,13 @@ public class MainActivity extends Activity {
     }
 
     // v2.56 (APK 4.1): 📷 câmera do Android gravando num arquivo nosso (cache/camera, só a última foto).
-    // Sem permissão CAMERA no manifest de propósito: o ACTION_IMAGE_CAPTURE não precisa dela,
-    // e declarar obrigaria pedir "Permitir câmera". Falhou? false = cai na galeria.
+    // Desde o APK 4.4 o manifest declara CAMERA (📷 código do ⏰ Despertador), e aí o Android só deixa
+    // abrir a câmera por ACTION_IMAGE_CAPTURE com ela liberada: pede uma vez. Negou ou falhou? Galeria.
     private boolean openCamera() {
+        if (!Wake.canCamera(this)) {
+            requestPermissions(new String[] {Manifest.permission.CAMERA}, REQ_CAMERA_OK);
+            return true; // a resposta cai no onRequestPermissionsResult
+        }
         try {
             File dir = new File(getCacheDir(), "camera");
             if (!dir.exists() && !dir.mkdirs()) return false;
@@ -323,6 +328,16 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_HEALTH) {
             // v1.87: a resposta volta pro ⌚ Relógio com o que ficou liberado
             healthJs("window.onTobaHealthPerms&&window.onTobaHealthPerms(" + new TobaBridge(this).healthStatus() + ")");
+            return;
+        }
+        if (requestCode == REQ_CAMERA_OK && fileCallback != null) {
+            if (Wake.canCamera(this) && openCamera()) return;
+            try {
+                startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQ_FILE);
+            } catch (Exception e) {
+                fileCallback.onReceiveValue(null);
+                fileCallback = null;
+            }
             return;
         }
         if (requestCode == REQ_LOCATION && geoCallback != null) {

@@ -61,6 +61,8 @@ dependencies {
     implementation 'androidx.car.app:app:1.4.0'
     // IconCompat dos ícones de manobra (a Car App Library usa, mas não exporta).
     implementation 'androidx.core:core:1.13.1'
+    // APK 4.4: 📷 lê código de barras/QR no ⏰ Despertador, no próprio aparelho (sem internet)
+    implementation 'com.google.zxing:core:3.5.3'
     // v1.98 (APK 2.6): Samsung Health Data SDK (🌡️ temperatura da pele, 🔋 Energy Score, nota de sono).
     // O .aar NÃO vai pro git (licença da Samsung): baixar em developer.samsung.com/health/data
     // e deixar em app/libs/ (qualquer subpasta serve). Sem ele o Gradle não compila o SamsungReader.

@@ -6,6 +6,8 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioFormat;
@@ -31,9 +33,13 @@ import org.json.JSONObject;
  * quando o Wake diz que acabou (desafio feito ou soneca).
  */
 public class WakeService extends Service {
-    private static final long RAMP_MS = 30_000L;
-    private static final long PLAYING_MS = 12_000L; // mexeu no desafio há pouco = som baixinho
-    static volatile long lastTouch = 0;             // elapsedRealtime
+    private static final long BOOST_MS = 3 * Wake.MIN; // ninguém reagiu: sirene no talo
+    // Contados em elapsedRealtime. A tela do desafio escreve, o som lê.
+    static volatile long lastTouch = 0;
+    static volatile long lastProgress = 0;
+    static volatile long grace = 30_000L;     // parado por mais que isso no desafio = o som volta
+    static volatile boolean scanning = false; // câmera em uso: a lanterna é dela
+    private static WakeService live;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock lock;
@@ -46,6 +52,8 @@ public class WakeService extends Service {
     private boolean muted = false; // em ligação
     private long since = 0;
     private int ticks = 0;
+    private boolean vibrating = false, boosted = false, lit = false;
+    private String torch = null;
 
     static void start(Context c) {
         try {
@@ -85,8 +93,22 @@ public class WakeService extends Service {
         return START_STICKY;
     }
 
+    static void touched(boolean progress) {
+        lastTouch = SystemClock.elapsedRealtime();
+        if (progress || lastProgress == 0) lastProgress = lastTouch;
+    }
+
+    // Entrou no desafio: abaixa na hora, sem esperar o próximo segundo
+    static void poke() {
+        if (live != null && live.ringing) live.sound(SystemClock.elapsedRealtime());
+    }
+
     private void begin() {
         ringing = true;
+        live = this;
+        boosted = false;
+        lastProgress = 0;
+        torch = findTorch();
         since = SystemClock.elapsedRealtime();
         lastTouch = 0;
         ticks = 0;
@@ -123,14 +145,8 @@ public class WakeService extends Service {
                 return;
             }
             boolean call = audio != null && audio.getMode() != AudioManager.MODE_NORMAL;
-            if (call != muted) {
-                muted = call;
-                vibrate(!call);
-            }
-            holdVolume();
-            boolean playing = lastTouch > 0 && now - lastTouch < PLAYING_MS;
-            float ramp = Math.min(1f, 0.2f + 0.8f * (now - since) / RAMP_MS);
-            setGain(muted ? 0f : playing ? 0.18f : ramp);
+            muted = call;
+            sound(now);
             if (ticks % 30 == 0) Wake.keepAlive(WakeService.this, System.currentTimeMillis());
             // saiu da tela do desafio: chama de volta
             if (ticks > 0 && ticks % 15 == 0 && !WakeActivity.visible) {
@@ -143,12 +159,57 @@ public class WakeService extends Service {
         }
     };
 
+    // Volume, vibração e lanterna deste segundo
+    private void sound(long now) {
+        JSONObject cfg = Wake.config(this);
+        JSONObject ring = Wake.ring(this);
+        boolean game = WakeActivity.inGame && WakeActivity.visible;
+        if (!boosted && cfg.optBoolean("boost", true)
+                && (now - Math.max(since, lastTouch) > BOOST_MS || ring != null && ring.optInt("autos") > 0)) {
+            boosted = true;
+            releasePlayer();
+            if (siren != null) siren.release();
+            siren = null;
+            startSiren("sirene");
+        }
+        holdVolume();
+        float quiet = WakeLogic.quietGain(cfg.optString("quiet", "baixinho"));
+        long ramp = boosted ? 0 : Wake.clamp(cfg.optInt("rampS", 30), 0, 300) * 1000L;
+        setGain(muted ? 0f : WakeLogic.gain(now, since, ramp, game, lastTouch, lastProgress, grace, quiet));
+        boolean calm = muted || game && WakeLogic.quietLeft(now, lastTouch, lastProgress, grace) > 0;
+        if (vibrating == calm) vibrate(!calm);
+        light(!lit && !calm && !scanning && cfg.optBoolean("flash"));
+    }
+
+    private String findTorch() {
+        try {
+            CameraManager cm = getSystemService(CameraManager.class);
+            for (String id : cm.getCameraIdList()) {
+                if (Boolean.TRUE.equals(cm.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) return id;
+            }
+        } catch (Exception e) {
+            Log.w(Wake.TAG, "lanterna", e);
+        }
+        return null;
+    }
+
+    private void light(boolean on) {
+        if (torch == null || on == lit) return;
+        lit = on;
+        if (scanning) return; // quem abriu a câmera já apagou
+        try {
+            getSystemService(CameraManager.class).setTorchMode(torch, on);
+        } catch (Exception e) {
+            Log.w(Wake.TAG, "lanterna", e); // câmera ocupada: sem luz, o som segue
+        }
+    }
+
     // Ninguém abaixa o volume no meio do toque
     private void holdVolume() {
         if (audio == null) return;
         try {
             int max = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM);
-            int want = Math.max(1, Math.round(max * Wake.clamp(Wake.config(this).optInt("volume", 90), 50, 100) / 100f));
+            int want = Math.max(1, Math.round(max * (boosted ? 100 : Wake.clamp(Wake.config(this).optInt("volume", 90), 50, 100)) / 100f));
             if (audio.getStreamVolume(AudioManager.STREAM_ALARM) != want) {
                 audio.setStreamVolume(AudioManager.STREAM_ALARM, want, 0);
             }
@@ -242,6 +303,7 @@ public class WakeService extends Service {
     }
 
     private void vibrate(boolean on) {
+        vibrating = on;
         if (vibrator == null) return;
         if (on) {
             vibrator.vibrate(VibrationEffect.createWaveform(new long[] {0, 700, 300, 700, 900}, 0), attrs());
@@ -258,7 +320,9 @@ public class WakeService extends Service {
     @Override
     public void onDestroy() {
         handler.removeCallbacks(tick);
+        if (live == this) live = null;
         vibrate(false);
+        light(false);
         releasePlayer();
         if (siren != null) siren.release();
         siren = null;

@@ -32,7 +32,42 @@
       </div>
     </header>
 
+    <nav class="tab-nav" id="wakeTabs" aria-label="Partes do Despertador" hidden>
+      <button type="button" class="tab-btn" data-click="wakeTab" data-tab="alarmes">⏰ Alarmes</button>
+      <button type="button" class="tab-btn" data-click="wakeTab" data-tab="desafio">🧩 Desafio</button>
+      <button type="button" class="tab-btn" data-click="wakeTab" data-tab="som">🔊 Som</button>
+      <button type="button" class="tab-btn" data-click="wakeTab" data-tab="manhas">📊 Manhãs</button>
+    </nav>
     <div id="wakeBody"></div>
+  </div>
+
+  <div class="toba-modal" id="wakeNapModal">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>😴 Cochilo de quanto?</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="wk-tiles is-3">
+        <button type="button" class="wk-tile" style="--wk:var(--c-verde)" data-click="wakeNap" data-v="20"><span aria-hidden="true">⚡</span><b>20 min</b><small>Rapidinho</small></button>
+        <button type="button" class="wk-tile" style="--wk:var(--c-azul)" data-click="wakeNap" data-v="30"><span aria-hidden="true">🛋️</span><b>30 min</b><small>Sofá</small></button>
+        <button type="button" class="wk-tile" style="--wk:var(--c-roxo)" data-click="wakeNap" data-v="90"><span aria-hidden="true">🌙</span><b>1 h 30</b><small>Um ciclo</small></button>
+      </div>
+      <p class="wk-note">Toca uma vez, com desafio e tudo, e some da lista.</p>
+    </div>
+  </div>
+
+  <div class="toba-modal" id="wakeTestModal">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>🧪 Testa antes de confiar</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="wk-tiles">
+        <button type="button" class="wk-tile" style="--wk:var(--c-azul)" data-click="wakeTry" data-v="2"><span aria-hidden="true">▶️</span><b>Tocar agora</b><small>Pra ouvir o som</small></button>
+        <button type="button" class="wk-tile is-on" style="--wk:var(--c-verde)" data-click="wakeTry" data-v="20"><span aria-hidden="true">🔒</span><b>Daqui 20 s</b><small>Bloqueia e espera</small></button>
+      </div>
+      <p class="wk-note">O de 20 segundos é o que vale: ele prova que toca com o celular bloqueado.</p>
+    </div>
   </div>
 
   <div class="toba-modal" id="wakeHelpModal">
@@ -42,12 +77,15 @@
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
       <div class="wk-help">
-        <div><strong>🔊 Só cala com o desafio</strong><p>Sair da tela não para o som.</p><p>Abaixar o volume também não.</p><p>Enquanto tu joga, ele abaixa sozinho pra tu pensar.</p></div>
+        <div><strong>🔊 Só cala com o desafio</strong><p>Sair da tela não para o som.</p><p>Abaixar o volume também não.</p><p>Enquanto tu resolve, ele abaixa sozinho pra tu pensar.</p><p>Parou de mexer? O barulho volta.</p></div>
         <div><strong>🐑 Pular carneiro</strong><p>Toca na tela pra pular a cerca.</p><p>Tropeçou, perde 2 carneiros.</p><p>Tocar sem parar não funciona.</p></div>
         <div><strong>🧮 Conta</strong><p>Errou? Ganha uma conta nova.</p></div>
         <div><strong>📳 Chacoalhar</strong><p>Chacoalha o celular até zerar.</p></div>
         <div><strong>🧠 Sequência</strong><p>Olha as cores que acendem e repete na ordem.</p></div>
-        <div><strong>👀 Tá acordado mesmo?</strong><p>Cinco minutos depois ele pergunta.</p><p>Sem resposta em 3 minutos, toca tudo de novo.</p></div>
+        <div><strong>🃏 Memória</strong><p>Vira duas cartas e acha os pares.</p></div>
+        <div><strong>📷 Código longe da cama</strong><p>Escolhe um código de barras de outro cômodo.</p><p>De manhã, o alarme só cala lendo ele.</p><p>Perdeu? Depois de 45 segundos aparece a saída: 8 contas brabas.</p></div>
+        <div><strong>🆘 Reforço</strong><p>Três minutos sem reagir e vira sirene no máximo.</p></div>
+        <div><strong>👀 Tá acordado mesmo?</strong><p>Uns minutos depois ele pergunta.</p><p>Sem resposta em 3 minutos, toca tudo de novo.</p></div>
         <div><strong>😴 Ninguém acordou?</strong><p>Toca 15 minutos, para 5 e volta.</p><p>Depois de quatro vezes ele desiste e te avisa.</p></div>
         <div><strong>📵 O que cala ele</strong><p>Celular desligado ou sem bateria.</p><p>"Forçar parada" no Toba: aí é só abrir o app que ele volta.</p><p>Não Perturbe no silêncio total. Deixa os alarmes liberados nele.</p></div>
       </div>

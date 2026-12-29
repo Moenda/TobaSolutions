@@ -46,6 +46,29 @@ final class WakeLogic {
                 cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
     }
 
+    /* ---------------- 🔉 Som durante o desafio ---------------- */
+
+    static final long STUCK_MS = 120_000L; // só esbarrando na tela, sem avançar: o som volta
+    private static final long RISE_MS = 10_000L;
+
+    // Quanto tempo de som baixo ainda resta (0 ou menos = já devia estar subindo)
+    static long quietLeft(long now, long touch, long progress, long grace) {
+        return touch <= 0 ? 0 : Math.min(touch + grace, progress + STUCK_MS) - now;
+    }
+
+    /** Volume de 0 a 1. Mexendo no desafio = quiet. Parou = sobe em 10 s até o talo. Sem desafio = subida normal. */
+    static float gain(long now, long since, long rampMs, boolean inGame, long touch, long progress, long grace, float quiet) {
+        if (inGame && touch > 0) {
+            long left = quietLeft(now, touch, progress, grace);
+            return left > 0 ? quiet : Math.min(1f, quiet + (1 - quiet) * -left / RISE_MS);
+        }
+        return rampMs <= 0 ? 1f : Math.min(1f, 0.2f + 0.8f * (now - since) / rampMs);
+    }
+
+    static float quietGain(String name) {
+        return "mudo".equals(name) ? 0f : "medio".equals(name) ? 0.18f : 0.06f;
+    }
+
     /* ---------------- 🧮 Conta ---------------- */
 
     static final class Sum {

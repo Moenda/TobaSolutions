@@ -23,7 +23,7 @@ import android.widget.TextView;
 
 import java.util.Random;
 
-/** ⏰ Os desafios do despertador: 🧮 conta, 🐑 pular carneiro, 📳 chacoalhar e 🧠 sequência. */
+/** ⏰ Os desafios do despertador: 🧮 conta, 🐑 pular carneiro, 📳 chacoalhar, 🧠 sequência, 🃏 memória e 📷 código. */
 abstract class WakeGame {
     interface Listener {
         void progress(String text);
@@ -31,6 +31,8 @@ abstract class WakeGame {
         void active();
 
         void done();
+
+        void lost(); // 📷 perdeu o código
     }
 
     static final int CARD = 0xFF161B22, GREEN = 0xFF238636, RED = 0xFFF85149, GOLD = 0xFFE3B341, GRAY = 0xFF30363D;
@@ -55,6 +57,12 @@ abstract class WakeGame {
     void pause() {
     }
 
+    // Acabou de vez: nada atrasado (carta virando, botão aparecendo) pode mexer na próxima tela
+    void close() {
+        pause();
+        handler.removeCallbacksAndMessages(null);
+    }
+
     static WakeGame create(Context c, String name, int level, Listener out) {
         switch (name) {
             case "carneiro":
@@ -63,6 +71,12 @@ abstract class WakeGame {
                 return new Shake(c, level, out);
             case "sequencia":
                 return new Simon(c, level, out);
+            case "memoria":
+                return new Memory(c, level, out);
+            case "codigo":
+                return new CodeGame(c, level, out);
+            case "perdido":
+                return new Sums(c, 3, 8, out);
             default:
                 return new Sums(c, level, out);
         }
@@ -76,9 +90,38 @@ abstract class WakeGame {
                 return "📳 Chacoalhar";
             case "sequencia":
                 return "🧠 Repetir a sequência";
+            case "memoria":
+                return "🃏 Jogo da memória";
+            case "codigo":
+                return "📷 Achar o código";
+            case "perdido":
+                return "🧮 Maratona de contas";
             default:
                 return "🧮 Fazer conta";
         }
+    }
+
+    // As mesmas cores da página do Despertador
+    static int color(String name) {
+        switch (name) {
+            case "carneiro":
+                return 0xFF3FB950;
+            case "chacoalhar":
+                return 0xFFFF9F43;
+            case "sequencia":
+                return 0xFFC084FC;
+            case "memoria":
+                return 0xFFFF6B9D;
+            case "codigo":
+                return 0xFF2DD4BF;
+            default:
+                return 0xFF58A6FF;
+        }
+    }
+
+    // Quanto dá pra ficar parado pensando antes do som voltar
+    long grace() {
+        return 30_000L;
     }
 
     int dp(float v) {
@@ -133,8 +176,12 @@ abstract class WakeGame {
         private TextView question, answer, note;
 
         Sums(Context c, int level, Listener out) {
+            this(c, level, WakeLogic.sumRounds(level), out);
+        }
+
+        Sums(Context c, int level, int rounds, Listener out) {
             super(c, level, out);
-            rounds = WakeLogic.sumRounds(level);
+            this.rounds = rounds;
         }
 
         @Override
@@ -473,6 +520,156 @@ abstract class WakeGame {
                 return;
             }
             deal("Boa! Agora maior...");
+        }
+    }
+
+    /* ---------------- 🃏 Memória ---------------- */
+
+    static final class Memory extends WakeGame {
+        private static final String[] FACES = {"🐑", "☕", "🐈", "🍌", "🚀", "💩", "🦖", "🍕"};
+        private static final int BACK = 0xFF3A2233;
+        private final int pairs;
+        final int[] faces;
+        private final Button[] cards;
+        private int open = -1, found = 0;
+        private boolean wait = false;
+
+        Memory(Context c, int level, Listener out) {
+            super(c, level, out);
+            pairs = level >= 3 ? 8 : level == 2 ? 6 : 4;
+            faces = new int[pairs * 2];
+            cards = new Button[faces.length];
+            for (int i = 0; i < faces.length; i++) faces[i] = i / 2;
+            for (int i = faces.length - 1; i > 0; i--) {
+                int k = rnd.nextInt(i + 1), t = faces[i];
+                faces[i] = faces[k];
+                faces[k] = t;
+            }
+        }
+
+        @Override
+        View view() {
+            LinearLayout l = column();
+            int cols = pairs == 6 ? 3 : pairs == 4 ? 2 : 4;
+            for (int i = 0; i < cards.length; i += cols) {
+                LinearLayout r = new LinearLayout(c);
+                for (int k = 0; k < cols; k++) {
+                    int n = i + k;
+                    cards[n] = button(c, "", BACK, 34);
+                    cards[n].setContentDescription("Carta " + (n + 1));
+                    cards[n].setOnClickListener(v -> press(n));
+                    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+                    p.setMargins(dp(5), dp(5), dp(5), dp(5));
+                    r.addView(cards[n], p);
+                }
+                l.addView(r, new LinearLayout.LayoutParams(-1, 0, 1));
+            }
+            say();
+            return l;
+        }
+
+        private void say() {
+            out.progress("Pares: " + found + " de " + pairs);
+        }
+
+        private void face(int n, boolean up, int color) {
+            cards[n].setText(up ? FACES[faces[n]] : "");
+            cards[n].setBackground(box(c, color));
+        }
+
+        void press(int n) {
+            out.active();
+            if (wait || n == open || cards[n].getText().length() > 0) return;
+            face(n, true, 0xFF1C2A44);
+            if (open < 0) {
+                open = n;
+                return;
+            }
+            int first = open;
+            open = -1;
+            if (faces[first] == faces[n]) {
+                face(first, true, 0xFF1F6F3A);
+                face(n, true, 0xFF1F6F3A);
+                found++;
+                say();
+                if (found >= pairs) out.done();
+                return;
+            }
+            wait = true;
+            handler.postDelayed(() -> {
+                face(first, false, BACK);
+                face(n, false, BACK);
+                wait = false;
+            }, 800);
+        }
+    }
+
+    /* ---------------- 📷 Código longe da cama ---------------- */
+
+    static final class CodeGame extends WakeGame {
+        private static final long LOST_MS = 45_000L;
+        private WakeScanner scanner;
+        private TextView note;
+        private Button lost;
+        private boolean over = false;
+
+        CodeGame(Context c, int level, Listener out) {
+            super(c, level, out);
+        }
+
+        @Override
+        long grace() {
+            return 60_000L; // tempo de andar até lá
+        }
+
+        @Override
+        View view() {
+            LinearLayout l = column();
+            note = label(l, "Levanta e vai até o teu código.", 18, Color.WHITE);
+            scanner = new WakeScanner(c, this::read, this::broken);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 0, 1);
+            p.setMargins(0, dp(12), 0, dp(12));
+            l.addView(scanner, p);
+            Button light = button(c, "🔦 Luz", GRAY, 16);
+            light.setOnClickListener(v -> {
+                out.active();
+                scanner.toggleLight();
+            });
+            l.addView(light, new LinearLayout.LayoutParams(-1, dp(52)));
+            lost = button(c, "Perdi o código (faz 8 contas brabas)", GRAY, 15);
+            lost.setVisibility(View.INVISIBLE);
+            lost.setOnClickListener(v -> out.lost());
+            LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, dp(52));
+            q.topMargin = dp(8);
+            l.addView(lost, q);
+            handler.postDelayed(() -> lost.setVisibility(View.VISIBLE), LOST_MS);
+            out.progress("Aponta a câmera nele");
+            return l;
+        }
+
+        void read(String code) {
+            if (over) return;
+            if (code.equals(Wake.code(c))) {
+                over = true;
+                out.done();
+            } else {
+                note.setText("Esse não é o teu código, espertão. 😈");
+            }
+        }
+
+        void broken() {
+            note.setText("A câmera não abriu.");
+            lost.setVisibility(View.VISIBLE);
+        }
+
+        @Override
+        void resume() {
+            if (scanner != null) scanner.start();
+        }
+
+        @Override
+        void pause() {
+            if (scanner != null) scanner.stop();
         }
     }
 }

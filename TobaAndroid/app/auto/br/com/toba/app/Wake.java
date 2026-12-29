@@ -1,11 +1,13 @@
 package br.com.toba.app;
 
+import android.Manifest;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.os.Build;
@@ -16,8 +18,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 
 /**
  * ⏰ Despertador com desafio (v2.68, APK 4.2). Aqui mora a configuração, o estado e a agenda.
@@ -28,9 +34,12 @@ import java.util.Locale;
  *
  * config = { alarms: [{ id, on, time: "06:00", days: ["MO"...] (vazio = uma vez só), label, skip? "AAAA-MM-DD" }],
  *            game: conta|carneiro|chacoalhar|sequencia|sorteio, level: 1..3, snoozeMax: 0..3, snoozeMin: 1..15,
- *            volume: 50..100, sound: sirene|bip|celular, check: bool }
+ *            volume: 50..100, sound: sirene|bip|celular, check: bool,
+ *            (rodada 2, tudo opcional) games: ["conta"...] (quais entram no sorteio; manda no game), count: 1..3 desafios seguidos,
+ *            codeOn: bool, quiet: mudo|baixinho|medio, rampS: 0..300, flash: bool, boost: bool (ausente = true), checkMin: 5..15 }
+ * code   = texto do código de barras/QR escolhido (chave própria: o site nunca manda nem apaga sem querer)
  * state  = { next?: { id, at, test? }                 próximo toque agendado
- *            ring?: { id, at, startedAt, game, label, snoozes, autos, test, snoozeAt? }   tocando ou na soneca
+ *            ring?: { id, at, startedAt, game, games, step, label, snoozes, autos, test, snoozeAt? }   tocando ou na soneca
  *            check?: { at, asked }                    "tá acordado mesmo?"
  *            oldVol?: n, log: [{ at, id, game, doneAt?, snoozes, missed? }] }
  *
@@ -53,7 +62,7 @@ final class Wake {
     private static final String PREFS = "toba_wake";
     private static final int CODE = 9100;
     private static final int LOG_MAX = 40;
-    private static final String[] GAMES = {"conta", "carneiro", "chacoalhar", "sequencia"};
+    private static final String[] GAMES = {"conta", "carneiro", "chacoalhar", "sequencia", "memoria"};
     private static final Object LOCK = new Object();
 
     private Wake() {}
@@ -215,6 +224,7 @@ final class Wake {
                     long snooze = ring.optLong("snoozeAt", 0);
                     if (snooze > 0 && snooze <= now + 1000) {
                         ring.remove("snoozeAt");
+                        ring.put("step", 0); // dormiu de novo: começa os desafios do zero
                         ring.put("startedAt", now);
                     }
                     // celular passou horas desligado no meio do toque: já era
@@ -244,8 +254,10 @@ final class Wake {
     }
 
     private static JSONObject newRing(Context c, String id, String label, long at, long now, boolean test) throws JSONException {
+        JSONArray games = pickGames(c, Math.random());
         return new JSONObject().put("id", id).put("label", label).put("at", at).put("startedAt", now)
-                .put("game", pickGame(c)).put("snoozes", 0).put("autos", 0).put("test", test);
+                .put("game", games.optString(0)).put("games", games).put("step", 0)
+                .put("snoozes", 0).put("autos", 0).put("test", test);
     }
 
     private static String pickGame(Context c) {
@@ -254,6 +266,81 @@ final class Wake {
         for (String x : GAMES) known |= x.equals(g);
         if (!known) g = GAMES[(int) (Math.random() * GAMES.length)];
         return "chacoalhar".equals(g) && !hasShake(c) ? "conta" : g; // sem sensor ninguém ia conseguir desligar
+    }
+
+    // Os desafios da manhã, na ordem: 1 a 3 do sorteio (sem repetir enquanto der) e o código por último, longe da cama
+    private static JSONArray pickGames(Context c, double seed) {
+        JSONObject cfg = config(c);
+        List<String> pool = new ArrayList<>();
+        JSONArray want = cfg.optJSONArray("games");
+        for (String g : GAMES) {
+            boolean on = false;
+            for (int i = 0; want != null && i < want.length(); i++) on |= g.equals(want.optString(i));
+            if (on && (!"chacoalhar".equals(g) || hasShake(c))) pool.add(g);
+        }
+        if (pool.isEmpty()) pool.add(pickGame(c));
+        Collections.shuffle(pool, new Random(Double.doubleToLongBits(seed)));
+        JSONArray out = new JSONArray();
+        int count = clamp(cfg.optInt("count", 1), 1, 3);
+        for (int i = 0; i < count; i++) out.put(pool.get(i % pool.size()));
+        if (cfg.optBoolean("codeOn") && !code(c).isEmpty() && canCamera(c)) out.put("codigo");
+        return out;
+    }
+
+    /* ---------------- Desafios em fila ---------------- */
+
+    static JSONArray games(JSONObject ring) {
+        JSONArray l = ring == null ? null : ring.optJSONArray("games");
+        return l != null && l.length() > 0 ? l : new JSONArray().put(ring == null ? "conta" : ring.optString("game", "conta"));
+    }
+
+    static int step(JSONObject ring) {
+        return ring == null ? 0 : clamp(ring.optInt("step"), 0, games(ring).length() - 1);
+    }
+
+    // Passou de um. true = ainda tem outro (e o próximo fica guardado: sair da tela não perde o que já fez)
+    static boolean nextStep(Context c) {
+        synchronized (LOCK) {
+            JSONObject s = state(c);
+            JSONObject r = s.optJSONObject("ring");
+            if (r == null || step(r) + 1 >= games(r).length()) return false;
+            try {
+                r.put("step", step(r) + 1);
+            } catch (JSONException e) {
+                return false;
+            }
+            saveState(c, s);
+            return true;
+        }
+    }
+
+    // Perdeu o código (ou a câmera não abriu): troca por uma maratona de contas. Nunca deixar sem saída.
+    static void lostCode(Context c) {
+        synchronized (LOCK) {
+            JSONObject s = state(c);
+            JSONObject r = s.optJSONObject("ring");
+            if (r == null) return;
+            try {
+                JSONArray l = games(r);
+                l.put(step(r), "perdido");
+                r.put("games", l);
+            } catch (JSONException e) {
+                return;
+            }
+            saveState(c, s);
+        }
+    }
+
+    static String code(Context c) {
+        return prefs(c).getString("code", "");
+    }
+
+    static void saveCode(Context c, String code) {
+        prefs(c).edit().putString("code", code == null ? "" : code).commit();
+    }
+
+    static boolean canCamera(Context c) {
+        return c.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
     }
 
     static boolean hasShake(Context c) {
@@ -355,7 +442,7 @@ final class Wake {
                     addLog(s, new JSONObject().put("at", r.optLong("at")).put("id", r.optString("id"))
                             .put("game", r.optString("game")).put("doneAt", now).put("snoozes", r.optInt("snoozes")));
                     if (config(c).optBoolean("check")) {
-                        s.put("check", new JSONObject().put("id", r.optString("id")).put("at", now + CHECK_MS).put("asked", false));
+                        s.put("check", new JSONObject().put("id", r.optString("id")).put("at", now + clamp(config(c).optInt("checkMin", 5), 5, 15) * MIN).put("asked", false));
                     }
                 }
             } catch (JSONException e) {
@@ -455,6 +542,9 @@ final class Wake {
             o.put("battery", pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()));
             o.put("silence", nm != null && nm.getCurrentInterruptionFilter() == NotificationManager.INTERRUPTION_FILTER_NONE);
             o.put("shake", hasShake(c));
+            o.put("v", 2); // APK 4.4: vários desafios, código, som baixo, lanterna, reforço
+            o.put("code", !code(c).isEmpty());
+            o.put("camera", canCamera(c));
             o.put("samsung", "samsung".equals(Build.MANUFACTURER.toLowerCase(Locale.ROOT)));
         } catch (JSONException e) {
             Log.e(TAG, "status", e);

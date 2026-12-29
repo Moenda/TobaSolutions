@@ -26,6 +26,7 @@ import org.json.JSONObject;
  */
 public class WakeActivity extends Activity {
     static volatile boolean visible = false;
+    static volatile boolean inGame = false;
     private static final String[] LINES = {
             "O boleto não vai se pagar sozinho. 💸",
             "O gato já acordou e tá te julgando. 🐈",
@@ -36,7 +37,7 @@ public class WakeActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private LinearLayout root;
-    private TextView clock;
+    private TextView clock, sound;
     private WakeGame game;
     private boolean finished = false;
 
@@ -95,7 +96,8 @@ public class WakeActivity extends Activity {
                 finish();
                 return;
             }
-            handler.postDelayed(this, 1000);
+            showSound();
+            handler.postDelayed(this, game == null ? 1000 : 250);
         }
     };
 
@@ -110,6 +112,7 @@ public class WakeActivity extends Activity {
         closeGame();
         root.removeAllViews();
         root.setGravity(Gravity.CENTER);
+        bright(true);
         boolean test = ring.optBoolean("test");
         text(test ? "🧪 TESTE" : "⏰ ACORDA!", 18, 0xFFE3B341, true);
         clock = text(Wake.clock(System.currentTimeMillis()), 84, Color.WHITE, true);
@@ -117,9 +120,11 @@ public class WakeActivity extends Activity {
         if (!label.isEmpty()) text(label, 20, Color.WHITE, true);
         TextView line = text(LINES[(int) (Math.abs(ring.optLong("startedAt") / 1000) % LINES.length)], 16, 0xFFB1BAC4, false);
         margin(line, 8, 40);
-        String name = ring.optString("game");
+        int step = Wake.step(ring), total = Wake.games(ring).length();
+        String name = Wake.games(ring).optString(step);
         button(WakeGame.title(name), 0xFF238636, 22, 72, v -> showGame(name));
-        TextView hint = text("O alarme só cala quando tu terminar.", 14, 0xFF8B949E, false);
+        TextView hint = text(total == 1 ? "O alarme só cala quando tu terminar."
+                : step == 0 ? "São " + total + " desafios. Só cala no último. 😈" : "Já foi " + step + " de " + total + ". Continua daí.", 14, 0xFF8B949E, false);
         margin(hint, 6, 26);
         int left = Wake.snoozesLeft(this);
         if (left > 0) {
@@ -138,38 +143,81 @@ public class WakeActivity extends Activity {
         });
     }
 
+    // Tocando = tela no brilho máximo, mesmo com o celular no mínimo de madrugada. No desafio volta pro teu.
+    private void bright(boolean on) {
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.screenBrightness = on ? 1f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getWindow().setAttributes(p);
+    }
+
+    private void showSound() {
+        if (game == null || sound == null) return;
+        long left = WakeLogic.quietLeft(SystemClock.elapsedRealtime(), WakeService.lastTouch, WakeService.lastProgress, WakeService.grace);
+        String t = left > 10_000 ? "🔉 Abaixei o som pra tu pensar" : left > 0 ? "🔉 Mexe aí, ou o som volta em " + (left / 1000 + 1) : "🔊 Parou? Então volta o barulho!";
+        if (!t.contentEquals(sound.getText())) {
+            sound.setText(t);
+            sound.setTextColor(left > 10_000 ? 0xFF8B949E : left > 0 ? 0xFFE3B341 : 0xFFFF7B72);
+        }
+    }
+
     private void showGame(String name) {
-        touched();
+        closeGame();
+        touched(true);
+        bright(false);
+        JSONObject ring = Wake.ring(this);
+        int step = Wake.step(ring), total = Wake.games(ring).length();
         root.removeAllViews();
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         clock = text(Wake.clock(System.currentTimeMillis()), 24, 0xFF8B949E, true);
-        text(WakeGame.title(name), 22, Color.WHITE, true);
+        if (total > 1) text("Desafio " + (step + 1) + " de " + total, 14, 0xFF8B949E, true);
+        text(WakeGame.title(name), 22, WakeGame.color(name), true);
         TextView progress = text("", 16, 0xFFE3B341, true);
-        margin(progress, 4, 12);
+        margin(progress, 4, 2);
+        sound = text("", 13, 0xFF8B949E, false);
+        margin(sound, 0, 10);
         game = WakeGame.create(this, name, Wake.level(this), new WakeGame.Listener() {
             @Override
             public void progress(String t) {
+                if (!t.contentEquals(progress.getText())) touched(true); // andou: o som baixo ganha mais tempo
                 progress.setText(t);
             }
 
             @Override
             public void active() {
-                touched();
+                touched(false);
             }
 
             @Override
             public void done() {
-                finishRing();
+                if (Wake.nextStep(WakeActivity.this)) showStep();
+                else finishRing();
+            }
+
+            @Override
+            public void lost() {
+                Wake.lostCode(WakeActivity.this);
+                showStep();
             }
         });
+        WakeService.grace = game.grace();
+        inGame = true;
+        WakeService.poke();
+        showSound();
         root.addView(game.view(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         if (visible) game.resume();
+    }
+
+    private void showStep() {
+        JSONObject ring = Wake.ring(this);
+        if (ring == null) finish();
+        else showGame(Wake.games(ring).optString(Wake.step(ring)));
     }
 
     private void finishRing() {
         if (finished) return;
         finished = true;
         boolean check = Wake.config(this).optBoolean("check");
+        int checkMin = Wake.clamp(Wake.config(this).optInt("checkMin", 5), 5, 15);
         JSONObject ring = Wake.ring(this);
         boolean test = ring != null && ring.optBoolean("test");
         Wake.done(this, System.currentTimeMillis());
@@ -180,19 +228,27 @@ public class WakeActivity extends Activity {
         clock = null;
         text("🏆", 72, Color.WHITE, true);
         text("Tá de pé! Bom dia, parça.", 26, Color.WHITE, true);
-        TextView t = text(check && !test ? "Daqui a 5 min eu confiro se tu não voltou pra cama. 👀" : "Nunca foi sorte. Foi despertador. 🙏", 16, 0xFFB1BAC4, false);
+        TextView t = text(check && !test ? "Daqui a " + checkMin + " min eu confiro se tu não voltou pra cama. 👀" : "Nunca foi sorte. Foi despertador. 🙏", 16, 0xFFB1BAC4, false);
         margin(t, 8, 40);
         button("Bora 👊", 0xFF238636, 20, 64, v -> finish());
         handler.postDelayed(this::finish, 20_000);
     }
 
     private void closeGame() {
-        if (game != null) game.pause();
+        if (game != null) game.close();
         game = null;
+        sound = null;
+        inGame = false;
     }
 
-    private void touched() {
-        WakeService.lastTouch = SystemClock.elapsedRealtime();
+    private void touched(boolean progress) {
+        WakeService.touched(progress);
+    }
+
+    @Override
+    protected void onDestroy() {
+        closeGame();
+        super.onDestroy();
     }
 
     /* ---------------- Sem fuga ---------------- */
@@ -213,7 +269,7 @@ public class WakeActivity extends Activity {
     // Na telinha de jogo, encostar já conta como "tá fazendo": o som abaixa pra pensar
     @Override
     public boolean dispatchTouchEvent(MotionEvent e) {
-        if (game != null) touched();
+        if (game != null) touched(false);
         return super.dispatchTouchEvent(e);
     }
 

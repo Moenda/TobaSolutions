@@ -1,9 +1,62 @@
-/* Toba Health · ⏰ Despertador com desafio (v2.68) */
-.wk-next { text-align: center; background: radial-gradient(circle at 50% 0%, #4a3410 0%, var(--surface-2) 75%); }
-.wk-next.is-off { background: var(--surface-2); }
-.wk-next b { display: block; font-size: 3.4rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.wk-next p { margin: 0; color: var(--text-2); font-size: 0.9rem; }
-.wk-kicker { font-size: 0.82rem; font-weight: 800; color: var(--gold-2); }
+/* Toba Health · ⏰ Despertador com desafio (v2.68). Visual do Hoje do Ozemtoba: roda de um lado,
+ * número do outro, e uma linha colorida por coisa. --wk = a cor do quadradinho. */
+#wakeBody { display: grid; gap: 10px; }
+#wakeBody > .card, #wakeBody .btn { margin-top: 0; }
+#wakeBody .card-title { margin-bottom: 0.7rem; }
+#wakeTabs[hidden] { display: none; }
+
+/* topo e linhas: peças comuns (.toba-hero, .toba-row). Aqui só o que muda */
+.wk-hero { --accent: var(--c-ouro); }
+.wk-hero .toba-hero-label { color: var(--c-ouro); font-weight: 700; }
+.wk-hero .wk-big { font-size: 2.8rem; line-height: 1.05; letter-spacing: -0.03em; }
+.wk-with { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin-top: 8px; }
+.wk-with small { font-size: 0.72rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.wk-with span { display: flex; gap: 3px; }
+.wk-with i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: color-mix(in srgb, var(--wk) 22%, transparent); font-style: normal; font-size: 0.74rem; }
+.wk-add { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; margin-top: 12px; }
+.wk-add .btn { width: 100%; min-height: 38px; padding: 0 4px; font-size: 0.8rem; white-space: nowrap; }
+.wk-nap { color: var(--c-roxo); background: color-mix(in srgb, var(--c-roxo) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c-roxo) 50%, transparent); }
+
+.wk-list { display: grid; gap: 7px; }
+.wk-list:empty { display: none; }
+#wakeBody .toba-row { flex-wrap: wrap; min-height: 58px; }
+#wakeBody .toba-row.is-now { margin-top: 5px; }
+.toba-row.is-off .wk-head { opacity: 0.55; }
+.toba-go:not([aria-pressed="true"]) { color: transparent; }
+.wk-head { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.wk-hour { font-size: 1.45rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.wk-more { flex: 1 0 100%; padding-bottom: 5px; }
+.wk-tile:active { transform: scale(0.96); }
+.wk-bar { display: block; height: 5px; margin-top: 4px; border-radius: 5px; background: var(--surface-3); overflow: hidden; }
+.wk-bar i { display: block; height: 100%; border-radius: 5px; background: var(--rc); }
+
+.wk-time-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.wk-time { width: auto; height: 48px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); color-scheme: dark; font-size: 1.4rem; font-weight: 800; }
+.wk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
+.wk-days .chip-btn, .wk-seg .chip-btn { justify-content: center; min-width: 0; height: 40px; padding: 0 2px; font-size: 0.8rem; white-space: nowrap; color: var(--text-2); }
+.wk-days .chip-btn.is-on { color: var(--text); border-color: var(--rc); background: color-mix(in srgb, var(--rc) 22%, transparent); }
+.wk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* quadradinhos de escolher */
+.wk-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wk-tiles.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wk-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 9px; min-height: 58px; padding: 8px 10px; text-align: left; border: 1px solid color-mix(in srgb, var(--wk) 22%, var(--border-soft)); border-radius: var(--radius); background: var(--surface); color: var(--muted); cursor: pointer; }
+.wk-tile span { grid-row: span 2; font-size: 1.4rem; line-height: 1; filter: grayscale(0.7); opacity: 0.7; }
+.wk-tile b { align-self: end; font-size: 0.85rem; line-height: 1.2; }
+.wk-tile small { align-self: start; font-size: 0.7rem; line-height: 1.25; color: var(--muted); }
+.wk-tile b:last-child { grid-row: span 2; align-self: center; }
+.wk-tile.is-on, .toba-sheet .wk-tile { color: var(--text); background: linear-gradient(120deg, color-mix(in srgb, var(--wk) 24%, var(--surface)), var(--surface)); border-color: color-mix(in srgb, var(--wk) 45%, transparent); }
+.wk-tile.is-on { border-color: var(--wk); box-shadow: inset 0 0 0 1px var(--wk); }
+.wk-tile.is-on span, .toba-sheet .wk-tile span { filter: none; opacity: 1; }
+.wk-tiles.is-3 .wk-tile { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 4px; min-height: 80px; padding: 8px 4px; text-align: center; }
+.wk-tiles.is-3 .wk-tile > * { grid-row: auto; align-self: center; }
+.wk-tiles > .wk-tile:last-child:nth-child(odd):not(.is-3 > *) { grid-column: 1 / -1; }
+.wk-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.wk-seg .chip-btn.is-on { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.wk-q { margin: 1rem 0 0.45rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.card > .wk-q:first-child { margin-top: 0; }
+.wk-note { margin-top: 8px; font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
+.wk-note.is-bad { color: var(--coral); }
 
 .wk-fix { display: flex; align-items: center; gap: 10px; padding: 0.7rem 0; }
 .wk-fix + .wk-fix { border-top: 1px solid var(--border); }
@@ -12,26 +65,9 @@
 .wk-fix.is-bad strong { color: var(--coral); }
 .wk-fix small { font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
 
-.wk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.wk-time { width: auto; height: 54px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); color-scheme: dark; font-size: 1.6rem; font-weight: 800; }
-.wk-alarm.is-off .wk-time, .wk-alarm.is-off .wk-days { opacity: 0.5; }
-.wk-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 0.8rem; }
-.wk-days .chip-btn { justify-content: center; height: 40px; padding: 0; font-size: 0.88rem; }
-.wk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.wk-chips .chip-btn { height: 40px; padding: 0 12px; font-size: 0.86rem; color: var(--text-2); }
-.wk-days .chip-btn.is-on, .wk-chips .chip-btn.is-on { color: var(--text); border-color: var(--green); background: rgba(63, 185, 80, 0.2); }
-.wk-q { margin: 1rem 0 0.5rem; font-size: 0.85rem; color: var(--muted); }
-.wk-muted { margin: 0.5rem 0; font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
-.wk-muted:empty { display: none; }
-.wk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0.7rem; }
-.wk-check { margin-top: 1rem; }
-.wk-tests { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.wk-add { margin-bottom: 1rem; }
-.wk-boss { border-color: var(--gold-2); }
-.wk-boss p { margin: 0 0 0.7rem; font-size: 0.9rem; line-height: 1.5; }
+.wk-warn, .wk-boss { border-color: color-mix(in srgb, var(--gold-2) 55%, transparent); }
+.wk-boss p { font-size: 0.88rem; line-height: 1.5; }
+.wk-boss .btn { margin-top: 0.7rem !important; }
 
 .wk-help { display: grid; gap: 1rem; font-size: 0.88rem; }
 .wk-help p { margin: 3px 0 0; color: var(--text-2); line-height: 1.45; }
-#wakeBody .btn { margin-top: 0; }
-#wakeBody .card-title { margin-bottom: 0.7rem; }
-#wakeBody > .wk-add { margin: 0.9rem 0; }

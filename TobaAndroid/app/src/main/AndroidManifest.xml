@@ -58,6 +58,11 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- APK 4.4: 📷 código longe da cama. Só pede quando a pessoa escolhe esse desafio (ou tira foto no Garden). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
     <uses-permission
         android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
         tools:ignore="BatteryLife" />
@@ -155,6 +160,13 @@
             android:taskAffinity=""
             android:theme="@style/TobaTheme"
             android:turnScreenOn="true" />
+
+        <!-- APK 4.4: 📷 escolher o código de barras/QR que cala o despertador -->
+        <activity
+            android:name=".WakeCodeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/TobaTheme" />
 
         <!-- v2.82 (APK 4.3): 📱 Toba Launcher. enabled="false" de propósito: instalar o APK não mexe na
              tela inicial de ninguém. Quem liga é a pessoa, em Toba Routine › Toba Launcher. -->

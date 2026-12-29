@@ -4856,3 +4856,26 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Routine › Toba Launcher, no celular.
 
 **Commit sugerido:** `v2.89 - Ajustes do Launcher com a cara do Toba`
+
+---
+
+## v2.90 — Despertador de gente grande (APK 4.4)
+
+**Arquivos novos/alterados:** `TobaHealth/TobaHealth-Despertador.html`, `TobaHealth/js/despertador.js`, `TobaHealth/css/despertador.css`, `assets/toba-common.js`, `docs/android.md`, `docs/health.md`, `CLAUDE.md` e no `TobaAndroid/`: `WakeScanner.java` (NOVO), `WakeCodeActivity.java` (NOVO), `Wake`, `WakeLogic`, `WakeService`, `WakeActivity`, `WakeGame`, `MainActivity`, `TobaBridge`, manifest, `build.gradle` (leitor de código).
+
+1. **🔉 Som baixa no desafio:** abriu a conta, o som cai na hora e a vibração para. Parou de mexer por 30 segundos, ele volta com tudo. Dá pra escolher mudo, baixinho ou médio.
+2. **📷 Código longe da cama:** escolhe um código de barras de outro cômodo, tipo a pasta de dente. De manhã, o alarme só cala lendo ele. Perdeu o código? Tem uma saída, e ela dói.
+3. **🧩 Vários desafios seguidos:** 1, 2 ou 3 por manhã, e tu escolhe quais entram no sorteio.
+4. **🃏 Jogo da memória:** desafio novo.
+5. **🆘 Reforço:** 3 minutos sem reagir e vira sirene no volume máximo.
+6. **🔦 Lanterna piscando** junto com o som, se tu ligar. E a tela acende no brilho máximo.
+7. **😴 Cochilo:** 20 min, 30 min ou 1 h 30 num toque. Toca uma vez e some.
+8. **📈 Subida do volume:** na hora, 30 s, 1 min ou 2 min.
+9. **📊 Manhãs:** quanto tu demora pra levantar, sonecas e quantas seguidas sem falhar.
+10. **🎨 Cara nova:** roda até a hora de tocar, uma linha colorida por alarme e tudo separado em abas, no estilo do Ozemtoba.
+
+**Dados:** Nenhuma mudança no banco. Os ajustes moram no APK, e os alarmes que tu já tem continuam valendo.
+
+**Como testar:** a cara nova e o cochilo já funcionam no APK de hoje. O resto precisa do 4.4: Despertador › Desafio › escolher o código, ligar 2 desafios, e depois Testar › Daqui 20 s com o celular bloqueado. No meio da conta, larga o celular por 30 segundos e vê o som voltar. Tirar uma foto de planta no Garden: agora ele pede a câmera uma vez.
+
+**Commit sugerido:** `v2.90 - Despertador: som baixo no desafio, codigo longe da cama, fila de desafios e cara nova (APK 4.4)`
