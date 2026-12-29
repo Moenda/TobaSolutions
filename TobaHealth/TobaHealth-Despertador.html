@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
+  <title>Toba Health | ⏰ Despertador</title>
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Toba" />
+  <link rel="stylesheet" href="../assets/toba-common.css" />
+  <link rel="stylesheet" href="css/health-base.css" />
+  <link rel="stylesheet" href="css/despertador.css" />
+</head>
+
+<body>
+  <div class="container">
+    <header class="toba-header">
+      <a class="toba-back" href="TobaHealth-Index.html" data-label="Voltar para o Toba Health" aria-label="Voltar para o Toba Health">‹</a>
+      <a class="toba-titles" href="TobaHealth-Index.html">
+        <span class="toba-app">🫀 Toba Health</span>
+        <span class="toba-page">⏰ Despertador</span>
+      </a>
+      <div class="toba-header-actions">
+        <button type="button" class="toba-icon-btn" data-open="wakeHelpModal" aria-label="Como funciona">❔</button>
+        <button type="button" class="toba-icon-btn toba-gear" data-click="openSettings" aria-label="Configurações">⚙️</button>
+      </div>
+    </header>
+
+    <div id="wakeBody"></div>
+  </div>
+
+  <div class="toba-modal" id="wakeHelpModal">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>❔ Como ele te tira da cama</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="wk-help">
+        <div><strong>🔊 Só cala com o desafio</strong><p>Sair da tela não para o som.</p><p>Abaixar o volume também não.</p><p>Enquanto tu joga, ele abaixa sozinho pra tu pensar.</p></div>
+        <div><strong>🐑 Pular carneiro</strong><p>Toca na tela pra pular a cerca.</p><p>Tropeçou, perde 2 carneiros.</p><p>Tocar sem parar não funciona.</p></div>
+        <div><strong>🧮 Conta</strong><p>Errou? Ganha uma conta nova.</p></div>
+        <div><strong>📳 Chacoalhar</strong><p>Chacoalha o celular até zerar.</p></div>
+        <div><strong>🧠 Sequência</strong><p>Olha as cores que acendem e repete na ordem.</p></div>
+        <div><strong>👀 Tá acordado mesmo?</strong><p>Cinco minutos depois ele pergunta.</p><p>Sem resposta em 3 minutos, toca tudo de novo.</p></div>
+        <div><strong>😴 Ninguém acordou?</strong><p>Toca 15 minutos, para 5 e volta.</p><p>Depois de quatro vezes ele desiste e te avisa.</p></div>
+        <div><strong>📵 O que cala ele</strong><p>Celular desligado ou sem bateria.</p><p>"Forçar parada" no Toba: aí é só abrir o app que ele volta.</p><p>Não Perturbe no silêncio total. Deixa os alarmes liberados nele.</p></div>
+      </div>
+      <div class="toba-sheet-footer">
+        <button type="button" class="btn btn-primary" data-close>Bora 👊</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/toba-common.js"></script>
+  <script src="../assets/toba-cloud.js"></script>
+  <script src="js/health-core.js"></script>
+  <script src="js/health-metrics.js"></script>
+  <script src="js/despertador.js"></script>
+  <script src="../assets/pwa-register.js"></script>
+</body>
+
+</html>

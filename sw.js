@@ -10,7 +10,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v98";
+const VERSION = "toba-v99";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -69,6 +69,9 @@ const PRECACHE = [
   "./TobaHealth/TobaHealth-Boss.html", // v2.58: 👿 Boss do Sono
   "./TobaHealth/css/boss-sono.css",
   "./TobaHealth/js/boss-sono.js",
+  "./TobaHealth/TobaHealth-Despertador.html", // v2.68: ⏰ Despertador com desafio
+  "./TobaHealth/css/despertador.css",
+  "./TobaHealth/js/despertador.js",
   "./TobaHealth/css/relogio.css",
   "./TobaHealth/js/relogio.js",
   "./TobaHealth/TobaHealth-Sync.html",

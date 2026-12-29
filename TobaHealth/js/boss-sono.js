@@ -361,6 +361,7 @@ function renderBossOptions() {
   const on = !(healthDb.sleepBoss && healthDb.sleepBoss.alerts === false);
   return `<section class="card">
       <label class="check-row"><span>🔔 Avisos de noite</span><input type="checkbox" data-change="bossAlerts"${on ? " checked" : ""} /></label>
+      <a class="btn btn-secondary btn-block" href="TobaHealth-Despertador.html">⏰ Despertador com desafio</a>
       <button type="button" class="btn btn-secondary btn-block" data-click="bossRestart">🔁 Recomeçar do nível 1</button>
     </section>`;
 }

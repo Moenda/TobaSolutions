@@ -1,0 +1,37 @@
+/* Toba Health · ⏰ Despertador com desafio (v2.68) */
+.wk-next { text-align: center; background: radial-gradient(circle at 50% 0%, #4a3410 0%, var(--surface-2) 75%); }
+.wk-next.is-off { background: var(--surface-2); }
+.wk-next b { display: block; font-size: 3.4rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.wk-next p { margin: 0; color: var(--text-2); font-size: 0.9rem; }
+.wk-kicker { font-size: 0.82rem; font-weight: 800; color: var(--gold-2); }
+
+.wk-fix { display: flex; align-items: center; gap: 10px; padding: 0.7rem 0; }
+.wk-fix + .wk-fix { border-top: 1px solid var(--border); }
+.wk-fix span { flex: 1; display: grid; gap: 2px; }
+.wk-fix strong { font-size: 0.9rem; }
+.wk-fix.is-bad strong { color: var(--coral); }
+.wk-fix small { font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
+
+.wk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wk-time { width: auto; height: 54px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); color-scheme: dark; font-size: 1.6rem; font-weight: 800; }
+.wk-alarm.is-off .wk-time, .wk-alarm.is-off .wk-days { opacity: 0.5; }
+.wk-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 0.8rem; }
+.wk-days .chip-btn { justify-content: center; height: 40px; padding: 0; font-size: 0.88rem; }
+.wk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.wk-chips .chip-btn { height: 40px; padding: 0 12px; font-size: 0.86rem; color: var(--text-2); }
+.wk-days .chip-btn.is-on, .wk-chips .chip-btn.is-on { color: var(--text); border-color: var(--green); background: rgba(63, 185, 80, 0.2); }
+.wk-q { margin: 1rem 0 0.5rem; font-size: 0.85rem; color: var(--muted); }
+.wk-muted { margin: 0.5rem 0; font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
+.wk-muted:empty { display: none; }
+.wk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0.7rem; }
+.wk-check { margin-top: 1rem; }
+.wk-tests { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wk-add { margin-bottom: 1rem; }
+.wk-boss { border-color: var(--gold-2); }
+.wk-boss p { margin: 0 0 0.7rem; font-size: 0.9rem; line-height: 1.5; }
+
+.wk-help { display: grid; gap: 1rem; font-size: 0.88rem; }
+.wk-help p { margin: 3px 0 0; color: var(--text-2); line-height: 1.45; }
+#wakeBody .btn { margin-top: 0; }
+#wakeBody .card-title { margin-bottom: 0.7rem; }
+#wakeBody > .wk-add { margin: 0.9rem 0; }

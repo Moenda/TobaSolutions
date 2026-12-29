@@ -4452,3 +4452,24 @@ Arquivos: `TobaHealth/js/boss-sono.js`, `TobaHealth/js/health-metrics.js`, `Toba
 **Como testar:** Toba Health › 👿 Boss do Sono › confere a média e as noites › 🎯 Montar meu treino de sono › escolhe a hora de acordar › ✅ Usar essa meta. A vida do boss continua igual.
 
 **Commit sugerido:** `v2.67 - Boss do Sono: media de sono, meta por hora de acordar ou horas de sono e treino por semana`
+
+## v2.68 — Despertador que não deixa dormir
+
+⏰ **Despertador com desafio**, dentro do Toba Health. **Precisa do APK 4.2.**
+
+- **Só cala com o desafio:** 🧮 conta, 🐑 pular carneiro, 📳 chacoalhar ou 🧠 sequência de cores. No 🎲 sorteio tu só descobre na hora.
+- **Sem fuga:** sair da tela ou abaixar o volume não resolve.
+- **Soneca na rédea:** tu escolhe quantas pode, ou nenhuma.
+- **👀 Tá acordado mesmo?** Se quiser, ele pergunta 5 minutos depois. Não respondeu, toca de novo.
+- **Hora do treino:** se o 👿 Boss do Sono tem hora de acordar, ele já sugere a mesma.
+- **⏭️ Pular amanhã:** feriado sem precisar desligar tudo.
+- **🚧 Arruma antes de confiar:** avisa se falta liberar alguma coisa no celular.
+- **🧪 Teste:** toca em 20 segundos com o celular bloqueado, igual de manhã.
+
+Arquivos: `TobaHealth/TobaHealth-Despertador.html` (NOVO), `TobaHealth/js/despertador.js` (NOVO), `TobaHealth/css/despertador.css` (NOVO), `TobaHealth/TobaHealth-Index.html`, `TobaHealth/js/boss-sono.js`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/android.md`, `docs/health.md`, `TobaAndroid/app/build.gradle`, `TobaAndroid/app/src/main/AndroidManifest.xml` e em `TobaAndroid/app/auto/br/com/toba/app/`: `Wake.java`, `WakeLogic.java`, `WakeReceiver.java`, `WakeService.java`, `WakeActivity.java`, `WakeGame.java`, `WakeNotice.java` (NOVOS), `TobaBridge.java`, `MainActivity.java`.
+
+**Dados:** nenhuma mudança no banco. O alarme fica guardado só no app deste celular.
+
+**Como testar:** instala o APK 4.2 › Toba Health › ⏰ Despertador › cria o alarme › arruma o que aparecer em 🚧 › 🔒 Daqui 20 s, bloqueia o celular e espera. Nas primeiras manhãs, deixa o alarme normal do celular ligado junto.
+
+**Commit sugerido:** `v2.68 - Despertador com desafio: conta, carneiro, chacoalhar e sequencia (APK 4.2)`

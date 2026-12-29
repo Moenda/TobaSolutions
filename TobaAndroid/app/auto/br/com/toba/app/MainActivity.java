@@ -92,6 +92,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Notifier.ensureChannels(this);
+        // v2.68: ⏰ despertador reagendado sempre que o app abre (ex.: depois de um "Forçar parada")
+        if (Wake.wakeUp(this, System.currentTimeMillis(), Wake.LATE_MS)) WakeService.start(this);
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF0D1117);
