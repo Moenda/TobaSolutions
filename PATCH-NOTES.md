@@ -5156,3 +5156,20 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** precisa do APK 4.5. Na tela inicial, segura um quadrado e escolhe outro. Depois abre Routine › Toba Launcher e confere que ficou igual lá.
 
 **Commit sugerido:** `v3.05 - Launcher: tres quadrados personalizaveis, Cloba maior e APK 4.5`
+
+---
+
+## v3.06 — Ícone novo: a Clobinha de bloco
+
+**Arquivos novos/alterados:** `icons/` (os 4), `TobaAndroid/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` (NOVO), `TobaAndroid/app/src/main/res/drawable/ic_launcher_foreground.xml` (NOVO), `ic_launcher_background.xml` (NOVO), `ic_launcher_mono.xml` (NOVO), `ic_stat_toba.xml`, `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher.png`, `assets/toba-common.js`, `docs/android.md`
+
+1. **Ícone novo:** sai o T no quadrado preto, entra o Cloba feito de quadradinhos coloridos. O T continua ali: é a testa e o nariz dele.
+2. **Formato certo:** o celular agora recorta o ícone igual aos outros (redondinho), em vez de mostrar um quadrado.
+3. **Barra de notificações:** a moedinha com T virou a carinha do Cloba também.
+4. **Ícones temáticos:** quem usa os ícones de uma cor só do Android ganha a Clobinha nessa versão.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** no celular precisa do APK 4.5 (entra junto com o launcher da v3.05). No site, a aba do navegador já mostra a Clobinha.
+
+**Commit sugerido:** `v3.06 - Icone novo do Toba: Clobinha de bloco`

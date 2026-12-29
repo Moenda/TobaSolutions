@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v3.06: Clobinha de bloco. O T (3 em cima + nariz) vira a testa e o nariz do Cloba. Miolo dentro da área que nenhum formato de ícone corta. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#58A6FF"
+        android:pathData="M33.392,28.7h6.256a4.692,4.692 0,0 1,4.692 4.692v6.256a4.692,4.692 0,0 1,-4.692 4.692h-6.256a4.692,4.692 0,0 1,-4.692 -4.692v-6.256a4.692,4.692 0,0 1,4.692 -4.692z" />
+    <path
+        android:fillColor="#F2B93B"
+        android:pathData="M50.872,28.7h6.256a4.692,4.692 0,0 1,4.692 4.692v6.256a4.692,4.692 0,0 1,-4.692 4.692h-6.256a4.692,4.692 0,0 1,-4.692 -4.692v-6.256a4.692,4.692 0,0 1,4.692 -4.692z" />
+    <path
+        android:fillColor="#FF6B9D"
+        android:pathData="M68.352,28.7h6.256a4.692,4.692 0,0 1,4.692 4.692v6.256a4.692,4.692 0,0 1,-4.692 4.692h-6.256a4.692,4.692 0,0 1,-4.692 -4.692v-6.256a4.692,4.692 0,0 1,4.692 -4.692z" />
+    <path
+        android:fillColor="#2DD4BF"
+        android:pathData="M50.872,46.18h6.256a4.692,4.692 0,0 1,4.692 4.692v6.256a4.692,4.692 0,0 1,-4.692 4.692h-6.256a4.692,4.692 0,0 1,-4.692 -4.692v-6.256a4.692,4.692 0,0 1,4.692 -4.692z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M33.392,46.18h6.256a4.692,4.692 0,0 1,4.692 4.692v6.256a4.692,4.692 0,0 1,-4.692 4.692h-6.256a4.692,4.692 0,0 1,-4.692 -4.692v-6.256a4.692,4.692 0,0 1,4.692 -4.692z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M68.352,46.18h6.256a4.692,4.692 0,0 1,4.692 4.692v6.256a4.692,4.692 0,0 1,-4.692 4.692h-6.256a4.692,4.692 0,0 1,-4.692 -4.692v-6.256a4.692,4.692 0,0 1,4.692 -4.692z" />
+    <path
+        android:fillColor="#07202B"
+        android:pathData="M37.495,49.4h2.19a2.815,2.815 0,0 1,2.815 2.815v2.19a2.815,2.815 0,0 1,-2.815 2.815h-2.19a2.815,2.815 0,0 1,-2.815 -2.815v-2.19a2.815,2.815 0,0 1,2.815 -2.815z" />
+    <path
+        android:fillColor="#07202B"
+        android:pathData="M72.455,49.4h2.19a2.815,2.815 0,0 1,2.815 2.815v2.19a2.815,2.815 0,0 1,-2.815 2.815h-2.19a2.815,2.815 0,0 1,-2.815 -2.815v-2.19a2.815,2.815 0,0 1,2.815 -2.815z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40.384,50.136h0a1.38,1.38 0,0 1,1.38 1.38v0a1.38,1.38 0,0 1,-1.38 1.38h-0a1.38,1.38 0,0 1,-1.38 -1.38v-0a1.38,1.38 0,0 1,1.38 -1.38z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M75.344,50.136h0a1.38,1.38 0,0 1,1.38 1.38v0a1.38,1.38 0,0 1,-1.38 1.38h-0a1.38,1.38 0,0 1,-1.38 -1.38v-0a1.38,1.38 0,0 1,1.38 -1.38z" />
+    <path
+        android:fillColor="#3FC45A"
+        android:pathData="M41.12,63.66h25.76a5.52,5.52 0,0 1,5.52 5.52v4.6a5.52,5.52 0,0 1,-5.52 5.52h-25.76a5.52,5.52 0,0 1,-5.52 -5.52v-4.6a5.52,5.52 0,0 1,5.52 -5.52z" />
+    <path
+        android:strokeColor="#07202B"
+        android:strokeWidth="3.68"
+        android:strokeLineCap="round"
+        android:pathData="M44.8,69.64Q54.92,76.08 63.2,68.72" />
+</vector>
