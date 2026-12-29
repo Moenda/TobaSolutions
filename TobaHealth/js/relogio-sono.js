@@ -711,7 +711,7 @@ function wslTonight(date) {
   if (alarm && usualBed !== null && usualBed - bed >= 30) {
     const fits = Math.max(0, wake - usualBed - lat);
     tips.push(`⏰ Com o despertador às ${watchAnClockText(alarm.min)}, deitando no teu horário ${isWe(tomorrow) ? "de fim de semana" : "de dia de semana"} (${watchAnClockText(usualBed)}) só cabem ~${watchHours(Math.round(fits / 5) * 5)} de sono. É daí que a meta não fecha: o que manda é a hora de deitar.`);
-    if (usualBed - bed >= 90) tips.push(`🪜 Tá muito longe do teu normal? Começa puxando 30 min: deita às ${watchAnClockText(Math.round((usualBed - 30) / 15) * 15)} esta semana e vai adiantando aos poucos.`);
+    if (usualBed - bed >= 90 && date !== toIsoDate()) tips.push(`🪜 Tá muito longe do teu normal? Começa puxando 30 min: deita às ${watchAnClockText(Math.round((usualBed - 30) / 15) * 15)} esta semana e vai adiantando aos poucos.`);
   }
   if (short >= 30) {
     const worse = p7 !== null && a7 < p7 - 15;
@@ -754,13 +754,33 @@ function wslReadyHtml(date) {
     }).join("")}</div>`;
 }
 
+/* v2.69: a hora de deitar de HOJE, uma só pra tela toda (🎯 Foco, 🤡 Papo reto e 😴 Sono). Antes o Foco
+ * mandava 02:15 e o Papo, 22:00. Lutando com o 👿 Boss vale a hora do treino dele; senão, 30 min antes do
+ * costume até chegar na ideal (tn.bed). { bed, ideal, src: "boss" | "step" | "ideal" } em min do relógio + 1440 */
+function wslBedPlan(date, tn = wslTonight(date)) {
+  if (date === toIsoDate() && typeof calcSleepBoss === "function") {
+    const boss = calcSleepBoss(healthDb);
+    if (boss.current) return { bed: boss.current.target + 720, ideal: Number(boss.plan.goal) + 720, src: "boss" };
+  }
+  if (!tn) return null;
+  const bed = date === toIsoDate() && Number.isFinite(tn.usualBed) && tn.usualBed - tn.bed >= 15
+    ? Math.max(tn.bed, Math.round((tn.usualBed - 30) / 15) * 15) : tn.bed;
+  return { bed, ideal: tn.bed, src: bed > tn.bed ? "step" : "ideal" };
+}
+
 function wslTonightHtml(date) {
   const tn = wslTonight(date);
   if (!tn) return "";
   const isToday = date === toIsoDate();
+  const plan = wslBedPlan(date, tn);
+  const why = plan.src === "boss"
+    ? `Deita às <b>${watchAnClockText(plan.bed)}</b>: é a hora do teu treino no 👿 Boss do Sono.${plan.bed > plan.ideal ? ` A meta final é ${watchAnClockText(plan.ideal)}.` : ""}`
+    : plan.src === "step"
+      ? `Deita às <b>${watchAnClockText(plan.bed)}</b>, um pouco antes do teu normal (${watchAnClockText(tn.usualBed)}). A hora ideal é ${watchAnClockText(tn.bed)}, mas chega lá aos poucos.`
+      : "";
   return `<div class="wsl-tonight">
       <div class="wsl-tonight-h">🌙 E ${isToday ? "pra hoje à noite" : "pra noite seguinte"}?</div>
-      <p>Deita entre <b>${watchAnClockText(tn.bed - 15)}</b> e <b>${watchAnClockText(tn.bed + 15)}</b> pra acordar ${tn.alarm ? `às <b>${watchAnClockText(tn.wake)}</b> (teu despertador ${escapeHtml(tn.alarm.label)})` : `no teu horário (${watchAnClockText(tn.wake)})`} com ${watchHours(tn.need)} de sono${tn.need > tn.goal ? ` (a meta + ${watchHours(tn.need - tn.goal)} pra ir recuperando)` : ""}.</p>
+      <p>${why || `Deita entre <b>${watchAnClockText(tn.bed - 15)}</b> e <b>${watchAnClockText(tn.bed + 15)}</b> pra acordar ${tn.alarm ? `às <b>${watchAnClockText(tn.wake)}</b> (teu despertador ${escapeHtml(tn.alarm.label)})` : `no teu horário (${watchAnClockText(tn.wake)})`} com ${watchHours(tn.need)} de sono${tn.need > tn.goal ? ` (a meta + ${watchHours(tn.need - tn.goal)} pra ir recuperando)` : ""}.`}</p>
       ${tn.tips.map((t) => `<p class="watch-muted">${escapeHtml(t)}</p>`).join("")}
       ${tn.alarm ? "" : `<button type="button" class="chip-btn wsl-tonight-set" data-click="openWatchGoals">⏰ Contar com o meu despertador</button>`}
     </div>`;
@@ -769,7 +789,10 @@ function wslTonightHtml(date) {
 // Uma linha pro 🤡 da tela principal: a hora de deitar de hoje (o detalhe fica no 😴)
 function wslTonightLine(date) {
   const tn = wslTonight(date);
-  if (!tn) return "";
+  const plan = wslBedPlan(date, tn);
+  if (!plan) return "";
+  if (plan.src === "boss") return `🌙 Hoje: deita às ${watchAnClockText(plan.bed)}, a hora do teu treino no 👿 Boss do Sono.`;
+  if (plan.src === "step") return `🌙 Hoje: deita às ${watchAnClockText(plan.bed)}. A hora ideal é ${watchAnClockText(plan.ideal)}, mas chega lá aos poucos.`;
   return `🌙 Hoje: deita entre ${watchAnClockText(tn.bed - 15)} e ${watchAnClockText(tn.bed + 15)}${tn.alarm ? ` (despertador às ${watchAnClockText(tn.wake)})` : ""}. O porquê tá no 😴 Sono.`;
 }
 
@@ -798,7 +821,7 @@ const WSL_HELP = {
       ["🔋 Prontidão", "Nota de 0 a 100 de como o corpo acordou, no estilo da Readiness do Oura e da Recovery do Whoop. Junta a noite (40%), a FC em repouso (15%), a temperatura da pele (12%) e o esforço de ontem (8%), sempre comparando com o TEU normal dos últimos 30-60 dias, não com tabela de internet. O que não foi medido fica fora da conta."],
       ["🚦 O que fazer com o dia", "🚀 **85+**: pronto pra guerra\n💪 **70+**: dia bom\n😐 **55+**: vai no teu ritmo\n🪫 **abaixo disso**: dia de recuperar"],
       ["🤡 As falas", "O resumo do dia inteiro: sono, passos, coração, stress. O detalhe de cada assunto fica dentro dele (toca no card do 😴, do 👟...)."],
-      ["🌙 Hoje", "A hora de deitar sugerida pra hoje. A conta completa (despertador, semana abaixo da meta, pista do Cloba) tá no 😴 Sono › 🤡 O Cloba sobre a noite."],
+      ["🌙 Hoje", "A hora de deitar de hoje, a mesma do 🎯 Foco. Lutando com o 👿 Boss do Sono, vale a hora do teu treino. Sem ele, o Cloba puxa 30 min antes do teu normal até chegar na ideal. A conta completa (despertador, semana abaixo da meta, pista do Cloba) tá no 😴 Sono › 🤡 O Cloba sobre a noite."],
     ],
   },
   factors: {

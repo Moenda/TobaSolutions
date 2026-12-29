@@ -1,0 +1,119 @@
+/* Toba Health · 🩻 Raio-X · 🎛️ menu de quadradinhos (v2.69). --wm = a cor do assunto */
+.wm {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+
+.wm-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 9px 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--wm) 30%, var(--border-soft));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--wm) 13%, var(--surface-2)), var(--surface-2) 75%);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.wm-tile:active { transform: scale(0.96); }
+.wm-tile:focus-visible,
+.wm-dot:focus-visible { outline: 2px solid var(--wm); outline-offset: 2px; }
+
+.wm-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.wm-icon { font-size: 0.88rem; line-height: 1; }
+.wm-val {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wm-bar { width: 100%; height: 3px; border-radius: 3px; }
+.wm-bar { background: color-mix(in srgb, var(--wm) 20%, transparent); }
+.wm-bar i { display: block; height: 100%; border-radius: 3px; background: var(--wm); }
+.wm-val small { font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+.wm-tile.is-on .wm-val small { color: var(--text-2); }
+.wm-tile.is-none .wm-val { color: var(--muted); }
+
+/* O aberto acende inteiro */
+.wm-tile.is-on {
+  border-color: var(--wm);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--wm) 38%, var(--surface-2)), color-mix(in srgb, var(--wm) 13%, var(--surface-2)));
+  box-shadow: 0 0 0 1px var(--wm), 0 6px 18px color-mix(in srgb, var(--wm) 26%, transparent);
+}
+.wm-tile.is-on .wm-name { color: var(--text); }
+
+.wm-hint { margin: 0.4rem 0 1rem; text-align: center; font-size: 0.82rem; color: var(--muted); }
+
+/* O conteúdo herda a cor do quadradinho que abriu */
+.wm-sec { --accent: var(--wm); }
+.wm-sec .card,
+.wm-sec .watch-month,
+.wm-sec .watch-body-tile { border-color: color-mix(in srgb, var(--wm) 60%, transparent); }
+.wm-sec > .card:first-child,
+.wm-sec > div:first-child > .section-title:first-child,
+.wm-sec > .section-title:first-child { margin-top: 0; }
+.wm-sec.is-in { animation: wm-in 0.22s ease-out; }
+@keyframes wm-in {
+  from { opacity: 0; transform: translateY(-10px); }
+}
+
+.wm-bed,
+.wm-empty p { font-size: 0.88rem; line-height: 1.5; color: var(--text-2); }
+
+/* Barrinha que aparece quando o menu sai da tela */
+.wm-dock {
+  position: fixed;
+  z-index: 40;
+  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  width: min(calc(100% - 20px), 440px);
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(-50%, -14px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+}
+.wm-dock.is-up { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
+.wm-dot {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: none;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.wm-dot.is-on { border-color: var(--wm); background: color-mix(in srgb, var(--wm) 28%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-tile, .wm-dock { transition: none; }
+  .wm-sec.is-in { animation: none; }
+}

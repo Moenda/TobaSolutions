@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/health-base.css" />
   <link rel="stylesheet" href="css/relogio.css" />
   <link rel="stylesheet" href="css/relogio-dieta.css" />
+  <link rel="stylesheet" href="css/relogio-menu.css" />
 </head>
 
 <body>
@@ -38,23 +39,44 @@
 
     <!-- v1.95: a tela é o DIA escolhido (relogio-dia.js) -->
     <div class="watch-daynav" id="watchDayNav"></div>
-    <!-- v2.63: atalhos, 🎯 foco, 🍽️ comida, ⚖️ conta x balança e 🔀 (relogio-dieta.js) -->
-    <div class="wdt-jump" id="watchJump"></div>
-    <div id="watchFocus" hidden></div>
-    <div class="card" id="watchToday"></div>
-    <div id="watchDiet" hidden></div>
-    <div id="watchCloba"></div>
-    <div class="card" id="watchSleep"></div>
-    <div id="watchBody" hidden></div>
-    <div id="watchScale" hidden></div>
-    <div id="watchDietScale" hidden></div>
-    <div id="watchWeek"></div>
-    <div id="watchDietWeek" hidden></div>
-    <div id="watchTrend"></div>
-    <div id="watchCross" hidden></div>
-
-    <div class="section-title" id="watchMonths">📜 Mês a mês</div>
-    <div id="watchList" class="toba-list"></div>
+    <!-- v2.69: menu de quadradinhos (relogio-menu.js). Tocar abre a seção do mesmo data-tab, uma por vez -->
+    <div class="wm" id="watchMenu"></div>
+    <p class="wm-hint" id="wmHint" hidden>👆 Toca num quadradinho pra abrir</p>
+    <div id="wmPanel">
+      <section class="wm-sec" data-tab="focus" hidden>
+        <div id="watchFocus" hidden></div>
+      </section>
+      <section class="wm-sec" data-tab="move" hidden>
+        <div class="card" id="watchToday"></div>
+      </section>
+      <section class="wm-sec" data-tab="sleep" hidden>
+        <div class="card" id="watchSleep"></div>
+        <div class="card" id="watchBed" hidden></div>
+      </section>
+      <section class="wm-sec" data-tab="food" hidden>
+        <div id="watchDiet" hidden></div>
+        <div id="watchDietWeek" hidden></div>
+        <div id="watchDietScale" hidden></div>
+      </section>
+      <section class="wm-sec" data-tab="cloba" hidden>
+        <div id="watchCloba"></div>
+      </section>
+      <section class="wm-sec" data-tab="body" hidden>
+        <div id="watchBody" hidden></div>
+      </section>
+      <section class="wm-sec" data-tab="scale" hidden>
+        <div id="watchScale" hidden></div>
+      </section>
+      <section class="wm-sec" data-tab="trend" hidden>
+        <div id="watchTrend"></div>
+        <div id="watchCross" hidden></div>
+      </section>
+      <section class="wm-sec" data-tab="history" hidden>
+        <div id="watchWeek"></div>
+        <div class="section-title" id="watchMonths">📜 Mês a mês</div>
+        <div id="watchList" class="toba-list"></div>
+      </section>
+    </div>
     <p class="watch-sync-line" id="watchSyncLine"></p>
     </div>
 
@@ -67,6 +89,8 @@
       <div id="watchRecordsBody"></div>
     </div>
   </div>
+
+  <nav class="wm-dock" id="wmDock" aria-label="Assuntos do Raio-X"></nav>
 
   <div id="tobaSettingsExtra" hidden>
     <div class="toba-settings-section">
@@ -243,6 +267,7 @@
   <script src="../TobaDiet/js/diet-foods.js"></script>
   <script src="../TobaDiet/js/diet-metrics.js"></script>
   <script src="js/relogio-dieta.js"></script>
+  <script src="js/relogio-menu.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>
 

@@ -1,29 +1,4 @@
 /* Toba Health · 🩻 Raio-X · 🍽️ comida, 🎯 foco e 🔀 cruzamentos (v2.63) */
-#watchDiet,
-#watchDietWeek,
-#watchDietScale,
-#watchCross,
-#watchFocus,
-#watchSleep,
-#watchBody,
-#watchScale,
-#watchWeek,
-#watchTrend,
-#watchCloba,
-#watchMonths { scroll-margin-top: 12px; }
-
-.wdt-jump {
-  display: flex;
-  gap: 6px;
-  margin: 0 calc(var(--page-pad) * -1) 0.9rem;
-  padding: 0 var(--page-pad);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.wdt-jump::-webkit-scrollbar { display: none; }
-.wdt-jump:empty { display: none; }
-.wdt-jump .chip-btn { flex: 0 0 auto; }
-
 .wdt-kicker { margin-bottom: 8px; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
 
 /* 🎯 Foco */

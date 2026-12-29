@@ -1374,7 +1374,8 @@ function renderWatch() {
   renderWatchTrend();
   renderWatchList();
   renderWatchSync();
-  if (typeof renderWatchDietAll === "function") renderWatchDietAll(); // v2.63: por último, os atalhos olham o que apareceu
+  if (typeof renderWatchDietAll === "function") renderWatchDietAll(); // v2.63
+  renderWatchMenu(); // v2.69: por último, o menu olha o que cada seção tem
 }
 
 function renderWatchConnect() {

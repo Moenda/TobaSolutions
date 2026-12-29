@@ -193,13 +193,15 @@ function wdtFocusText(h) {
   if (h.k === "sleep") {
     const tn = typeof wslTonight === "function" ? wslTonight(toIsoDate()) : null;
     const usual = tn && Number.isFinite(tn.usualBed) ? tn.usualBed : null;
+    const plan = typeof wslBedPlan === "function" ? wslBedPlan(toIsoDate(), tn) : null; // v2.69: a mesma hora do 🌙 do Papo reto
     let step = "Escolhe uma hora pra deitar e segura ela a semana toda.";
-    if (tn && usual !== null && usual - tn.bed >= 15) {
-      const bed = Math.max(tn.bed, Math.round((usual - 30) / 15) * 15);
-      const gain = Math.round(usual - bed);
-      step = `Deita às ${watchAnClockText(bed)} hoje, ${gain} min antes do teu normal (${watchAnClockText(usual)}). Segurando 7 noites, são ${watchHours(gain * 7)} a mais de sono.`;
-      if (bed - tn.bed >= 30) step += ` Depois vai descendo até ${watchAnClockText(tn.bed)}, que é a hora ideal.`;
-    } else if (tn) step = `Deita perto das ${watchAnClockText(tn.bed)} hoje.`;
+    if (plan) {
+      const gain = usual !== null ? Math.round(usual - plan.bed) : 0;
+      step = `Deita às ${watchAnClockText(plan.bed)} hoje${gain >= 10 ? `, ${gain} min antes do teu normal (${watchAnClockText(usual)})` : ""}.`;
+      if (plan.src === "boss") step += " É a hora do teu treino no 👿 Boss do Sono.";
+      if (gain >= 10) step += ` Segurando 7 noites, são ${watchHours(gain * 7)} a mais de sono.`;
+      if (plan.bed - plan.ideal >= 30) step += ` Depois vai descendo até ${watchAnClockText(plan.ideal)}.`;
+    }
     return { title: "Dormir mais", why: `Tu dormiu ${h.val} por noite. A meta é ${h.meta}: faltam ${watchHours(Math.round(h.goal - h.v))}.`, step, go: metric("😴 Ver o sono") };
   }
   if (h.k === "steps") {
@@ -530,20 +532,6 @@ function renderWatchCross() {
     </div>`;
 }
 
-/* ---------------- Atalhos do topo ---------------- */
-
-const WDT_JUMPS = [
-  ["watchDiet", "🍽️ Comida"], ["watchCloba", "🤡 Papo"], ["watchSleep", "😴 Sono"], ["watchBody", "🧬 Corpo"], ["watchScale", "⚖️ Balança"],
-  ["watchWeek", "🗓️ Semana"], ["watchTrend", "📈 Melhorando?"], ["watchCross", "🔀 Junto"], ["watchMonths", "📜 Meses"],
-];
-
-function renderWatchJump() {
-  const el = document.getElementById("watchJump");
-  if (!el) return;
-  el.innerHTML = WDT_JUMPS.filter(([id]) => { const x = document.getElementById(id); return x && !x.hidden && x.innerHTML.trim(); })
-    .map(([id, label]) => `<button type="button" class="chip-btn" data-click="wdtJump" data-id="${id}">${label}</button>`).join("");
-}
-
 /* ---------------- Encaixe no Raio-X ---------------- */
 
 // 🍽️ e 🥩 viram assunto da análise: ganham de graça dia, semana, mês, ano e dia da semana
@@ -610,17 +598,10 @@ Object.assign(WSL_HELP, {
 });
 
 function renderWatchDietAll() {
-  [renderWatchFocus, renderWatchDiet, renderWatchDietWeek, renderWatchDietScale, renderWatchCross, renderWatchJump].forEach((fn) => {
+  [renderWatchFocus, renderWatchDiet, renderWatchDietWeek, renderWatchDietScale, renderWatchCross].forEach((fn) => {
     try { fn(); } catch (err) { console.error(`Raio-X: erro em ${fn.name}`, err); } // a comida nunca derruba o resto do Raio-X
   });
 }
-
-tobaActions({
-  wdtJump(el) {
-    const x = document.getElementById(el.dataset.id);
-    if (x) x.scrollIntoView({ behavior: "smooth", block: "start" });
-  },
-});
 
 // Voltou do Ozemtoba (página guardada pelo navegador) ou anotou em outra aba: refaz as contas
 window.addEventListener("pageshow", (e) => { if (e.persisted) renderWatch(); });

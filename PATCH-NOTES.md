@@ -4473,3 +4473,24 @@ Arquivos: `TobaHealth/TobaHealth-Despertador.html` (NOVO), `TobaHealth/js/desper
 **Como testar:** instala o APK 4.2 › Toba Health › ⏰ Despertador › cria o alarme › arruma o que aparecer em 🚧 › 🔒 Daqui 20 s, bloqueia o celular e espera. Nas primeiras manhãs, deixa o alarme normal do celular ligado junto.
 
 **Commit sugerido:** `v2.68 - Despertador com desafio: conta, carneiro, chacoalhar e sequencia (APK 4.2)`
+
+## v2.69 — Raio-X de quadradinhos
+
+O 🩻 Raio-X não é mais uma tira sem fim. Agora são **9 quadradinhos coloridos** lá em cima:
+
+- 🎯 Foco, 👟 Passos, 😴 Sono, 🍽️ Ozemtoba, 🤡 Cloba, 🧬 Corpo, ⚖️ Balança, 📈 Evolução e 🗓️ Histórico.
+- **Tocou, abriu ali embaixo.** A tela não pula mais. Tocou de novo, fecha, igual os troféus.
+- **Cada um tem a sua cor**, e o conteúdo abre com a mesma cor.
+- **O número do dia já aparece no quadradinho**, com uma barrinha mostrando quanto falta. Muita coisa dá pra ver sem abrir nada.
+- **Desceu a página?** Os ícones viram uma barrinha no topo, pra trocar de assunto sem voltar.
+- Tudo da comida ficou junto no 🍽️ Ozemtoba: o dia, os 7 dias e a conta com a balança.
+- O 😴 Sono ganhou a hora de deitar de hoje e o atalho pro 👿 Boss do Sono.
+- Correção: o Foco e o Papo reto mandavam deitar em horas diferentes. Agora é uma hora só. Se tu tá lutando com o Boss, vale a do teu treino.
+
+Arquivos: `TobaHealth/js/relogio-menu.js` (NOVO), `TobaHealth/css/relogio-menu.css` (NOVO), `TobaHealth/TobaHealth-Relogio.html`, `TobaHealth/js/relogio.js`, `TobaHealth/js/relogio-dia.js`, `TobaHealth/js/relogio-dieta.js`, `TobaHealth/js/relogio-sono.js`, `TobaHealth/css/relogio-dieta.css`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/health.md`.
+
+**Dados:** nenhuma mudança no banco.
+
+**Como testar:** Toba Health › 🩻 Raio-X › toca em cada quadradinho › toca de novo pra fechar › no 🗓️ Histórico, desce a página e troca de assunto pela barrinha › confere que o 🎯 Foco e o 🤡 Cloba mandam deitar na mesma hora.
+
+**Commit sugerido:** `v2.69 - Raio-X: menu de quadradinhos coloridos e uma hora de deitar so`

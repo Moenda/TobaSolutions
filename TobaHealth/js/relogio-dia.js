@@ -590,12 +590,14 @@ function renderWatchTrend() {
     }
     return { key, m, now, before, pct, verdict, weeks, streak };
   }).filter(Boolean);
+  watchUi.trend = null;
   if (!rows.length) {
     el.innerHTML = "";
     return;
   }
   const good = rows.filter((r) => r.verdict.cls === "is-good").length;
   const bad = rows.filter((r) => r.verdict.cls === "is-bad").length;
+  watchUi.trend = { good, bad }; // v2.69: número do quadradinho 📈
   const head = good > bad ? `😎 ${good} de ${rows.length} melhorando` : bad > good ? `🫠 ${bad} de ${rows.length} piorando` : `➡️ Tudo mais ou menos igual`;
   el.innerHTML = `<div class="section-title">📈 Tá melhorando? <span class="watch-muted">· 7 dias x 7 antes</span></div>
     <div class="card watch-trend">
@@ -801,6 +803,7 @@ tobaActions({
   watchGoDay(el) {
     if (typeof watchMetricOpen === "function" && watchMetricOpen()) closeWatchMetric();
     if (typeof watchRecordsOpen === "function" && watchRecordsOpen()) closeWatchRecords(); // v1.96: 🏆 Recordes
+    watchUi.tab = "move"; // v2.69: abre o dia nos 👟 Passos, não no 🗓️ de onde veio
     watchSetDate(el.dataset.id);
     window.scrollTo(0, 0);
   },
