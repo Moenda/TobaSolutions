@@ -35,6 +35,17 @@
   border-left: 3px solid var(--gold);
 }
 
+.expense-icon {
+  flex: 0 0 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+  background: color-mix(in srgb, var(--cc) 18%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--cc) 38%, transparent);
+  border-radius: 12px;
+}
+
 .expense-details {
   display: flex;
   flex-direction: column;
@@ -224,7 +235,7 @@
 }
 
 .category-item .progress-fill {
-  background: var(--blue);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cc, var(--blue)) 70%, #000), var(--cc, var(--blue)));
 }
 
 /* Linha de histórico dentro de um popup (aportes, saldos, saques) */

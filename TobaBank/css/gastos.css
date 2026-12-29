@@ -282,7 +282,7 @@
 }
 
 /* Formulário de gasto */
-.switch-container {
+.form-group .switch-container {
   display: flex;
   align-items: center;
   gap: 10px;

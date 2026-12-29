@@ -107,8 +107,9 @@
   display: grid;
   place-items: center;
   font-size: 1.5rem;
-  background: var(--surface-3);
-  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 13px;
 }
 
 .kt-recipe-text {
@@ -543,6 +544,7 @@
 }
 
 .kt-day.is-today {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 14%, var(--surface-2)), var(--surface-2) 70%);
   border-color: rgba(255, 123, 114, 0.6);
 }
 
@@ -621,7 +623,32 @@
   border-style: dashed;
 }
 
+/* v2.75: dia vazio cabe numa linha só */
+.kt-day.is-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.5rem 0.6rem 0.5rem 0.85rem;
+}
+
+.kt-day.is-empty .kt-day-head {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.kt-day.is-empty .kt-plan-list {
+  display: none;
+}
+
+.kt-day.is-empty .kt-add-day {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+}
+
 .kt-shop-btn {
+  margin-top: 12px;
   min-height: 50px;
   font-size: 1rem;
   margin-bottom: 1rem;

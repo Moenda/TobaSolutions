@@ -755,7 +755,7 @@ button.toba-stat:active,
 }
 
 .toba-list-item {
-  background: var(--surface-2);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 7%, var(--surface-2)), var(--surface-2) 60%);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius);
   padding: 0.7rem 0.85rem;
@@ -768,8 +768,7 @@ button.toba-stat:active,
 }
 
 .toba-list-item:hover {
-  border-color: var(--border);
-  background: #12161f;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
 }
 
 /* ---------------------------------------------------------------------

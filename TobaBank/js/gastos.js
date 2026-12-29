@@ -210,9 +210,11 @@ function renderCategoryBars(
   }
 
   const catMap = {};
+  const catColor = {};
   transactions.forEach((t) => {
     let cleanCat = getCleanCategory(t.category);
     catMap[cleanCat] = (catMap[cleanCat] || 0) + t.amount;
+    catColor[cleanCat] = bankCategoryLook(t.category).color;
   });
 
   Object.entries(catMap)
@@ -224,6 +226,7 @@ function renderCategoryBars(
       );
       const itemEl = document.createElement("div");
       itemEl.className = "category-item";
+      itemEl.style.setProperty("--cc", catColor[category]);
       if (canFilter) {
         itemEl.classList.add("is-filter");
         itemEl.classList.toggle("is-selected", selected === category);
@@ -354,9 +357,10 @@ function setText(id, value) {
 function transactionItemHtml(t) {
   return `
     <div class="expense-item" role="button" tabindex="0" data-click="editExpense" data-id="${escapeHtml(t.id)}">
+      ${bankCategoryIcon(t.category)}
       <div class="expense-details">
         <span class="expense-desc">${escapeHtml(t.description)}</span>
-        <span class="expense-meta">${escapeHtml(getCleanCategory(t.category))} • ${isoToBrDate(t.date)}</span>
+        <span class="expense-meta">${escapeHtml(bankCategoryLook(t.category).name)} • ${isoToBrDate(t.date).slice(0, 5)}</span>
       </div>
       <span class="expense-amount-value">-${formatCurrency(t.amount)}</span>
     </div>`;
@@ -366,9 +370,10 @@ function transactionItemHtml(t) {
 function installmentItemHtml(p) {
   return `
     <div class="expense-item is-installment" role="button" tabindex="0" data-click="editInstallment" data-id="${escapeHtml(p.id)}">
+      ${bankCategoryIcon(p.category)}
       <div class="expense-details">
         <span class="expense-desc">${escapeHtml(p.description)}</span>
-        <span class="expense-meta">${escapeHtml(getCleanCategory(p.category))} • Parcela ${p.currentParcel}/${p.totalInstallments}</span>
+        <span class="expense-meta">${escapeHtml(bankCategoryLook(p.category).name)} • Parcela ${p.currentParcel}/${p.totalInstallments}</span>
       </div>
       <span class="expense-amount-value">-${formatCurrency(p.amount)}</span>
     </div>`;
@@ -697,9 +702,10 @@ function renderFixedExpenses() {
         totalDaysInMonth > 0 ? item.amount / totalDaysInMonth : 0;
       return `
         <div class="expense-item" role="button" tabindex="0" data-click="editFixedExpense" data-id="${escapeHtml(item.id)}">
+          ${bankCategoryIcon(item.category)}
           <div class="expense-details">
             <span class="expense-desc">${escapeHtml(item.name)}</span>
-            <span class="expense-meta">${escapeHtml(getCleanCategory(item.category))} • -${formatCurrency(dailyItemRate)}/dia</span>
+            <span class="expense-meta">${escapeHtml(bankCategoryLook(item.category).name)} • -${formatCurrency(dailyItemRate)}/dia</span>
           </div>
           <span class="expense-amount-value">-${formatCurrency(item.amount)}</span>
         </div>`;

@@ -84,7 +84,7 @@ function renderWeek() {
         </div>`;
     }).join("");
     return `
-      <div class="card kt-day${day === today ? " is-today" : ""}${day < today ? " is-past" : ""}">
+      <div class="card kt-day${day === today ? " is-today" : ""}${day < today ? " is-past" : ""}${entries.length ? "" : " is-empty"}">
         <div class="kt-day-head">
           <span class="kt-day-name">${name} · ${isoToBrDate(day).slice(0, 5)}${day === today ? ' <span class="kt-tag">hoje</span>' : ""}</span>
           ${dayKcal ? `<span class="kt-day-kcal">🔥 ~${dayKcal} kcal</span>` : ""}

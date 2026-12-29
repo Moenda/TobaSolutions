@@ -4589,3 +4589,22 @@ Arquivos: `assets/toba-common.css`, `assets/toba-common.js`, `TobaRoutine/css/ro
 **Como testar:** Rotina › marca e desmarca uma tarefa › + Tarefa › confere a folha › Toba Screen › olha o anel.
 
 **Commit sugerido:** `v2.74 - Lindamento 3: Routine e tempo de tela`
+
+---
+
+## v2.75 — Lindamento parte 4: Bank e Kitchen
+
+- 💸 **Gastos**: cada categoria tem a sua cor e o seu ícone num quadradinho. A mesma cor aparece na barra e na lista, então dá pra achar no olho.
+- 📅 A data dos gastos ficou curtinha (29/12) e a linha não quebra mais.
+- 🍳 **Semana do Kitchen**: dia vazio agora cabe numa linha só. A semana inteira aparece sem rolar.
+- 🛒 O botão da lista de compras desgrudou dos quadradinhos.
+- 📖 **Receitas**: ícone com a cor do Kitchen e informação numa linha só. Quem escreveu a receita continua aparecendo quando abre.
+- 🧾 As listas de todos os apps ganharam um tom de leve da cor do app.
+
+Arquivos: `assets/toba-common.css`, `assets/toba-common.js`, `TobaBank/TobaBank-Gastos.html`, `TobaBank/js/bank-core.js`, `TobaBank/js/gastos.js`, `TobaBank/css/bank-base.css`, `TobaBank/css/gastos.css`, `TobaKitchen/js/receitas.js`, `TobaKitchen/js/semana.js`, `TobaKitchen/css/kitchen-base.css`.
+
+**Dados:** nada muda. A cor sai da categoria que já estava gravada.
+
+**Como testar:** Gastos › toca numa categoria e vê o filtro › abre um gasto › Kitchen › Semana › ➕ Receita num dia vazio.
+
+**Commit sugerido:** `v2.75 - Lindamento 4: Bank com cor por categoria e semana enxuta`

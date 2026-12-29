@@ -312,6 +312,25 @@ function getCleanCategory(category) {
   return category.includes(" - ") ? category.split(" - ")[1] : category;
 }
 
+// v2.75: ícone e cor de cada categoria (só visual). A cor sai da ordem na tabela: categoria nova no fim não muda as outras.
+const BANK_CATEGORY_COLORS = ["azul", "ouro", "agua", "verde", "laranja", "rosa", "anil", "coral", "roxo", "lima"];
+function bankCategoryLook(category) {
+  const label = getCleanCategory(category);
+  const index = Object.values(BANK_CATEGORIES).findIndex((c) => `${c.emoji} ${c.name}` === label);
+  const cut = label.indexOf(" ");
+  const cat = Object.values(BANK_CATEGORIES)[index];
+  return {
+    color: index < 0 || cat.id === "outros" ? "var(--muted)" : `var(--c-${BANK_CATEGORY_COLORS[index % BANK_CATEGORY_COLORS.length]})`,
+    emoji: index < 0 ? "📦" : label.slice(0, cut),
+    name: index < 0 ? label : label.slice(cut + 1),
+  };
+}
+// Quadradinho do ícone que abre a linha do gasto
+function bankCategoryIcon(category) {
+  const look = bankCategoryLook(category);
+  return `<span class="expense-icon" style="--cc: ${look.color}" aria-hidden="true">${escapeHtml(look.emoji)}</span>`;
+}
+
 // As páginas sobrescrevem esta função para redesenhar a própria tela.
 function onBankDataSaved() {}
 

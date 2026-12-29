@@ -49,7 +49,7 @@ function renderBookMeals() {
 
 function recipeMetaLine(recipe) {
   const author = kitchenAuthor(recipe);
-  return `⏱️ ${routineLikeMinutes(recipe.minutes)} · 🔥 ${recipe.kcal} kcal · 🍽️ ${recipe.servings} · ${author.emoji} ${author.name}`;
+  return `⏱️ ${routineLikeMinutes(recipe.minutes)} · 🔥 ${recipe.kcal} kcal · 🍽️ ${recipe.servings} · ${author.emoji}`;
 }
 
 // 90 -> "1h30", 45 -> "45 min", 1.5 -> "1,5 min" (o Kitchen não carrega o routine-metrics)
