@@ -641,6 +641,10 @@ a {
 .toba-stat:has(.toba-stat-value.text-gold, .toba-stat-value .text-gold) { --st: var(--gold-2); }
 .toba-stat:has(.toba-stat-value.text-coral, .toba-stat-value .text-coral) { --st: var(--coral); }
 
+/* Cor do assunto: <div class="toba-stat is-tint" style="--rc: var(--c-azul)"> */
+.toba-stat.is-tint { --st: var(--rc); }
+.toba-stat.is-tint .toba-stat-label { color: color-mix(in srgb, var(--rc) 62%, var(--text-2)); }
+
 .toba-stat.is-center {
   align-items: center;
   text-align: center;

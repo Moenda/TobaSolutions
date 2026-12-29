@@ -104,26 +104,22 @@
 }
 
 .tr-list-card:hover {
-  border-color: var(--turism);
+  border-color: var(--accent);
   transform: translateY(-2px);
 }
 
-.tr-list-emoji,
-.tr-hero-emoji {
-  flex: 0 0 48px;
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.6rem;
-  background: rgba(45, 212, 191, 0.1);
-  border: 1px solid rgba(45, 212, 191, 0.35);
-  border-radius: var(--radius);
+.tr-list-emoji {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 14px;
 }
 
-.tr-list-text,
-.tr-hero-text {
+.tr-list-text {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -131,8 +127,7 @@
   gap: 3px;
 }
 
-.tr-list-name,
-.tr-hero-name {
+.tr-list-name {
   font-weight: 800;
   font-size: 0.98rem;
   color: var(--text);
@@ -141,14 +136,9 @@
   white-space: nowrap;
 }
 
-.tr-list-meta,
-.tr-hero-meta {
+.tr-list-meta {
   font-size: 0.75rem;
   color: var(--muted);
-}
-
-.tr-list-meta b {
-  color: var(--turism);
 }
 
 .tr-track {
@@ -159,7 +149,7 @@
 
 .tr-fill {
   display: block;
-  background: var(--turism);
+  background: var(--accent);
 }
 
 .tr-import-btn {
@@ -174,14 +164,7 @@
 
 /* Uma lista */
 .tr-list-hero {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0.9rem;
   margin-bottom: 10px;
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(45, 212, 191, 0.35);
-  background: linear-gradient(160deg, rgba(45, 212, 191, 0.14), var(--surface) 60%);
 }
 
 .tr-actions {
@@ -199,46 +182,21 @@
 }
 
 .tr-place {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  padding: 0.7rem 0.6rem 0.7rem 0.85rem;
-  background: var(--surface-2);
-  border: 1px solid var(--border-soft);
-  border-left: 3px solid var(--turism);
-  border-radius: var(--radius);
-}
-
-.tr-place.is-been {
-  border-left-color: var(--border);
+  align-items: flex-start;
+  padding: 9px 10px 9px 9px;
 }
 
 .tr-place-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   cursor: pointer;
 }
 
-.tr-place-name {
-  font-weight: 700;
-  font-size: 0.92rem;
-  color: var(--text);
+.tr-place-main .toba-row-sub {
   overflow-wrap: anywhere;
 }
 
-.tr-place-address,
-.tr-place-note {
-  font-size: 0.76rem;
-  color: var(--muted);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.tr-place-note {
-  color: var(--text-2);
+.tr-place-main .toba-row-sub b {
+  color: color-mix(in srgb, var(--rc) 80%, #fff);
 }
 
 /* v1.65: "Como foi a visita?" de quem já foi */
@@ -248,8 +206,6 @@
   color: var(--text);
   line-height: 1.35;
   overflow-wrap: anywhere;
-  border-left: 2px solid var(--turism);
-  padding-left: 0.45rem;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -275,13 +231,6 @@
 }
 
 /* v1.57: bairro/região */
-.tr-place-region {
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--turism);
-  overflow-wrap: anywhere;
-}
-
 .tr-region-group {
   margin-bottom: 0.4rem;
 }
@@ -292,6 +241,7 @@
 }
 
 .tr-place-tags {
+  margin-top: 3px;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -320,28 +270,8 @@
   flex: 0 0 auto;
 }
 
-.tr-side-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 1.1rem;
-  cursor: pointer;
-  transition: border-color 0.2s ease, transform 0.15s ease;
-}
-
-.tr-side-btn:hover {
-  border-color: var(--turism);
-}
-
-.tr-side-btn:active {
-  transform: scale(0.94);
-}
-
-.tr-side-btn.is-go {
-  background: rgba(63, 185, 80, 0.12);
-  border-color: rgba(63, 185, 80, 0.45);
+.tr-go-map {
+  --rc: var(--c-azul);
 }
 
 .tr-btn-go,

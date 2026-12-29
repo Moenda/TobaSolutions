@@ -202,16 +202,16 @@ function renderListsView() {
     const s = turismListStats(turismDb, list.id);
     const pct = s.total ? Math.round((s.been / s.total) * 100) : 0;
     const counts = s.total
-      ? `<b>${s.want}</b> pra ir · ${s.been} já ${s.been === 1 ? "foi" : "foram"}`
+      ? `${s.been} já ${s.been === 1 ? "foi" : "foram"}`
       : "vazia, bora encher";
-    return `<div class="tr-list-card" role="button" tabindex="0" data-click="openList" data-id="${escapeHtml(list.id)}">
+    return `<div class="tr-list-card" style="--accent:${tobaColorOf(list.id)}" role="button" tabindex="0" data-click="openList" data-id="${escapeHtml(list.id)}">
       <span class="tr-list-emoji">${escapeHtml(list.emoji)}</span>
       <span class="tr-list-text">
         <span class="tr-list-name">${escapeHtml(list.name)}</span>
         <span class="tr-list-meta">${list.city ? `🏙️ ${escapeHtml(list.city)} · ` : ""}${counts}</span>
         ${s.total ? `<span class="progress-track tr-track"><span class="progress-fill tr-fill" style="width:${pct}%"></span></span>` : ""}
       </span>
-      <span class="toba-hub-chevron">›</span>
+      ${s.want ? `<span class="toba-row-num"><b>${s.want}</b><small>pra ir</small></span>` : '<span class="toba-hub-chevron">›</span>'}
     </div>`;
   }).join("");
 }
@@ -265,14 +265,19 @@ function renderListView(list) {
   const s = turismListStats(turismDb, list.id);
   const mine = placesOfList(list.id);
   const top = mine.filter((p) => p.status === "been" && p.rating === "top").length;
-  document.getElementById("listHero").innerHTML = `
-    <span class="tr-hero-emoji">${escapeHtml(list.emoji)}</span>
-    <span class="tr-hero-text">
-      <span class="tr-hero-name">${escapeHtml(list.name)}</span>
-      ${list.city ? `<span class="tr-hero-meta">🏙️ ${escapeHtml(list.city)}</span>` : ""}
-      <span class="tr-hero-meta">📌 ${s.want} pra ir · ✅ ${s.been} já foi${top ? ` · 🔥 ${top}` : ""}</span>
-    </span>
-    <button type="button" class="tr-hero-edit" data-click="editCurrentList" aria-label="Editar lista">✏️</button>`;
+  const hero = document.getElementById("listHero");
+  hero.style.setProperty("--accent", tobaColorOf(list.id));
+  hero.innerHTML = `
+    <div class="toba-hero-main">
+      ${tobaRing({ parts: [{ value: s.been, color: "var(--accent)" }], total: s.total, top: s.been === 1 ? "Já foi" : "Já foram", value: s.been, bottom: `de ${s.total}`, label: `${s.been} de ${s.total} lugares visitados` })}
+      <div class="toba-hero-side">
+        <div class="toba-hero-top"><span class="toba-hero-label">${escapeHtml(list.emoji)} ${escapeHtml(list.name)}</span>
+          <button type="button" class="tr-hero-edit" data-click="editCurrentList" aria-label="Editar lista">✏️</button></div>
+        <div class="toba-hero-big${s.want ? "" : " is-text"}">${s.want ? `${s.want} <small>pra ir</small>` : s.total ? "Zerou a lista! 🏆" : "Lista vazia"}</div>
+        ${list.city ? `<div class="toba-hero-line">🏙️ ${escapeHtml(list.city)}</div>` : ""}
+        ${top ? `<div class="toba-hero-line">🔥 ${top} top demais</div>` : ""}
+      </div>
+    </div>`;
 
   const inMap = placesState.mode === "map";
   document.getElementById("modeBtn").textContent = inMap ? "📋 Lista" : "🗺️ Mapa";
@@ -355,19 +360,20 @@ function placeCardHtml(p) {
   const kind = turismKind(p.kind);
   const tags = p.tags.map((k) => turismTag(k)).filter(Boolean);
   const verdict = placeVerdict(p);
-  return `<div class="tr-place${been ? " is-been" : ""}">
-    <div class="tr-place-main" role="button" tabindex="0" data-click="editPlace" data-id="${escapeHtml(p.id)}">
-      <span class="tr-place-name">${been ? "✅" : "📌"} ${escapeHtml(p.name)}</span>
-      ${p.region ? `<span class="tr-place-region">🏘️ ${escapeHtml(p.region)}</span>` : ""}
-      ${p.address ? `<span class="tr-place-address">📍 ${escapeHtml(p.address)}</span>` : ""}
-      ${p.note ? `<span class="tr-place-note">📝 ${escapeHtml(p.note)}</span>` : ""}
-      ${kind || tags.length ? `<span class="tr-place-tags">${kind ? `<span class="tr-mini-tag is-kind">${kind.icon} ${kind.label}</span>` : ""}${tags.map((t) => `<span class="tr-mini-tag">${t.icon} ${t.label}</span>`).join("")}</span>` : ""}
+  return `<div class="toba-row tr-place${been ? " is-done" : ""}" style="--rc:${kind ? tobaColorOf(kind.key) : "var(--turism)"}">
+    <span class="toba-row-icon" aria-hidden="true">${kind ? kind.icon : been ? "✅" : "📌"}</span>
+    <div class="toba-row-body tr-place-main" role="button" tabindex="0" data-click="editPlace" data-id="${escapeHtml(p.id)}">
+      <span class="toba-row-name">${escapeHtml(p.name)}${kind ? ` <em>${kind.label}</em>` : ""}</span>
+      ${p.region ? `<span class="toba-row-sub">🏘️ <b>${escapeHtml(p.region)}</b></span>` : ""}
+      ${p.address ? `<span class="toba-row-sub">📍 ${escapeHtml(p.address)}</span>` : ""}
+      ${p.note ? `<span class="toba-row-sub">📝 ${escapeHtml(p.note)}</span>` : ""}
       ${been ? `<span class="tr-place-rating">${verdict.length ? verdict.join(" · ") : "Já foi"}${p.visitedAt ? ` · ${isoToBrDate(p.visitedAt).slice(0, 5)}` : ""}</span>` : ""}
       ${been && p.review ? `<span class="tr-place-review">✍️ ${escapeHtml(p.review)}</span>` : ""}
+      ${tags.length ? `<span class="tr-place-tags">${tags.map((t) => `<span class="tr-mini-tag">${t.icon} ${t.label}</span>`).join("")}</span>` : ""}
     </div>
     <div class="tr-place-side">
-      <button type="button" class="tr-side-btn" data-click="openPlaceMaps" data-id="${escapeHtml(p.id)}" aria-label="Abrir no Google Maps">🗺️</button>
-      ${been ? "" : `<button type="button" class="tr-side-btn is-go" data-click="openRate" data-id="${escapeHtml(p.id)}" aria-label="Fui!">✅</button>`}
+      <button type="button" class="toba-go is-icon tr-go-map" data-click="openPlaceMaps" data-id="${escapeHtml(p.id)}" aria-label="Abrir no Google Maps">🗺️</button>
+      ${been ? "" : `<button type="button" class="toba-go" data-click="openRate" data-id="${escapeHtml(p.id)}" aria-label="Fui!">✓</button>`}
     </div>
   </div>`;
 }

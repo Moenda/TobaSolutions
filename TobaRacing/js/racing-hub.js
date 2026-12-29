@@ -36,7 +36,7 @@ function rcxDeltaChip(cur, prev, better = "up") {
 function rcxRow(icon, label, value, chip, prevText) {
   return `
     <div class="rcx-row">
-      <span class="rcx-row-label">${icon} ${label}</span>
+      <span class="rcx-row-label"><i>${icon}</i>${label}</span>
       <span class="rcx-row-value">${value}</span>
       <span class="rcx-row-cmp">${chip}<small>${prevText}</small></span>
     </div>`;

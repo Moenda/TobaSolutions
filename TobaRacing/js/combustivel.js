@@ -54,15 +54,22 @@ function renderFuelHero(s) {
   }
   const badge = racingTrendBadge(s.trend);
   const seg = s.lastSegment;
+  // Conta-giros: o último tanque contra o teu recorde
+  const best = Math.max(Number(s.bestKml) || 0, seg.kml);
+  const color = !badge ? "var(--racing)" : badge.cls === "is-eco" ? "var(--c-verde)" : badge.cls === "is-heavy" ? "var(--red)" : "var(--c-ouro)";
   box.innerHTML = `<div class="rc-hero ${badge ? badge.cls : ""}">
-    <div class="rc-hero-top">
-      <span class="rc-hero-label">🏁 Último tanque</span>
-      <button type="button" class="rc-hero-help" data-open="fuelHelpSheet" aria-label="Como o km/l é calculado">?</button>
+    <div class="toba-hero-main">
+      ${tobaRing({ parts: [{ value: seg.kml, color }], total: best, top: "Último", value: formatRacingKml(seg.kml), bottom: "km/l", label: `Último tanque: ${formatRacingKml(seg.kml)} km por litro. Recorde ${formatRacingKml(best)}` })}
+      <div class="toba-hero-side">
+        <div class="toba-hero-top">
+          <span class="toba-hero-label">Rodou no tanque</span>
+          <button type="button" class="rc-hero-help" data-open="fuelHelpSheet" aria-label="Como o km/l é calculado">?</button>
+        </div>
+        <div class="toba-hero-big">${formatRacingKm(seg.km)} <small>km</small></div>
+        <div class="toba-hero-line">com ${formatRacingLiters(seg.liters)} L</div>
+        <div class="toba-hero-line">${isoToBrDate(seg.startDate).slice(0, 5)} → ${isoToBrDate(seg.date).slice(0, 5)}</div>
+      </div>
     </div>
-    <div class="rc-hero-main">
-      <span class="rc-hero-value">${formatRacingKml(seg.kml)}</span><span class="rc-hero-unit">km/l</span>
-    </div>
-    <div class="rc-hero-sub">${formatRacingKm(seg.km)} km com ${formatRacingLiters(seg.liters)} L · ${isoToBrDate(seg.startDate).slice(0, 5)} → ${isoToBrDate(seg.date).slice(0, 5)}</div>
     ${badge
       ? `<div class="rc-badge"><span class="rc-badge-icon">${badge.icon}</span><span><b>${badge.label}</b> ${badge.text}</span></div>`
       : '<div class="rc-badge"><span class="rc-badge-icon">🏎️</span><span><b>Primeira volta!</b> Com mais um tanque cheio o Toba já compara com a sua média.</span></div>'}
@@ -75,27 +82,27 @@ function renderFuelStats(s) {
     box.innerHTML = "";
     return;
   }
-  const tile = (label, value, sub, action = "") => (action
-    ? `<button type="button" class="toba-stat rc-stat-btn" data-click="${action}">
+  const tile = (color, label, value, sub, action = "") => (action
+    ? `<button type="button" class="toba-stat is-tint rc-stat-btn" style="--rc:var(--c-${color})" data-click="${action}">
         <span class="toba-stat-label">${label}</span>
         <span class="toba-stat-value">${value}</span>
         <span class="toba-stat-sub">${sub} <b class="rc-drive-more">›</b></span>
       </button>`
-    : `<div class="toba-stat">
+    : `<div class="toba-stat is-tint" style="--rc:var(--c-${color})">
         <span class="toba-stat-label">${label}</span>
         <span class="toba-stat-value">${value}</span>
         <span class="toba-stat-sub">${sub}</span>
       </div>`);
   const every = calcRacingInterval(racingDb);
   box.innerHTML =
-    tile("📊 Média geral", s.avgKml ? `${formatRacingKml(s.avgKml)} <small>km/l</small>` : "--", s.segments.length ? `${s.segments.length} ${s.segments.length === 1 ? "tanque medido" : "tanques medidos"}` : "falta 1 tanque cheio")
-    + tile("💸 Custo por km", s.costPerKm ? formatCurrency(s.costPerKm) : "--", s.totalKm ? `em ${formatRacingKm(s.totalKm)} km medidos` : "aparece com o km/l")
-    + tile("📅 Gasto no mês", `<span class="text-red">${formatCurrency(s.monthSpent)}</span>`, s.monthCount ? `${s.monthCount} ${s.monthCount === 1 ? "parada" : "paradas"} · ver datas` : "nenhuma parada no mês", "openFuelMonth")
-    + tile("⏱️ Ritmo", every ? `1 a cada <span class="text-racing">${formatRacingDays(every.avgDays)}</span>` : "--", every ? (every.late ? `a próxima já devia ter sido ${isoToBrDate(every.next).slice(0, 5)}` : `próxima lá por ${isoToBrDate(every.next).slice(0, 5)}`) : "precisa de 2 paradas", "openFuelMonth")
+    tile("azul", "📊 Média geral", s.avgKml ? `${formatRacingKml(s.avgKml)} <small>km/l</small>` : "--", s.segments.length ? `${s.segments.length} ${s.segments.length === 1 ? "tanque medido" : "tanques medidos"}` : "falta 1 tanque cheio")
+    + tile("ouro", "💸 Custo por km", s.costPerKm ? formatCurrency(s.costPerKm) : "--", s.totalKm ? `em ${formatRacingKm(s.totalKm)} km medidos` : "aparece com o km/l")
+    + tile("coral", "📅 Gasto no mês", `${formatCurrency(s.monthSpent)}`, s.monthCount ? `${s.monthCount} ${s.monthCount === 1 ? "parada" : "paradas"} · ver datas` : "nenhuma parada no mês", "openFuelMonth")
+    + tile("laranja", "⏱️ Ritmo", every ? `1 a cada ${formatRacingDays(every.avgDays)}` : "--", every ? (every.late ? `a próxima já devia ter sido ${isoToBrDate(every.next).slice(0, 5)}` : `próxima lá por ${isoToBrDate(every.next).slice(0, 5)}`) : "precisa de 2 paradas", "openFuelMonth")
     + (s.rangeKm
-      ? tile("🛣️ Autonomia", `~${formatRacingKm(s.rangeKm)} <small>km</small>`, `tanque de ${s.tank} L cheio`)
-      : tile("📍 Odômetro", s.lastOdometer ? `${formatRacingKm(s.lastOdometer)} <small>km</small>` : "--", "último anotado"))
-    + tile("🏆 Melhor tanque", s.bestKml ? `${formatRacingKml(s.bestKml)} <small>km/l</small>` : "--", "o recorde do pé leve");
+      ? tile("agua", "🛣️ Autonomia", `~${formatRacingKm(s.rangeKm)} <small>km</small>`, `tanque de ${s.tank} L cheio`)
+      : tile("agua", "📍 Odômetro", s.lastOdometer ? `${formatRacingKm(s.lastOdometer)} <small>km</small>` : "--", "último anotado"))
+    + tile("verde", "🏆 Melhor tanque", s.bestKml ? `${formatRacingKml(s.bestKml)} <small>km/l</small>` : "--", "o recorde do pé leve");
 }
 
 /* ---------------------------------------------------------------------
@@ -142,7 +149,7 @@ function renderFuelXray(s) {
   const first = racingSortedFuelings(racingDb).map((f) => f.date).sort()[0].slice(0, 7);
   const row = (icon, label, val, prevVal, chip) => `
     <div class="rcx-row">
-      <span class="rcx-row-label">${icon} ${label}</span>
+      <span class="rcx-row-label"><i>${icon}</i>${label}</span>
       <span class="rcx-row-value">${val}</span>
       <span class="rcx-row-cmp">${chip}<small>${prevVal}</small></span>
     </div>`;
@@ -343,11 +350,8 @@ function renderFuelEthanol(s) {
     </div>`;
 }
 
-// "28/10" no ano atual, "28/10/25" nos outros (cabe no S24 junto com o odômetro)
-function fuelShortDate(iso) {
-  const br = isoToBrDate(iso);
-  return iso.slice(0, 4) === toIsoDate().slice(0, 4) ? br.slice(0, 5) : `${br.slice(0, 6)}${br.slice(8)}`;
-}
+// Cor do combustível na lista
+const FUEL_COLORS = { gasolina: "var(--c-laranja)", etanol: "var(--c-verde)", diesel: "var(--c-azul)" };
 
 function renderFuelList(s) {
   const list = document.getElementById("fuelList");
@@ -369,15 +373,15 @@ function renderFuelList(s) {
     if (!f.full) chips.push('<span class="rc-chip">½ parcial</span>');
     if (f.missed) chips.push('<span class="rc-chip is-warn">🙈 pulou um</span>');
     return `
-      <div class="toba-list-item rc-fuel" role="button" tabindex="0" data-click="editFueling" data-id="${escapeHtml(f.id)}">
-        <span class="rc-fuel-icon" title="${fuel.name}">${fuel.icon}</span>
-        <span class="rc-fuel-text">
-          <span class="rc-fuel-title">${fuelShortDate(f.date)} <span class="text-muted">· ${formatRacingKm(f.odometer)} km</span></span>
-          <span class="rc-fuel-meta">${formatRacingLiters(f.liters)} L · ${formatRacingPrice(f.price)}/L</span>
+      <div class="toba-row rc-fuel" style="--rc:${FUEL_COLORS[fuel.key] || "var(--racing)"}" role="button" tabindex="0" data-click="editFueling" data-id="${escapeHtml(f.id)}">
+        <span class="toba-row-icon is-date" title="${fuel.name}">${f.date.slice(8, 10)}<small>${FUEL_MONTHS_SHORT[Number(f.date.slice(5, 7)) - 1].toLowerCase()}${f.date.slice(0, 4) === toIsoDate().slice(0, 4) ? "" : ` ${f.date.slice(2, 4)}`}</small></span>
+        <span class="toba-row-body">
+          <span class="toba-row-name">${fuel.icon} ${formatRacingLiters(f.liters)} L <em>${formatRacingPrice(f.price)}/L</em></span>
+          <span class="toba-row-sub">📍 ${formatRacingKm(f.odometer)} km</span>
           ${chips.length ? `<span class="rc-fuel-chips">${chips.join("")}</span>` : ""}
-          ${f.note ? `<span class="rc-fuel-note">📝 ${escapeHtml(f.note)}</span>` : ""}
+          ${f.note ? `<span class="toba-row-sub">📝 ${escapeHtml(f.note)}</span>` : ""}
         </span>
-        <span class="rc-fuel-total">${f.total ? formatCurrency(f.total) : "--"}</span>
+        <span class="toba-row-num"><b>${f.total ? formatCurrency(f.total) : "--"}</b></span>
       </div>`;
   }).join("");
 }
@@ -426,13 +430,13 @@ function renderFuelMonthSheet() {
     const fuel = racingFuel(f.fuel);
     return `
       ${gap !== null ? `<div class="rc-gap-chip">↕ ${formatRacingDays(gap)} depois</div>` : ""}
-      <div class="toba-list-item rc-fuel rc-month-day" role="button" tabindex="0" data-click="editFuelingFromMonth" data-id="${escapeHtml(f.id)}">
-        <span class="rc-fuel-icon" title="${fuel.name}">${fuel.icon}</span>
-        <span class="rc-fuel-text">
-          <span class="rc-fuel-title">${isoToBrDate(f.date).slice(0, 5)} <span class="text-muted">· ${fuelWeekday(f.date)}</span></span>
-          <span class="rc-fuel-meta">${formatRacingLiters(f.liters)} L · ${formatRacingPrice(f.price)}/L${f.full ? "" : " · ½ parcial"}${seg ? ` · 🏁 ${formatRacingKml(seg.kml)} km/l` : ""}</span>
+      <div class="toba-row rc-fuel" style="--rc:${FUEL_COLORS[fuel.key] || "var(--racing)"}" role="button" tabindex="0" data-click="editFuelingFromMonth" data-id="${escapeHtml(f.id)}">
+        <span class="toba-row-icon is-date" title="${fuel.name}">${f.date.slice(8, 10)}<small>${fuelWeekday(f.date).slice(0, 3).toLowerCase()}</small></span>
+        <span class="toba-row-body">
+          <span class="toba-row-name">${fuel.icon} ${formatRacingLiters(f.liters)} L <em>${formatRacingPrice(f.price)}/L</em></span>
+          ${seg || !f.full ? `<span class="toba-row-sub">${[f.full ? "" : "½ parcial", seg ? `🏁 ${formatRacingKml(seg.kml)} km/l` : ""].filter(Boolean).join(" · ")}</span>` : ""}
         </span>
-        <span class="rc-fuel-total">${f.total ? formatCurrency(f.total) : "--"}</span>
+        <span class="toba-row-num"><b>${f.total ? formatCurrency(f.total) : "--"}</b></span>
       </div>`;
   }).join("");
   const lines = [];

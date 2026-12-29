@@ -4951,3 +4951,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Racing › Combustível › tanque novo com valor › Salvar › Lançar. E no Places: toca num lugar › 📅 Marcar o dia no Calendar.
 
 **Commit sugerido:** `v2.94 - Combustivel oferece o Bank e lugar vira evento no Calendar`
+
+---
+
+## v2.95 — A cara do Toba: Racing e Tourism
+
+**Arquivos novos/alterados:** `TobaRacing/css/racing-base.css`, `TobaRacing/js/combustivel.js`, `TobaRacing/js/racing-drive.js`, `TobaRacing/js/racing-hub.js`, `TobaTurism/TobaTurism-Places.html`, `TobaTurism/css/turism-base.css`, `TobaTurism/js/places.js`, `assets/toba-common.css`, `assets/toba-common.js`.
+
+1. **Combustível com conta-giros:** o anel mostra o km/l do último tanque contra o teu recorde. Do lado, quanto rodou e com quantos litros. A bandeira quadriculada continua lá.
+2. **Cada número na sua cor:** média, custo, gasto, ritmo, autonomia e recorde.
+3. **Raio-X do combustível e do mês:** ícone colorido por assunto.
+4. **Abastecimentos com a data grande:** dia e mês no lugar do ícone, na cor do combustível.
+5. **Toba Places:** cada lista tem a sua cor e um anel de quantos lugares já foram.
+6. **Lugar em linha:** ícone do tipo, bairro colorido e os botões redondos de mapa e de "Fui!".
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir Combustível e Telemetria e conferir os números. No Places, abrir uma lista, tocar no mapa e no ✓ de um lugar.
+
+**Commit sugerido:** `v2.95 - A cara do Toba no Racing e no Tourism: conta-giros, datas grandes e listas coloridas`

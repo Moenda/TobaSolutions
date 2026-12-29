@@ -92,7 +92,7 @@ function driveHubSum(list) {
 
 function driveHubTile(action, label, value, sub) {
   return `
-    <button type="button" class="toba-stat rc-drive-tile" data-click="${action}">
+    <button type="button" class="toba-stat is-tint rc-drive-tile" data-click="${action}">
       <span class="toba-stat-label">${label}</span>
       <span class="toba-stat-value">${value}</span>
       <span class="toba-stat-sub">${sub} <b class="rc-drive-more">›</b></span>
