@@ -5491,3 +5491,28 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir a home, marcar a coisa em destaque, tocar num pino do trilho. Depois ⚙️ › Montar os widgets, arrastar um pelo ⠿ e tirar outro.
 
 **Commit sugerido:** `v3.20 - Home: teu dia numa linha do tempo com tudo dos apps, arrastar widget ao vivo e desfazer`
+
+---
+
+## v3.21 — 🏋️ Treinos com anilha e tudo
+
+**Arquivos novos/alterados:** `TobaHealth/js/treinos-contas.js` (NOVO), `TobaHealth/js/treinos-tela.js` (NOVO), `TobaHealth/css/treinos-tela.css` (NOVO), `testes/treinos.test.js` (NOVO), `TobaFit/TobaFit-Treinos.html`, `TobaHealth/js/treinos.js`, `TobaHealth/js/sessao.js`, `TobaHealth/js/forca.js`, `TobaHealth/js/hall.js`, `TobaHealth/css/treinos.css`, `TobaHealth/css/sessao.css`, `TobaHealth/css/caminhada.css`, `TobaHealth/css/treino-mes.css`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/health.md`
+
+1. **💪 Bora treinar:** teus treinos salvos ficam na tela, cada um num quadradinho com os músculos dele acesos no boneco e há quanto tempo tu não faz.
+2. **🟢 A vez dele:** o treino parado há mais tempo ganha um selo. Ninguém muda de lugar.
+3. **📋 Ficha antes de começar:** tocar no quadradinho mostra os exercícios com a carga da última vez e o ▶ Começar.
+4. **🏋️ A barra se monta sozinha:** no treino ao vivo, exercício de barra mostra as anilhas de cada lado, e elas entram e saem conforme o peso. Dá pra trocar a barra (20, 15, 10, 8 ou sem contar).
+5. **➕ −5, −2,5, +2,5 e +5:** muda a carga num toque, sem arrastar a régua.
+6. **▲ Contra a última vez:** a série mostra na hora quantos kg ou reps tu subiu.
+7. **🏅 Recorde na hora:** bateu a melhor série da vida? O selo aparece no ✓, não só no fim.
+8. **📅 O mês dia por dia:** um risquinho por dia, mais alto quanto mais tempo treinou e com a cor do tipo de treino.
+9. **📜 Histórico enxuto:** cada mês virou uma linha com boneco, números e os risquinhos. A lista do mês também encolheu; editar, excluir, resumo e exercícios ficam dentro do treino.
+10. **📈 Página do treino:** séries iguais viram uma ficha só (3 × 10 60 kg) e embaixo diz quanto subiu desde a vez anterior.
+11. **↩ Desfazer:** excluir treino não pergunta mais, faz na hora e deixa voltar.
+12. **Consertos:** carga quebrada, tipo 12,5 kg, virava 13 no treino ao vivo. Editar um treino com a memória cheia fechava a folha como se tivesse salvo. Dois treinos no mesmo dia puxavam a carga do mais velho. Depois do descanso o ✓ da próxima série já aparece na tela.
+
+**Dados:** Nenhuma mudança no banco. A barra escolhida fica só neste aparelho.
+
+**Como testar:** Toba Fit › Treinos. Tocar num treino, Começar, mexer no peso do supino com barra e marcar a série. Depois abrir um mês do histórico, entrar num treino, excluir e desfazer.
+
+**Commit sugerido:** `v3.21 - Treinos: escolher pelo boneco, anilhas na barra, recorde na hora, mes dia por dia, historico enxuto e desfazer`

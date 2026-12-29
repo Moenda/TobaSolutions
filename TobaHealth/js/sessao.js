@@ -102,11 +102,13 @@ function getLiveQuips() {
 let liveSession = null;
 let liveFocus = null; // série em foco (só tela; null = primeira não feita)
 let liveWheels = [];
+let liveKgWheel = null; // régua do kg da série em foco (botões −5/+5)
 let liveTicker = 0;
 let liveSaveTimer = 0;
 let liveSaveWarned = false;
 let liveWakeLock = null;
 let liveHiddenAt = 0;
+let liveJustDone = -1; // série marcada agora (pra animar o ✓)
 let liveQuip = ""; // frase da volta pro app (fica até o próximo descanso)
 let liveQuipSeed = 0;
 let liveRestState = "";
@@ -121,7 +123,8 @@ function clampLiveReps(value) {
 }
 
 function clampLiveKg(value) {
-  return Math.min(999, Math.max(0, Math.round(Number(value) || 0)));
+  // v3.21: aceita anilha quebrada (12,5 e 1,25). Antes arredondava: 12,5 virava 13.
+  return Math.min(999, Math.max(0, Math.round((Number(value) || 0) * 4) / 4));
 }
 
 function readLivePrefs() {
@@ -300,7 +303,7 @@ function pickLiveQuip(list, step = 0) {
 }
 
 function liveSetText(set) {
-  return `${set.reps} × ${set.kg ? `${set.kg} kg` : "corpo"}`;
+  return `${set.reps} × ${set.kg ? `${trainKg(set.kg)} kg` : "corpo"}`;
 }
 
 function getLiveExerciseName(exerciseId) {
@@ -364,88 +367,24 @@ function newLiveExercise(exerciseId, fallbackSets) {
   };
 }
 
-// v1.87 (pedido do Rafa): o ▶ Iniciar treino abre com 3 portas
-// (🏠 Em casa, 🚶 Caminhada / Corrida, 💪 Customizados) e cada uma mostra a
-// sua lista ali mesmo, com ‹ pra voltar. Assim quem só usa o customizado
-// não precisa descer a lista inteira.
-function openLiveStart(page = "hub") {
+// v3.21: os treinos salvos ficam na tela (treinos-tela.js); a folha mostra só
+// 🏠 Em casa ou 🚶 Caminhada. Com treino aberto, qualquer porta volta pra ele.
+function openLiveStart(page) {
   const { session } = readLiveSession();
   if (session) {
     liveSession = session;
     openLiveSessionView();
     return;
   }
-  renderLiveStartPage(typeof page === "string" ? page : "hub");
+  renderLiveStartPage(page);
   openTobaModal("liveStartModal");
-}
-
-function liveStartBack() {
-  return '<button type="button" class="back-nav-btn" data-click="openLiveStartPage" data-page="hub">‹ Iniciar treino</button>';
 }
 
 function renderLiveStartPage(page) {
   const list = document.getElementById("liveStartList");
-  const title = document.getElementById("liveStartTitle");
-  const workouts = healthDb.workouts || [];
-  const routines = healthDb.strengthRoutines || [];
-  const pages = { home: "🏠 Treinos em casa", walk: "🚶 Caminhada / Corrida", custom: "💪 Treinos customizados" };
-  if (title) title.textContent = pages[page] || "▶ Iniciar treino";
-  if (page === "home") {
-    list.innerHTML = liveStartBack() + renderHomeLiveStartSection();
-  } else if (page === "walk") {
-    list.innerHTML = liveStartBack() + renderWalkLiveStartCard();
-  } else if (page === "custom") {
-    list.innerHTML = liveStartBack() + renderLiveCustomList(routines);
-  } else {
-    const homeCount = workouts.filter((w) => ["home", "stretch", "saitama"].includes(w.type)).length;
-    const walkCount = workouts.filter((w) => w.type === "walking").length;
-    const door = (id, icon, name, desc) => `
-      <button type="button" class="toba-menu-btn live-door" data-click="openLiveStartPage" data-page="${id}">
-        <span class="toba-menu-icon">${icon}</span>
-        <span class="toba-menu-text">
-          <span class="toba-menu-title">${name}</span>
-          <span class="toba-menu-desc">${desc}</span>
-        </span>
-        <span class="toba-hub-chevron">›</span>
-      </button>`;
-    list.innerHTML = `<div class="toba-menu">
-      ${door("home", "🏠", "Treinos em casa", `HIIT, Tabata, força, abdômen, Saitama e alongamento${homeCount ? ` · feito ${homeCount}×` : ""}`)}
-      ${door("walk", "🚶", "Caminhada / Corrida", `Ao vivo com GPS e mapa${walkCount ? ` · feito ${walkCount}×` : ""}`)}
-      ${door("custom", "💪", "Treinos customizados", routines.length ? `Os seus (${routines.length}) ou um treino livre` : "Monte o seu ou comece um livre")}
-    </div>`;
-  }
+  document.getElementById("liveStartTitle").textContent = page === "walk" ? "🚶 Caminhada / Corrida" : "🏠 Treinos em casa";
+  list.innerHTML = page === "walk" ? renderWalkLiveStartCard() : renderHomeLiveStartSection();
   list.closest(".toba-sheet")?.scrollTo?.(0, 0);
-}
-
-function renderLiveCustomList(routines) {
-  const cards = routines.map((routine) => {
-    const stats = getStrengthRoutineStats(routine.id);
-    const groups = [...new Set((routine.exercises || [])
-      .map((exercise) => getStrengthExercise(exercise.exerciseId)?.group)
-      .filter(Boolean))].map(getStrengthGroupName);
-    const count = (routine.exercises || []).length;
-    return `
-      <button type="button" class="toba-menu-btn live-routine-btn" data-click="startLiveRoutine" data-routine="${escapeHtml(routine.id)}">
-        <span class="toba-menu-icon">💪</span>
-        <span class="toba-menu-text">
-          <span class="toba-menu-title">${escapeHtml(routine.name)}</span>
-          <span class="toba-menu-desc">${escapeHtml(groups.join(" · ") || "Sem exercícios")} · ${count} ${count === 1 ? "exercício" : "exercícios"} · feito ${stats.count}×</span>
-        </span>
-        <span class="toba-hub-chevron">›</span>
-      </button>`;
-  }).join("");
-  const free = `
-    <button type="button" class="toba-menu-btn" data-click="startLiveFree">
-      <span class="toba-menu-icon">➕</span>
-      <span class="toba-menu-text">
-        <span class="toba-menu-title">Treino livre</span>
-        <span class="toba-menu-desc">Vai escolhendo os exercícios do catálogo na hora.</span>
-      </span>
-      <span class="toba-hub-chevron">›</span>
-    </button>`;
-  return (cards
-    ? `<div class="hub-title">Seus treinos</div><div class="toba-menu">${cards}</div><div class="section-divider"></div>`
-    : '<p class="toba-sheet-text">Você ainda não tem treino salvo. Comece um livre e, no fim, salve como modelo (Treino A, B, C...).</p>') + free;
 }
 
 function startLiveSession(routineId) {
@@ -549,18 +488,7 @@ function renderLiveSessionLaunch() {
       </div>`;
     return;
   }
-  box.innerHTML = `
-    <button type="button" class="live-launch" data-click="openLiveStart">
-      <span class="live-launch-icon" aria-hidden="true">▶</span>
-      <span class="live-launch-copy">
-        <span class="live-launch-title">Iniciar treino</span>
-        <span class="live-launch-detail">Força, 🏠 treinos em casa (HIIT, Saitama, alongamento) ou 🚶 caminhada com GPS</span>
-      </span>
-    </button>
-    <div class="live-quick">
-      <button type="button" class="live-chip" data-click="openHomeStart">🏠 Em casa</button>
-      <button type="button" class="live-chip" data-click="openWalkHistory">🚶 Caminhadas</button>
-    </div>`;
+  box.innerHTML = renderTrainingStart();
 }
 
 /* ---------------------------------------------------------------------
@@ -569,12 +497,14 @@ function renderLiveSessionLaunch() {
 function destroyLiveWheels() {
   liveWheels.forEach((wheel) => wheel.destroy());
   liveWheels = [];
+  liveKgWheel = null;
 }
 
 function renderLiveExercise(entry) {
   const exercise = getStrengthExercise(entry.exerciseId);
   const last = getLastStrengthSets(entry.exerciseId);
   const focus = getLiveFocusIndex(entry);
+  const record = calcLiveRecord(entry, calcBestEver(healthDb.workouts, entry.exerciseId)); // 🏅 v3.21
   const rows = entry.sets.map((set, index) => {
     if (index === focus) {
       return `
@@ -583,17 +513,21 @@ function renderLiveExercise(entry) {
             <span class="live-set-label">${index + 1}ª série</span>
             <span class="live-set-preview" id="liveFocusPreview">${liveSetText(set)}</span>
           </div>
+          <div class="live-delta" id="liveDelta">${liveDeltaText(entry, index)}</div>
           <div class="live-wheel" data-wheel="reps" data-set="${index}"></div>
           <div class="live-wheel" data-wheel="kg" data-set="${index}"></div>
+          <div class="live-nudge">${[-5, -2.5, 2.5, 5].map((d) => `<button type="button" data-click="liveNudgeKg" data-delta="${d}" aria-label="${d < 0 ? "Tirar" : "Pôr"} ${trainKg(Math.abs(d))} quilos">${d < 0 ? "−" : "+"}${trainKg(Math.abs(d))}</button>`).join("")}</div>
+          ${gymBarBlock(set, entry.exerciseId)}
           ${exercise?.bodyweight ? '<p class="live-hint">0 kg = só o peso do corpo (ele já entra na conta).</p>' : ""}
           <button type="button" class="btn btn-primary live-done-btn" data-click="liveToggleSet" data-set="${index}">✓ Série feita</button>
         </div>`;
     }
     return `
-      <div class="live-set${set.done ? " is-done" : ""}">
+      <div class="live-set${set.done ? " is-done" : ""}${liveJustDone === index ? " is-just" : ""}">
         <button type="button" class="live-set-main" data-click="liveFocusSet" data-set="${index}"${set.done ? " disabled" : ""}>
           <span class="live-set-label">${index + 1}ª</span>
           <span class="live-set-value" data-row="${index}">${liveSetText(set)}</span>
+          ${index === record ? '<span class="live-record">🏅 recorde</span>' : ""}
         </button>
         <button type="button" class="live-set-check" data-click="liveToggleSet" data-set="${index}" aria-label="${set.done ? "Desmarcar" : "Marcar"} a ${index + 1}ª série como feita">${set.done ? "✓" : ""}</button>
       </div>`;
@@ -705,16 +639,19 @@ function renderLiveSession() {
       const setIndex = Number(el.dataset.set);
       const field = el.dataset.wheel;
       const isKg = field === "kg";
-      liveWheels.push(tobaWheelPicker(el, {
+      const wheel = tobaWheelPicker(el, {
         min: isKg ? 0 : 1,
         max: isKg ? 999 : 50,
-        step: 1,
+        step: isKg ? 0.5 : 1,
         value: entry.sets[setIndex][field],
-        majorEvery: 5,
+        majorEvery: isKg ? 10 : 5,
+        format: isKg ? trainKg : undefined,
         unit: isKg ? "kg" : "reps",
         label: isKg ? "Carga em kg" : "Repetições",
         onChange: (value) => setLiveSetValue(setIndex, field, value),
-      }));
+      });
+      liveWheels.push(wheel);
+      if (isKg) liveKgWheel = wheel;
     });
   }
   renderLiveRest();
@@ -736,6 +673,9 @@ function setLiveSetValue(setIndex, field, value) {
   });
   const preview = document.getElementById("liveFocusPreview");
   if (preview) preview.textContent = liveSetText(entry.sets[setIndex]);
+  const delta = document.getElementById("liveDelta");
+  if (delta) delta.textContent = liveDeltaText(entry, setIndex);
+  if (field === "kg") updateGymBar(value, entry.exerciseId);
   storeLiveSessionSoon();
 }
 
@@ -746,6 +686,8 @@ function liveToggleSet(el) {
   const entry = liveSession?.exercises[liveSession.current];
   const set = entry?.sets[Number(el.dataset.set)];
   if (!set) return;
+  const bestBefore = calcBestEver(healthDb.workouts, entry.exerciseId);
+  const recordBefore = calcLiveRecord(entry, bestBefore);
   set.done = !set.done;
   liveFocus = null;
   if (set.done) {
@@ -756,10 +698,14 @@ function liveToggleSet(el) {
       tobaToast("Última série! Bora finalizar 🏁");
     } else {
       startLiveRest();
+      const record = calcLiveRecord(entry, bestBefore);
+      if (record === Number(el.dataset.set) && record !== recordBefore) tobaToast(`🏅 Recorde! ${liveSetText(set)} (antes ${liveSetText(bestBefore)})`);
     }
   }
   storeLiveSession();
+  liveJustDone = set.done ? Number(el.dataset.set) : -1; // só ela anima
   renderLiveSession();
+  liveJustDone = -1;
 }
 
 function liveFocusSet(el) {
@@ -898,10 +844,17 @@ function liveRestNudge(el) {
   renderLiveRest();
 }
 
+// v3.21: acabou o descanso, o ✓ da próxima série aparece sem precisar rolar
+function liveShowNextSet() {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelector("#liveSessionContent .live-done-btn")?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+}
+
 function liveEndRest() {
   endLiveRest();
   storeLiveSession();
   renderLiveRest();
+  liveShowNextSet();
 }
 
 // "⏭ Nova série automática" (desligado por padrão): vale pra força e Saitama.
@@ -916,6 +869,7 @@ function liveAutoNext() {
   endLiveRest();
   storeLiveSession();
   renderLiveRest();
+  liveShowNextSet();
   tobaToast(liveSession?.kind === "saitama" ? "⏭ Próxima leva! 👊" : "⏭ Nova série! Bora 💪");
 }
 
@@ -1356,8 +1310,7 @@ function finishLiveSession() {
 }
 
 tobaActions({
-  openLiveStart: () => openLiveStart("hub"),
-  openLiveStartPage: (el) => renderLiveStartPage(el.dataset.page || "hub"),
+  openLiveStartPage: (el) => renderLiveStartPage(el.dataset.page),
   startLiveRoutine: (el) => startLiveSession(el.dataset.routine),
   startLiveFree: () => startLiveSession(""),
   resumeLiveSession: () => {

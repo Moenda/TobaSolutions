@@ -106,22 +106,6 @@ function describeStrengthSets(sets) {
 }
 
 // Etiquetas do registro (grupos, exercícios, séries, carga)
-function getStrengthChips(workout) {
-  const exercises = workout.exercises || [];
-  const lift = getStrengthLift(workout);
-  const chips = [...new Set(exercises.map((exercise) => exercise.group).filter(Boolean))].map(getStrengthGroupName);
-  chips.push(`${exercises.length} ${exercises.length === 1 ? "exercício" : "exercícios"} · ${lift.sets} séries`);
-  if (lift.kg > 0) chips.push(`💪 ${formatWorkoutNumber(lift.kg, 0)} kg levantados`);
-  return chips;
-}
-
-// Lista "Supino reto · 3×10 · 60 kg" dentro do registro
-function renderStrengthExerciseList(workout) {
-  if (workout.type !== "strength" || !Array.isArray(workout.exercises) || !workout.exercises.length) return "";
-  return `<ul class="workout-record-exercises">${workout.exercises.map((exercise) => `
-    <li><span>${escapeHtml(exercise.name)}</span><span class="workout-record-exercise-sets">${describeStrengthSets(exercise.sets)}</span></li>`).join("")}</ul>`;
-}
-
 function getStrengthRoutineStats(routineId) {
   const done = healthDb.workouts
     .filter((workout) => workout.type === "strength" && workout.routineId === routineId)
@@ -133,7 +117,7 @@ function getStrengthRoutineStats(routineId) {
 function getLastStrengthSets(exerciseId) {
   const workouts = healthDb.workouts
     .filter((workout) => Array.isArray(workout.exercises))
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id))); // v3.21: dois no mesmo dia = o mais novo
   for (const workout of workouts) {
     const found = workout.exercises.find((exercise) => exercise.exerciseId === exerciseId);
     if (found && found.sets && found.sets.length) return found.sets;

@@ -323,13 +323,3 @@
 }
 
 /* ---------- Atalhos embaixo do ▶ Iniciar treino ---------- */
-.live-quick {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin: -4px 0 12px;
-}
-
-.live-quick .live-chip {
-  min-height: 40px;
-}

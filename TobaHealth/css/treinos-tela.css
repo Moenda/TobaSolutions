@@ -1,0 +1,608 @@
+/* 🏋️ Tela dos Treinos (v3.21): treinos salvos pelo boneco, mês por dia,
+   histórico enxuto e a barra com as anilhas do treino ao vivo. */
+.tr-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tr-tiles > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.tr-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease-out, border-color 0.2s ease;
+}
+
+.tr-tile:active,
+.tr-door:active,
+.tr-row:active,
+.tr-month:active {
+  transform: scale(0.97);
+}
+
+.tr-tile.is-turn {
+  border-color: var(--green);
+}
+
+.tr-turn {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--btn-green);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.tr-body .muscle-map,
+.tr-row-body .muscle-map {
+  height: 100%;
+  width: auto;
+}
+
+.tr-body .muscle-side,
+.tr-row-body .muscle-side {
+  display: none;
+}
+
+.tr-body {
+  height: 112px;
+}
+
+.tr-tile.is-turn .tr-body {
+  margin-top: 22px;
+  height: 90px;
+}
+
+/* Sobrou um sozinho na linha: vira deitado, sem buraco dos lados */
+.tr-tiles > :last-child:nth-child(odd) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  align-content: center;
+  justify-items: start;
+  padding: 10px 14px;
+}
+
+.tr-tiles > :last-child:nth-child(odd) .tr-body {
+  grid-row: 1 / 4;
+  grid-column: 1;
+  height: 82px;
+  margin: 0;
+}
+
+.tr-tiles > :last-child:nth-child(odd) > :not(.tr-body) {
+  position: static;
+  grid-column: 2;
+  text-align: left;
+}
+
+.tr-name {
+  max-width: 100%;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.tr-when {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.tr-first {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.tr-doors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 1.1rem;
+}
+
+.tr-door {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease-out;
+}
+
+/* Ficha do treino salvo */
+.tr-card-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tr-card-top p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.tr-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tr-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+
+.tr-list b {
+  flex-shrink: 0;
+  max-width: 52%;
+  text-align: right;
+}
+
+/* Mês: um risquinho por dia */
+.tr-month {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease-out;
+}
+
+.tr-month-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tr-month-big {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.tr-month-big b {
+  margin-right: 2px;
+  color: var(--green);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.tr-month-sub {
+  display: block;
+  margin: 2px 0 10px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.tr-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 52px;
+}
+
+.tr-bars i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.tr-bars i.is-future {
+  opacity: 0.45;
+}
+
+.tr-bars i.is-on {
+  height: var(--h);
+  background: var(--c);
+  transform-origin: bottom;
+  animation: tr-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tr-bars.is-small {
+  height: 16px;
+  margin-top: 6px;
+}
+
+.tr-bars.is-small i {
+  height: 2px;
+}
+
+.tr-bars.is-small i.is-on {
+  height: var(--h);
+  animation: none;
+}
+
+@keyframes tr-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.tr-marks {
+  position: relative;
+  display: block;
+  height: 16px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.tr-marks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.tr-marks span:first-child {
+  transform: none;
+  left: 0 !important;
+}
+
+.tr-marks span:last-child {
+  transform: translateX(-100%);
+  left: 100% !important;
+}
+
+/* Histórico */
+.tr-history-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tr-link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tr-year {
+  margin: 14px 0 2px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.tr-year:first-child {
+  margin-top: 0;
+}
+
+.tr-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100px;
+}
+
+.tr-row-body {
+  flex: 0 0 76px;
+  height: 82px;
+}
+
+.tr-row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.tr-row-text > span {
+  display: block;
+}
+
+.tr-row-text > .tr-bars {
+  display: flex;
+}
+
+.tr-row-name {
+  font-weight: 800;
+}
+
+.tr-row-name::first-letter {
+  text-transform: uppercase;
+}
+
+.tr-row-facts {
+  color: var(--text-2);
+  font-size: 0.82rem;
+}
+
+.tr-row-top {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+/* Página do treino: séries iguais viram uma ficha só */
+.wv-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wv-sets span {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.85rem;
+}
+
+.wv-before {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.wv-before.is-up {
+  color: var(--green);
+  font-weight: 700;
+}
+
+/* Treino ao vivo */
+.live-delta {
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+.live-delta:empty {
+  display: none;
+}
+
+.live-nudge {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.live-nudge button {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.live-nudge button:active {
+  transform: scale(0.95);
+}
+
+.live-record {
+  margin-left: auto;
+  color: var(--gold-2);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.live-set.is-just .live-set-check {
+  animation: tr-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes tr-pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+.tr-facts {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.tr-facts span {
+  white-space: nowrap;
+}
+
+/* A barra e as anilhas */
+.gb {
+  position: relative;
+  text-align: left;
+}
+
+.gb-draw {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 58px;
+  overflow: hidden;
+}
+
+.gb-draw::before {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 6px;
+  border-radius: 3px;
+  background: #8b949e;
+}
+
+.gb-grip {
+  position: relative;
+  width: 84px;
+  height: 6px;
+  border-inline: 5px solid #c9d1d9;
+  background: #8b949e;
+}
+
+.gb-side {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.gb-side.is-left {
+  flex-direction: row-reverse;
+}
+
+.gb-plate {
+  width: 10px;
+  height: 24px;
+  border-radius: 3px;
+  background: #8b949e;
+}
+
+.gb-plate[data-kg="20"] { height: 56px; width: 13px; background: #388bfd; }
+.gb-plate[data-kg="15"] { height: 50px; width: 12px; background: #e3b341; }
+.gb-plate[data-kg="10"] { height: 42px; width: 11px; background: #3fb950; }
+.gb-plate[data-kg="5"] { height: 32px; background: #e6edf3; }
+.gb-plate[data-kg="2-5"] { height: 25px; width: 8px; background: #f85149; }
+.gb-plate[data-kg="1-25"] { height: 19px; width: 6px; background: #8b949e; }
+
+.gb-plate.is-new {
+  animation: gb-in-right 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.gb-side.is-left .gb-plate.is-new {
+  animation-name: gb-in-left;
+}
+
+@keyframes gb-in-right {
+  from {
+    transform: translateX(46px);
+    opacity: 0;
+  }
+}
+
+@keyframes gb-in-left {
+  from {
+    transform: translateX(-46px);
+    opacity: 0;
+  }
+}
+
+.gb-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 0 5px;
+  min-height: 44px;
+  padding-right: 116px;
+  font-size: 0.85rem;
+}
+
+.gb-text small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.gb-swap {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-bars i,
+  .gb-plate.is-new,
+  .live-set.is-just .live-set-check {
+    animation: none !important;
+  }
+}
+
+/* Letra e toque do tamanho do dedo suado */
+.app-view .toba-stat-label,
+.app-view .toba-stat-sub,
+#liveStartModal .hub-title,
+#liveStartModal .toba-menu-desc {
+  font-size: 0.75rem;
+}
+
+.live-dot {
+  width: 44px;
+  height: 44px;
+}
+
+.live-exercise .load-chip,
+.wv-exercise .load-chip {
+  position: relative;
+}
+
+.live-exercise .load-chip::after,
+.wv-exercise .load-chip::after {
+  content: "";
+  position: absolute;
+  inset: -11px -8px;
+}
+
+#viewSession .btn,
+#viewSession .live-chip,
+#viewSummary .btn,
+#viewWorkout .btn,
+.toba-modal .btn-primary {
+  min-height: 44px;
+}
+
+.live-rest-min {
+  width: 44px;
+  height: 44px;
+}

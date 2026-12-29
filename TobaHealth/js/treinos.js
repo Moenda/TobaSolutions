@@ -82,13 +82,9 @@ const WORKOUT_TYPE_ICONS = {
   home: "🏠",
 };
 
-const WORKOUT_ICON_EDIT =
-  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-const WORKOUT_ICON_DELETE =
-  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
-
 function renderWorkoutRecord(workout) {
-  const chips = workout.type === "strength" ? getStrengthChips(workout) : [];
+  // v3.21: linha corrida no lugar das etiquetas; séries e exercícios ficam na página do treino
+  const chips = workout.type === "strength" ? [...new Set((workout.exercises || []).map((e) => e.group).filter(Boolean))].map(getStrengthGroupName) : [];
   if (workout.pushups) chips.push(`${formatWorkoutNumber(workout.pushups, 0)} flexões`);
   if (workout.situps) chips.push(`${formatWorkoutNumber(workout.situps, 0)} abdominais`);
   if (workout.squats) chips.push(`${formatWorkoutNumber(workout.squats, 0)} agachamentos`);
@@ -103,6 +99,7 @@ function renderWorkoutRecord(workout) {
   if (workout.reps) chips.push(`${formatWorkoutNumber(workout.reps, 0)} repetições`);
   if (workout.weightKg) chips.push(`🏋️ ${formatWorkoutNumber(workout.weightKg, 1)} kg`);
   const lift = getWorkoutLift(workout);
+  if (workout.type === "strength" && lift.kg > 0) chips.push(`💪 ${formatWorkoutNumber(lift.kg, 0)} kg`);
   if (lift.kg > 0 && (workout.sets || workout.reps || workout.pushups || workout.situps || workout.squats)) {
     chips.push(`💪 ${formatWorkoutNumber(lift.kg, 0)} kg levantados`);
   }
@@ -117,19 +114,13 @@ function renderWorkoutRecord(workout) {
         <div class="workout-record-top">
           <div class="workout-record-heading">
             <div class="workout-record-title">${escapeHtml(workout.title)}</div>
-            <div class="workout-record-meta">${formatWorkoutDate(workout.date)} · ${weekday}</div>
+            <div class="workout-record-meta">${weekday}, ${formatWorkoutDate(workout.date).slice(0, 5)}</div>
           </div>
-          <div class="workout-record-actions">
-            ${workout.type === "strength" ? `<button type="button" class="workout-icon-btn" data-click="openStrengthSummary" data-id="${id}" title="Ver resumo do treino" aria-label="Ver resumo do treino">🏆</button>` : ""}
-            <button type="button" class="workout-icon-btn" data-click="editWorkout" data-id="${id}" title="Editar treino" aria-label="Editar treino">${WORKOUT_ICON_EDIT}</button>
-            <button type="button" class="workout-icon-btn workout-icon-btn-danger" data-click="deleteWorkout" data-id="${id}" title="Excluir registro" aria-label="Excluir registro">${WORKOUT_ICON_DELETE}</button>
-          </div>
+          <span class="workout-chevron" aria-hidden="true">›</span>
         </div>
-        ${chips.length ? `<div class="workout-record-chips">${chips.map((chip) => `<span class="workout-chip">${chip}</span>`).join("")}</div>` : ""}
+        ${chips.length ? `<div class="tr-facts">${chips.map((chip) => `<span>${chip}</span>`).join(" · ")}</div>` : ""}
         ${renderWalkRecordMap(workout)}
-        ${renderStrengthExerciseList(workout)}
         ${workout.notes ? `<div class="workout-record-note">📝 ${escapeHtml(workout.notes)}</div>` : ""}
-        <span class="workout-record-more">Ver o treino ›</span>
       </div>
     </article>
   `;
@@ -152,6 +143,19 @@ const WORKOUT_TYPE_NAMES = {
 
 let selectedWorkoutId = "";
 let workoutViewReturn = "viewTraining";
+
+// v3.21: "▲ +5 kg desde 12/12" embaixo das séries
+function workoutBeforeLine(workout, exercise) {
+  const now = calcBestSet(exercise.sets);
+  const before = now && calcPreviousBest(healthDb.workouts, workout, exercise.exerciseId);
+  if (!before) return "";
+  const kg = Math.round((now.kg - before.best.kg) * 100) / 100;
+  const reps = now.reps - before.best.reps;
+  const when = formatWorkoutDate(before.date).slice(0, 5);
+  const up = kg > 0 || (!kg && reps > 0);
+  if (!kg && !reps) return `<div class="wv-before">Igual a ${when}</div>`;
+  return `<div class="wv-before${up ? " is-up" : ""}">${up ? "▲ +" : "▼ −"}${kg ? `${trainKg(Math.abs(kg))} kg` : `${Math.abs(reps)} ${Math.abs(reps) === 1 ? "rep" : "reps"}`} na melhor série, contra ${when}</div>`;
+}
 
 function openWorkoutView(workoutId) {
   const active = document.querySelector(".app-view.active")?.id;
@@ -222,9 +226,10 @@ function renderWorkoutView() {
             </div>
             <div class="wv-exercise-group">${escapeHtml(getStrengthGroupName(exercise.group))}${fraction ? ` · conta ${formatWorkoutNumber(fraction * 100, 0)}% do seu peso` : ""}</div>
             ${renderExerciseLoadChip(exercise.exerciseId)}
-            <ol class="wv-sets">${sets.map((set) => `
-              <li><span>${formatWorkoutNumber(set.reps, 0)} reps</span><span>${Number(set.kg) ? `${formatWorkoutNumber(set.kg, 1)} kg` : (fraction ? "peso do corpo" : "sem carga")}</span></li>`).join("")}
-            </ol>
+            <div class="wv-sets">${groupEqualSets(sets).map((set) => `
+              <span><b>${set.count} × ${formatWorkoutNumber(set.reps, 0)}</b> ${set.kg ? `${trainKg(set.kg)} kg` : (fraction ? "peso do corpo" : "sem carga")}</span>`).join("")}
+            </div>
+            ${workoutBeforeLine(workout, exercise)}
           </div>`;
       }).join("")}</div>`;
   }
@@ -349,8 +354,12 @@ function saveWorkoutQuickKm(workoutId) {
     input.focus();
     return;
   }
+  const km = workout.distanceKm;
   workout.distanceKm = Math.round(n * 100) / 100;
-  saveHealthDb();
+  if (!saveHealthDb()) {
+    workout.distanceKm = km;
+    return;
+  }
   renderWorkoutView();
   tobaToast(`📏 ${workout.distanceKm.toLocaleString("pt-BR")} km no treino`);
 }
@@ -554,17 +563,6 @@ function renderWorkoutScreen() {
   const dailyAverage = (value) =>
     currentMonth.elapsedDays ? value / currentMonth.elapsedDays : 0;
 
-  const [monthYear, monthNumber] = currentMonthKey.split("-");
-  const monthShortLabel = new Date(
-    Number(monthYear),
-    Number(monthNumber) - 1,
-    1,
-  ).toLocaleDateString("pt-BR", { month: "long" });
-  document.getElementById("workoutMonthTitle").textContent =
-    `🏋️ ${monthShortLabel.charAt(0).toUpperCase()}${monthShortLabel.slice(1)}/${monthYear.slice(-2)}`;
-
-  const saitama = currentMonth.saitama;
-  const saitamaTotal = saitama.pushups + saitama.situps + saitama.squats;
   const summary = document.getElementById("workoutSummary");
   const monthTiles = typeof tmesSummaryTiles === "function" ? tmesSummaryTiles(currentMonthKey) : null;
   const tile = (metric, label, value, sub, extraClass = "") => `
@@ -574,62 +572,30 @@ function renderWorkoutScreen() {
       <span class="toba-stat-sub">${sub}</span>
     </button>
   `;
+  document.getElementById("trainMonth").innerHTML = renderMonthHero(currentMonth, currentMonthKey);
+  summary.hidden = !currentMonth.count; // mês zerado: nada de seis quadradinhos com 0
   summary.innerHTML = [
-    tile(
-      "workouts",
-      "🏋️ Treinos no mês",
-      `<span class="text-green">${currentMonth.count} ${currentMonth.count === 1 ? "treino" : "treinos"}</span> · ${formatWorkoutNumber(currentMonth.durationMinutes, 0)} min`,
-      `Treinou em ${currentMonth.activeDays} de ${currentMonth.elapsedDays} dias · ${formatWorkoutNumber(currentMonth.efficiency)}% de constância`,
-      " is-wide is-highlight",
-    ),
     tile("calories", "🔥 Calorias", `<span class="text-gold">${formatWorkoutNumber(currentMonth.calories, 0)} kcal</span>`, `${formatWorkoutNumber(dailyAverage(currentMonth.calories), 0)} kcal/dia`),
     tile("distance", "📍 Distância", `<span class="text-blue">${formatWorkoutNumber(currentMonth.distance, 2)} km</span>`, `${formatWorkoutNumber(dailyAverage(currentMonth.distance), 2)} km/dia`),
     // v2.12 (pedido do Rafa): 👊 Saitama virou 🔁 Repetições (Saitama + elástico + força)
     // e entrou o ⚡ Carga da semana, que abre as semanas do mês (treino-mes.js)
     monthTiles
       ? monthTiles.reps
-      : tile("saitamaReps", "👊 Saitama", `<span class="text-coral">${formatWorkoutNumber(saitamaTotal, 0)} reps</span>`, `${formatWorkoutNumber(saitama.situps, 0)} abd · ${formatWorkoutNumber(saitama.pushups, 0)} flex · ${formatWorkoutNumber(saitama.squats, 0)} agach`),
+      : "",
     tile("lifted", "🏋️ Levantado", `<span class="text-green">${formatWorkoutNumber(currentMonth.lift.kg, 0)} kg</span>`, `em ${formatWorkoutNumber(currentMonth.lift.reps, 0)} repetições`),
     monthTiles ? monthTiles.load : "",
   ].join("");
 
   const historyMonths = [...new Set([
-    currentMonthKey,
     ...workouts
       .map((workout) => getWorkoutMonthKey(workout.date))
       .filter((monthKey) => monthKey && monthKey < currentMonthKey),
   ])].sort((a, b) => b.localeCompare(a));
-  document.getElementById("workoutHistoryCount").innerText =
-    `${historyMonths.length} ${historyMonths.length === 1 ? "mês" : "meses"}`;
-  const history = document.getElementById("workoutHistory");
-  const loadCtx = typeof tmesCtx === "function" ? tmesCtx() : null; // v2.12: ⚡ carga de cada mês
-  history.innerHTML = historyMonths
-    .map((monthKey) => {
-      const month = getWorkoutMonthStats(workouts, monthKey, today);
-      const chips = [
-        `🏋️ ${month.count} ${month.count === 1 ? "treino" : "treinos"}`,
-        `⏱️ ${formatWorkoutNumber(month.durationMinutes, 0)} min`,
-        `🔥 ${formatWorkoutNumber(month.calories, 0)} kcal`,
-        `📍 ${formatWorkoutNumber(month.distance, 2)} km`,
-      ];
-      if (month.lift.kg > 0) chips.push(`💪 ${formatWorkoutNumber(month.lift.kg, 0)} kg`);
-      if (typeof tmesCtx === "function") {
-        const load = tmesMonthLoad(loadCtx, monthKey).load;
-        if (load > 0) chips.push(`⚡ ${formatWorkoutNumber(load, 0)} pts`);
-      }
-      return `
-        <button type="button" class="workout-month-card" data-click="openWorkoutMonth" data-month="${monthKey}" aria-label="Abrir ${formatWorkoutMonth(monthKey)}">
-          <span class="workout-month-card-head">
-            <span class="workout-month-title">${formatWorkoutMonth(monthKey)}</span>
-            ${monthKey === currentMonthKey ? '<span class="workout-badge">Atual</span>' : ""}
-            <span class="workout-chevron" aria-hidden="true">›</span>
-          </span>
-          <span class="workout-record-chips">${chips.map((chip) => `<span class="workout-chip">${chip}</span>`).join("")}</span>
-          ${renderMuscleMini(month.workouts)}
-        </button>
-      `;
-    })
-    .join("");
+  // v3.21: meses que já fecharam, uma linha cada (o mês de agora é o card de cima)
+  document.getElementById("trainHistoryBox").hidden = !historyMonths.length;
+  document.getElementById("workoutHistory").innerHTML = renderHistory(
+    historyMonths.map((key) => ({ key, stats: getWorkoutMonthStats(workouts, key, today) })),
+  );
 
   renderWorkoutMonth(workouts, today);
   tobaPlayerCheck(); // XP / streak / conquistas: comemora o que for novo
@@ -642,16 +608,6 @@ function renderWorkoutScreen() {
 
 function openWorkoutChart(metric) {
   const chartOptions = {
-    workouts: {
-      title: "⏱️ Minutos treinados por dia",
-      description: "Soma dos minutos de treino registrados em cada dia.",
-      unit: "min",
-      value: (workouts) =>
-        workouts.reduce(
-          (total, workout) => total + (Number(workout.durationMinutes) || 0),
-          0,
-        ),
-    },
     calories: {
       title: "🔥 Calorias por dia",
       description: "Soma das calorias registradas em cada dia.",
@@ -678,22 +634,6 @@ function openWorkoutChart(metric) {
       unit: "kg",
       value: (workouts) =>
         workouts.reduce((total, workout) => total + getWorkoutLift(workout).kg, 0),
-    },
-    saitamaReps: {
-      title: "👊 Repetições do Saitama por dia",
-      description: "Flexões, abdominais e agachamentos somados por dia.",
-      unit: "reps",
-      value: (workouts) =>
-        workouts.reduce(
-          (total, workout) =>
-            total +
-            (workout.type === "saitama"
-              ? (Number(workout.pushups) || 0) +
-              (Number(workout.situps) || 0) +
-              (Number(workout.squats) || 0)
-              : 0),
-          0,
-        ),
     },
   };
   const selectedMetric = chartOptions[metric];
@@ -1054,28 +994,29 @@ function saveWorkout() {
   }
 
   tobaPlayerCheck({ reason: editingWorkoutId ? "Treino atualizado ✏️" : "Treino registrado 💪" });
-  if (editingWorkoutId) {
-    const workoutIndex = healthDb.workouts.findIndex(
-      (item) => String(item.id) === editingWorkoutId,
-    );
-    if (workoutIndex === -1) return;
-    healthDb.workouts[workoutIndex] = workout;
-  } else {
-    healthDb.workouts.push(workout);
-  }
-  saveHealthDb();
+  // v3.21: não gravou = nada muda e a folha segue aberta com o que foi digitado
+  const saved = healthCommit((db) => {
+    const index = editingWorkoutId ? db.workouts.findIndex((item) => String(item.id) === editingWorkoutId) : -1;
+    if (index === -1) db.workouts.push(workout);
+    else db.workouts[index] = workout;
+  });
+  if (!saved) return;
+  tobaSaved();
   closeWorkoutModal();
   renderWorkoutScreen();
 }
 
-async function deleteWorkout(workoutId) {
-  const confirmed = await showPageMessage("Deseja excluir este registro de treino?", { title: "Excluir treino", confirm: true, confirmLabel: "Excluir" });
-  if (!confirmed) return;
-  healthDb.workouts = healthDb.workouts.filter(
-    (workout) => String(workout.id) !== String(workoutId),
-  );
-  saveHealthDb();
+// v3.21: exclui na hora e oferece ↩ Desfazer (volta no mesmo lugar da lista)
+function deleteWorkout(workoutId) {
+  const index = healthDb.workouts.findIndex((item) => String(item.id) === String(workoutId));
+  if (index === -1) return;
+  const workout = healthDb.workouts[index];
+  if (!healthCommit((db) => db.workouts.splice(index, 1))) return;
   renderWorkoutScreen();
+  trainOfferUndo(`${workout.title || "Treino"} excluído`, () => {
+    if (healthDb.workouts.some((item) => String(item.id) === String(workout.id))) return;
+    if (healthCommit((db) => db.workouts.splice(Math.min(index, db.workouts.length), 0, workout))) renderWorkoutScreen();
+  });
 }
 
 /* NAVEGAÇÃO ENTRE AS TELAS DO MÓDULO (Treinos / mês / detalhe / ao vivo)

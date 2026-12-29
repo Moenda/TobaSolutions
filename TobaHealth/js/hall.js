@@ -326,22 +326,6 @@ function getMuscleHeat(workouts) {
   return calcMuscleHeat(workouts, healthDb);
 }
 
-// Mini mapa do card do mês (o card inteiro já é um botão)
-function renderMuscleMini(workouts) {
-  const heat = getMuscleHeat(workouts);
-  if (!Object.keys(heat).length) return "";
-  const { top, lazy } = describeMuscleHeat(heat);
-  return `
-    <span class="muscle-mini">
-      ${renderMuscleMap(heat)}
-      <span class="muscle-mini-text">
-        <span class="muscle-mini-label">🔥 Top 3 do mês</span>
-        <span class="muscle-mini-top">${top.join(" · ")}</span>
-        ${lazy ? `<span class="muscle-mini-lazy">${lazy}</span>` : '<span class="muscle-mini-lazy">Corpo inteiro na conta. Monstro 👹</span>'}
-      </span>
-    </span>`;
-}
-
 // Seção completa (página do mês e página do treino): mapa tocável + ranking
 let muscleHeatScopes = {};
 

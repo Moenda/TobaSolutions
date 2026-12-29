@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="../TobaHealth/css/caminhada.css" />
   <link rel="stylesheet" href="../TobaHealth/css/treino-raiox.css" />
   <link rel="stylesheet" href="../TobaHealth/css/treino-mes.css" />
+  <link rel="stylesheet" href="../TobaHealth/css/treinos-tela.css" />
 </head>
 
 <body>
@@ -52,17 +53,11 @@
         <div id="watchInbox" hidden></div>
       </div>
 
-      <div class="section-title is-first" id="workoutMonthTitle">🏋️ Treinos do mês</div>
+      <div id="trainMonth"></div>
       <div class="toba-stats" id="workoutSummary"></div>
 
-      <details class="card workout-history-card" open>
-        <summary class="workout-history-summary">
-          <span class="card-title">📜 Histórico mensal</span>
-          <span class="workout-history-count" id="workoutHistoryCount"></span>
-          <span class="workout-chevron" aria-hidden="true">›</span>
-        </summary>
-        <div class="workout-month-list" id="workoutHistory"></div>
-      </details>
+      <div class="section-title tr-history-title"><span>📜 Histórico</span><button type="button" class="tr-link" data-click="openWalkHistory">🚶 Caminhadas ›</button></div>
+      <div id="trainHistoryBox" hidden><div id="workoutHistory"></div></div>
     </div>
 
     <div id="viewMonth" class="app-view">
@@ -94,6 +89,11 @@
     <div id="viewWalks" class="app-view">
       <div id="walkHistoryContent"></div>
     </div>
+  </div>
+
+  <div class="undo-bar" id="trainUndo" role="status" hidden>
+    <span id="trainUndoText"></span>
+    <button type="button" data-click="trainUndo">↩ Desfazer</button>
   </div>
 
   <div class="toba-modal" id="workoutModal" data-backdrop="static">
@@ -468,9 +468,11 @@
   <script src="../TobaRacing/TobaDrive/js/drive-metrics.js"></script>
   <script src="../assets/toba-rpg.js"></script>
   <script src="../assets/toba-player.js"></script>
+  <script src="../TobaHealth/js/treinos-contas.js"></script>
   <script src="../TobaHealth/js/hall-shared.js"></script>
   <script src="../TobaHealth/js/hall.js"></script>
   <script src="../TobaHealth/js/forca.js"></script>
+  <script src="../TobaHealth/js/treinos-tela.js"></script>
   <script src="../TobaHealth/js/sessao.js"></script>
   <script src="../TobaHealth/js/sessao-saitama.js"></script>
   <script src="../assets/toba-maps.js"></script>
