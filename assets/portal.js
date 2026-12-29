@@ -582,7 +582,7 @@ function renderRoutineTodayList(cfg, data) {
     + (rest > 0 ? `<span class="rc-more">+ ${rest} na Rotina</span>` : "");
 }
 
-// Grava só o log do TOBA_ROUTINE_DB (mesmo formato da Rotina: routine.js toggleTask).
+// Grava só o log do TOBA_ROUTINE_DB (regra da Rotina: routineToggleDone).
 // O resto do banco volta como estava; ilegível = não grava nada.
 function toggleRoutineFromCard(el, event) {
   event.preventDefault();
@@ -612,11 +612,7 @@ function toggleRoutineFromCard(el, event) {
     if (typeof renderPortalViews === "function") renderPortalViews();
     return;
   }
-  const isToday = (e) => e && String(e.taskId) === String(task.id) && e.date === day;
-  const wasDone = log.some(isToday);
-  data.log = wasDone
-    ? log.filter((e) => !isToday(e))
-    : [...log, { id: `l-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, taskId: String(task.id), date: day, doneAt: Date.now(), difficulty: ROUTINE_DIFFICULTIES[task.difficulty] ? task.difficulty : "easy" }];
+  const wasDone = routineToggleDone(data, task, day, today).result === "undone"; // v2.79: mesma regra da Rotina
   // v2.78: mesma gravação protegida dos apps (a cópia não impede salvar)
   if (!tobaStoreDb("TOBA_ROUTINE_DB", "TOBA_ROUTINE_DB_AUTO_BACKUP", JSON.stringify(data))) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });

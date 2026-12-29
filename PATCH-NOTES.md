@@ -4662,3 +4662,19 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** marque uma tarefa e uma compra pela home e confira na Rotina e na Lista de compras.
 
 **Commit sugerido:** `v2.78 - Gravacao protegida nos cinco lugares que gravam fora do app dono + primeiros testes`
+
+---
+
+## v2.79 — Marcar tarefa e compra com uma regra só
+
+**Arquivos novos/alterados:** `TobaRoutine/js/routine-metrics.js`, `TobaRoutine/js/routine-task-sheet.js`, `TobaKitchen/js/kitchen-recipes.js`, `TobaKitchen/js/compras.js`, `assets/portal.js`, `assets/portal-widgets.js`, `testes/marcar.test.js` (NOVO), `docs/routine.md`, `docs/kitchen.md`, `CLAUDE.md`.
+
+1. **Marcar tarefa:** a Rotina, a Agenda, a home e a notificação agora usam a mesma regra. Antes eram três cópias.
+2. **Marcar compra:** a Lista de compras e o widget da home também.
+3. **Na tela não muda nada:** é faxina por dentro, pra um conserto valer em todo lugar.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** marque e desmarque uma tarefa pela home e pela Rotina, e um item pelo widget e pela Lista de compras.
+
+**Commit sugerido:** `v2.79 - Marcar tarefa e compra com uma regra so`

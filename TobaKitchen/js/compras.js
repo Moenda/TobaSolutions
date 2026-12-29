@@ -98,22 +98,13 @@ function renderShopping() {
 }
 
 function toggleShopItem(el) {
-  if (el.dataset.extra) {
-    const extra = findExtra(el.dataset.key);
-    if (!extra) return renderShopping();
-    const before = extra.checked;
-    extra.checked = el.checked;
-    if (!saveKitchenDb({ silent: true })) extra.checked = before;
-  } else {
-    const checked = shoppingChecked();
-    const before = kitchenDb.shopping[shopMonday];
-    if (el.checked) checked.add(el.dataset.key);
-    else checked.delete(el.dataset.key);
-    kitchenDb.shopping[shopMonday] = { ...(before || {}), checked: [...checked] };
-    if (!saveKitchenDb({ silent: true })) {
-      if (before) kitchenDb.shopping[shopMonday] = before;
-      else delete kitchenDb.shopping[shopMonday];
-    }
+  const extra = el.dataset.extra ? findExtra(el.dataset.key) : null;
+  const before = extra ? extra.checked : kitchenDb.shopping[shopMonday];
+  const item = { key: el.dataset.key, extra: Boolean(el.dataset.extra), monday: shopMonday, checked: el.checked };
+  if (kitchenCheckShopItem(kitchenDb, item) !== null && !saveKitchenDb({ silent: true })) {
+    if (extra) extra.checked = before;
+    else if (before) kitchenDb.shopping[shopMonday] = before;
+    else delete kitchenDb.shopping[shopMonday];
   }
   renderShopping();
 }

@@ -26,9 +26,9 @@ function memoria(limite = Infinity) {
 function elemento() {
   const nada = () => {};
   return {
-    addEventListener: nada, appendChild: nada, setAttribute: nada, remove: nada, style: {}, dataset: {},
+    addEventListener: nada, appendChild: nada, setAttribute: nada, remove: nada, insertAdjacentHTML: nada, style: {}, dataset: {},
     classList: { add: nada, remove: nada, toggle: nada, contains: () => false },
-    querySelector: () => null, querySelectorAll: () => [], getElementById: () => null,
+    querySelector: () => null, querySelectorAll: () => [],
   };
 }
 
@@ -36,11 +36,11 @@ function elemento() {
 function carregar(arquivos, { native } = {}) {
   const mem = memoria();
   const avisos = [];
-  const documento = { ...elemento(), readyState: "loading", hidden: false, visibilityState: "visible", body: elemento(), documentElement: elemento(), head: elemento(), createElement: elemento, currentScript: null };
+  const documento = { ...elemento(), getElementById: elemento, readyState: "loading", hidden: false, visibilityState: "visible", body: elemento(), documentElement: elemento(), head: elemento(), createElement: elemento, currentScript: null };
   const ctx = {
     console: { log() {}, warn() {}, error() {} },
     localStorage: mem, document: documento, navigator: { userAgent: "" }, location: { search: "", pathname: "/", href: "http://localhost/" },
-    addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, URL, URLSearchParams,
   };
   if (native) ctx.TobaNative = native;

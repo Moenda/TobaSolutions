@@ -801,6 +801,32 @@ function readNativeRoutineDone() {
   }
 }
 
+function newRoutineLogId() {
+  return `l-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+// Regra única de marcar feito (v2.79): entrada nova no log e, se tinha deixado pra lá, o feito
+// ganha. Troca as listas por outras (não mexe nas antigas: dá pra desfazer), não grava.
+function routineMarkDone(db, task, date, doneAt = Date.now()) {
+  const entry = { id: newRoutineLogId(), taskId: String(task.id), date, doneAt, difficulty: ROUTINE_DIFFICULTIES[task.difficulty] ? task.difficulty : "easy" };
+  db.log = [...(Array.isArray(db.log) ? db.log : []), entry];
+  if (Array.isArray(db.skipped)) db.skipped = db.skipped.filter((k) => !(k && String(k.taskId) === String(task.id) && k.date === date));
+  return entry;
+}
+
+// Regra única de marcar/desmarcar (v2.79): Rotina, Agenda e home. Não grava. Devolve { result, entry? }:
+// "undone" (desmarcou, o XP sai junto), "done" ou "expired" (não passa pro dia seguinte e o dia já foi).
+function routineToggleDone(db, task, date, today = toIsoDate()) {
+  const log = Array.isArray(db.log) ? db.log : [];
+  const same = (e) => e && String(e.taskId) === String(task.id) && e.date === date;
+  if (log.some(same)) {
+    db.log = log.filter((e) => !same(e));
+    return { result: "undone" };
+  }
+  if (!routineCarriesOver(task) && date < today) return { result: "expired" };
+  return { result: "done", entry: routineMarkDone(db, task, date) };
+}
+
 // Regra pura: põe a fila no banco recebido (muda o objeto, não grava).
 // Devolve { added, ack, names }: ack = "taskId|data" que já pode sair da fila
 // (gravou, já estava no log, expirou ou é evento do Calendar = "ciente").
@@ -824,9 +850,7 @@ function routineApplyNativeDone(db, list, now = Date.now()) {
     const doneAt = Number(item.at) || now;
     // "✅ Feito" tocado depois da meia-noite numa tarefa que não passa pro dia seguinte: expirou
     if (!routineCarriesOver(task) && toIsoDate(new Date(doneAt)) > item.date) return;
-    db.log.push({ id: `l-${now}-${Math.random().toString(36).slice(2, 6)}`, taskId: String(task.id), date: item.date, doneAt, difficulty: ROUTINE_DIFFICULTIES[task.difficulty] ? task.difficulty : "easy" });
-    // Tinha deixado pra lá e tocou "✅ Feito" na notificação: o feito ganha
-    if (Array.isArray(db.skipped)) db.skipped = db.skipped.filter((k) => !(k && String(k.taskId) === String(task.id) && k.date === item.date));
+    routineMarkDone(db, task, item.date, doneAt);
     result.added += 1;
     result.names.push(`${task.emoji || "✅"} ${task.name}`);
   });

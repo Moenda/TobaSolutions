@@ -92,38 +92,20 @@ function findRoutineTask(id) {
   return routineDb.tasks.find((t) => String(t.id) === String(id));
 }
 
-function newRoutineLogId() {
-  return `l-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-}
-
-/* Marca ou desmarca a tarefa num dia (mesma regra em toda tela; o card do
- * portal repete a do log, ver CLAUDE.md 3.6). Grava e devolve:
- * "undone" (desmarcou, o XP sai junto), "done" (marcou; entry = entrada do
- * log), "expired" (não passa pro dia seguinte e o dia já foi: não grava)
- * ou "" (não conseguiu gravar). Marcar uma ocorrência deixada pra lá
- * (Agenda) tira o descarte: o feito ganha. */
+/* Marca ou desmarca a tarefa num dia e grava (a regra é a routineToggleDone, no
+ * routine-metrics.js, a mesma da home). Devolve: "undone" (desmarcou, o XP sai junto),
+ * "done" (marcou; entry = entrada do log), "expired" (não passa pro dia seguinte e o
+ * dia já foi: não grava) ou "" (não conseguiu gravar: volta como estava). */
 function routineToggleOccurrence(task, date) {
-  const exists = routineDb.log.some((e) => e.taskId === String(task.id) && e.date === date);
-  if (exists) {
-    const before = routineDb.log;
-    routineDb.log = routineDb.log.filter((e) => !(e.taskId === String(task.id) && e.date === date));
-    if (!saveRoutineDb({ silent: true })) {
-      routineDb.log = before;
-      return { result: "" };
-    }
-    return { result: "undone" };
-  }
-  if (!routineCarriesOver(task) && date < toIsoDate()) return { result: "expired" };
-  const entry = { id: newRoutineLogId(), taskId: String(task.id), date, doneAt: Date.now(), difficulty: task.difficulty };
-  const skippedBefore = routineDb.skipped;
-  routineDb.log.push(entry);
-  routineDb.skipped = (routineDb.skipped || []).filter((k) => !(k.taskId === String(task.id) && k.date === date));
+  const { log, skipped } = routineDb;
+  const done = routineToggleDone(routineDb, task, date);
+  if (done.result === "expired") return done;
   if (!saveRoutineDb({ silent: true })) {
-    routineDb.log = routineDb.log.filter((e) => e !== entry);
-    routineDb.skipped = skippedBefore;
+    routineDb.log = log;
+    routineDb.skipped = skipped;
     return { result: "" };
   }
-  return { result: "done", entry };
+  return done;
 }
 
 function routineExpiredMessage(task) {

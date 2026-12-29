@@ -1004,6 +1004,24 @@ function kitchenShoppingList(db, monday) {
   return { buy, home, staples, count: buyAll.length, extras: extras.length };
 }
 
+// Regra única de marcar item da lista de compras (v2.79): Compras e widget da home. Não grava.
+// extra = item escolhido (extras[]); senão é ingrediente da semana de `monday`. checked ausente = inverte.
+// Devolve como ficou (true/false) ou null se o item escolhido não existe mais.
+function kitchenCheckShopItem(db, { key, extra, monday, checked }) {
+  if (extra) {
+    const x = (Array.isArray(db.extras) ? db.extras : []).find((e) => e && String(e.id) === String(key));
+    if (!x) return null;
+    x.checked = checked === undefined ? x.checked !== true : checked;
+    return x.checked;
+  }
+  if (!db.shopping || typeof db.shopping !== "object" || Array.isArray(db.shopping)) db.shopping = {};
+  const week = db.shopping[monday] && typeof db.shopping[monday] === "object" ? db.shopping[monday] : {};
+  const list = Array.isArray(week.checked) ? week.checked : [];
+  const on = checked === undefined ? !list.includes(key) : checked;
+  db.shopping[monday] = { ...week, checked: on ? [...new Set([...list, key])] : list.filter((k) => k !== key) };
+  return on;
+}
+
 // Quantos itens da lista ainda faltam pegar (semana + avulsos), pro hub e pro botão da Semana
 function kitchenShoppingPending(db, monday) {
   const shop = kitchenShoppingList(db, monday);

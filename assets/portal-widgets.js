@@ -1114,22 +1114,9 @@ function wgShopToggle(el, event) {
     showPageMessage("Não consegui ler os dados do Toba Kitchen, então nada foi gravado. Abre a Lista de compras pra conferir.", { title: "Dados protegidos", icon: "🛡️" });
     return;
   }
-  const key = String(el.dataset.key || "");
-  let nowDone = false;
-  if (el.dataset.extra === "1") {
-    const x = (Array.isArray(db.extras) ? db.extras : []).find((e) => e && String(e.id) === key);
-    if (!x) return wgRedraw();
-    x.checked = !(x.checked === true);
-    nowDone = x.checked;
-  } else {
-    const monday = kitchenWeekMonday(toIsoDate());
-    if (!db.shopping || typeof db.shopping !== "object" || Array.isArray(db.shopping)) db.shopping = {};
-    const week = db.shopping[monday] && typeof db.shopping[monday] === "object" ? db.shopping[monday] : {};
-    const list = Array.isArray(week.checked) ? week.checked : [];
-    nowDone = !list.includes(key);
-    week.checked = nowDone ? [...list, key] : list.filter((k) => k !== key);
-    db.shopping[monday] = week;
-  }
+  // v2.79: mesma regra da Lista de compras
+  const nowDone = kitchenCheckShopItem(db, { key: String(el.dataset.key || ""), extra: el.dataset.extra === "1", monday: kitchenWeekMonday(toIsoDate()) });
+  if (nowDone === null) return wgRedraw();
   if (!db.version) db.version = 1;
   if (!tobaStoreDb("TOBA_KITCHEN_DB", "TOBA_KITCHEN_DB_AUTO_BACKUP", JSON.stringify(db))) { // v2.78
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
