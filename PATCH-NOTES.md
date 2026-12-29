@@ -5061,3 +5061,17 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir Gastos, tocar nos dias, lançar um gasto só com valor e categoria, apagar e desfazer. Conferir se o card do Bank na home bate com o Livre hoje.
 
 **Commit sugerido:** `v3.00 - Gastos: carteira de hoje, orcamento continua no mes novo e lancamento rapido`
+
+---
+
+## v3.01 — Patch novo não chega mais pela metade
+
+**Arquivos novos/alterados:** `sw.js`, `assets/toba-common.js`, `CLAUDE.md`.
+
+1. **Conserto:** quem abria o Toba logo depois de um patch podia pegar uns arquivos novos e outros velhos, e a tela abria zerada ("Carregando..."). Agora o Toba baixa tudo direto da versão publicada e só troca quando está completo.
+
+**Dados:** nenhuma mudança no banco. A tela zerada era só visual, nada foi apagado.
+
+**Como testar:** fechar e abrir o Toba duas vezes e entrar no Gastos.
+
+**Commit sugerido:** `v3.01 - Patch novo nao chega mais pela metade no celular`

@@ -15,7 +15,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v105";
+const VERSION = "toba-v106";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -259,7 +259,23 @@ async function writeMeta(meta) {
 }
 
 // Baixa TODOS os arquivos e só então troca. Caiu a rede no meio = a foto antiga continua.
-// "no-cache" confere com o servidor (quase tudo volta "não mudou", sem baixar de novo).
+// v3.01: logo depois de publicar, o servidor ainda entrega uns arquivos novos e outros
+// velhos por até 10 min, e a tela abria pela metade. O endereço com a hora (?foto=) fura
+// essa cópia velha. A conferência de depois (checks 1) já pode ir no endereço normal, que
+// quase tudo volta "não mudou", sem baixar de novo.
+//
+// E o próprio navegador guarda na memória, por 10 min, o JS/CSS que outra tela já usou, sem
+// perguntar pro sw: depois da troca de foto vinha página nova com JS velho. O "no-cache"
+// na cópia guardada obriga a perguntar sempre (a resposta sai da foto, não da internet).
+function askAgain(response) {
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "no-cache");
+  headers.delete("Expires");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+const freshUrl = (url) => `${url}?foto=${Date.now()}`;
+
 function buildSnapshot(checks) {
   if (building) return building;
   building = (async () => {
@@ -271,13 +287,16 @@ function buildSnapshot(checks) {
       const worker = async () => {
         while (queue.length) {
           const url = queue.shift();
-          const response = await fetch(url, { cache: "no-cache" });
-          if (response.ok) await cache.put(url, response);
+          const response = await fetch(checks ? url : freshUrl(url), { cache: "no-cache" });
+          if (response.ok) await cache.put(url, askAgain(response));
           else if (response.status !== 404) throw new Error(`${url}: ${response.status}`);
         }
       };
       await Promise.all(Array.from({ length: 6 }, worker));
       if (!(await cache.match("./index.html")) || !(await cache.match(VERSION_FILE))) throw new Error("foto incompleta");
+      // Saiu outro patch enquanto baixava? Joga fora e tenta na próxima tela.
+      const [mine, live] = await Promise.all([cache.match(VERSION_FILE), fetch(freshUrl(VERSION_FILE), { cache: "no-cache" })]);
+      if (live.ok && (await mine.text()) !== (await live.text())) throw new Error("mudou no meio");
       await writeMeta({ name, at: Date.now(), checks });
     } catch (err) {
       await caches.delete(name);
@@ -300,7 +319,7 @@ async function checkForPatch() {
   if (!meta) return buildSnapshot(0);
   const age = Date.now() - meta.at;
   if (age > REFRESH_MS || (!meta.checks && age > RECHECK_MS)) return buildSnapshot(1);
-  const response = await fetch(VERSION_FILE, { cache: "no-cache" });
+  const response = await fetch(freshUrl(VERSION_FILE), { cache: "no-cache" });
   if (!response.ok) return undefined;
   const cache = await caches.open(meta.name);
   const mine = await cache.match(VERSION_FILE);
