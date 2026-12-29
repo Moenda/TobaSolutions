@@ -355,9 +355,9 @@ function portalAppInfo(c) {
 
 // Atributos do link: app em breve abre o aviso em vez de navegar.
 function portalLinkAttrs(app, cls) {
-  return app.soon
+  return `data-app="${escapeHtml(app.id)}" ` + (app.soon
     ? `href="#" class="${cls} is-soon" data-click="soonApp" data-msg="${escapeHtml(app.soonMsg)}"`
-    : `href="${escapeHtml(app.href)}" class="${cls}"`;
+    : `href="${escapeHtml(app.href)}" class="${cls}"`);
 }
 
 const portalTone = (tone) => (tone ? ` is-${tone}` : "");
@@ -386,7 +386,7 @@ function renderPortalQuad(apps, stats, pending) {
     const num = app.soon
       ? '<span class="pv-sq-tag">em breve</span>'
       : s
-        ? `<span class="pv-sq-num${portalTone(s.tone)}">${escapeHtml(s.value)}</span><span class="pv-sq-tag">${escapeHtml(s.short)}</span>`
+        ? `<span class="pv-sq-num${portalTone(s.tone)}">${escapeHtml(s.value.replace(` ${s.short}`, ""))}</span><span class="pv-sq-tag">${escapeHtml(s.short)}</span>`
         : "";
     return `<a ${portalLinkAttrs(app, "pv-sq")} aria-label="${escapeHtml(app.title)}">
       ${alert}${dot}

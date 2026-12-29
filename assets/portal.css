@@ -4,6 +4,22 @@
   --accent: var(--blue);
 }
 
+/* v2.73: a cor de cada app na home (mesmo hue do WG_APPS, portal-widgets.js) */
+[data-id="toba-bank"], [data-app="toba-bank"] { --h: 152; }
+[data-id="toba-routine"], [data-app="toba-routine"] { --h: 40; }
+[data-id="toba-health"], [data-app="toba-health"] { --h: 96; }
+[data-id="toba-fit"], [data-app="toba-fit"] { --h: 280; }
+[data-id="toba-kitchen"], [data-app="toba-kitchen"] { --h: 18; }
+[data-id="toba-diet"], [data-app="toba-diet"] { --h: 180; }
+[data-id="toba-racing"], [data-app="toba-racing"] { --h: 344; }
+[data-id="toba-turism"], [data-app="toba-turism"] { --h: 212; }
+
+.app-card,
+.pv-row,
+.pv-sq {
+  --hc: hsl(var(--h, 250) 78% 64%);
+}
+
 .portal-header {
   align-items: flex-start;
   margin-bottom: 1.2rem;
@@ -15,12 +31,20 @@
 }
 
 .portal-logo {
-  font-size: clamp(1.3rem, 6.6vw, 1.6rem);
+  font-size: clamp(1.3rem, 6.2vw, 1.6rem);
   font-weight: 900;
-  color: var(--blue);
+  color: transparent;
+  background: linear-gradient(95deg, var(--blue), #a5b4fc 60%, var(--c-rosa));
+  -webkit-background-clip: text;
+  background-clip: text;
   letter-spacing: -0.6px;
   line-height: 1.1;
   white-space: nowrap;
+}
+
+.portal-logo i {
+  font-style: normal;
+  color: #fff;
 }
 
 .portal-subtitle {
@@ -39,8 +63,8 @@
 }
 
 .app-card {
-  background: var(--surface-2);
-  border: 1px solid var(--border-soft);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--hc) 14%, var(--surface-2)), var(--surface-2) 45%);
+  border: 1px solid color-mix(in srgb, var(--hc) 34%, var(--border-soft));
   border-radius: var(--radius-lg);
   padding: 0.9rem 1rem;
   text-decoration: none;
@@ -52,9 +76,13 @@
 }
 
 .app-card:hover {
-  border-color: var(--blue);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(88, 166, 255, 0.1);
+  border-color: var(--hc);
+}
+
+.app-card:active,
+.pv-row:active,
+.pv-sq:active {
+  transform: scale(0.98);
 }
 
 .app-card.is-soon {
@@ -82,8 +110,8 @@
   align-items: center;
   justify-content: center;
   font-size: 1.35rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--hc, var(--border)) 18%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--hc, var(--border)) 38%, transparent);
   border-radius: var(--radius);
 }
 
@@ -169,6 +197,10 @@
   font-weight: 700;
   font-size: 0.84rem;
   cursor: pointer;
+}
+
+.quick-add-btn:only-child {
+  grid-column: 1 / -1;
 }
 
 .quick-add-btn[hidden] {
@@ -523,16 +555,16 @@
   gap: 10px;
   min-height: 56px;
   padding: 0.5rem 0.7rem;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--hc) 17%, var(--surface-2)), var(--surface-2) 70%);
+  border: 1px solid color-mix(in srgb, var(--hc) 32%, var(--border-soft));
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, transform 0.12s ease;
 }
 
 .pv-row:hover {
-  border-color: var(--blue);
+  border-color: var(--hc);
 }
 
 .pv-row .pv-icon {
@@ -540,10 +572,10 @@
   height: 38px;
   display: grid;
   place-items: center;
-  font-size: 1.15rem;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  font-size: 1.25rem;
+  background: color-mix(in srgb, var(--hc) 20%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--hc) 40%, transparent);
+  border-radius: 12px;
 }
 
 .pv-main {
@@ -589,10 +621,8 @@
 
 .pv-desc {
   font-size: 0.74rem;
+  line-height: 1.35;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ▦ Quadradinho: 3 por linha */
@@ -607,21 +637,22 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 3px;
   min-width: 0;
-  padding: 0.8rem 0.35rem 0.65rem;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
+  min-height: 112px;
+  padding: 0.7rem 0.35rem 0.6rem;
+  border-radius: 18px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--hc) 22%, var(--surface-2)), var(--surface-2) 80%);
+  border: 1px solid color-mix(in srgb, var(--hc) 38%, var(--border-soft));
   color: inherit;
   text-decoration: none;
   text-align: center;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease, transform 0.12s ease;
 }
 
 .pv-sq:hover {
-  border-color: var(--blue);
-  transform: translateY(-2px);
+  border-color: var(--hc);
 }
 
 .pv-sq-icon {
@@ -631,7 +662,8 @@
 
 .pv-sq-name {
   max-width: 100%;
-  font-size: 0.78rem;
+  margin-top: 3px;
+  font-size: 0.82rem;
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
@@ -640,7 +672,8 @@
 
 .pv-sq-num {
   max-width: 100%;
-  font-size: 0.74rem;
+  color: color-mix(in srgb, var(--hc) 80%, #fff);
+  font-size: 0.8rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1226,19 +1259,20 @@
   opacity: 0.9;
 }
 
-.wg.is-P .wg-head-go { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
 
 .wg-big {
   font-size: 1.7rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.05;
+  padding-bottom: 0.12em; /* o "g" do kg era cortado */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
 }
 
+.wg.is-P .wg-big.is-long { font-size: 1.3rem; }
 .wg-big.is-sm { font-size: 1.12rem; letter-spacing: -0.01em; }
 .wg-big.is-red { color: #ffb3ab; }
 .wg.is-escuro .wg-big.is-red { color: var(--red); }

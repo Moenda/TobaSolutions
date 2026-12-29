@@ -325,7 +325,7 @@ function wgMin(min) {
 const wgPct = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 
 /* Pecinhas de desenho */
-const wgBig = (v, tone = "", extra = "") => `<span class="wg-big${tone ? ` is-${tone}` : ""}${extra}">${wgEsc(v)}</span>`;
+const wgBig = (v, tone = "", extra = "") => `<span class="wg-big${tone ? ` is-${tone}` : ""}${extra}${[...String(v)].length > 9 ? " is-long" : ""}">${wgEsc(v)}</span>`;
 const wgSub = (t, cls = "") => (t ? `<span class="wg-sub${cls}">${wgEsc(t)}</span>` : "");
 function wgBar(pct, mark) {
   const m = mark === null || mark === undefined ? "" : `<i class="wg-bar-mark" style="left:${wgPct(mark)}%"></i>`;
@@ -909,7 +909,7 @@ function wgRender(w, ctx, mode = "home") {
   const icon = w.kind === "x_num" || w.kind === "x_atalho" ? (ctx.byId[w.opts.app] || {}).icon || app.icon : app.icon;
   const title = wgTitle(w, ctx);
   // v2.22: título comprido (ex.: Treinos com aproveitamento) esconde o "↗ destino" pra caber inteiro
-  const head = kind.bar ? "" : `<span class="wg-head"><span class="wg-head-icon">${icon}</span><span class="wg-head-title">${wgEsc(title)}</span>${badge}${openLabel && mode !== "preview" && title.length <= 30 ? `<span class="wg-head-go">↗ ${wgEsc(openLabel.replace(/^\S+\s/, ""))}</span>` : ""}</span>`;
+  const head = kind.bar ? "" : `<span class="wg-head"><span class="wg-head-icon">${icon}</span><span class="wg-head-title">${wgEsc(title)}</span>${badge}${openLabel && mode !== "preview" && title.length <= 30 ? `<span class="wg-head-go">↗${size === "P" ? "" : ` ${wgEsc(openLabel.replace(/^\S+\s/, ""))}`}</span>` : ""}</span>`;
   const cls = `wg is-${size} is-${w.look}${app.soft ? " is-soft" : ""}${kind.bar ? " is-bar" : ""}${mode === "edit" ? " is-editing" : ""}`;
   const style = `--h:${app.hue}`;
   const href = wgHref(w, ctx);

@@ -4551,3 +4551,21 @@ Arquivos: `assets/toba-common.css`, `assets/toba-common.js`, os `-Index.html` do
 **Como testar:** abre cada app pela tela inicial › confere se o número do quadradinho bate com a tela de dentro › marca uma caixinha na Lista de compras.
 
 **Commit sugerido:** `v2.72 - Lindamento 1: base com cor e hubs em quadradinhos`
+
+---
+
+## v2.73 — Lindamento parte 2: a tela inicial
+
+- 🌈 **Cada app tem a sua cor na tela inicial**, nas visões Quadradinho, Linha e Completo. São as mesmas cores dos ⭐ Meus widgets, que ficaram como estavam.
+- ⚡ O nome TOBA SOLUTIONS ganhou degradê.
+- 🧱 Teu título de jogador aparece inteiro, sem os três pontinhos. A chama da sequência ficou só com o número.
+- ✂️ Texto cortado consertado: consumo e nome nos widgets pequenos, o "g" do kg e as frases dos apps na visão Linha.
+- 🏋️ O botão Treinos sozinho agora ocupa a linha toda.
+
+Arquivos: `index.html`, `assets/portal.css`, `assets/portal-views.js`, `assets/portal-widgets.js`, `assets/toba-player.js`, `assets/toba-player.css`, `assets/toba-common.js`.
+
+**Dados:** nada muda. Tua ordem de apps e teus widgets continuam iguais.
+
+**Como testar:** tela inicial › ⚙️ › Painel › passa pelas 4 visões.
+
+**Commit sugerido:** `v2.73 - Lindamento 2: home com a cor de cada app`

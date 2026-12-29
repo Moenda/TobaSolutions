@@ -1693,7 +1693,7 @@ function renderPlayerCard(state) {
     <span class="tp-card-body">
       <span class="tp-card-top">
         <span class="tp-card-title">${look.title.icon} ${escapeHtml(look.title.name)}</span>
-        <span class="tp-streak-pill${streak.current ? " is-on" : ""}">🔥 ${streak.current} ${streak.current === 1 ? "dia" : "dias"}</span>
+        <span class="tp-streak-pill${streak.current ? " is-on" : ""}" aria-label="${streak.current} ${streak.current === 1 ? "dia" : "dias"} de streak">🔥 ${streak.current}</span>
       </span>
       <span class="tp-card-level">Nível ${state.level} · ${formatPlayerNumber(state.into)}/${formatPlayerNumber(state.need)} XP</span>
       ${renderPlayerBar(state.ratio)}
