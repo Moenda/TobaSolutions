@@ -4494,3 +4494,22 @@ Arquivos: `TobaHealth/js/relogio-menu.js` (NOVO), `TobaHealth/css/relogio-menu.c
 **Como testar:** Toba Health › 🩻 Raio-X › toca em cada quadradinho › toca de novo pra fechar › no 🗓️ Histórico, desce a página e troca de assunto pela barrinha › confere que o 🎯 Foco e o 🤡 Cloba mandam deitar na mesma hora.
 
 **Commit sugerido:** `v2.69 - Raio-X: menu de quadradinhos coloridos e uma hora de deitar so`
+
+## v2.70 — Noite partida agora é uma noite só
+
+Acordou no meio da madrugada e voltou a dormir? O relógio parte a noite em pedaços, e o 🩻 Raio-X mostrava só o maior e chamava o resto de cochilo.
+
+- **O Raio-X junta os pedaços**, com a mesma conta do 👿 Boss do Sono: até 1 hora acordado, ainda é a mesma noite.
+- A hora de deitar, o tempo dormido, as fases, a nota do sono e as médias passam a contar a noite inteira. O tempo entre um pedaço e outro aparece como acordado.
+- **Os quadrados de sono da tela inicial** mostram a mesma noite. O cochilo, que antes entrava somado, agora vai escrito do lado.
+- Cochilo de tarde continua sendo cochilo.
+- Vale também pras noites antigas. Alguns recordes e médias de sono podem mudar, porque agora contam a noite toda.
+- O visual é o mesmo.
+
+Arquivos: `TobaHealth/js/health-metrics.js`, `TobaHealth/js/relogio.js`, `TobaHealth/js/relogio-dia.js`, `TobaHealth/js/relogio-sono.js`, `TobaHealth/js/relogio-analise.js`, `TobaHealth/js/relogio-nota.js`, `TobaHealth/js/relogio-recordes.js`, `assets/portal-widgets.js`, `assets/toba-common.js`, `docs/health.md`.
+
+**Dados:** nenhuma mudança no banco. Os pedaços continuam guardados como o relógio mandou; o Toba só junta na hora de mostrar.
+
+**Como testar:** Toba Health › 🩻 Raio-X › 😴 Sono, num dia em que acordou de madrugada › confere a hora de deitar e o total com o 👿 Boss do Sono › volta pra tela inicial e olha o quadrado do sono.
+
+**Commit sugerido:** `v2.70 - Raio-X junta a noite partida com a mesma conta do Boss do Sono`

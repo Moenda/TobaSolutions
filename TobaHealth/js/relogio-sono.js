@@ -39,8 +39,8 @@ const WSL_PAD_R = 6;
 /* ---------------- Contas da noite ---------------- */
 
 function wslNight(date) {
-  const d = watchDay(date);
-  return d && d.sleep && d.sleep.min > 0 ? d.sleep : null;
+  const s = watchSleepOf(watchDay(date)); // v2.70: noite partida vem inteira
+  return s && s.min > 0 ? s : null;
 }
 
 // v2.01: noite com horário de deitar/acordar (noites antigas do 📥 import podem vir só com o total).
@@ -599,7 +599,7 @@ function wslDetails(date, s, an) {
 function wslSamsungHint(date) {
   if (typeof watchSamsungCan !== "function" || !watchSamsungCan() || watchSamsungOn()) return "";
   const d = watchDay(date) || {};
-  if (d.temp && d.energy && (wslNight(date) || {}).score !== undefined) return "";
+  if (d.temp && d.energy && d.sleep && d.sleep.score !== undefined) return "";
   return `<div class="hint-box wsl-samsung">📱 <b>Falta pouco pro sono completo:</b> 🌡️ temperatura da pele, 🔋 Energy Score e a nota do Samsung vêm direto do Samsung Health, sozinhos, a cada 🔄.<br>${WATCH_SAMSUNG_DEV}
     <button type="button" class="btn btn-secondary" data-click="watchSamsungAsk">📱 Ligar o Samsung Health</button></div>`;
 }

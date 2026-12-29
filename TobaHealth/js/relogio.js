@@ -100,6 +100,12 @@ function watchDay(date) {
   return d && typeof d === "object" ? d : null;
 }
 
+// v2.70: a noite inteira do dia `d` (pedaços juntos, conta do Boss do Sono). É só pra MOSTRAR: não gravar.
+// Quem puxa, mescla ou importa continua no d.sleep do banco.
+function watchSleepOf(d) {
+  return watchNightSleep(watchDays(), d);
+}
+
 function watchState() {
   try {
     const s = JSON.parse(localStorage.getItem(WATCH_STATE_KEY) || "null");
@@ -1480,9 +1486,10 @@ const WATCH_MONTH_STEP = 6; // v1.96 (pedido do Rafa): 6 meses por vez, todos fe
 
 function watchDayRow(date, goals) {
   const d = watchDay(date);
+  const sl = watchSleepOf(d);
   const bits = [];
   if (d.steps !== undefined) bits.push(`${d.steps >= goals.steps ? "🏆" : "👟"} ${watchInt(d.steps)}`);
-  if (d.sleep) bits.push(`😴 ${watchHours(d.sleep.min)}`);
+  if (sl) bits.push(`😴 ${watchHours(sl.min)}`);
   if (watchKcalOf(d) !== undefined) bits.push(`🔥 ${watchInt(watchKcalOf(d))}`);
   if (Array.isArray(d.ex) && d.ex.length) bits.push(`🏃 ${d.ex.length}`);
   return `<div class="toba-list-item watch-row${date === watchUi.date ? " is-sel" : ""}" role="button" tabindex="0" data-click="watchGoDay" data-id="${date}">
@@ -1517,7 +1524,8 @@ function watchMonthSummary(dates, goals) {
   dates.forEach((date) => {
     const d = watchDay(date);
     if (d.steps !== undefined) { steps += d.steps; stepDays++; if (d.steps >= goals.steps) hit++; }
-    if (d.sleep && d.sleep.min > 0) { sleep += d.sleep.min; sleepDays++; }
+    const sl = watchSleepOf(d);
+    if (sl && sl.min > 0) { sleep += sl.min; sleepDays++; }
     if (watchKcalOf(d) !== undefined) kcal += watchKcalOf(d);
     if (Array.isArray(d.ex)) ex += d.ex.filter((x) => !x.auto && watchExMinutes(x) >= 3).length;
   });
@@ -1596,13 +1604,14 @@ function openWatchDay(el) {
   if (d.temp !== undefined) rows.push(row("🌡️ Temp. da pele", `${watchDec(d.temp)} °C`));
   if (d.snoreMin !== undefined) rows.push(row("😪 Ronco", d.snoreMin ? watchHours(d.snoreMin) : "nada"));
   let sleep = "";
-  if (d.sleep) {
+  const sl = watchSleepOf(d);
+  if (sl) {
     sleep = `<div class="section-title">😴 Sono</div>
       <div class="kv-list">
-        ${row("Dormiu", watchHours(d.sleep.min))}
-        ${row("Deitou › acordou", `${watchClock(d.sleep.start)} › ${watchClock(d.sleep.end)}`)}
-        ${d.sleep.napMin ? row("💤 Cochilos", watchHours(d.sleep.napMin)) : ""}
-      </div>${watchSleepBar(d.sleep)}`;
+        ${row("Dormiu", watchHours(sl.min))}
+        ${row("Deitou › acordou", `${watchClock(sl.start)} › ${watchClock(sl.end)}`)}
+        ${sl.napMin ? row("💤 Cochilos", watchHours(sl.napMin)) : ""}
+      </div>${watchSleepBar(sl)}`;
   }
   let ex = "";
   if (Array.isArray(d.ex) && d.ex.length) {

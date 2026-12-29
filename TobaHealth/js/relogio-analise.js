@@ -18,7 +18,7 @@ const WATCH_METRICS = {
   },
   sleep: {
     icon: "😴", name: "Sono", color: "var(--blue)", better: "up",
-    get: (d) => (d.sleep && d.sleep.min > 0 ? d.sleep.min : undefined), fmt: (v) => watchHours(v), unit: "", per: "por noite",
+    get: (d) => (watchSleepOf(d) || {}).min || undefined, fmt: (v) => watchHours(v), unit: "", per: "por noite",
     goal: () => watchGoals().sleepMin,
   },
   // v1.91: ⚡ ativas por padrão; com "➕ Somar o basal" ligado, o total (watchKcalOf em relogio.js)
@@ -354,7 +354,8 @@ function watchAnSleepExtras(from, to) {
   const nights = [];
   for (let date = from; date <= to; date = watchAddDays(date, 1)) {
     const d = watchDay(date);
-    if (d && d.sleep && d.sleep.min > 0) nights.push(d.sleep);
+    const s = watchSleepOf(d);
+    if (s && s.min > 0) nights.push(s);
   }
   if (!nights.length) return "";
   const bed = nights.map((s) => watchAnClockMin(s.start, 15 * 60));
@@ -454,7 +455,7 @@ function watchAnTrained(d) {
 
 function watchAnInsights(key) {
   const goals = watchGoals();
-  const sleepOf = (date) => { const d = watchDay(date); return d && d.sleep && d.sleep.min > 0 ? d.sleep.min : null; };
+  const sleepOf = (date) => (watchSleepOf(watchDay(date)) || {}).min || null;
   const stepsOf = (date) => { const d = watchDay(date); return d && d.steps !== undefined ? d.steps : null; };
   const goodSleep = (date) => { const s = sleepOf(date); return s === null ? null : s >= 420 ? true : s < 360 ? false : null; };
   const out = [];
@@ -929,8 +930,8 @@ function watchAnDayExtras(key, date) {
   }
   const d = watchDay(date);
   if (!d) return "";
-  if (key === "sleep" && d.sleep && d.sleep.min > 0) {
-    const s = d.sleep;
+  const s = watchSleepOf(d);
+  if (key === "sleep" && s && s.min > 0) {
     const bedU = watchUsualClock(date, "start", 15 * 60);
     const wakeU = watchUsualClock(date, "end", 0);
     const diffTxt = (now, usual) => {

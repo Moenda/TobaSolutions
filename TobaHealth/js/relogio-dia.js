@@ -249,22 +249,23 @@ function renderWatchToday() {
 /* ---------------- 😴 A noite do dia ---------------- */
 
 function watchNightFor(sel) {
-  const d = watchDay(sel);
-  if (d && d.sleep && d.sleep.min > 0) return { date: sel, sleep: d.sleep, exact: true };
+  const of = (x) => { const s = watchSleepOf(watchDay(x)); return s && s.min > 0 ? s : null; };
+  const now = of(sel);
+  if (now) return { date: sel, sleep: now, exact: true };
   if (sel !== toIsoDate()) return null;
   // Hoje sem a noite ainda (relógio não sincronizou): mostra a última que tem, avisando
-  const dates = Object.keys(watchDays()).filter((x) => x <= sel && watchDay(x).sleep && watchDay(x).sleep.min > 0).sort();
+  const dates = Object.keys(watchDays()).filter((x) => x <= sel && of(x)).sort();
   if (!dates.length) return null;
   const date = dates[dates.length - 1];
-  return { date, sleep: watchDay(date).sleep, exact: false };
+  return { date, sleep: of(date), exact: false };
 }
 
 // Média do horário de deitar/acordar dos 7 dias antes (pra dizer "mais tarde que o normal")
 function watchUsualClock(date, field, pivot) {
   const vals = [];
   for (let i = 1; i <= 7; i++) {
-    const d = watchDay(watchAddDays(date, -i));
-    if (d && d.sleep && d.sleep.min > 0 && Number.isFinite(Number(d.sleep[field]))) vals.push(watchAnClockMin(Number(d.sleep[field]), pivot)); // v2.01: noite sem horário fica fora
+    const s = watchSleepOf(watchDay(watchAddDays(date, -i)));
+    if (s && s.min > 0 && Number.isFinite(Number(s[field]))) vals.push(watchAnClockMin(Number(s[field]), pivot)); // v2.01: noite sem horário fica fora
   }
   return vals.length >= 3 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
 }
@@ -456,7 +457,8 @@ function watchWeekStats(from, n) {
     const d = watchDay(watchAddDays(from, i));
     if (!d) continue;
     if (Number(d.steps) > 0) { steps += d.steps; sd++; if (d.steps >= goals.steps) hit++; }
-    if (d.sleep && d.sleep.min > 0) { sleep += d.sleep.min; sn++; }
+    const sl = watchSleepOf(d);
+    if (sl && sl.min > 0) { sleep += sl.min; sn++; }
   }
   return { steps: sd ? steps / sd : null, sd, hit, sleep: sn ? sleep / sn : null, sn };
 }
@@ -484,7 +486,7 @@ function renderWatchWeek() {
   for (let i = 0; i < 7; i++) {
     const date = watchAddDays(monday, i);
     const d = watchDay(date) || {};
-    days.push({ date, steps: Number(d.steps) > 0 ? Number(d.steps) : null, sleep: d.sleep && d.sleep.min > 0 ? d.sleep.min : null, future: date > today });
+    days.push({ date, steps: Number(d.steps) > 0 ? Number(d.steps) : null, sleep: (watchSleepOf(d) || {}).min || null, future: date > today });
   }
   if (!days.some((d) => d.steps !== null || d.sleep !== null) && !Object.keys(watchDays()).length) {
     el.innerHTML = "";

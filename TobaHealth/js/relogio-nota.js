@@ -236,7 +236,7 @@ function wndMapsHtml(from, to, sel) {
 /* 🔍 Por que a nota sobe ou desce: 90 dias fechados até `date`, parte por parte. */
 function wndValOf(date, k) {
   const d = watchDay(date) || {};
-  if (k === "sleep") return d.sleep && d.sleep.min > 0 ? Number(d.sleep.min) + (Number(d.sleep.napMin) || 0) : null;
+  if (k === "sleep") return watchSleepTotal(watchDays(), d, date) || null;
   if (k === "steps") return Number(d.steps) > 0 ? Number(d.steps) : null;
   if (k === "active") return Number(d.activeKcal) > 0 ? Number(d.activeKcal) : null;
   if (k === "stress") return d.stress !== undefined && d.stress !== null ? Number(d.stress) : null;

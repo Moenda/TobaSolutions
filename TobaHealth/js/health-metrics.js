@@ -442,7 +442,7 @@ function calcWatchDayScore(healthData, date) {
   const steps = Number(d.steps);
   if (!(steps > 0)) return null;
   parts.push({ k: "steps", w: WATCH_NOTA_WEIGHTS.steps, f: clamp(steps / goalSteps), v: steps, goal: goalSteps });
-  const sleepMin = d.sleep && Number(d.sleep.min) > 0 ? Number(d.sleep.min) + (Number(d.sleep.napMin) || 0) : NaN;
+  const sleepMin = watchSleepTotal(days, d, date);
   if (sleepMin > 0) parts.push({ k: "sleep", w: WATCH_NOTA_WEIGHTS.sleep, f: clamp((sleepMin / goalSleep - 0.5) / 0.5), v: sleepMin, goal: goalSleep });
   const active = Number(d.activeKcal);
   if (active > 0) {
@@ -1320,23 +1320,127 @@ function sleepBossAt(date, min) {
 const SLEEP_BOSS_NIGHT = [420, 1200]; // dormiu entre 19:00 e 08:00
 const SLEEP_BOSS_GAP = 60;
 const SLEEP_BOSS_MIN_NIGHT = 90;
-function sleepBossSleep(healthData, date) {
-  const days = (healthData && healthData.watch && healthData.watch.days) || {};
-  const of = (iso) => { const sl = days[iso] && days[iso].sleep; return sl ? [sl, ...(Array.isArray(sl.naps) ? sl.naps : [])] : []; };
+function sleepPieces(days, iso) {
+  const sl = days[iso] && days[iso].sleep;
+  return sl ? [sl, ...(Array.isArray(sl.naps) ? sl.naps : [])] : [];
+}
+// Noites que acabam em `date`, da maior pra menor: [{ start, end, min, parts: [{ x (o pedaço do banco), iso (dia onde mora) }] }]
+function sleepNightGroups(days, date) {
   const lo = sleepBossAt(date, SLEEP_BOSS_NIGHT[0]), hi = sleepBossAt(date, SLEEP_BOSS_NIGHT[1]);
   // pedaço que acabou antes da meia-noite mora no dia anterior
-  const parts = [...of(watchMetricAddDays(date, -1)), ...of(date)]
-    .map((x) => ({ start: Number(x && x.start), end: Number(x && x.end), min: Number(x && x.min) || 0 }))
-    .filter((x) => x.start >= lo && x.start <= hi && x.end > x.start)
+  const parts = [watchMetricAddDays(date, -1), date]
+    .flatMap((iso) => sleepPieces(days, iso).map((x) => ({ x, iso, start: Number(x && x.start), end: Number(x && x.end), min: Number(x && x.min) || 0 })))
+    .filter((p) => p.start >= lo && p.start <= hi && p.end > p.start)
     .sort((a, b) => a.start - b.start);
   const nights = [];
-  parts.forEach((x) => {
+  parts.forEach((p) => {
     const last = nights[nights.length - 1];
-    if (last && x.start - last.end <= SLEEP_BOSS_GAP * 60000) { last.end = Math.max(last.end, x.end); last.min += x.min; }
-    else nights.push({ ...x });
+    if (last && p.start - last.end <= SLEEP_BOSS_GAP * 60000) { last.end = Math.max(last.end, p.end); last.min += p.min; last.parts.push(p); }
+    else nights.push({ start: p.start, end: p.end, min: p.min, parts: [p] });
   });
-  const best = nights.sort((a, b) => b.min - a.min)[0];
-  return best && best.min >= SLEEP_BOSS_MIN_NIGHT ? best : null;
+  return nights.sort((a, b) => b.min - a.min);
+}
+function sleepBossSleep(healthData, date) {
+  const best = sleepNightGroups((healthData && healthData.watch && healthData.watch.days) || {}, date)[0];
+  return best && best.min >= SLEEP_BOSS_MIN_NIGHT ? { start: best.start, end: best.end, min: best.min } : null;
+}
+
+/* v2.70: a noite INTEIRA pra mostrar (Raio-X e widgets da home), pela mesma conta do Boss do Sono.
+ * SÓ LEITURA: devolve um objeto novo no formato de `sleep` e nunca mexe no banco, que segue com os pedaços como
+ * o relógio mandou. Noite de um pedaço só = o próprio objeto do banco. Não gravar o que sai daqui. */
+function sleepNightOf(days, iso) {
+  const own = sleepPieces(days, iso);
+  if (!own.length) return null;
+  const g = sleepNightGroups(days, iso).find((n) => n.parts.some((p) => p.iso === iso));
+  if (!g || g.min < SLEEP_BOSS_MIN_NIGHT) return null;
+  // quem dorme de dia: o sono maior segue sendo a noite (o da noite seguinte não entra na comparação)
+  const eve = sleepBossAt(watchMetricAddDays(iso, 1), SLEEP_BOSS_NIGHT[0]);
+  const inG = new Set(g.parts.map((p) => p.x));
+  return own.some((x) => !inG.has(x) && !(Number(x.start) >= eve) && Number(x.min) > g.min) ? null : g;
+}
+function sleepMergeParts(g) {
+  const ps = g.parts;
+  const big = ps.reduce((a, p) => (p.min > a.min ? p : a), ps[0]).x;
+  const sum = (k) => ps.reduce((a, p) => a + (Number(p.x[k]) || 0), 0);
+  const off = (t) => Math.round((t - g.start) / 60000);
+  const out = { start: g.start, end: g.end, min: g.min, deep: sum("deep"), light: sum("light"), rem: sum("rem"), awake: sum("awake") };
+  // linha do tempo: cada pedaço no seu minuto, e o intervalo entre eles = acordado
+  const segs = [];
+  const add = (t, o, dur) => {
+    const last = segs[segs.length - 1];
+    if (dur <= 0) return;
+    if (last && last.t === t && o - (last.o + last.dur) <= 1) last.dur = o + dur - last.o;
+    else segs.push({ t, o, dur });
+  };
+  let until = g.start;
+  ps.forEach((p) => {
+    const gap = Math.round((p.start - until) / 60000);
+    if (gap > 0) { out.awake += gap; add("a", off(until), gap); }
+    const st = String(p.x.st || "").match(/[adlrs]\d+\.\d+/g);
+    if (st) st.forEach((k) => { const [o, dur] = k.slice(1).split(".").map(Number); add(k[0], off(p.start) + o, dur); });
+    else add("s", off(p.start), off(p.end) - off(p.start));
+    until = Math.max(until, p.end);
+  });
+  if (ps.some((p) => p.x.st)) out.st = segs.map((x) => `${x.t}${x.o}.${x.dur}`).join(" ");
+  // batimento, oxigênio...: cada bloco vai pro minuto certo; pedaço sem série fica em branco
+  const bk = Number(big.bk) || Number((ps.find((p) => Number(p.x.bk) > 0) || { x: {} }).x.bk) || 0;
+  if (bk) {
+    ["hr", "ox", "rr", "tp"].forEach((k) => {
+      const from = ps.filter((p) => Number(p.x.bk) === bk && Array.isArray(p.x[k]));
+      if (!from.length) return;
+      const arr = Array(Math.ceil(off(g.end) / bk)).fill(null);
+      from.forEach((p) => p.x[k].forEach((v, i) => { const at = Math.round(off(p.start) / bk) + i; if (v !== null && at < arr.length) arr[at] = v; }));
+      out[k] = arr;
+    });
+    out.bk = bk;
+  }
+  const lows = ps.map((p) => Number(p.x.hrLow)).filter((v) => v > 0);
+  if (lows.length) out.hrLow = Math.min(...lows);
+  if (ps.some((p) => p.x.oxLowSec !== undefined)) out.oxLowSec = sum("oxLowSec");
+  // nota, eficiência e recuperação do Samsung valem só pro pedaço dele: ficam de fora da noite juntada
+  return out;
+}
+// `d` = o dia do banco (watch.days[iso]); `iso` pode faltar. Sem sono = undefined.
+function watchNightSleep(days, d, iso) {
+  const s = d && d.sleep;
+  if (!s) return undefined;
+  const end = Number(s.end);
+  if (!iso && end > 0) {
+    const near = toIsoDate(new Date(end));
+    iso = [near, watchMetricAddDays(near, -1), watchMetricAddDays(near, 1)].find((x) => days[x] === d); // viagem: o fuso pode ter mudado o dia
+  }
+  if (!iso || !(end > Number(s.start))) return s;
+  const g = sleepNightOf(days, iso);
+  const next = watchMetricAddDays(iso, 1);
+  const after = sleepNightOf(days, next);
+  const gone = new Set((after ? after.parts : []).filter((p) => p.iso === iso).map((p) => p.x)); // já é da noite seguinte
+  if (!gone.size && (!g || (g.parts.length === 1 && g.parts[0].x === s))) return s;
+  const own = sleepPieces(days, iso);
+  let rest = own.filter((x) => !gone.has(x));
+  let main;
+  if (g) {
+    const inG = new Set(g.parts.map((p) => p.x));
+    main = g.parts.length === 1 ? { ...g.parts[0].x } : sleepMergeParts(g);
+    rest = rest.filter((x) => !inG.has(x));
+  } else {
+    const best = rest.reduce((a, x) => (!a || Number(x.min) > Number(a.min) ? x : a), null);
+    if (!best) return undefined;
+    main = { ...best };
+    rest = rest.filter((x) => x !== best);
+  }
+  const known = own.slice(1).reduce((a, x) => a + (Number(x.min) || 0), 0);
+  const lost = Math.max(0, (Number(s.napMin) || 0) - known); // cochilo antigo sem horário
+  const napMin = rest.reduce((a, x) => a + (Number(x.min) || 0), 0) + lost;
+  delete main.naps;
+  delete main.napMin;
+  if (napMin > 0) main.napMin = napMin;
+  if (rest.length) main.naps = rest.map((x) => ({ ...x, naps: undefined, napMin: undefined })).sort((a, b) => a.start - b.start);
+  return main;
+}
+// Sono do dia com cochilo, pra 🩻 Nota: nunca menor que o que está no banco (a Nota dá troféu e não pode descer)
+function watchSleepTotal(days, d, iso) {
+  const of = (s) => (s && Number(s.min) > 0 ? Number(s.min) + (Number(s.napMin) || 0) : 0);
+  return Math.max(of(d && d.sleep), of(watchNightSleep(days, d, iso)));
 }
 
 // noite de "hoje" = o dia em que vai acordar (até as 5h ainda é a noite de ontem pra hoje)

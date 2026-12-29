@@ -352,8 +352,7 @@ function wgWatch(ctx) {
   };
 }
 const wgNotaTone = (n) => (n === null || n === undefined ? "" : n >= 70 ? "good" : n >= 50 ? "ok" : "hot");
-function wgSleepMin(d) {
-  const s = d && d.sleep;
+function wgSleepMin(s) {
   return s && Number(s.min) > 0 ? Number(s.min) + (Number(s.napMin) || 0) : 0;
 }
 // Anel triplo (de fora pra dentro: passos, ativas, sono) com a nota no meio
@@ -552,7 +551,7 @@ const WG_BODY = {
     const steps = d ? Number(d.steps) || 0 : 0;
     const kcal = d ? Number(d.activeKcal) || 0 : 0;
     const kGoal = calcWatchKcalGoal(x.days, ctx.today).goal;
-    const sleep = wgSleepMin(d);
+    const sleep = wgSleepMin(watchNightSleep(x.days, d, ctx.today));
     const tone = wgNotaTone(score && score.score);
     if (score) w.badge = `nota ${score.score}${score.score >= 85 ? " 🔥" : ""}`;
     const ring = wgTriRing([(steps / x.goalSteps) * 100, (kcal / kGoal) * 100, (sleep / x.goalSleep) * 100], score ? String(score.score) : "--", "nota");
@@ -620,8 +619,8 @@ const WG_BODY = {
   },
   hl_noite(w, ctx) {
     const x = wgWatch(ctx);
-    const s = x.d && x.d.sleep;
-    const min = wgSleepMin(x.d);
+    const s = watchNightSleep(x.days, x.d, ctx.today); // v2.70: noite partida inteira, igual o Raio-X
+    const min = s && Number(s.min) > 0 ? Number(s.min) : 0; // a noite; o cochilo vai escrito do lado
     if (!min) return wgEmpty("😴 Sem noite registrada hoje");
     const hhmm = (ms) => (Number.isFinite(Number(ms)) && Number(ms) > 0 ? new Date(Number(ms)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
     const from = hhmm(s.start);
@@ -631,7 +630,7 @@ const WG_BODY = {
     const st = [["deep", "Profundo"], ["light", "Leve"], ["rem", "REM"], ["awake", "Acordado"]].map(([k, l]) => [k, l, Number(s[k]) || 0]).filter((p) => p[2] > 0);
     const sum = st.reduce((a, p) => a + p[2], 0);
     const stripe = sum ? `<span class="wg-stages">${st.map((p) => `<i class="is-${p[0]}" style="flex:${p[2]}"></i>`).join("")}</span><span class="wg-stages-key">${st.filter((p) => p[0] !== "awake").map((p) => `<span><i class="is-${p[0]}"></i>${p[1]} ${wgMin(p[2])}</span>`).join("")}</span>` : wgBar((min / x.goalSleep) * 100);
-    return `<span class="wg-row wg-base">${wgBig(`😴 ${wgMin(min)}`)}${from && to ? `<span class="wg-sub">${wgEsc(from)} → ${wgEsc(to)}</span>` : ""}</span>${wgSub(`meta ${wgMin(x.goalSleep)}${s.score ? ` · nota ${s.score} do Samsung` : ""}`)}<span class="wg-push"></span>${stripe}`;
+    return `<span class="wg-row wg-base">${wgBig(`😴 ${wgMin(min)}`)}${from && to ? `<span class="wg-sub">${wgEsc(from)} → ${wgEsc(to)}</span>` : ""}</span>${wgSub(`meta ${wgMin(x.goalSleep)}${s.napMin ? ` · 💤 +${wgMin(s.napMin)}` : ""}${s.score ? ` · nota ${s.score} do Samsung` : ""}`)}<span class="wg-push"></span>${stripe}`;
   },
   hl_passos(w, ctx) {
     const watch = ctx.health && ctx.health.watch;
@@ -641,11 +640,10 @@ const WG_BODY = {
     return `<span class="wg-ringrow">${wgRing((steps / goal) * 100, "👟")}<span class="wg-col">${wgBig(formatPortalNumber(steps, 0), "", " is-sm")}${wgSub(`meta ${formatPortalNumber(goal, 0)}`)}</span></span>`;
   },
   hl_sono(w, ctx) {
-    const d = ctx.health && ctx.health.watch && ctx.health.watch.days && ctx.health.watch.days[ctx.today];
-    const s = d && d.sleep;
+    const x = wgWatch(ctx);
+    const s = watchNightSleep(x.days, x.d, ctx.today);
     if (!s || !(Number(s.min) > 0)) return `<span class="wg-push"></span>${wgBig("--")}${wgSub("sem sono hoje")}`;
-    const total = Number(s.min) + (Number(s.napMin) || 0);
-    return `<span class="wg-push"></span>${wgBig(`😴 ${wgMin(total)}`)}${wgSub(s.score ? `nota ${s.score} do Samsung` : "dormiu essa noite")}`;
+    return `<span class="wg-push"></span>${wgBig(`😴 ${wgMin(Number(s.min))}`)}${wgSub(s.napMin ? `💤 +${wgMin(s.napMin)} de cochilo` : s.score ? `nota ${s.score} do Samsung` : "dormiu essa noite")}`;
   },
   // 👿 v2.58: campanha do sono (calcSleepBoss, health-metrics.js)
   hl_boss(w, ctx) {
