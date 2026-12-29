@@ -1714,7 +1714,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // Atalho do portal: TobaBank-Gastos.html?action=add_expense
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get("action") === "add_expense") {
-    openExpenseModal();
+    openExpenseModal(null, /^\d{4}-\d{2}-\d{2}$/.test(urlParams.get("data") || "") ? urlParams.get("data") : null);
+    // v2.94: outro app do Toba pode mandar o gasto pronto (?nome=&valor=&data=&cat=). Só preenche: gravar é no Salvar
+    if (urlParams.get("nome")) document.getElementById("expenseDescInput").value = urlParams.get("nome").slice(0, 60);
+    if (Number(urlParams.get("valor")) > 0) document.getElementById("expenseAmountInput").value = formatMoneyInput(Number(urlParams.get("valor")));
+    if (urlParams.get("cat")) setCategoryField("expenseCategorySelect", urlParams.get("cat"));
     window.history.replaceState({}, document.title, window.location.pathname);
   }
   refreshPendingPurchases();

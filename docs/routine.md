@@ -108,3 +108,4 @@ Arquivo: [TobaRoutine/js/routine-core.js](../TobaRoutine/js/routine-core.js). Va
 - Sem XP, sem streak, sem "atrasada" (não regou = segue na lista de hoje com "com sede há N dias") e sem cobrança. Planta que a chuva vai regar (`state: "rain"`) fica fora.
 - Dia futuro mostra só quem seca naquele dia. `garden.task: false` desliga (⚙️ do Garden › Rega nas tarefas do dia; ausente = ligada).
 - A previsão agora também é buscada pela home e pela Rotina (`gardenWeatherQuiet` → `gardenFetchWeather`, que era do garden.js), só com planta no jardim e no máximo a cada 3 h.
+- **Calendar aceita evento pronto** (v2.94): `?novo=<nome>&emoji=&nota=&date=` abre a folha preenchida (usado pelo Toba Places). Só preenche, nunca grava sozinho.

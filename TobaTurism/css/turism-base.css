@@ -532,6 +532,11 @@
   border-color: rgba(45, 212, 191, 0.5);
 }
 
+.tr-calendar-btn {
+  width: 100%;
+  margin: 0 0 0.9rem;
+}
+
 .tr-pin-row {
   display: flex;
   align-items: center;

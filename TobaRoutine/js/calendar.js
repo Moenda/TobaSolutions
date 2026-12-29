@@ -251,3 +251,18 @@ tobaActions({
 bindCalendarSwipe();
 renderCalendar();
 syncRoutineAlerts(isRoutineDbLoaded ? routineDb : null);
+
+// v2.94: outro app do Toba manda o evento pronto (?novo=<nome>&emoji=&nota=&date=). Só preenche: gravar é no Salvar
+(() => {
+  const params = new URLSearchParams(location.search);
+  const name = params.get("novo");
+  if (!name || !isRoutineDbLoaded) return;
+  openEventSheet(null, params.get("date") || "");
+  document.getElementById("eventName").value = name.slice(0, 60);
+  document.getElementById("eventNote").value = (params.get("nota") || "").slice(0, 300);
+  if (params.get("emoji")) {
+    document.getElementById("eventEmoji").value = params.get("emoji").slice(0, 8);
+    touchEventEmoji();
+  }
+  writeCalendarUrl(); // recarregou a página: não abre de novo
+})();

@@ -4935,3 +4935,19 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir a Semana, marcar uma receita como feita e ver o anel. Na Lista de compras, marcar e desmarcar um item e tirar outro no ✕. Passar pelos chips de Chás e Sorvetes.
 
 **Commit sugerido:** `v2.93 - A cara do Toba no Kitchen: aneis da semana e das compras, linhas novas`
+
+---
+
+## v2.94 — Um app puxa o outro
+
+**Arquivos novos/alterados:** `TobaRacing/js/racing-metrics.js`, `TobaRacing/js/combustivel.js`, `TobaBank/js/gastos.js`, `TobaTurism/TobaTurism-Places.html`, `TobaTurism/css/turism-base.css`, `TobaTurism/js/places.js`, `TobaRoutine/js/calendar.js`, `assets/toba-common.js`, `testes/puxa-o-outro.test.js` (NOVO), `docs/racing.md`, `docs/turism.md`, `docs/routine.md`.
+
+1. **⛽ Abasteceu, lança no Bank:** depois de salvar um tanque novo, o Toba oferece pôr o gasto no Toba Bank, já preenchido.
+2. **Sem repetir:** se o cartão já avisou ou o gasto já tá lá, ele fica quieto.
+3. **📅 Lugar com dia marcado:** no Toba Places, abre o lugar e toca em Marcar o dia no Calendar. O evento já vem com nome, endereço e anotação.
+
+**Dados:** Nenhuma mudança no banco. Os dois só abrem o formulário pronto; nada entra sem tu tocar em Salvar.
+
+**Como testar:** Racing › Combustível › tanque novo com valor › Salvar › Lançar. E no Places: toca num lugar › 📅 Marcar o dia no Calendar.
+
+**Commit sugerido:** `v2.94 - Combustivel oferece o Bank e lugar vira evento no Calendar`

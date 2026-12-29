@@ -533,6 +533,7 @@ function openPlaceSheet(place, prefill = null) {
   document.getElementById("placeReview").value = place ? place.review || "" : "";
   renderReviewChips("placeReview");
   document.getElementById("deletePlaceBtn").hidden = !place;
+  document.getElementById("placeCalendarBtn").hidden = !place;
   const fallbackList = placesState.listId || (turismDb.lists[0] ? [...turismDb.lists].sort((a, b) => listActivity(b) - listActivity(a))[0].id : null);
   const list = turismFindList(place ? place.listId : fallbackList);
   const kind = place ? place.kind : TURISM_EMOJI_KIND[list?.emoji] || null;
@@ -835,6 +836,19 @@ async function savePlace() {
   renderAll();
   turismPlayerCheck();
   if (!turismHasPin(place)) turismGeocodeOne(place); // procura o pino em segundo plano (places-map.js)
+}
+
+// 📅 v2.94: salva o que mudou e abre o Calendar com o evento pronto (quem grava é ele)
+function placeToCalendar() {
+  const id = document.getElementById("placeId").value;
+  savePlace();
+  if (document.getElementById("placeSheet").classList.contains("active")) return; // faltou algo: não salvou
+  const place = turismFindPlace(id);
+  if (!place) return;
+  const kind = turismKind(place.kind);
+  const where = place.address || [place.region, (turismFindList(place.listId) || {}).city].filter(Boolean).join(", ");
+  const note = [where && `📍 ${where}`, place.note].filter(Boolean).join("\n").slice(0, 300);
+  location.href = `../TobaRoutine/TobaRoutine-Calendar.html?${new URLSearchParams({ novo: place.name, emoji: (kind && kind.icon) || "📍", nota: note })}`;
 }
 
 function editPlace(el) {
@@ -1200,6 +1214,7 @@ tobaActions({
   pasteFromMaps,
   savePlace,
   editPlace,
+  placeToCalendar,
   deletePlace,
   pinFromSheet,
   openRate,

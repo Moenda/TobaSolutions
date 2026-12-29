@@ -596,6 +596,23 @@ function saveFueling() {
   } else {
     tobaSaved();
   }
+  if (!existing) offerFuelToBank(data);
+}
+
+// 💸 v2.94: abasteceu e o gasto não tá no Bank? Oferece com o formulário pronto (quem grava é o Gastos)
+async function offerFuelToBank(data) {
+  let bank = null;
+  let pending = [];
+  try {
+    bank = JSON.parse(localStorage.getItem("TOBA_BANK_DB") || "null");
+    if (TOBA_NATIVE && typeof TOBA_NATIVE.getPendingPurchases === "function") pending = JSON.parse(TOBA_NATIVE.getPendingPurchases() || "[]");
+  } catch (err) {
+    return; // Bank ilegível: quem avisa é ele
+  }
+  if (!racingBankOffer(bank, pending, data)) return;
+  const ok = await showPageMessage(`Esse tanque de ${formatCurrency(data.total)} ainda não tá no Toba Bank. Lança lá também?`, { title: "E o bolso?", icon: "💸", confirm: true, danger: false, confirmLabel: "Lançar", cancelLabel: "Agora não" });
+  if (!ok) return;
+  location.href = `../TobaBank/TobaBank-Gastos.html?${new URLSearchParams({ action: "add_expense", nome: "Combustível", valor: data.total, data: data.date, cat: "combustivel" })}`;
 }
 
 async function deleteFueling() {

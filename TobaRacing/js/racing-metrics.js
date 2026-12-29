@@ -316,3 +316,19 @@ function formatRacingDays(n) {
   const txt = Number.isInteger(v) ? String(v) : v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   return `${txt} ${v === 1 ? "dia" : "dias"}`;
 }
+
+/* ⛽ → 💸 (v2.94) Vale oferecer o abastecimento pro Toba Bank? Só leitura.
+ * Não oferece: sem Bank em uso, abastecimento antigo (mais de RACING_BANK_DAYS dias) ou gasto de mesmo valor
+ * já lançado / esperando aprovação perto do dia (o cartão costuma avisar antes). */
+const RACING_BANK_DAYS = 3;
+function racingBankOffer(bank, pending, fueling, today = toIsoDate()) {
+  const total = Math.round((Number(fueling && fueling.total) || 0) * 100);
+  if (!total || !bank || !Array.isArray(bank.transactions)) return false;
+  const from = tobaAddDays(fueling.date, -RACING_BANK_DAYS);
+  const to = tobaAddDays(fueling.date, RACING_BANK_DAYS);
+  if (to < today || fueling.date > today) return false;
+  const same = (value, date) => Math.abs(Math.round((Number(value) || 0) * 100) - total) <= 1 && String(date) >= from && String(date) <= to;
+  return !(bank.transactions.some((t) => t && same(t.amount, t.date))
+    || (Array.isArray(bank.installments) ? bank.installments : []).some((t) => t && same(t.totalAmount, t.startDate))
+    || (Array.isArray(pending) ? pending : []).some((p) => p && same(p.amount, p.date)));
+}
