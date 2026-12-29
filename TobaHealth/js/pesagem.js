@@ -1162,6 +1162,24 @@ function updateUI() {
   renderWeighIns();
 }
 
+// Cor dos números que a balança não pinta (os outros usam a cor do metricsOrder)
+const WEIGH_COLORS = { bmi: "var(--c-anil)", score: "var(--c-lima)", visceral: "var(--c-laranja)", protein: "var(--c-rosa)", bone: "var(--c-roxo)", bodyAge: "var(--c-agua)" };
+
+// 🍩 Do que o peso é feito: gordura, músculo, ossos e o resto. Sem gordura medida = sem anel
+function weighRing(w) {
+  const weight = Number(w.weight) || 0;
+  const fat = Number(w.fat) || 0;
+  if (!weight || !(fat > 0 && fat < 100)) return "";
+  const color = (key) => escapeHtml((healthDb.metricsOrder.find((m) => m.key === key) || {}).color || WEIGH_COLORS[key] || "var(--c-verde)");
+  const parts = [{ value: (weight * fat) / 100, color: color("fat") }];
+  // Massa que não fecha com o peso (digitada errada) fica de fora
+  ["muscle", "bone"].forEach((key) => {
+    const kg = Number(w[key]) || 0;
+    if (kg > 0 && kg + parts.reduce((sum, x) => sum + x.value, 0) <= weight * 1.02) parts.push({ value: kg, color: color(key) });
+  });
+  return tobaRing({ parts, total: weight, top: "Gordura", value: `${formatDec1(fat)}%`, bottom: `${formatDec1((weight * fat) / 100)} kg` });
+}
+
 function renderWeighIns() {
   const historyList = document.getElementById("historyList");
   const latestDisplay = document.getElementById("latestWeightDisplay");
@@ -1191,16 +1209,20 @@ function renderWeighIns() {
     const diff = latest.weight - previous.weight;
     if (Math.abs(diff) >= 0.005) {
       const cls = diff < 0 ? "text-green" : "text-red";
-      trend = `<span class="${cls}">${diff < 0 ? "▼" : "▲"} ${formatDec2(Math.abs(diff))} kg</span> vs anterior • `;
+      trend = `<span class="${cls}">${diff < 0 ? "▼" : "▲"} ${formatDec2(Math.abs(diff))} kg</span> vs anterior`;
     }
   }
 
   latestDisplay.innerHTML = `
-    <div class="latest-weight-box" role="button" tabindex="0" data-click="openMetric" data-key="weight" aria-label="Ver evolução do peso">
-      <div class="card-title">Peso atual</div>
-      <div class="latest-weight-value">${formatDec2(latest.weight)}<small> kg</small></div>
-      <div class="latest-weight-meta">${trend}${formatWeighDate(latest.date)}</div>
-      <div class="latest-weight-link">Ver evolução ›</div>
+    <div class="latest-weight-box toba-hero-main${weighRing(latest) ? "" : " is-solo"}" role="button" tabindex="0" data-click="openMetric" data-key="weight" aria-label="Ver evolução do peso">
+      ${weighRing(latest)}
+      <div class="toba-hero-side">
+        <div class="toba-hero-top"><span class="toba-hero-label">Peso atual</span></div>
+        <div class="toba-hero-big">${formatDec2(latest.weight)} <small>kg</small></div>
+        ${trend ? `<div class="toba-hero-line">${trend}</div>` : ""}
+        <div class="toba-hero-line">${formatWeighDate(latest.date)}</div>
+        <div class="latest-weight-link">Ver evolução ›</div>
+      </div>
     </div>
   `;
 
@@ -1213,7 +1235,7 @@ function renderWeighIns() {
 
   let activeGridHtml = "";
   const bmiVal = getBmi(latest.weight);
-  if (bmiVal !== null) activeGridHtml += tile("bmi", "IMC", formatDec1(bmiVal));
+  if (bmiVal !== null) activeGridHtml += tile("bmi", "IMC", formatDec1(bmiVal), WEIGH_COLORS.bmi);
 
   healthDb.metricsOrder.forEach((m) => {
     if (!m.active) return;
@@ -1221,7 +1243,7 @@ function renderWeighIns() {
     const raw = latest[m.key];
     const has = raw !== null && raw !== undefined;
     const valDisplay = has ? `${formatMetricValue(raw, m.type)}${m.unit || ""}` : "--";
-    activeGridHtml += tile(m.key, meta.short, valDisplay, has && m.color ? escapeHtml(m.color) : "");
+    activeGridHtml += tile(m.key, meta.short, valDisplay, has ? escapeHtml(m.color || WEIGH_COLORS[m.key] || "") : "");
   });
 
   metricsGrid.innerHTML = activeGridHtml;
@@ -1234,19 +1256,20 @@ function renderWeighIns() {
       const before = sortedWeighIns[i + 1];
       const step = before && Number(before.weight) > 0 ? w.weight - before.weight : 0;
       const stepHtml = Math.abs(step) >= 0.005
-        ? `<div class="history-step ${step < 0 ? "text-green" : "text-red"}">${step < 0 ? "▼" : "▲"} ${formatDec2(Math.abs(step))}</div>`
+        ? `<small class="${step < 0 ? "text-green" : "text-red"}">${step < 0 ? "▼" : "▲"} ${formatDec2(Math.abs(step))}</small>`
         : "";
+      const hasTime = String(w.date).length > 10; // backup antigo pode ter só o dia
+      const when = new Date(hasTime ? w.date : `${w.date}T12:00:00`);
+      const color = Math.abs(step) < 0.005 ? "var(--c-azul)" : step < 0 ? "var(--c-verde)" : "var(--c-coral)";
       const fatInfo = w.fat && fatMetric && fatMetric.active ? `${formatDec1(w.fat)}% gordura` : "";
       return `
-        <div class="toba-list-item" role="button" tabindex="0" data-click="editWeighIn" data-id="${escapeHtml(String(w.id))}">
-          <div class="history-info">
-            <div class="history-date">${formatWeighDate(w.date)}</div>
-            ${fatInfo ? `<div class="history-extra">${fatInfo}</div>` : ""}
-          </div>
-          <div class="history-side">
-            <div class="history-weight">${formatDec2(w.weight)} kg</div>
-            ${stepHtml}
-          </div>
+        <div class="toba-row" style="--rc:${color}" role="button" tabindex="0" data-click="editWeighIn" data-id="${escapeHtml(String(w.id))}">
+          <span class="toba-row-icon is-date">${String(when.getDate()).padStart(2, "0")}<small>${when.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</small></span>
+          <span class="toba-row-body">
+            <span class="toba-row-name">${TOBA_WEEK_DAYS[(when.getDay() + 6) % 7][1]}${hasTime ? ` <em>${when.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</em>` : ""}</span>
+            <span class="toba-row-sub">${[fatInfo, when.getFullYear() === new Date().getFullYear() ? "" : when.getFullYear()].filter(Boolean).join(" · ")}</span>
+          </span>
+          <span class="toba-row-num"><b>${formatDec2(w.weight)} kg</b>${stepHtml}</span>
         </div>
       `;
     })

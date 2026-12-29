@@ -4970,3 +4970,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir Combustível e Telemetria e conferir os números. No Places, abrir uma lista, tocar no mapa e no ✓ de um lugar.
 
 **Commit sugerido:** `v2.95 - A cara do Toba no Racing e no Tourism: conta-giros, datas grandes e listas coloridas`
+
+---
+
+## v2.96 — A cara do Toba: Health e Screen
+
+**Arquivos novos/alterados:** `CLAUDE.md`, `TobaHealth/TobaHealth-Pesagem.html`, `TobaHealth/css/boss-sono.css`, `TobaHealth/css/pesagem.css`, `TobaHealth/css/screen.css`, `TobaHealth/js/boss-sono.js`, `TobaHealth/js/pesagem.js`, `TobaHealth/js/screen.js`, `assets/toba-common.css`, `assets/toba-common.js`.
+
+1. **Pesagem com anel:** mostra do que o peso é feito (gordura, músculo, ossos e o resto), com a gordura no meio e o peso grande do lado. Sem gordura medida, fica só o peso.
+2. **Cada número com a sua cor:** nenhum quadradinho da balança é mais cinza.
+3. **Histórico com a data grande:** dia da semana, hora, gordura, peso e quanto mudou.
+4. **Boss do Sono:** o plano de hoje virou linha, na cor da hora, com a próxima parte em destaque.
+5. **Toba Screen:** o anel é a tua meta do dia, fatiada por tipo de app.
+6. **Ozemtoba e Raio-X:** iguaizinhos, não mudou nada neles.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir Pesagem e tocar no peso, num quadradinho e numa pesagem do histórico. Abrir Boss do Sono e Toba Screen.
+
+**Commit sugerido:** `v2.96 - A cara do Toba no Health e no Screen: anel do peso, da meta de tela e plano do sono`

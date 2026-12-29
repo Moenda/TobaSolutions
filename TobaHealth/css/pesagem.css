@@ -8,36 +8,11 @@
 }
 
 .latest-weight-box {
-  text-align: center;
-  padding: 0.3rem 0 0.2rem;
-  border-radius: var(--radius);
   cursor: pointer;
-  transition: background 0.2s ease;
 }
 
-.latest-weight-box:hover {
-  background: rgba(63, 185, 80, 0.05);
-}
-
-.latest-weight-value {
-  font-size: clamp(2rem, 10vw, 2.4rem);
-  font-weight: 800;
-  color: var(--green);
-  letter-spacing: -1px;
-  line-height: 1.1;
-  margin-top: 4px;
-  white-space: nowrap;
-}
-
-.latest-weight-value small {
-  font-size: 1rem;
-  letter-spacing: 0;
-}
-
-.latest-weight-meta {
-  font-size: 0.74rem;
-  color: var(--muted);
-  margin-top: 4px;
+.latest-weight-box.is-solo {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .latest-weight-link {
@@ -45,42 +20,6 @@
   font-weight: 700;
   color: var(--blue);
   margin-top: 4px;
-}
-
-/* Histórico */
-.history-info {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.history-date {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.history-extra {
-  font-size: 0.72rem;
-  color: var(--muted);
-}
-
-.history-side {
-  flex: 0 0 auto;
-  text-align: right;
-}
-
-.history-weight {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--text);
-  white-space: nowrap;
-}
-
-.history-step {
-  font-size: 0.72rem;
-  font-weight: 700;
 }
 
 /* Sobrou 1 quadradinho na última linha: ele ocupa a linha toda */

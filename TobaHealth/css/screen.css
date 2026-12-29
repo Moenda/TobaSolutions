@@ -3,7 +3,13 @@
   --scr: #a371f7;
 }
 
-.scr-hero-val { color: var(--scr); }
+.scr-hero { margin-bottom: 10px; }
+.scr-proj { margin: 10px 0 0; font-size: 0.82rem; font-weight: 700; }
+.scr-hero .watch-muted { margin: 4px 0 0; }
+.scr-facts .toba-stat { --st: var(--c-ouro); }
+.scr-facts .toba-stat:nth-child(2) { --st: var(--c-anil); }
+.scr-facts .toba-stat:nth-child(3) { --st: var(--c-rosa); }
+.scr-facts .toba-stat:nth-child(4) { --st: var(--c-agua); }
 .scr-connect .btn { width: 100%; margin-top: 10px; }
 .scr-small { font-size: 0.75rem; }
 .scr-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }

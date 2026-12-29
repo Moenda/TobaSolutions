@@ -1045,6 +1045,9 @@ button.toba-row,
   color: var(--muted);
 }
 
+.toba-row-num small.text-green { color: var(--green); }
+.toba-row-num small.text-red { color: var(--red); }
+
 .toba-row-num.is-off b { color: var(--muted); }
 
 /* Montado na borda: não rouba espaço do texto */

@@ -271,14 +271,20 @@ function renderBossTonight(boss, now) {
   const next = items.find((x) => x.at > now);
   const wake = Number(boss.plan.wake) || 0;
   const left = next ? Math.round((next.at - now) / 60000) : 0;
-  const rows = items.map((x) => `<div class="bs-rit${x.at <= now ? " is-past" : ""}${x === next ? " is-next" : ""}">
-      <span class="bs-rit-icon">${x.icon}</span>
-      <span class="bs-rit-text"><strong>${x.title}</strong><small>${x === next ? `Daqui ${bossMin(left)}` : x.body}</small></span>
-      <b>${bossClockAt(x.at)}</b></div>`).join("");
+  // Cor pela hora, do minuto do dia do passo
+  const color = (min) => tobaTimeColor(`${String(Math.floor((((min % 1440) + 1440) % 1440) / 60)).padStart(2, "0")}:${String((((min % 1440) + 1440) % 1440) % 60).padStart(2, "0")}`);
+  const row = (icon, title, sub, clock, rc, cls = "") => `<div class="toba-row bs-rit${cls}" style="--rc:${rc}">
+      <span class="toba-row-icon">${icon}</span>
+      <span class="toba-row-body"><span class="toba-row-name">${title}</span><span class="toba-row-sub">${sub}</span></span>
+      <span class="toba-row-num"><b>${clock}</b></span></div>`;
+  const rows = items.map((x) => {
+    const at = new Date(x.at);
+    return row(x.icon, x.title, x === next ? `Daqui ${bossMin(left)}` : x.body, bossClockAt(x.at), color(at.getHours() * 60 + at.getMinutes()), `${x.at <= now ? " is-past" : ""}${x === next ? " is-now" : ""}`);
+  }).join("");
   return `<section class="card">
       <div class="card-title">🌙 Plano de hoje</div>
-      ${rows}
-      ${wake ? `<div class="bs-rit"><span class="bs-rit-icon">⏰</span><span class="bs-rit-text"><strong>Levantar amanhã</strong><small>Abre a janela e pega luz. Acorda o corpo e ajuda na noite seguinte.</small></span><b>${sleepBossClock(wake)}</b></div>` : ""}
+      <div class="bs-rits">${rows}
+      ${wake ? row("⏰", "Levantar amanhã", "Abre a janela e pega luz. Acorda o corpo e ajuda na noite seguinte.", sleepBossClock(wake), color(wake)) : ""}</div>
       ${next ? "" : `<p class="bs-now">🛌 Passou da hora! Apaga essa tela e deita. O Cloba cuida do resto. 😴</p>`}
     </section>`;
 }

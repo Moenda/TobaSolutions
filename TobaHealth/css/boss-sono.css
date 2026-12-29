@@ -23,14 +23,9 @@
 .bs-muted strong { color: var(--text); }
 .bs-line { margin: 0 0 0.6rem; font-size: 0.92rem; line-height: 1.45; }
 
-.bs-rit { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; }
-.bs-rit-icon { font-size: 1.2rem; }
-.bs-rit-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.bs-rit-text strong { font-size: 0.9rem; }
-.bs-rit-text small { font-size: 0.78rem; color: var(--muted); }
+.bs-rits { display: grid; gap: 8px; margin-top: 8px; }
 .bs-rit.is-past { opacity: 0.5; }
-.bs-rit.is-next { background: rgba(88, 166, 255, 0.12); outline: 1px solid var(--blue); }
-.bs-rit.is-next small { color: var(--blue); font-weight: 700; }
+.bs-rit.is-now .toba-row-sub { color: var(--rc); font-weight: 700; }
 .bs-now { margin: 0.6rem 0 0; padding: 0.7rem; border-radius: 10px; background: rgba(248, 81, 73, 0.14); font-size: 0.88rem; }
 
 .bs-thieves { display: grid; gap: 6px; margin-top: 0.8rem; font-size: 0.86rem; }

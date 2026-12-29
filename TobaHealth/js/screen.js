@@ -183,16 +183,6 @@ function scrTitle(text, help) {
   return `<div class="section-title wsl-title">${text} ${help ? scrQ(help) : ""}</div>`;
 }
 
-function scrRing(pct, cls) {
-  const r = 30, c = 2 * Math.PI * r;
-  const p = Math.max(0, Math.min(100, pct));
-  return `<div class="wsl-ring ${cls}" role="img" aria-label="${Math.round(pct)}% da meta">
-    <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="wsl-ring-bg" />
-      <circle cx="36" cy="36" r="${r}" class="wsl-ring-fg" style="stroke-dasharray:${((c * p) / 100).toFixed(1)} ${c.toFixed(1)}" /></svg>
-    <span class="wsl-ring-num">${Math.round(pct)}%</span>
-  </div>`;
-}
-
 // Delta onde DESCER é bom (menos tela = verde)
 function scrDelta(v, ref) {
   if (v === null || ref === null || !ref) return { txt: "--", cls: "" };
@@ -416,20 +406,29 @@ function scrHero(date) {
   const cls = pct <= 80 ? "is-good" : pct <= 100 ? "is-ok" : "is-bad";
   const proj = scrProjection(date);
   const notif = Object.values(d.n || {}).reduce((a, x) => a + Number(x || 0), 0);
-  const bits = [d.u ? `🔓 ${scrInt(d.u)} desbloqueios` : "", notif ? `🔔 ${scrInt(notif)} notificações` : ""].filter(Boolean).join(" · ");
+  const bits = [d.u ? `🔓 ${scrInt(d.u)} desbloqueios` : "", notif ? `🔔 ${scrInt(notif)} notificações` : ""].filter(Boolean);
   let line;
   if (v === null) line = isToday ? "Ainda nada lido hoje. Toca no 🔄 lá em cima." : "Sem dado desse dia (o Toba ainda não tava lendo).";
   else if (v <= g.goal) line = `😎 ${isToday ? "Sobrando" : "Sobrou"} ${scrDur(g.goal - v)} da 🎯 de ${scrDur(g.goal)}${g.auto ? " (automática)" : ""}.`;
   else line = `🚨 Passou ${scrDur(v - g.goal)} da 🎯 de ${scrDur(g.goal)}. O dedão venceu essa.`;
-  return `<div class="card wsl-hero scr-hero">
-      <div class="wsl-hero-top">
-        <div class="wsl-hero-main">
-          <div class="wsl-hero-val scr-hero-val">${v !== null ? escapeHtml(scrDur(v)) : "--"}</div>
-          <div class="wsl-hero-sub">de tela${isToday ? " até agora" : ""}${bits ? ` · ${escapeHtml(bits)}` : ""}</div>
-          ${proj && proj > (v || 0) + 5 ? `<div class="wsl-hero-clock">🔮 No teu ritmo fecha em ~${escapeHtml(scrDur(proj))}${proj > g.goal && (v || 0) <= g.goal ? " (estoura a meta!)" : ""}</div>` : ""}
+  // Uma fatia por categoria, contra a meta do dia
+  const cats = {};
+  Object.entries(d.a || {}).forEach(([pkg, m]) => { const k = screenCatOf(pkg); cats[k] = (cats[k] || 0) + (Number(m) || 0); });
+  const catSum = Object.values(cats).reduce((a, m) => a + m, 0);
+  const parts = catSum > 0
+    ? Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, m]) => ({ value: (m / catSum) * (v || 0), color: screenCat(k).color }))
+    : [{ value: v || 0, color: "var(--scr)" }];
+  const tone = cls === "is-good" ? "var(--c-verde)" : cls === "is-ok" ? "var(--c-ouro)" : "var(--red)";
+  return `<div class="card toba-hero scr-hero">
+      <div class="toba-hero-main">
+        ${tobaRing({ parts, total: g.goal, top: "Da meta", value: v !== null ? `${Math.round(pct)}%` : "--", bottom: `🎯 ${escapeHtml(scrDur(g.goal))}` })}
+        <div class="toba-hero-side">
+          <div class="toba-hero-top"><span class="toba-hero-label">De tela${isToday ? " até agora" : ""}</span></div>
+          <div class="toba-hero-big" style="color:${v !== null ? tone : "inherit"}">${v !== null ? escapeHtml(scrDur(v)) : "--"}</div>
+          ${bits.map((b) => `<div class="toba-hero-line">${escapeHtml(b)}</div>`).join("")}
         </div>
-        <div class="wsl-hero-score">${scrRing(pct, cls)}<small>da 🎯 ${escapeHtml(scrDur(g.goal))}</small></div>
       </div>
+      ${proj && proj > (v || 0) + 5 ? `<p class="scr-proj">🔮 No teu ritmo fecha em ~${escapeHtml(scrDur(proj))}${proj > g.goal && (v || 0) <= g.goal ? " (estoura a meta!)" : ""}</p>` : ""}
       <p class="watch-muted">${escapeHtml(line)}</p>
     </div>`;
 }
