@@ -45,8 +45,8 @@ function isRoutineTaskDue(task, iso) {
   if (routineIsIso(task.createdAt) && iso < task.createdAt) return false;
   if (routineIsIso(task.archivedAt) && iso >= task.archivedAt) return false;
   const rec = task.recurrence || {};
-  const date = new Date(`${iso}T12:00:00`);
   if (rec.type === "daily") return true;
+  const date = new Date(`${iso}T12:00:00`);
   if (rec.type === "weekly") return Array.isArray(rec.days) && rec.days.includes(ROUTINE_WEEK_CODES[date.getDay()]);
   if (rec.type === "monthly") {
     const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();

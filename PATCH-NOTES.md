@@ -4744,3 +4744,21 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Toba dos amigos › abre um amigo › 🏆 Troféus › toca num troféu que ele tem. A data tem que aparecer normal.
 
 **Commit sugerido:** `v2.83 - Safety Patch do Cloba: Toba dos amigos mais protegido`
+
+---
+
+## v2.84 — Toba lisão: abre na hora
+
+**Arquivos novos/alterados:** `sw.js`, `assets/toba-common.js`, `assets/toba-player.js`, `assets/portal.js`, `assets/portal.css`, `assets/portal-views.js`, `assets/portal-widgets.js`, `assets/portal-sync.js`, `TobaRoutine/js/routine-metrics.js`, `testes/liso.test.js` (NOVO), `CLAUDE.md`, `docs/player.md`.
+
+1. **Tela abre na hora:** o Toba não espera mais a internet pra abrir. Com sinal ruim ou sem sinal, abre igual.
+2. **Travadinha do Perfil sumiu:** a conta de XP e conquistas segurava a home, o Perfil, os Treinos e a Rotina logo depois de abrir. Ficou bem mais leve, com o mesmo XP e as mesmas conquistas.
+3. **Nada pula na home:** o card do jogador já nasce com o lugar guardado.
+4. **Home mais leve:** era desenhada duas vezes ao abrir e refazia as mesmas contas.
+5. **Patch novo muda um pouquinho:** ele baixa calado e aparece na próxima tela que tu abrir, em vez de na mesma hora.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir o Toba duas vezes (a primeira ainda pega o jeito antigo). Depois, modo avião e passear pelos apps. Conferir se XP, nível e conquistas seguem iguais, e se puxar a home pra baixo ainda sincroniza.
+
+**Commit sugerido:** `v2.84 - Toba lisao: telas abrem na hora e conta do perfil mais leve`

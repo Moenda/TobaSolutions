@@ -1,7 +1,12 @@
 /* Toba · service worker
- * - Páginas, scripts e estilos: tenta a rede primeiro (você sempre vê a versão
- *   mais nova publicada) e cai no cache se estiver offline ou a rede demorar.
- * - Chart.js (CDN): cache primeiro, para os gráficos funcionarem offline.
+ * - Páginas, scripts e estilos do PRECACHE (v2.84): abrem na hora, da FOTO do site
+ *   guardada no celular. A foto é o site inteiro da mesma versão, então página nova
+ *   nunca roda com script velho. Depois que a tela abriu, confere calado se saiu patch
+ *   (compara o assets/toba-common.js, que muda em todo patch por causa do
+ *   TOBA_PATCH_VERSION); saiu = baixa a foto nova inteira e ela vale a partir da
+ *   próxima tela aberta. Ver a seção 4 do CLAUDE.md.
+ * - Arquivo fora do PRECACHE e o localhost (VS Code): rede primeiro, como era.
+ * - Chart.js e Firebase (CDN): cache primeiro, num cache que sobrevive aos patches.
  * - Tiles do mapa (TomTom e CARTO, v1.66): cache primeiro num cache à parte
  *   (TILE_CACHE, sobrevive à troca de VERSION, até TILE_MAX tiles). Economiza a
  *   cota grátis do TomTom e o mapa já visto abre offline. Trânsito NÃO entra.
@@ -10,11 +15,20 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v101";
+const VERSION = "toba-v102";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
 const NETWORK_TIMEOUT_MS = 4000;
+const LIB_CACHE = "toba-libs-v1"; // jsdelivr, sempre com versão fixa na URL
+const META_CACHE = "toba-meta-v1"; // bilhete de qual foto está valendo
+const SNAP_PREFIX = "toba-foto-"; // toba-foto-<VERSION>-<hora>
+const CHECK_EVERY_MS = 60 * 1000; // procura patch no máximo 1 vez por minuto
+const CHECK_DELAY_MS = 3000; // deixa a tela abrir antes
+const RECHECK_MS = 15 * 60 * 1000; // confere a foto nova de novo (publicação pela metade)
+const REFRESH_MS = 24 * 60 * 60 * 1000; // rede de segurança: 1 vez por dia confere tudo
+const VERSION_FILE = "./assets/toba-common.js";
+const IS_LOCAL = ["localhost", "127.0.0.1"].includes(self.location.hostname);
 
 const PRECACHE = [
   "./",
@@ -213,19 +227,116 @@ const PRECACHE = [
   "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css",
 ];
 
+/* ---------------------------------------------------------------------
+ * 📸 Foto do site
+ * ------------------------------------------------------------------- */
+const LOCAL_FILES = PRECACHE.filter((url) => url.startsWith("./"));
+const LIB_FILES = PRECACHE.filter((url) => !url.startsWith("./"));
+const LOCAL_PATHS = new Set(LOCAL_FILES.map((url) => new URL(url, self.location.href).pathname));
+const META_URL = new URL("./__toba-foto", self.location.href).href;
+
+let metaMemo = null; // Promise do bilhete { name, at, checks }
+let building = null;
+let lastCheck = 0;
+const pageSnap = new Map(); // tela aberta -> foto com que ela começou (não mistura no meio)
+
+function readMeta() {
+  if (!metaMemo) {
+    metaMemo = caches.open(META_CACHE)
+      .then((cache) => cache.match(META_URL))
+      .then((hit) => (hit ? hit.json() : null))
+      .catch(() => null);
+  }
+  return metaMemo;
+}
+
+async function writeMeta(meta) {
+  const cache = await caches.open(META_CACHE);
+  await cache.put(META_URL, new Response(JSON.stringify(meta), { headers: { "Content-Type": "application/json" } }));
+  metaMemo = Promise.resolve(meta);
+}
+
+// Baixa TODOS os arquivos e só então troca. Caiu a rede no meio = a foto antiga continua.
+// "no-cache" confere com o servidor (quase tudo volta "não mudou", sem baixar de novo).
+function buildSnapshot(checks) {
+  if (building) return building;
+  building = (async () => {
+    const old = await readMeta();
+    const name = `${SNAP_PREFIX}${VERSION}-${Date.now()}`;
+    try {
+      const cache = await caches.open(name);
+      const queue = LOCAL_FILES.slice();
+      const worker = async () => {
+        while (queue.length) {
+          const url = queue.shift();
+          const response = await fetch(url, { cache: "no-cache" });
+          if (response.ok) await cache.put(url, response);
+          else if (response.status !== 404) throw new Error(`${url}: ${response.status}`);
+        }
+      };
+      await Promise.all(Array.from({ length: 6 }, worker));
+      if (!(await cache.match("./index.html")) || !(await cache.match(VERSION_FILE))) throw new Error("foto incompleta");
+      await writeMeta({ name, at: Date.now(), checks });
+    } catch (err) {
+      await caches.delete(name);
+      throw err;
+    }
+    // Guarda a atual e a anterior (tela que já estava aberta termina com a dela)
+    const keep = [name, old && old.name];
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.startsWith(SNAP_PREFIX) && !keep.includes(k)).map((k) => caches.delete(k)));
+  })().finally(() => { building = null; });
+  return building;
+}
+
+// Saiu patch? Compara só o toba-common.js. Falhou = tenta na próxima tela.
+async function checkForPatch() {
+  if (building || Date.now() - lastCheck < CHECK_EVERY_MS) return;
+  lastCheck = Date.now();
+  await new Promise((resolve) => setTimeout(resolve, CHECK_DELAY_MS));
+  const meta = await readMeta();
+  if (!meta) return buildSnapshot(0);
+  const age = Date.now() - meta.at;
+  if (age > REFRESH_MS || (!meta.checks && age > RECHECK_MS)) return buildSnapshot(1);
+  const response = await fetch(VERSION_FILE, { cache: "no-cache" });
+  if (!response.ok) return undefined;
+  const cache = await caches.open(meta.name);
+  const mine = await cache.match(VERSION_FILE);
+  if (mine && (await mine.text()) === (await response.text())) return undefined;
+  return buildSnapshot(0);
+}
+
+async function snapshotFirst(event) {
+  const request = event.request;
+  const isPage = request.mode === "navigate";
+  const meta = await readMeta();
+  let name = (!isPage && pageSnap.get(event.clientId)) || (meta && meta.name);
+  if (isPage && event.resultingClientId && name) {
+    if (pageSnap.size > 30) pageSnap.delete(pageSnap.keys().next().value);
+    pageSnap.set(event.resultingClientId, name);
+  }
+  if (name && !(await caches.has(name))) name = meta && meta.name;
+  // caches.match com cacheName não cria cache vazio se o Android tiver limpado a foto
+  const hit = name ? await caches.match(request, { cacheName: name, ignoreSearch: true }) : null;
+  return hit || networkFirst(request);
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(VERSION).then((cache) =>
-      // Um arquivo que falhe não impede a instalação dos outros.
-      Promise.all(PRECACHE.map((url) => cache.add(url).catch(() => null))),
-    ).then(() => self.skipWaiting()),
+    Promise.all([
+      buildSnapshot(0),
+      caches.open(LIB_CACHE).then((cache) => Promise.all(LIB_FILES.map(async (url) => {
+        if (!(await cache.match(url))) await cache.add(url).catch(() => null);
+      }))),
+    ]).then(() => self.skipWaiting()),
   );
 });
 
 self.addEventListener("activate", (event) => {
+  const keep = [VERSION, TILE_CACHE, PLANT_CACHE, LIB_CACHE, META_CACHE];
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== TILE_CACHE && k !== PLANT_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !keep.includes(k) && !k.startsWith(SNAP_PREFIX)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -268,7 +379,7 @@ function cacheFirst(request) {
     hit || fetch(request).then((response) => {
       if (response && (response.ok || response.type === "opaque")) {
         const copy = response.clone();
-        caches.open(VERSION).then((cache) => cache.put(request, copy));
+        caches.open(LIB_CACHE).then((cache) => cache.put(request, copy));
       }
       return response;
     }),
@@ -324,7 +435,12 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin === self.location.origin) {
-    event.respondWith(networkFirst(request));
+    if (!IS_LOCAL && LOCAL_PATHS.has(url.pathname)) {
+      event.respondWith(snapshotFirst(event));
+      if (request.mode === "navigate") event.waitUntil(checkForPatch().catch(() => {}));
+    } else {
+      event.respondWith(networkFirst(request));
+    }
   } else if (url.hostname === "cdn.jsdelivr.net") {
     event.respondWith(cacheFirst(request));
   } else if (isMapTile(url)) {

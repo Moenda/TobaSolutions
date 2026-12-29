@@ -42,6 +42,18 @@ function toIsoDate(date = new Date()) {
 // playerAddDays, kitchenAddDays, routineAddDays, watchAddDays, screenAddDays, tmesAddDays e
 // watchMetricAddDays são só apelidos dela (os nomes ficam porque muita coisa chama).
 function tobaAddDays(iso, n) {
+  // v2.84: caminho rápido (milhares de chamadas por tela): só calendário, sem fuso. Data
+  // estranha, dia 29-31 ou n quebrado segue na conta de sempre, com o mesmo resultado.
+  const days = Number(n) || 0;
+  const hit = Number.isInteger(days) && /^([1-9]\d{3})-(0[1-9]|1[0-2])-(0[1-9]|1\d|2[0-8])/.exec(iso);
+  if (hit) {
+    const day = Number(hit[3]) + days;
+    if (day >= 1 && day <= 28) return `${hit[1]}-${hit[2]}-${day < 10 ? "0" : ""}${day}`;
+    const utc = new Date(Date.UTC(Number(hit[1]), Number(hit[2]) - 1, day));
+    const month = utc.getUTCMonth() + 1;
+    const date = utc.getUTCDate();
+    return `${utc.getUTCFullYear()}-${month < 10 ? "0" : ""}${month}-${date < 10 ? "0" : ""}${date}`;
+  }
   const date = new Date(`${String(iso).slice(0, 10)}T12:00:00`);
   date.setDate(date.getDate() + (Number(n) || 0));
   return toIsoDate(date);
@@ -805,7 +817,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v2.83";
+const TOBA_PATCH_VERSION = "v2.84";
 
 // v2.21: faxina de chave que ninguém lê mais (só apaga, nunca é dado do usuário).
 // toba_mapbox_state = plano B do mapa clássico do Drive (v1.69), sem uso desde v1.70.

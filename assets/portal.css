@@ -1970,3 +1970,8 @@
 .wg-gal-preview.is-G .wg:not(.is-bar) { height: auto; }
 /* Tempo de tela (e a semana dos passos): o número fica lá em cima, colado no título */
 .wg-split > .wg-col.wg-end:first-child { justify-content: flex-start; }
+
+/* v2.84: o card do jogador chega depois da conta; o lugar dele já fica guardado (mesma
+   altura do card pronto) pra nada pular na home. */
+#playerCard { min-height: 98px; box-sizing: border-box; }
+#playerCard:empty { display: flex; }

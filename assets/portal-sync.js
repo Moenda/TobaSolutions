@@ -244,7 +244,9 @@ document.addEventListener("touchstart", (event) => {
   ptr.dy = 0;
 }, { passive: true });
 
-document.addEventListener("touchmove", (event) => {
+// v2.84: este ouvinte pode segurar a página, então o celular espera por ele antes de rolar.
+// Só fica ligado com a home no topo (é quando dá pra puxar); rolou, sai da frente.
+function psyncTouchMove(event) {
   if (ptr.y0 === null) return;
   const t = event.touches[0];
   const dy = t.clientY - ptr.y0;
@@ -265,7 +267,18 @@ document.addEventListener("touchmove", (event) => {
   el.style.transform = `translate(-50%, ${pull - 44}px)`;
   el.querySelector(".ptr-icon").textContent = ready ? "🔄" : "⬇️";
   el.querySelector(".ptr-text").textContent = ready ? "Solta pra sincronizar" : "Puxa pra sincronizar";
-}, { passive: false });
+}
+
+let ptrListening = false;
+function psyncListen() {
+  const want = !psyncScrolled(null);
+  if (want === ptrListening) return;
+  ptrListening = want;
+  if (want) document.addEventListener("touchmove", psyncTouchMove, { passive: false });
+  else document.removeEventListener("touchmove", psyncTouchMove, { passive: false });
+}
+psyncListen();
+window.addEventListener("scroll", psyncListen, { passive: true, capture: true });
 
 function psyncTouchEnd() {
   if (ptr.y0 === null) return;

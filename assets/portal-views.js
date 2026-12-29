@@ -228,8 +228,7 @@ const PORTAL_APP_STATS = {
       return ROUTINE_CARD_METRICS.filter((m) => cfg.metrics[m.key]).map((m) => m.key);
     },
     read: () => {
-      const data = readRoutineDbRaw();
-      const r = data ? calcRoutineSummary(data) : null;
+      const r = obterResumoTobaRoutine();
       if (!r || r.isEmpty) return null;
       const t = r.today;
       return {

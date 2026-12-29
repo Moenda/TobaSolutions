@@ -302,10 +302,10 @@ function wgCtx() {
   ctx.bank = ctx.bankDb ? safe(() => calcBankMonthSummary(ctx.bankDb)) : null;
   ctx.bankPrivacy = safe(() => getBankCardConfig().privacy) || false;
   ctx.health = wgReadDb("TOBA_HEALTH_DB");
-  ctx.hs = safe(() => calcHealthSummary(ctx.health));
+  ctx.hs = safe(() => obterResumoTobaHealth());
   ctx.healthPrivacy = safe(() => getHealthCardConfig().privacy) || false;
   ctx.routineDb = safe(() => readRoutineDbRaw());
-  ctx.routine = ctx.routineDb ? safe(() => calcRoutineSummary(ctx.routineDb)) : null;
+  ctx.routine = ctx.routineDb ? safe(() => obterResumoTobaRoutine()) : null;
   ctx.kitchenDb = wgReadDb("TOBA_KITCHEN_DB");
   ctx.diet = typeof calcDietSummary === "function" ? safe(() => calcDietSummary(wgReadDb("TOBA_DIET_DB"), { kitchenDb: ctx.kitchenDb })) : null;
   ctx.racing = typeof calcRacingSummary === "function" ? safe(() => calcRacingSummary(wgReadDb("TOBA_RACING_DB"))) : null;

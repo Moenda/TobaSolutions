@@ -1243,10 +1243,38 @@ function computePlayer(options = {}) {
     scrDays: 0, scrGood: 0, scrSeq: 0, scrU2h: 0, scrU1h: 0, scrLowU: 0, scrBed: 0, scrMorning: 0, scrWeek: 0, // v2.08 (📱 Toba Screen)
   };
   const activeDays = new Set(); // dias com alguma coisa feita (pras temporadas)
+  // Anota quais números cada conquista leu (statReaders: número -> conquistas).
+  let checkedStats = null;
+  let readingAchievement = null;
+  const statReaders = new Map();
+  const statsSpy = new Proxy(stats, {
+    get(target, key) {
+      let readers = statReaders.get(key);
+      if (!readers) statReaders.set(key, readers = new Set());
+      readers.add(readingAchievement);
+      return target[key];
+    },
+  });
   const checkAchievements = (date, active = true) => {
     if (active) activeDays.add(date);
-    PLAYER_ACHIEVEMENTS.forEach((a) => {
-      if (!unlockedAt[a.id] && a.metric(stats) >= a.goal) unlockedAt[a.id] = date;
+    // v2.84: só refaz a conta das conquistas que leem um número que mudou desde a última
+    // conferência (antes eram todas, a cada dia de histórico, e a tela travava quase 1 s).
+    let todo = null;
+    if (!checkedStats) {
+      checkedStats = {};
+      todo = new Set(PLAYER_ACHIEVEMENTS);
+    }
+    for (const key in stats) {
+      if (Object.is(stats[key], checkedStats[key]) && key in checkedStats) continue;
+      checkedStats[key] = stats[key];
+      const readers = statReaders.get(key);
+      if (readers) readers.forEach((a) => (todo || (todo = new Set())).add(a));
+    }
+    if (!todo) return;
+    todo.forEach((a) => {
+      if (unlockedAt[a.id]) return;
+      readingAchievement = a;
+      if (a.metric(statsSpy) >= a.goal) unlockedAt[a.id] = date;
     });
   };
 

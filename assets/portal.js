@@ -133,13 +133,13 @@ function savePortalCards() {
   }
 }
 
-function applyPortalCards() {
+function applyPortalCards(draw = true) {
   const grid = document.getElementById("modulesGrid");
   portalCards.forEach((c) => {
     grid.appendChild(c.element);
     c.element.hidden = !c.visible;
   });
-  if (typeof renderPortalViews === "function") renderPortalViews();
+  if (draw && typeof renderPortalViews === "function") renderPortalViews();
 }
 
 function renderOrderList() {
@@ -318,8 +318,33 @@ function getHealthCardConfig() {
   return cfg;
 }
 
+// v2.84: o mesmo resumo é pedido por cards, visões e widgets no mesmo desenho. Enquanto o
+// banco não mudar (e no mesmo minuto), devolve a conta pronta. Só leitura: ninguém altera o retorno.
+const portalMemoStore = {};
+function portalMemo(dbKey, calc) {
+  const raw = localStorage.getItem(dbKey);
+  const minute = Math.floor(Date.now() / 60000);
+  const hit = portalMemoStore[dbKey];
+  if (hit && hit.minute === minute && hit.raw === raw) return hit.value;
+  const value = calc();
+  portalMemoStore[dbKey] = { raw, minute, value };
+  return value;
+}
+
+// Resumo do Routine (null = banco ilegível)
+function obterResumoTobaRoutine() {
+  return portalMemo("TOBA_ROUTINE_DB", () => {
+    const data = readRoutineDbRaw();
+    return data ? calcRoutineSummary(data) : null;
+  });
+}
+
 // Banco do Health ilegível ou ausente = resumo vazio (o portal nunca grava nele).
 function obterResumoTobaHealth() {
+  return portalMemo("TOBA_HEALTH_DB", lerResumoTobaHealth);
+}
+
+function lerResumoTobaHealth() {
   let data = null;
   const raw = localStorage.getItem("TOBA_HEALTH_DB");
   if (raw) {
@@ -649,7 +674,7 @@ function renderRoutineCard(cfg = getRoutineCardConfig()) {
 
   // Sem tarefa nenhuma: fica a frase e os atalhos, sem um monte de zeros.
   document.getElementById("routineCardToday").hidden = true;
-  const r = data ? calcRoutineSummary(data) : null;
+  const r = data ? obterResumoTobaRoutine() : null;
   const isEmpty = !r || r.isEmpty;
   desc.hidden = !isEmpty;
   body.hidden = isEmpty && !cfg.links;
@@ -1045,7 +1070,7 @@ tobaActions({
 
 document.addEventListener("DOMContentLoaded", () => {
   loadPortalCards();
-  applyPortalCards();
+  applyPortalCards(false); // quem desenha é o renderPortalPanels aqui embaixo (era desenhado 2 vezes)
   fillBankCardForm(getBankCardConfig());
   renderPortalPanels();
   startRoutineWatcher(readRoutineDbRaw);
