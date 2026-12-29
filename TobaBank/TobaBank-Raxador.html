@@ -33,143 +33,132 @@
     </header>
 
     <div class="app-view active" id="viewSplitter">
-      <div class="section-title is-first text-gold">🏃 Em andamento</div>
+      <div class="rx-mine" id="splitterMine" hidden></div>
       <div id="splitterActiveContainer"></div>
 
-      <div class="section-title text-green">🏁 Finalizados</div>
-      <div id="splitterFinishedContainer"></div>
+      <section class="acc-card rx-done" id="splitterDone" hidden>
+        <button type="button" class="acc-header" data-click="toggleDoneGroups" aria-expanded="false" aria-controls="splitterFinishedContainer">
+          <span class="acc-title">🏁 Encerrados <span class="acc-count" id="splitterDoneCount"></span></span>
+          <span class="acc-arrow" aria-hidden="true">▼</span>
+        </button>
+        <div class="acc-body" id="splitterFinishedContainer"></div>
+      </section>
     </div>
 
     <div class="app-view" id="viewSplitterDetail">
-      <input type="hidden" id="splitterGroupIdInput" />
+      <section class="card rx-hero" aria-labelledby="detailSplitterTitle">
+        <div class="rx-hero-top">
+          <h2 id="detailSplitterTitle"></h2>
+          <button type="button" class="rx-edit" data-click="editGroup" aria-label="Editar rolê">✏️</button>
+        </div>
+        <div class="rx-hero-main">
+          <div>
+            <div class="rx-total" id="rxTotal">R$ 0,00</div>
+            <p class="rx-line" id="rxLine"></p>
+          </div>
+          <div class="rx-pizza" id="rxPizza"></div>
+        </div>
+        <div class="rx-hero-btns">
+          <button type="button" class="btn btn-primary" id="openAddSplitterExpenseBtn" data-click="newSplitterExpense">+ Gasto</button>
+          <button type="button" class="btn btn-secondary" id="rxShareBtn" data-click="shareGroup">📤 Mandar no grupo</button>
+        </div>
+      </section>
 
-      <div class="splitter-detail-top">
-        <h2 id="detailSplitterTitle" class="splitter-detail-title">🍕 Detalhes do rolê</h2>
-        <button type="button" class="toba-icon-btn" data-click="toggleSplitterMetaCard" aria-label="Editar rolê">✏️</button>
+      <div class="rx-who" id="rxWho" hidden>
+        <p>Quem é tu nesse rolê?</p>
+        <div class="rx-chips" id="rxWhoChips"></div>
       </div>
 
-      <div class="card splitter-meta-card" id="splitterMetaCard" hidden>
-        <div class="form-group splitter-edit-field">
-          <label for="editSplitterName">Nome do rolê</label>
-          <input type="text" id="editSplitterName" class="form-control" data-change="updateSplitterGroupMeta" />
-        </div>
-        <div class="grid-2 splitter-edit-field">
-          <div class="form-group">
-            <label for="editSplitterCategory">Categoria</label>
-            <select id="editSplitterCategory" class="form-control" data-change="updateSplitterGroupMeta">
-              <option value="✈️ Viagem">✈️ Viagem</option>
-              <option value="🥩 Churrasco">🥩 Churrasco</option>
-              <option value="🎉 Festinha / Rolê">🎉 Festinha / Rolê</option>
-              <option value="🛒 Compras / Outros">🛒 Compras / Outros</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="editSplitterDate">Data</label>
-            <input type="date" id="editSplitterDate" class="form-control" data-change="updateSplitterGroupMeta" />
-          </div>
-        </div>
-        <div class="form-group splitter-edit-field">
-          <label for="splitterMembersInput">👥 Participantes (separados por vírgula)</label>
-          <div class="form-row">
-            <input type="text" id="splitterMembersInput" class="form-control" placeholder="Ex: Toba, Gon..." />
-            <button type="button" class="btn btn-secondary btn-sm" data-click="saveSplitterMembers">Salvar</button>
-          </div>
-        </div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-outline btn-green" id="splitterToggleFinishBtnView" data-click="toggleSplitterFinished">🏁 Finalizar</button>
-          <button type="button" class="btn btn-danger" data-click="deleteSplitterGroup">🗑️ Excluir</button>
-        </div>
+      <div class="section-title" id="rxPixTitle"><span>🤑 Faz o Pix <small class="rx-hint">pagou? toca no ✓</small></span></div>
+      <div id="rxPix"></div>
+
+      <div id="rxPeopleBox">
+        <div class="section-title">👥 A conta de cada um</div>
+        <div class="card rx-people" id="rxPeople"></div>
+        <button type="button" class="btn btn-secondary rx-to-bank" id="rxToBank" data-click="sendPartToBank" hidden></button>
       </div>
 
-      <div class="section-title is-first">
-        <span class="text-blue">⚖️ Quem deve pra quem</span>
-        <button type="button" class="btn btn-primary btn-sm" id="openAddSplitterExpenseBtn" data-click="newSplitterExpense">💸 + Gasto</button>
-      </div>
-
-      <div id="splitterSettlementBox" class="card settlement-box"></div>
-
-      <div class="section-title">📜 Gastos do rolê</div>
+      <div class="section-title">🧾 Gastos do rolê</div>
       <div id="splitterExpensesList" class="expense-list"></div>
+      <button type="button" class="btn btn-secondary rx-finish" id="splitterToggleFinishBtnView" data-click="toggleSplitterFinished">🏁 Encerrar rolê</button>
     </div>
   </div>
 
+  <!-- 💸 Gasto do rolê -->
   <div class="toba-modal" id="newSplitterExpenseModal">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
-        <h3 id="splitterExpenseModalTitle">💸 Gasto no rolê</h3>
+        <h3 id="splitterExpenseModalTitle">💸 Novo gasto</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
       <form data-submit="saveSplitterExpense">
-        <input type="hidden" id="splitterExpenseIdInput" />
-
         <div class="form-group">
-          <label for="splitterExpenseDesc">Descrição</label>
-          <input type="text" id="splitterExpenseDesc" class="form-control" placeholder="Ex: Cerveja, Uber, Mercado" />
+          <label for="splitterExpenseAmount">Quanto deu?</label>
+          <input type="text" inputmode="numeric" id="splitterExpenseAmount" class="form-control smart-money rx-big-input" placeholder="0,00" autocomplete="off" data-input="updateSplit" />
         </div>
-
-        <div class="grid-2">
+        <div class="grid-2 rx-desc-date">
           <div class="form-group">
-            <label for="splitterExpenseAmount">Valor (R$)</label>
-            <input type="text" inputmode="numeric" id="splitterExpenseAmount" class="form-control smart-money" placeholder="0,00" />
+            <label for="splitterExpenseDesc">O que foi?</label>
+            <input type="text" id="splitterExpenseDesc" class="form-control" placeholder="Ex: Picanha" autocomplete="off" />
           </div>
           <div class="form-group">
-            <label for="splitterExpensePayer">Quem pagou?</label>
-            <select id="splitterExpensePayer" class="form-control"></select>
+            <label for="splitterExpenseDate">Quando?</label>
+            <input type="date" id="splitterExpenseDate" class="form-control" />
           </div>
         </div>
-
-        <div class="form-group">
-          <label for="splitterExpenseDate">Data do gasto</label>
-          <input type="date" id="splitterExpenseDate" class="form-control" />
+        <div class="form-group" role="group" aria-labelledby="payerLabel">
+          <span class="rx-label" id="payerLabel">Quem pagou?</span>
+          <div class="rx-chips" id="payerChips"></div>
         </div>
-
-        <div class="form-group">
-          <label id="splitterSharesTitleLabel">⚖️ Divisão por participante (%)</label>
-          <div id="splitterExpenseSharesContainer" class="share-rows"></div>
+        <div class="form-group" role="group" aria-labelledby="splitLabel">
+          <span class="rx-label" id="splitLabel">Como divide?</span>
+          <div class="period-selector rx-modes" id="splitModes">
+            <button type="button" class="period-btn active" data-mode="igual" data-click="setSplitMode">Igual</button>
+            <button type="button" class="period-btn" data-mode="valor" data-click="setSplitMode">R$ de cada</button>
+            <button type="button" class="period-btn" data-mode="pct" data-click="setSplitMode">% de cada</button>
+          </div>
+          <div id="splitterExpenseSharesContainer"></div>
+          <p class="rx-split-hint" id="splitHint" role="status"></p>
         </div>
-
+        <button type="button" class="btn btn-outline rx-delete" id="deleteSplitterExpenseBtn" data-click="deleteSplitterExpenseFromModal" hidden>🗑️ Apagar gasto</button>
         <div class="toba-sheet-footer">
-          <div class="btn-row">
-            <button type="button" class="btn btn-danger btn-grow-1" id="deleteSplitterExpenseBtn" data-click="deleteSplitterExpenseFromModal" hidden>🗑️ Apagar</button>
-            <button type="submit" class="btn btn-primary btn-grow-2" id="saveSplitterExpenseBtn">Salvar gasto</button>
-          </div>
+          <button type="submit" class="btn btn-primary" id="saveSplitterExpenseBtn">Salvar gasto</button>
         </div>
       </form>
     </div>
   </div>
 
-  <div class="toba-modal" id="newSplitterModal">
+  <!-- 🍕 Rolê: criar e editar -->
+  <div class="toba-modal" id="groupModal">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
-        <h3>🍕 Novo rolê</h3>
+        <h3 id="groupSheetTitle">🍕 Novo rolê</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
-      <form id="newSplitterForm" data-submit="createSplitterGroup">
+      <form id="groupForm" data-submit="saveGroup">
         <div class="form-group">
-          <label for="newSplitterName">Nome do grupo / rolê</label>
-          <input type="text" id="newSplitterName" class="form-control" placeholder="Ex: Churrasco dos Cria, Viagem Praia" required />
+          <label for="groupName">Nome do rolê</label>
+          <input type="text" id="groupName" class="form-control" placeholder="Ex: Churras do Cloba" autocomplete="off" />
         </div>
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="newSplitterCategory">Categoria</label>
-            <select id="newSplitterCategory" class="form-control">
-              <option value="✈️ Viagem">✈️ Viagem</option>
-              <option value="🥩 Churrasco">🥩 Churrasco</option>
-              <option value="🎉 Festinha / Rolê">🎉 Festinha / Rolê</option>
-              <option value="🛒 Compras / Outros">🛒 Compras / Outros</option>
-            </select>
+        <div class="form-group" role="group" aria-label="Tipo do rolê">
+          <div class="rx-chips" id="groupKinds"></div>
+        </div>
+        <div class="form-group" role="group" aria-labelledby="peopleLabel">
+          <span class="rx-label" id="peopleLabel">Quem tá na conta?</span>
+          <div id="groupPeople"></div>
+          <div class="rx-add">
+            <input type="text" id="groupAddPerson" class="form-control" placeholder="Mais alguém" aria-label="Nome de mais alguém" autocomplete="off" enterkeyhint="done" />
+            <button type="button" class="btn btn-secondary" data-click="addTypedPerson">+ Pôr</button>
           </div>
-          <div class="form-group">
-            <label for="newSplitterDate">Data</label>
-            <input type="date" id="newSplitterDate" class="form-control" required />
-          </div>
+          <div class="rx-chips" id="groupKnown" hidden></div>
         </div>
         <div class="form-group">
-          <label for="newSplitterMembers">Participantes (separados por vírgula)</label>
-          <input type="text" id="newSplitterMembers" class="form-control" placeholder="Ex: Toba, Gon, Killua, Naruto" required />
+          <label for="groupDate">Quando foi?</label>
+          <input type="date" id="groupDate" class="form-control" />
         </div>
+        <button type="button" class="btn btn-outline rx-delete" id="groupDelete" data-click="deleteSplitterGroup" hidden>🗑️ Apagar rolê</button>
         <div class="toba-sheet-footer">
-          <button type="submit" class="btn btn-primary">Criar rolê</button>
+          <button type="submit" class="btn btn-primary" id="groupSave">Criar rolê</button>
         </div>
       </form>
     </div>
@@ -178,6 +167,7 @@
   <script src="../assets/toba-common.js"></script>
   <script src="../assets/toba-cloud.js"></script>
   <script src="js/bank-core.js"></script>
+  <script src="js/raxador-contas.js"></script>
   <script src="js/raxador.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>

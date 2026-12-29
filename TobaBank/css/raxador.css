@@ -1,107 +1,771 @@
-/* Toba Bank · estilos exclusivos do Raxador */
+/* Toba Bank · Raxador (v3.04). Bolinha com a inicial = pessoa, sempre na
+ * mesma cor dentro do rolê; fatia da pizza = um Pix. */
 
-.splitter-detail-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 0.9rem;
+.rx-face {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cc) 26%, var(--surface-2));
+  color: color-mix(in srgb, var(--cc) 72%, #fff);
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.splitter-detail-title {
-  font-size: 1.2rem;
+.rx-hint {
+  margin-left: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+/* Lista */
+.rx-mine {
+  display: flex;
+  gap: 18px;
+  margin: 0.1rem 0 1rem;
+}
+
+.rx-mine[hidden] {
+  display: none;
+}
+
+.rx-mine span {
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+
+.rx-mine b {
+  display: block;
+  font-size: 1.5rem;
   font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.rx-mine span:nth-child(2) b,
+.rx-mine:has(span:nth-child(2)) b {
+  font-size: 1.25rem;
+}
+
+.rx-card {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 11px;
+  margin-bottom: 9px;
+  padding: 0.85rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.rx-card:hover {
+  border-color: var(--border);
+}
+
+.rx-card-name {
+  font-size: 0.98rem;
+  font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.splitter-meta-card {
-  margin-bottom: 1rem;
+.rx-card-name small {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-2);
 }
 
-.settlement-box {
-  font-size: 0.84rem;
-  line-height: 1.5;
-}
-
-.settlement-title {
-  font-size: 0.78rem;
+.rx-card-total {
+  font-size: 1.05rem;
   font-weight: 800;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  margin-bottom: 0.5rem;
-}
-
-.settlement-summary {
-  padding-bottom: 0.75rem;
-  margin-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.pix-row {
-  margin-top: 6px;
-  padding: 0.5rem 0.6rem;
-  background: rgba(88, 166, 255, 0.1);
-  border-radius: var(--radius-sm);
-}
-
-.pix-row b.text-blue {
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-.share-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.share-row {
+.rx-card-foot {
+  grid-column: 1 / 4;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  background: var(--surface-2);
-  padding: 0.35rem 0.6rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-soft);
+  gap: 10px;
+  margin-top: 10px;
 }
 
-.share-row label {
-  display: flex !important;
-  align-items: center;
+.rx-faces {
+  display: flex;
+}
+
+.rx-faces .rx-face {
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  border: 2px solid var(--surface-2);
+  box-sizing: content-box;
+  font-size: 0.78rem;
+}
+
+.rx-face.is-more {
+  --cc: var(--text-2);
+}
+
+.rx-card-status {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.rx-card-status.text-green { color: var(--green); }
+.rx-card-status.text-red { color: var(--red); }
+.rx-card-status.text-gold { color: var(--gold); }
+
+.rx-done {
+  margin-top: 1.2rem;
+}
+
+.rx-done .acc-header {
+  min-height: 48px;
+}
+
+.rx-done .acc-count {
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+
+.rx-done .rx-card {
+  padding: 0.75rem 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  border-radius: 0;
+}
+
+/* Rolê aberto: topo */
+.rx-hero {
+  padding: 1rem;
+}
+
+.rx-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: 8px;
-  font-size: 0.86rem !important;
-  color: var(--text) !important;
-  margin: 0 !important;
+}
+
+.rx-hero-top h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rx-edit {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px -10px 0;
+  border: 0;
+  background: none;
+  font-size: 1rem;
   cursor: pointer;
-  flex: 1;
-  min-width: 0;
 }
 
-.share-row.is-off label {
-  color: var(--muted) !important;
+.rx-hero-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
 }
 
-.share-row input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--btn-green);
+.rx-total {
+  font-size: clamp(1.75rem, 9.4vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.share-pct {
+.rx-line {
+  margin-top: 3px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.rx-line b {
+  white-space: nowrap;
+}
+
+.rx-pizza {
+  position: relative;
+  flex: 0 0 88px;
+  height: 88px;
+}
+
+.rx-pizza svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rx-plate {
+  fill: var(--surface-3);
+  stroke: var(--border);
+}
+
+.rx-crust { fill: #c98436; }
+.rx-cheese { fill: #f3bd4f; }
+.rx-pep { fill: #cf4b3a; }
+
+/* risco do cortador entre as fatias */
+.rx-crust > *,
+.rx-cheese > path {
+  stroke: var(--surface-3);
+  stroke-width: 1.6;
+}
+
+.rx-slice.is-eaten {
+  animation: rxEat 0.65s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+}
+
+@keyframes rxEat {
+  35% {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 2.4), calc(var(--dy) * 2.4));
+    opacity: 0;
+  }
+}
+
+.is-opening .rx-slice {
+  animation: rxServe 0.45s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 55ms) backwards;
+}
+
+@keyframes rxServe {
+  from {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+
+.rx-cheers {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2.1rem;
+}
+
+.rx-pizza.is-clean .rx-cheers {
+  animation: rxCheers 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.45s backwards;
+}
+
+@keyframes rxCheers {
+  from {
+    transform: scale(0.4) rotate(-24deg);
+    opacity: 0;
+  }
+}
+
+.rx-hero-btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 0.9rem;
+}
+
+.rx-hero-btns .btn {
+  flex: 1 1 0;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+/* Chips de gente e de tipo */
+.rx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rx-chips[hidden] {
+  display: none;
+}
+
+.rx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.rx-chip:has(.rx-face) {
+  padding-left: 6px;
+}
+
+.rx-chip .rx-face {
+  width: 30px;
+  height: 30px;
+  font-size: 0.84rem;
+}
+
+.rx-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+}
+
+.rx-who {
+  margin-top: 1rem;
+}
+
+.rx-who[hidden] {
+  display: none;
+}
+
+.rx-who p {
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* 🤑 Pix */
+.rx-pix {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  min-height: 62px;
+  margin-bottom: 8px;
+  padding: 8px 9px 8px 11px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.rx-pix-faces {
   display: flex;
   align-items: center;
   gap: 4px;
-  width: 88px;
-  font-size: 0.75rem;
-  color: var(--muted);
 }
 
-.share-pct .form-control {
-  min-height: 34px;
-  padding: 4px 6px;
-  font-size: 0.84rem;
+.rx-pix-faces i {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--text-2);
+}
+
+.rx-pix-text {
+  font-size: 0.86rem;
+  line-height: 1.3;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.rx-pix-text b {
+  color: var(--text);
+}
+
+.rx-pix-text strong {
+  display: block;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.rx-pix.is-paid {
+  min-height: 52px;
+  background: none;
+}
+
+.rx-pix.is-paid strong {
+  display: inline;
+  margin-left: 4px;
+  font-size: 0.86rem;
+  color: var(--text-2);
+}
+
+.rx-pix.is-paid .rx-face {
+  width: 26px;
+  height: 26px;
+  font-size: 0.75rem;
+}
+
+.rx-pix.is-fresh {
+  animation: rxPaid 1.1s ease-out;
+}
+
+@keyframes rxPaid {
+  0%, 30% {
+    border-color: var(--green);
+    background: color-mix(in srgb, var(--green) 24%, var(--surface-2));
+  }
+}
+
+/* 👥 Barra que sai do meio: verde pra quem recebe, vermelha pra quem deve */
+.rx-people {
+  padding: 0.3rem 0.9rem;
+}
+
+.rx-person {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 11px;
+  padding: 0.7rem 0;
+}
+
+.rx-person + .rx-person {
+  border-top: 1px solid var(--border-soft);
+}
+
+.rx-person > .rx-face {
+  grid-row: 1 / 4;
+}
+
+.rx-person-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 8px;
+  font-size: 0.88rem;
+}
+
+.rx-person-top > b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.rx-person-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.rx-person-name em {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.rx-balance {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+.rx-balance::after {
+  content: "";
+  position: absolute;
+  inset: -2px auto -2px calc(50% - 1px);
+  width: 2px;
+  background: var(--text-2);
+}
+
+.rx-balance i {
+  position: absolute;
+  inset-block: 0;
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rx-balance .is-plus {
+  left: 50%;
+  border-radius: 0 4px 4px 0;
+  background: var(--green);
+  transform-origin: left;
+}
+
+.rx-balance .is-minus {
+  right: 50%;
+  border-radius: 4px 0 0 4px;
+  background: var(--red);
+  transform-origin: right;
+}
+
+.is-opening .rx-balance i {
+  animation: rxGrow 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards;
+}
+
+@keyframes rxGrow {
+  from { transform: scaleX(0); }
+}
+
+.rx-person-sub {
+  font-size: 0.77rem;
+  color: var(--text-2);
+}
+
+.rx-to-bank,
+.rx-finish {
+  width: 100%;
+  margin-top: 9px;
+}
+
+.rx-finish {
+  margin-top: 1.1rem;
+}
+
+.rx-to-bank:disabled {
+  opacity: 1;
+  border-color: transparent;
+  background: none;
+  color: var(--text-2);
+}
+
+/* 🧾 Gastos */
+.rx-day {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.rx-exp-side {
+  flex: 0 0 auto;
   text-align: right;
+}
+
+.rx-exp-side b {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.rx-exp-side small {
+  font-size: 0.75rem;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.is-finished .expense-item {
+  cursor: default;
+}
+
+/* Folhas */
+.rx-label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.rx-big-input {
+  height: 60px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.rx-modes {
+  margin-bottom: 8px;
+}
+
+.rx-modes .period-btn {
+  min-height: 40px;
+}
+
+.rx-share {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.rx-share-who {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rx-share-who > span:last-child {
+  overflow-wrap: anywhere;
+}
+
+.rx-share-who .rx-face {
+  position: relative;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* dentro da conta = ✓ no canto da bolinha */
+.rx-share-who[aria-pressed="true"] .rx-face::after {
+  content: "✓";
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--btn-green);
+  color: #fff;
+  font-size: 0.62rem;
+}
+
+.rx-share.is-off .rx-face {
+  --cc: var(--text-2);
+  transform: scale(0.86);
+}
+
+.rx-share.is-off .rx-share-who,
+.rx-share.is-off .rx-share-part {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.rx-share-part {
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.rx-share-part[hidden] {
+  display: none;
+}
+
+.rx-share-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-2);
+}
+
+.rx-share-input .form-control {
+  width: 104px;
+  height: 44px;
+  text-align: right;
+  font-weight: 700;
+}
+
+.rx-share-input:has([inputmode="decimal"]) .form-control {
+  width: 68px;
+}
+
+.rx-split-hint {
+  margin-top: 9px;
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+
+.rx-split-hint.is-bad {
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.rx-delete {
+  width: 100%;
+  color: var(--red);
+}
+
+.rx-edit-person {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+
+.rx-edit-person .form-control {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+}
+
+.rx-me,
+.rx-x {
+  flex: 0 0 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-2);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rx-x {
+  flex-basis: 36px;
+  border-color: transparent;
+}
+
+.rx-me[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+  color: var(--text);
+}
+
+.rx-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.rx-add .form-control {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.rx-add .btn {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-slice.is-eaten {
+    animation: none;
+    opacity: 0;
+  }
+
+  .is-opening .rx-slice,
+  .is-opening .rx-balance i,
+  .rx-pizza.is-clean .rx-cheers,
+  .rx-pix.is-fresh {
+    animation: none;
+  }
+
+  .rx-balance i,
+  .rx-share-who .rx-face {
+    transition: none;
+  }
 }

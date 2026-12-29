@@ -5113,3 +5113,28 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir Investimentos, passar o dedo na curva, tocar em 🔄 Atualizar saldos, preencher só um e salvar. Abrir um investimento, lançar um aporte e conferir o saldo.
 
 **Commit sugerido:** `v3.03 - Investimentos: curva do patrimonio, atualizar saldos de uma vez e contas consertadas`
+
+---
+
+## v3.04 — Raxador: marca quem já fez o Pix
+
+**Arquivos novos/alterados:** `TobaBank/TobaBank-Raxador.html`, `TobaBank/css/raxador.css`, `TobaBank/js/raxador.js`, `TobaBank/js/raxador-contas.js` (NOVO), `testes/raxador.test.js` (NOVO), `sw.js`, `assets/toba-common.js`, `CLAUDE.md`.
+
+1. **✓ Pix pago:** cada Pix tem um botão pra marcar que já caiu. Marcou errado? Toca de novo que volta.
+2. **🍕 A pizza do rolê:** cada fatia é um Pix que falta. Pagou, a fatia some. Acabou a pizza, tá tudo quitado.
+3. **Tu na conta:** o Toba sabe quem é você no rolê e mostra direto quanto você recebe ou deve, na lista e no rolê.
+4. **📤 Mandar no grupo:** o resumo sai pronto pra colar no WhatsApp, com os Pix, os gastos e a parte de cada um.
+5. **👛 Pôr no Gastos:** a sua parte vira um gasto no Gastos com um toque. Se a conta mudar depois, dá pra atualizar.
+6. **Dividir do seu jeito:** igual, em R$ ou em %. Quem ficar em branco divide o que sobrar, e tocar num nome tira a pessoa da conta.
+7. **Montar a tropa mais rápido:** um campo por pessoa, e quem já rachou com você aparece pra tocar.
+8. **Trocar o nome de alguém** agora leva os gastos junto. Antes a pessoa sumia da divisão.
+9. **Conserto, centavos:** R$ 100 por 3 fecha certinho, sem centavo perdido.
+10. **Conserto, editar gasto antigo:** se alguém tinha saído da lista, a parte dela sumia. Agora continua na conta.
+11. **Conserto, rolê encerrado:** os gastos não mudam mais sem reabrir, e encerrar com gente devendo pede confirmação.
+12. **Memória cheia:** se não deu pra salvar, a folha fica aberta com o que você digitou.
+
+**Dados:** campos novos e opcionais no rolê: `payments` (Pix feitos), `me` (quem é você) e `txId` (o gasto criado no Gastos). Bancos e backups antigos continuam funcionando. Em rolê antigo com alguém fora da lista, a divisão pode mudar por causa do conserto 10.
+
+**Como testar:** abrir um rolê, dizer quem é você, marcar um Pix e desmarcar. Lançar um gasto em R$ deixando alguém em branco. Tocar em 📤 Mandar no grupo.
+
+**Commit sugerido:** `v3.04 - Raxador: Pix pago, pizza do role, mandar no grupo e centavos certos`
