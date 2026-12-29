@@ -15,7 +15,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v106";
+const VERSION = "toba-v107";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -297,15 +297,18 @@ function buildSnapshot(checks) {
       // Saiu outro patch enquanto baixava? Joga fora e tenta na próxima tela.
       const [mine, live] = await Promise.all([cache.match(VERSION_FILE), fetch(freshUrl(VERSION_FILE), { cache: "no-cache" })]);
       if (live.ok && (await mine.text()) !== (await live.text())) throw new Error("mudou no meio");
+      if (!(await caches.has(name))) throw new Error("foto apagada no meio");
       await writeMeta({ name, at: Date.now(), checks });
     } catch (err) {
       await caches.delete(name);
       throw err;
     }
     // Guarda a atual e a anterior (tela que já estava aberta termina com a dela)
+    // e as recentes: o sw novo pode estar montando a dele ao mesmo tempo (v3.02)
     const keep = [name, old && old.name];
+    const isRecent = (k) => Date.now() - Number(k.split("-").pop()) < RECHECK_MS;
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith(SNAP_PREFIX) && !keep.includes(k)).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith(SNAP_PREFIX) && !keep.includes(k) && !isRecent(k)).map((k) => caches.delete(k)));
   })().finally(() => { building = null; });
   return building;
 }

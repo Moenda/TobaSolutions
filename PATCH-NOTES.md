@@ -5075,3 +5075,17 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** fechar e abrir o Toba duas vezes e entrar no Gastos.
 
 **Commit sugerido:** `v3.01 - Patch novo nao chega mais pela metade no celular`
+
+---
+
+## v3.02 — Reforço na chegada do patch
+
+**Arquivos novos/alterados:** `sw.js`, `assets/toba-common.js`.
+
+1. **Conserto:** quando o patch também troca o ajudante que guarda o Toba no celular, o velho e o novo trabalham juntos por uns segundos. Agora um não apaga mais o que o outro acabou de baixar.
+
+**Dados:** nenhuma mudança no banco.
+
+**Como testar:** abrir o Toba duas vezes e conferir "Patch v3.02" na ⚙️.
+
+**Commit sugerido:** `v3.02 - Reforco na chegada do patch no celular`
