@@ -73,7 +73,7 @@ import java.util.Map;
  * - app dormindo à noite some da vista, mas continua na lista, com freio. Telefone nunca tem freio.
  */
 public class HomeActivity extends Activity {
-    private static final int WHITE = 0xFFEFF7F3, SOFT = 0xB3FFFFFF, GREEN = 0xFF36C98F, PURPLE = 0xFF6B5ACD, RAIN = 0xFF7CC4FF;
+    private static final int WHITE = 0xFFEFF7F3, SOFT = 0xB3FFFFFF, GREEN = 0xFF36C98F, PURPLE = 0xFF6B5ACD, RAIN = 0xFF7CC4FF, CORAL = 0xFFF0A080;
     private static final android.animation.TimeInterpolator SOFT_STOP = new android.view.animation.DecelerateInterpolator(2f);
     private static final int MAX_BOOTS = 3;
     static final int TIME_NOTIF = 3010;
@@ -92,7 +92,6 @@ public class HomeActivity extends Activity {
     private String overlayKind = "";
     private AppList appList;
     private List<LauncherApp> apps = new ArrayList<>();
-    private Map<String, Integer> notices = new HashMap<>();
     private LauncherLogic.Item pending; // marcado na tela, ainda dá pra desfazer
     private GestureDetector gestures;
     private int topInset, bottomInset;
@@ -138,8 +137,12 @@ public class HomeActivity extends Activity {
         letters = new Letters(this);
         root.addView(letters, new FrameLayout.LayoutParams(dp(40), -1, Gravity.END));
         root.setOnApplyWindowInsetsListener((v, in) -> {
+            boolean moved = topInset != in.getSystemWindowInsetTop() || bottomInset != in.getSystemWindowInsetBottom();
             topInset = in.getSystemWindowInsetTop();
             bottomInset = in.getSystemWindowInsetBottom();
+            if (moved) handler.post(() -> { // a altura que sobra mudou: o clima refaz a conta se cabe
+                if (resumed) render();
+            });
             home.setPadding(dp(26), topInset + dp(26), dp(48), Math.min(bottomInset, dp(48)) + dp(16));
             placeDock();
             overlay.setPadding(0, topInset, 0, bottomInset);
@@ -198,6 +201,7 @@ public class HomeActivity extends Activity {
         super.onResume();
         if (root == null) return;
         resumed = true;
+        learn();
         cfg = LauncherStore.cfg(this);
         if (cfg.optBoolean("media")) media.start();
         orderApps();
@@ -208,8 +212,6 @@ public class HomeActivity extends Activity {
         f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         f.addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED);
         registerReceiver(clock, f); // só avisos do próprio sistema
-        PurchaseListener.onChange = () -> handler.post(this::readNotices);
-        readNotices();
         render();
         handler.postDelayed(healthy, 4000);
     }
@@ -221,7 +223,6 @@ public class HomeActivity extends Activity {
             handler.removeCallbacks(healthy);
             // saiu da tela sem cair: também conta como abertura boa
             LauncherStore.prefs(this).edit().putInt("boots", 0).apply();
-            PurchaseListener.onChange = null;
             media.stop();
             weather.stop();
             unregisterReceiver(clock);
@@ -341,11 +342,84 @@ public class HomeActivity extends Activity {
         return LauncherLogic.drains(LauncherStore.obj(this, LauncherStore.KEY_DRAIN), a.pkg, a.game);
     }
 
-    private void readNotices() {
-        Map<String, Integer> now = PurchaseListener.counts();
-        if (now.equals(notices)) return;
-        notices = now;
-        if (resumed) render();
+    // 💬 App que o Cloba vigia: recado ao abrir, sem segurar ninguém
+    private boolean watched(LauncherApp a) {
+        return !a.free(this) && LauncherLogic.watched(LauncherStore.obj(this, LauncherStore.KEY_TALK), LauncherStore.obj(this, LauncherStore.KEY_DRAIN), a.pkg, a.game);
+    }
+
+    /* ---------------- 💬 O que o Cloba sabe do dia ---------------- */
+
+    private Map<String, long[]> usage; // uso de hoje, relido toda vez que a home volta. null = ainda lendo (ou sem acesso)
+    private String usageDay = "";
+    private LauncherApp waiting;       // abriu antes da leitura acabar: o recado sai assim que ela chegar
+    private LauncherApp out;           // app vigiado que saiu daqui, pra contar a volta
+    private long outSec;
+    private String backLine = "";
+    private String lineKey = "";
+    private boolean turn;              // voltou pra home: a próxima frase é outra
+
+    private void learn() {
+        turn = true;
+        backLine = "";
+        usage = null;
+        String day = LocalDate.now().toString();
+        LauncherApp from = out;
+        long had = outSec;
+        out = null;
+        new Thread(() -> {
+            Map<String, long[]> u = ScreenReader.today(this);
+            handler.post(() -> {
+                usage = u;
+                usageDay = day;
+                LauncherApp late = waiting;
+                waiting = null;
+                if (u == null) return;
+                if (late != null) {
+                    remark(late);
+                    return;
+                }
+                long[] x = from == null ? null : u.get(from.pkg);
+                if (x != null && x[0] - had >= 60) backLine = LauncherTalk.back(from.name, x[0] - had, x[0]);
+                if (resumed) render();
+            });
+        }).start();
+        JSONObject s = LauncherStore.obj(this, LauncherStore.KEY_STEPS);
+        if (Build.VERSION.SDK_INT < 34 || (day.equals(s.optString("date")) && Math.abs(System.currentTimeMillis() - s.optLong("at")) < 600000L)) return;
+        HealthReader.stepsToday(this, n -> handler.post(() -> {
+            try {
+                LauncherStore.put(this, LauncherStore.KEY_STEPS, new JSONObject().put("date", day).put("n", n).put("at", System.currentTimeMillis()));
+            } catch (JSONException ignored) {
+                // chaves fixas
+            }
+            if (resumed) render();
+        }));
+    }
+
+    // O recado sai junto com o app: nada de espera
+    private void remark(LauncherApp a) {
+        if (usage == null) {
+            waiting = a;
+            return;
+        }
+        if (!usageDay.equals(LocalDate.now().toString())) return;
+        long[] u = usage.getOrDefault(a.pkg, new long[2]);
+        out = a;
+        outSec = u[0];
+        long opens = u[1] + 1;
+        if (!LauncherTalk.speaks(LauncherStore.said(this, a.pkg), opens, u[0], night)) return;
+        LauncherStore.setSaid(this, a.pkg, opens, u[0]);
+        Toast.makeText(getApplicationContext(), LauncherTalk.open(a.name, opens, u[0], night), Toast.LENGTH_LONG).show();
+    }
+
+    private LauncherTalk.Line line(JSONObject data, String today) {
+        if (!backLine.isEmpty()) return new LauncherTalk.Line("back", backLine, "TobaRoutine/TobaRoutine-Screen.html");
+        long[] all = usage == null || !usageDay.equals(today) ? null : usage.get(ScreenReader.TOTAL);
+        List<LauncherTalk.Line> lines = LauncherTalk.lines(data, LauncherStore.obj(this, LauncherStore.KEY_STEPS), LauncherStore.obj(this, LauncherWeather.KEY),
+                all == null ? -1 : all[0], today, nowMin, LauncherLogic.minutes(hours[0]), LauncherStore.queued(this), System.currentTimeMillis());
+        LauncherTalk.Line l = turn ? LauncherTalk.next(lines, lineKey) : LauncherTalk.pick(lines, lineKey, 0);
+        turn = false;
+        if (l != null && resumed) lineKey = l.key; // o desenho de antes de abrir não gasta assunto
+        return l;
     }
 
     /* ================= Tela inicial ================= */
@@ -406,9 +480,7 @@ public class HomeActivity extends Activity {
             LauncherApp a = find(key);
             if (a == null || (night && drains(a)) || shown >= (night ? LauncherLogic.MAX_FAVS - 1 : LauncherLogic.MAX_FAVS)) continue;
             shown++;
-            Integer n = cfg.optBoolean("badges", true) ? notices.get(a.pkg) : null;
-            String side = n == null ? "" : n == 1 ? "1 nova" : n + " novas";
-            View row = row(list, icon(a), a.name, side);
+            View row = row(list, icon(a), a.name, "");
             row.getLayoutParams().height = dp(rowDp);
             row.setOnClickListener(v -> launch(a));
             row.setOnLongClickListener(v -> {
@@ -473,7 +545,7 @@ public class HomeActivity extends Activity {
         float big = Math.max(1, getResources().getConfiguration().fontScale);
         int favs = 0;
         for (String key : LauncherStore.favs(this)) if (find(key) != null) favs++;
-        float need = 170 + 40 * big + (shows("card") ? 92 * big : 0) + 94 * big + 18 + Math.min(favs, LauncherLogic.MAX_FAVS) * (song ? 52 : 58)
+        float need = 170 + 40 * big + (shows("card") ? 150 * big : 0) + 94 * big + 18 + Math.min(favs, LauncherLogic.MAX_FAVS) * (song ? 52 : 58)
                 + (song ? 66 : 0) + (shows("foot") ? BASE_DP + 8 : 0);
         return dp(need) + topInset + Math.min(bottomInset, dp(48)) <= all;
     }
@@ -818,21 +890,40 @@ public class HomeActivity extends Activity {
             return;
         }
         LauncherLogic.Item it = LauncherLogic.current(data, today, nowMin, LauncherStore.queued(this));
-        if (it == null) {
-            boolean known = LauncherLogic.knows(data, "taskDays", today) || LauncherLogic.knows(data, "mealDays", today);
-            title(col, known ? "Tudo em dia 😎" : "Bom te ver");
-            text(col, known ? LauncherLogic.line(LocalDate.now().toEpochDay(), nowMin) : "Abre o Toba uma vez pra eu saber do teu dia.", 14, SOFT);
-            c.setOnClickListener(v -> openToba(""));
-            return;
+        LauncherTalk.Line l = line(data, today);
+        boolean known = LauncherLogic.knows(data, "taskDays", today) || LauncherLogic.knows(data, "mealDays", today);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER);
+        c.removeAllViews();
+        TextView who = text(c, "Cloba", 13, CORAL);
+        who.setTypeface(Typeface.DEFAULT_BOLD);
+        String say = l != null ? l.text : known || it != null ? LauncherLogic.line(LocalDate.now().toEpochDay(), nowMin) : "Abre o Toba uma vez pra eu saber do teu dia.";
+        TextView talk = title(c, say);
+        talk.setTextSize(17);
+        talk.setMaxLines(3);
+        if (!say.equals(spoken)) { // frase nova chega falando
+            spoken = say;
+            talk.setAlpha(0);
+            talk.setTranslationY(dp(6));
+            talk.animate().alpha(1).translationY(0).setDuration(320).setInterpolator(SOFT_STOP);
         }
-        title(col, LauncherLogic.title(it, nowMin));
+        c.setOnClickListener(v -> openToba(l == null ? "" : l.page));
+        if (it == null) return;
+        LinearLayout next = new LinearLayout(this);
+        next.setGravity(Gravity.CENTER_VERTICAL);
+        c.addView(next, new LinearLayout.LayoutParams(-1, -2));
+        margin(next, 0, 8, 0, 0);
+        LinearLayout side = column(next);
+        TextView name = text(side, LauncherLogic.title(it, nowMin), 15, WHITE);
+        name.setMaxLines(2);
+        name.setEllipsize(TextUtils.TruncateAt.END);
         if (!it.sub.isEmpty()) {
-            TextView s = text(col, it.sub, 14, SOFT);
-            s.setMaxLines(2);
+            TextView s = text(side, it.sub.replace("\n", ", "), 13, SOFT);
+            s.setSingleLine();
             s.setEllipsize(TextUtils.TruncateAt.END);
         }
-        c.setOnClickListener(v -> openToba(it.meal ? "TobaDiet/TobaDiet-Index.html" : "TobaRoutine/TobaRoutine-Rotina.html"));
-        TextView go = round(c, it.emoji, GREEN);
+        next.setOnClickListener(v -> openToba(it.meal ? "TobaDiet/TobaDiet-Index.html" : "TobaRoutine/TobaRoutine-Rotina.html"));
+        TextView go = round(next, it.emoji, GREEN);
         go.setContentDescription("Marcar: " + it.name);
         go.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -841,6 +932,8 @@ public class HomeActivity extends Activity {
             handler.postDelayed(commitLater, 5000);
         });
     }
+
+    private String spoken = "";
 
     private final Runnable commitLater = () -> {
         commitPending();
@@ -986,7 +1079,10 @@ public class HomeActivity extends Activity {
     }
 
     private void launch(LauncherApp a) {
-        if (drains(a) && !LauncherStore.granted(this, a.pkg, System.currentTimeMillis())) showBrake(a);
+        if (cfg.optBoolean("talk", true)) {
+            if (watched(a)) remark(a);
+            start(a);
+        } else if (drains(a) && !LauncherStore.granted(this, a.pkg, System.currentTimeMillis())) showBrake(a);
         else start(a);
     }
 
@@ -1273,7 +1369,7 @@ public class HomeActivity extends Activity {
                 return box;
             }
             LauncherApp a = (LauncherApp) r;
-            View row = row(box, icon(a), a.name, drains(a) ? "✋" : "");
+            View row = row(box, icon(a), a.name, cfg.optBoolean("talk", true) ? "" : drains(a) ? "✋" : "");
             row.setOnClickListener(v -> launch(a));
             row.setOnLongClickListener(v -> {
                 showAppMenu(a);
@@ -1321,7 +1417,8 @@ public class HomeActivity extends Activity {
 
         // tempo de hoje: lê fora da tela pra contagem não travar
         new Thread(() -> {
-            long[] u = ScreenReader.today(this, a.pkg);
+            Map<String, long[]> all = ScreenReader.today(this);
+            long[] u = all == null ? null : all.getOrDefault(a.pkg, new long[2]);
             handler.post(() -> {
                 if (run != brakeRun || u == null) return;
                 if (u[0] >= 60) used.setText("Hoje já foi " + LauncherLogic.span(u[0]));
@@ -1431,7 +1528,9 @@ public class HomeActivity extends Activity {
         }
         boolean on = drains(a);
         if (!a.free(this)) {
-            option(box, on ? "✋ Tirar o freio" : "✋ Esse me suga: botar freio", () -> {
+            boolean talk = cfg.optBoolean("talk", true), eye = watched(a);
+            if (talk) option(box, eye ? "🤫 Parar de vigiar" : "💬 Cloba, vigia esse aqui", () -> LauncherStore.mark(this, LauncherStore.KEY_TALK, a.pkg, !eye));
+            option(box, talk ? on ? "🌞 Deixar aberto de noite" : "🌙 Botar pra dormir de noite" : on ? "✋ Tirar o freio" : "✋ Esse me suga: botar freio", () -> {
                 LauncherStore.setDrain(this, a.pkg, !on);
                 render();
             });
@@ -1504,11 +1603,12 @@ public class HomeActivity extends Activity {
         t.setShadowLayer(dp(5), 0, dp(1), 0xD9000000);
     }
 
-    private void title(ViewGroup parent, String s) {
+    private TextView title(ViewGroup parent, String s) {
         TextView t = text(parent, s, 18, WHITE);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setMaxLines(2);
         t.setEllipsize(TextUtils.TruncateAt.END);
+        return t;
     }
 
     private void margin(View v, int l, int t, int r, int b) {

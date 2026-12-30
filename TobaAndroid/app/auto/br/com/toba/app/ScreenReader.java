@@ -49,6 +49,7 @@ import java.util.concurrent.Executors;
  *   h  = [24] tempo nos apps por hora · hu = [24] desbloqueios por hora
  *   a  = { pacote: segundos } · ah = { pacote: [24] } dos 8 apps mais usados
  *   n  = { pacote: notificações que fizeram barulho/apareceram } (evento 12, se o Android mandar)
+ *   op = { pacote: vezes que abriu } (v3.33: trocou de app, ou saiu pra tela inicial e voltou)
  *   fa = { pacote: vezes que foi o 1º app depois de desbloquear } ("porta de entrada")
  *   s  = [[início ms, fim ms, segundos em app, app mais usado, 1º app, desbloqueou 0/1]] (cada vez que a tela acendeu)
  *   cut = 1 quando o Android não tinha mais o começo do dia (o site não troca um dia inteiro por um cortado)
@@ -111,6 +112,7 @@ final class ScreenReader {
         final Map<String, long[]> ah = new HashMap<>();
         final Map<String, Integer> n = new HashMap<>();
         final Map<String, Integer> fa = new HashMap<>();
+        final Map<String, Integer> op = new HashMap<>();
         final JSONArray s = new JSONArray();
     }
 
@@ -185,35 +187,24 @@ final class ScreenReader {
         return HomeActivity.class.getName().equals(ev.getClassName());
     }
 
-    // v2.82: [segundos hoje, vezes que abriu hoje] de um app, pro ✋ freio do Toba Launcher. null = sem acesso ao uso
-    static long[] today(Context c, String pkg) {
+    /* v3.33: { pacote: [segundos, vezes que abriu] } de hoje, pelas mesmas contas do 📱 Toba Screen (readNow).
+     * TOTAL = o celular todo. null = sem acesso ao uso. Pesado: chamar fora da tela. */
+    static final String TOTAL = "*";
+
+    static Map<String, long[]> today(Context c) {
         if (!granted(c)) return null;
         try {
-            long now = System.currentTimeMillis();
-            long from = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-            UsageEvents evs = ((UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE)).queryEvents(from, now);
-            UsageEvents.Event ev = new UsageEvents.Event();
-            long ms = 0, since = 0, opens = 0;
-            String last = "";
-            while (evs != null && evs.hasNextEvent()) {
-                evs.getNextEvent(ev);
-                int type = ev.getEventType();
-                boolean mine = pkg.equals(ev.getPackageName());
-                if (type == EV_RESUMED) {
-                    if (mine && since == 0) since = ev.getTimeStamp();
-                    if (!mine && since > 0) {
-                        ms += ev.getTimeStamp() - since;
-                        since = 0;
-                    }
-                    if (mine && !pkg.equals(last)) opens++;
-                    last = String.valueOf(ev.getPackageName());
-                } else if (since > 0 && ((mine && type == EV_PAUSED) || type == EV_SCREEN_OFF || type == EV_SHUTDOWN)) {
-                    ms += ev.getTimeStamp() - since;
-                    since = 0;
-                }
+            String day = LocalDate.now().toString();
+            JSONObject d = readNow(c, day, day).getJSONObject("days").optJSONObject(day);
+            Map<String, long[]> out = new HashMap<>();
+            if (d == null) return out;
+            JSONObject a = d.getJSONObject("a"), op = d.getJSONObject("op");
+            for (java.util.Iterator<String> it = op.keys(); it.hasNext(); ) {
+                String p = it.next();
+                out.put(p, new long[] {a.optLong(p), op.optLong(p)});
             }
-            if (since > 0) ms += now - since;
-            return new long[] {ms / 1000, opens};
+            out.put(TOTAL, new long[] {d.optLong("t"), d.optLong("u")});
+            return out;
         } catch (Exception e) {
             return null;
         }
@@ -335,6 +326,7 @@ final class ScreenReader {
         boolean screenOn = false;
         long oldest = 0;
         int events = 0;
+        String last = ""; // último app que ficou na frente
         UsageEvents.Event ev = new UsageEvents.Event();
         while (evs != null && evs.hasNextEvent()) {
             evs.getNextEvent(ev);
@@ -345,6 +337,11 @@ final class ScreenReader {
             events++;
             switch (type) {
                 case EV_RESUMED: {
+                    String front = isHome(ev) ? "home" : String.valueOf(pkg);
+                    if (!front.equals(last) && pkg != null && !skip.contains(pkg) && !isHome(ev) && t >= from && t < to) {
+                        day(days, Instant.ofEpochMilli(t).atZone(zone).toLocalDate()).op.merge(pkg, 1, Integer::sum);
+                    }
+                    last = front;
                     if (pkg == null || skip.contains(pkg) || isHome(ev)) {
                         closeApp(days, zone, cur, curAt, t, from, to, ses);
                         break;
@@ -458,6 +455,9 @@ final class ScreenReader {
             JSONObject fa = new JSONObject();
             for (Map.Entry<String, Integer> x : d.fa.entrySet()) fa.put(x.getKey(), x.getValue());
             o.put("fa", fa);
+            JSONObject op = new JSONObject();
+            for (Map.Entry<String, Integer> x : d.op.entrySet()) op.put(x.getKey(), x.getValue());
+            o.put("op", op);
             o.put("s", d.s);
             long dayStart = LocalDate.parse(en.getKey()).atStartOfDay(zone).toInstant().toEpochMilli();
             if (oldest > dayStart + 60_000L) o.put("cut", 1);

@@ -5739,3 +5739,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** na home, olha o widget Raio-X do dia, no tamanho médio e no grande.
 
 **Commit sugerido:** `v3.32 - Home: rodela do Raio-X so com o numero`
+
+---
+
+## v3.33 — Launcher: o Cloba fala contigo e vigia os apps que viciam
+
+**Arquivos novos/alterados:** `TobaAndroid/app/auto/br/com/toba/app/LauncherTalk.java` (NOVO), `HomeActivity.java`, `LauncherLogic.java`, `LauncherStore.java`, `ScreenReader.java`, `HealthReader.java`, `PurchaseListener.java`, `TobaBridge.java`, `TobaAndroid/app/build.gradle`, `assets/launcher-feed.js`, `assets/toba-common.js`, `TobaRoutine/js/launcher.js`, `TobaRoutine/TobaRoutine-Launcher.html`, `docs/android.md`, `testes/launcher.test.js`
+
+1. **Cartão do Cloba:** o cartão da vez agora fala. Passos que faltam pra meta, proteína do dia, tarefas, plantas com sede, chuva, calor, tempo de celular e hora da cama. Cada vez que tu volta pra tela inicial é um assunto novo.
+2. **A próxima coisa continua ali:** embaixo da frase, com o botão de marcar feito.
+3. **Apps vigiados:** tu escolhe quais. Abriu um deles, o app abre na hora e sai o recado com quantas vezes e quanto tempo já foi hoje. O tom vai subindo.
+4. **Na volta:** o cartão conta quanto durou aquela ida e o total do dia.
+5. **Sem espera:** a contagem de 5 segundos virou opção, em Toba Launcher › "Espera antes".
+6. **Adeus "1 nova":** o aviso de notificação do lado do app saiu da tela inicial.
+
+**Dados:** Nenhuma mudança no banco. A escolha dos apps vigiados fica só no celular.
+
+**Como testar:** precisa do APK 4.8. Abre o Toba uma vez, volta pra tela inicial e olha a frase. Abre um jogo 3 vezes e o recado aparece. Os apps vigiados ficam em Toba Launcher › Apps vigiados.
+
+**Commit sugerido:** `v3.33 - Launcher: cartao do Cloba e apps vigiados com recado ao abrir`

@@ -194,6 +194,27 @@ final class HealthReader {
         });
     }
 
+    // v3.33 (APK 4.8): só os passos de hoje, pro cartão do Cloba no 📱 Toba Launcher. Mesma conta do read.
+    static void stepsToday(Context c, java.util.function.LongConsumer done) {
+        HealthConnectManager hc = has(c, PERMS, "steps") ? c.getSystemService(HealthConnectManager.class) : null;
+        if (hc == null) return;
+        WORKER.execute(() -> {
+            try {
+                LocalDate day = LocalDate.now();
+                ZoneId zone = ZoneId.systemDefault();
+                LocalDateTime start = day.atStartOfDay(), end = day.plusDays(1).atStartOfDay();
+                JSONObject days = new JSONObject();
+                byDayOneSource(hc, new LocalTimeRangeFilter.Builder().setStartTime(start).setEndTime(end).build(), StepsRecord.STEPS_COUNT_TOTAL, "steps", v -> v,
+                        origins(hc, StepsRecord.class, new TimeInstantRangeFilter.Builder().setStartTime(start.atZone(zone).toInstant()).setEndTime(end.atZone(zone).toInstant()).build()),
+                        days, new JSONObject());
+                JSONObject d = days.optJSONObject(day.toString());
+                if (d != null && d.has("steps")) done.accept(d.getLong("steps"));
+            } catch (Exception ignored) {
+                // sem passos agora: o Cloba fala de outra coisa
+            }
+        });
+    }
+
     private static JSONObject readNow(Context c, LocalDate from, LocalDate to) throws JSONException {
         JSONObject out = new JSONObject();
         HealthConnectManager hc = c.getSystemService(HealthConnectManager.class);

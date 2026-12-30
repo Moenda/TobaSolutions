@@ -28,6 +28,9 @@ import java.util.Set;
  * - data: { tasks, meals, garden, diet, sleep } o que o site mandou (launcher-feed.js); é só cópia pra mostrar
  * - bites: [{ slotId, date, at }] refeições marcadas aqui esperando o site gravar no TOBA_DIET_DB
  * - brake: { date, saved, opened } · grants: { pacote: até quando (ms) } · put: última vez do "Larguei o celular"
+ * - talk: { pacote: true|false } apps vigiados escolhidos na mão (💬 recado ao abrir, v3.33)
+ * - said: { date, apps: { pacote: { opens, sec } } } quando o Cloba falou de cada app hoje
+ * - steps: { date, n, at } passos de hoje lidos do Health Connect pelo próprio APK
  * - hidden: { pacote: true } apps escondidos da lista (a busca ainda acha)
  * - weather: última previsão (LauncherWeather) · askedPlace: já pediu a localização uma vez
  * - lockKey: cena que o Toba pôs na tela de bloqueio (LauncherLock)
@@ -37,6 +40,9 @@ final class LauncherStore {
     static final String KEY_FAVS = "favs";
     static final String KEY_DRAIN = "drain";
     static final String KEY_HIDDEN = "hidden";
+    static final String KEY_TALK = "talk";
+    static final String KEY_SAID = "said";
+    static final String KEY_STEPS = "steps";
     static final String KEY_CFG = "cfg";
     static final String KEY_DATA = "data";
     static final String KEY_BITES = "bites";
@@ -234,6 +240,24 @@ final class LauncherStore {
             put(c, KEY_BRAKE, b);
         } catch (JSONException ignored) {
             // chave fixa
+        }
+    }
+
+    // 💬 O que o Cloba já falou hoje de cada app vigiado
+    static JSONObject said(Context c, String pkg) {
+        JSONObject s = obj(c, KEY_SAID), apps = s.optJSONObject("apps");
+        return !LocalDate.now().toString().equals(s.optString("date")) || apps == null ? null : apps.optJSONObject(pkg);
+    }
+
+    static void setSaid(Context c, String pkg, long opens, long sec) {
+        try {
+            JSONObject s = obj(c, KEY_SAID);
+            String today = LocalDate.now().toString();
+            if (!today.equals(s.optString("date")) || s.optJSONObject("apps") == null) s = new JSONObject().put("date", today).put("apps", new JSONObject());
+            s.getJSONObject("apps").put(pkg, LauncherTalk.said(opens, sec));
+            put(c, KEY_SAID, s);
+        } catch (JSONException ignored) {
+            // chaves fixas
         }
     }
 

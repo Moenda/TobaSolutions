@@ -5,7 +5,7 @@
  * Cada página manda só o que sabe calcular (função que não carregou = pedaço
  * que não vai); o APK junta. Manda ao abrir, ao voltar e ao sair da tela.
  *   tasks/taskDays, meals/mealDays: hoje e mais 2 dias, pra virar a meia-noite
- *   sem abrir o Toba. events (Calendar, desde o APK 4.4). oneoffs (quantas do Task em aberto), garden, diet (👹), sleep (👿 hora de deitar e acordar).
+ *   sem abrir o Toba. events (Calendar, desde o APK 4.4). oneoffs (quantas do Task em aberto), garden, diet (👹), protein e meals[].p, steps (💬 cartão do Cloba, APK 4.8), sleep (👿 hora de deitar e acordar).
  * ===================================================================== */
 const LAUNCHER_DAYS = 3;
 
@@ -46,18 +46,20 @@ function launcherFeed(now = new Date()) {
   });
   if (routine && typeof gardenSummary === "function") part(() => {
     const g = gardenSummary(routine, today);
-    out.garden = { total: g.total, water: g.water.length };
+    out.garden = { date: today, total: g.total, water: g.water.length };
   });
 
   const diet = launcherReadDb("TOBA_DIET_DB");
   if (diet && diet.plan && typeof dietDay === "function") part(() => {
     const kitchenDb = launcherReadDb("TOBA_KITCHEN_DB");
-    const meals = days.flatMap((date) => dietDay(diet, date, { today, kitchenDb }).slots.filter((s) => s.slot.items.length).map(({ slot, entry, totals }) => {
+    const plan = days.map((date) => ({ date, day: dietDay(diet, date, { today, kitchenDb }) }));
+    const meals = plan.flatMap(({ date, day }) => day.slots.filter((s) => s.slot.items.length).map(({ slot, entry, totals }) => {
       const names = slot.items.map((i) => dietItemInfo(diet, i, kitchenDb).n).filter(Boolean);
       const food = names.length > 3 ? `${names.slice(0, 3).join(", ")} e mais ${names.length - 3}` : names.join(", ");
-      return { id: String(slot.id), date, name: slot.name, time: slot.time, emoji: "🍴", sub: `${food}${totals.kcal ? `\n${Math.round(totals.kcal)} kcal` : ""}`, done: Boolean(entry) };
+      return { id: String(slot.id), date, name: slot.name, time: slot.time, emoji: "🍴", sub: `${food}${totals.kcal ? `\n${Math.round(totals.kcal)} kcal` : ""}`, p: Math.round(totals.p) || 0, done: Boolean(entry) };
     }));
     Object.assign(out, { meals, mealDays: days });
+    out.protein = { goal: dietGoal(diet).p || 0, days: Object.fromEntries(plan.map(({ date, day }) => [date, Math.round(day.eaten.p) || 0])) };
   });
   if (diet && typeof calcDietBoss === "function") part(() => {
     const w = calcDietBoss(diet, today).current;
@@ -65,6 +67,11 @@ function launcherFeed(now = new Date()) {
   });
 
   const health = launcherReadDb("TOBA_HEALTH_DB");
+  if (health && health.watch && typeof WATCH_NOTA_DEFAULT_GOALS !== "undefined") part(() => {
+    const w = health.watch;
+    const d = (w.days || {})[today];
+    out.steps = { date: today, goal: Number(w.goals && w.goals.steps) || WATCH_NOTA_DEFAULT_GOALS.steps, ...(d && Number(d.steps) >= 0 ? { n: Number(d.steps), at: Number(d.at) || 0 } : {}) };
+  });
   if (health && typeof calcSleepBoss === "function") part(() => {
     const boss = calcSleepBoss(health, now);
     const w = boss.current;

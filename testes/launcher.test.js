@@ -114,3 +114,21 @@ test("v2.86: eventos do Calendar e a luta marcada do Boss do Sono vão pro launc
   t.memoria.setItem("TOBA_HEALTH_DB", JSON.stringify({ version: 1, weighIns: [], workouts: [] }));
   assert.deepEqual(feed().sleep, { on: false });
 });
+
+test("v3.33: proteína e passos vão pro cartão do Cloba, só com o que tem", () => {
+  const t = carregar([...DIETA, "TobaHealth/js/health-metrics.js", "assets/launcher-feed.js"]);
+  const hoje = t.rodar("toIsoDate()");
+  const banco = BANCO("f:arroz");
+  banco.log.push({ id: "l-1", date: hoje, slotId: null, status: "out", name: "Frango", kcal: 300, p: 41.6, c: 0, f: 5, items: [] });
+  banco.goal = { kcal: 2000, p: 150 };
+  t.memoria.setItem("TOBA_DIET_DB", JSON.stringify(banco));
+  const f = () => t.rodar("launcherFeed()");
+  assert.equal(f().protein.days[hoje], 42);
+  assert.equal(f().protein.goal, 150);
+  assert.ok(f().meals[0].p > 0);
+  assert.equal(f().steps, undefined);
+  t.memoria.setItem("TOBA_HEALTH_DB", JSON.stringify({ version: 1, weighIns: [], workouts: [], watch: { v: 1, days: {}, goals: { steps: 9000 } } }));
+  igual(f().steps, { date: hoje, goal: 9000 });
+  t.memoria.setItem("TOBA_HEALTH_DB", JSON.stringify({ version: 1, weighIns: [], workouts: [], watch: { v: 1, days: { [hoje]: { steps: 1234, at: 99 } } } }));
+  igual(f().steps, { date: hoje, goal: 8000, n: 1234, at: 99 });
+});
