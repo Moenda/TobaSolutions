@@ -18,9 +18,6 @@ const TURISM_DRAW_LINES = [
   "Bora, sem desculpa:",
 ];
 
-let placesUndoFn = null;
-let placesUndoTimer = 0;
-
 const placesCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // 📅 Eventos do Calendar e ☔ previsão do Garden: lidos ao abrir a página, nunca gravados daqui
@@ -45,25 +42,11 @@ const placesHere = () => placesState.me || placesState.hint;
  * Desfazer (devolve só o que a última ação mudou)
  * ------------------------------------------------------------------- */
 function offerPlacesUndo(text, fn) {
-  placesUndoFn = fn;
-  document.getElementById("plUndoText").textContent = text;
-  document.getElementById("plUndo").hidden = false;
-  clearTimeout(placesUndoTimer);
-  placesUndoTimer = setTimeout(hidePlacesUndo, 7000);
-}
-
-function hidePlacesUndo() {
-  clearTimeout(placesUndoTimer);
-  placesUndoFn = null;
-  document.getElementById("plUndo").hidden = true;
-}
-
-function undoPlaces() {
-  const fn = placesUndoFn;
-  hidePlacesUndo();
-  if (!fn || !turismCommit(fn)) return;
-  tobaToast("↩ Voltou como tava");
-  renderAll();
+  tobaUndo(text, () => {
+    if (!turismCommit(fn)) return false;
+    tobaToast("↩ Voltou como tava");
+    renderAll();
+  });
 }
 
 // Devolve um lugar exatamente como era antes (ou põe de volta, se foi apagado)
@@ -282,7 +265,7 @@ function filterCity(el) {
 }
 
 function openList(el) {
-  hidePlacesUndo();
+  tobaUndoHide();
   placesState.listId = String(el.dataset.id);
   Object.assign(placesState, { tag: null, kind: null, region: null, mode: "list", filter: "want" });
   const s = turismListStats(turismDb, placesState.listId);
@@ -293,7 +276,7 @@ function openList(el) {
 }
 
 function backToLists() {
-  hidePlacesUndo();
+  tobaUndoHide();
   placesState.listId = null;
   placesState.mode = "list";
   setListUrl(null);
@@ -458,7 +441,7 @@ function closeMap() {
 function openPlace(el) {
   const p = turismFindPlace(el.dataset.id);
   if (!p) return;
-  hidePlacesUndo();
+  tobaUndoHide();
   const kind = turismKind(p.kind);
   const list = turismFindList(p.listId);
   const been = p.status === "been";
@@ -531,7 +514,7 @@ function placeSetPin(el) {
 function openRate(el) {
   const p = turismFindPlace(el.dataset.id);
   if (!p) return;
-  hidePlacesUndo();
+  tobaUndoHide();
   closeTobaModal("placeCard");
   closeTobaModal("drawSheet");
   const again = p.status === "been";
@@ -683,7 +666,7 @@ function openRoute() {
     showPageMessage("Coloca uns lugares na lista primeiro 😅", { title: "Lista vazia", icon: "🧭" });
     return;
   }
-  hidePlacesUndo();
+  tobaUndoHide();
   placesState.route = placesRouteStart(places, placesHere()).map((p) => p.id);
   renderRoute();
   openTobaModal("routeSheet");
@@ -745,7 +728,7 @@ function drawPlace() {
     showPageMessage(placesState.kind || placesState.region || placesState.tag ? "Com esse filtro não sobrou nenhum lugar pra ir. Tira o filtro e tenta de novo." : "Não tem nenhum lugar no 🎟️ Quero ir pra sortear.", { title: "Nada pra sortear", icon: "🎲" });
     return;
   }
-  hidePlacesUndo();
+  tobaUndoHide();
   const pick = placesDraw(pool, { me: placesState.me, avoid: placesState.pickId });
   placesState.pickId = pick.id;
   if (inList) {
@@ -785,7 +768,6 @@ function spinPlaceName(ticket, pool, pick) {
 }
 
 tobaActions({
-  undoPlaces,
   onPlacesFind,
   clearPlacesFind,
   pickMood,

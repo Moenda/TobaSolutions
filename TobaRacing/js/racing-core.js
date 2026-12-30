@@ -37,16 +37,22 @@ function normalizeRacingDb(db) {
   return out;
 }
 
+// v3.28: o guarda-banco (toba-common) junta o que outra tela gravou no meio
+function openRacingDb(raw, db) {
+  tobaDbOpen(RACING_KEY, raw, db, { normalize: normalizeRacingDb });
+  return db;
+}
+
 function loadRacingDb() {
   const raw = localStorage.getItem(RACING_KEY);
   if (!raw) {
     isRacingDbLoaded = true;
-    return createEmptyRacingDb();
+    return openRacingDb(null, createEmptyRacingDb());
   }
   try {
     const db = normalizeRacingDb(JSON.parse(raw));
     isRacingDbLoaded = true;
-    return db;
+    return openRacingDb(raw, db);
   } catch (err) {
     console.error("Banco do Racing ilegível; gravação travada.", err);
     return createEmptyRacingDb();
@@ -62,7 +68,7 @@ function saveRacingDb(options = {}) {
   }
   // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
   // se ela não couber, o banco de verdade é gravado mesmo assim
-  if (!tobaStoreDb(RACING_KEY, RACING_BACKUP_KEY, JSON.stringify(racingDb))) {
+  if (!tobaDbWrite(RACING_KEY, RACING_BACKUP_KEY, racingDb, options)) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }
@@ -161,7 +167,7 @@ async function importRacingBackup(text) {
   }
   const wasLoaded = isRacingDbLoaded;
   isRacingDbLoaded = true; // banco ilegível: restaurar é o conserto
-  if (!racingCommit(() => { racingDb = normalizeRacingDb(data); }, { silent: true })) {
+  if (!racingCommit(() => { racingDb = normalizeRacingDb(data); }, { silent: true, replace: true })) {
     isRacingDbLoaded = wasLoaded;
     return;
   }

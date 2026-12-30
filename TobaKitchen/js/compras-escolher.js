@@ -89,7 +89,7 @@ function togglePick(el) {
   }
   let put = null;
   if (!kitchenCommit((db) => { put = shopPut(db, { name: item.name, aisle: item.aisle, itemId: item.id }); })) return;
-  hideUndo();
+  tobaUndoHide();
   pickLast = put.id;
   const icon = el.querySelector("i").getBoundingClientRect();
   renderAll();

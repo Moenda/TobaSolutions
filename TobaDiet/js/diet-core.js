@@ -57,16 +57,22 @@ function normalizeDietDb(db) {
   return out;
 }
 
+// v3.28: o guarda-banco (toba-common) junta o que outra tela gravou no meio
+function openDietDb(raw, db) {
+  tobaDbOpen(DIET_KEY, raw, db, { normalize: normalizeDietDb, once: { log: (e) => (e.slotId ? `${e.slotId}|${e.date}` : "") } });
+  return db;
+}
+
 function loadDietDb() {
   const raw = localStorage.getItem(DIET_KEY);
   if (!raw) {
     isDietDbLoaded = true;
-    return createEmptyDietDb();
+    return openDietDb(null, createEmptyDietDb());
   }
   try {
     const db = normalizeDietDb(JSON.parse(raw));
     isDietDbLoaded = true;
-    return db;
+    return openDietDb(raw, db);
   } catch (err) {
     isDietDbLoaded = false;
     console.error("Banco da dieta ilegível; gravação travada.", err);
@@ -100,7 +106,7 @@ function saveDietDb(options = {}) {
   }
   dietFreezeDay(toIsoDate());
   if (options.date && options.date !== toIsoDate()) dietFreezeDay(options.date);
-  if (!tobaStoreDb(DIET_KEY, DIET_BACKUP_KEY, JSON.stringify(dietDb))) {
+  if (!tobaDbWrite(DIET_KEY, DIET_BACKUP_KEY, dietDb, options)) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     dietDb = loadDietDb(); // a tela volta a mostrar o que está gravado de verdade
     return false;
@@ -127,7 +133,7 @@ async function importDietBackup(text) {
   }
   dietDb = normalizeDietDb(data);
   isDietDbLoaded = true;
-  if (!saveDietDb({ silent: true })) return;
+  if (!saveDietDb({ silent: true, replace: true })) return;
   closeDataModal();
   onDietDataReplaced();
   showPageMessage("Backup restaurado!", { title: "Tudo de volta", icon: "✅" });

@@ -849,7 +849,7 @@ async function importPlayerBackup(text) {
   }
   isPlayerDbLoaded = true;
   playerIsNew = false;
-  savePlayerDb();
+  savePlayerDb({ replace: true });
   closeDataModal();
   tobaPlayerCheck({ silent: true });
   showPageMessage("Perfil restaurado! O XP é recalculado dos seus treinos.", { title: "Tudo de volta", icon: "✅" });

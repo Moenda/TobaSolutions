@@ -1089,6 +1089,59 @@ function liveStartClock(startedAt) {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+/* v3.28: o fim de TODO treino ao vivo (força, Saitama, em casa, caminhada, alongamento) é este.
+ * Cada tipo só monta o que é dele e chama:
+ *   liveFinishWorkout({ type, title, durationMinutes, notes, ... }, {
+ *     watch: "id do ⌚ mesclar", modal: "folha que fecha", reason: "texto do XP", toast,
+ *     also: (db) => {},         // muda mais alguma coisa do banco junto (tudo ou nada)
+ *     cleanup: (workout) => {}, // só depois de gravar: desligar GPS, guardar preferência
+ *     open: (id) => {},         // pra onde vai (padrão: a página do treino)
+ *   })
+ * Não gravou = o banco volta como tava, o treino em andamento continua guardado e a tela fica.
+ * Devolve o treino gravado ou null. */
+function liveFinishWorkout(fields, { watch, modal, reason, toast, also, cleanup, open } = {}) {
+  const workout = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    date: liveSession.date,
+    calories: null,
+    distanceKm: null,
+    pushups: null,
+    situps: null,
+    squats: null,
+    sets: null,
+    reps: null,
+    weightKg: null,
+    ...fields,
+  };
+  const startTime = liveStartClock(liveSession.startedAt);
+  if (startTime) workout.startTime = startTime;
+  if (watch) liveApplyWatchPending(workout, watch); // v2.04: ⌚ o Raio-X completa kcal/batimento no próximo 🔄
+  const saved = healthCommit((db) => {
+    if (also) also(db, workout);
+    db.workouts.push(workout);
+  });
+  if (!saved) return null;
+  tobaSaved();
+  if (modal) closeTobaModal(modal);
+  if (cleanup) cleanup(workout);
+  dropLiveSession();
+  stopLiveTicker();
+  tobaPlayerCheck({ reason });
+  if (open) open(workout.id);
+  else {
+    openModule("viewTraining"); // o ‹ da página do treino volta pra Treinos
+    openWorkoutView(workout.id);
+  }
+  if (toast) tobaToast(toast);
+  return workout;
+}
+
+// Número digitado na folha do fim (calorias, minutos): vazio, zero ou letra = null
+function liveTypedNumber(id) {
+  const n = Number(document.getElementById(id).value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 function liveToggleAwake(el) {
   storeLivePrefs({ keepAwake: el.checked });
   if (el.checked) {
@@ -1257,56 +1310,21 @@ function finishLiveSession() {
     showPageMessage("Dê um nome ao treino (por exemplo: Treino A) para salvar como modelo.", { title: "Falta o nome" });
     return;
   }
-  const calories = Number(document.getElementById("live-calories").value);
-  const routinesBefore = JSON.parse(JSON.stringify(healthDb.strengthRoutines));
-  const routineId = saveRoutine ? saveLiveRoutine(typedTitle, exercises) : liveSession.routineId;
-  const workout = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  liveFinishWorkout({
     type: "strength",
     title: typedTitle || (liveSession.title === "Treino livre" ? "Treino de força" : liveSession.title),
-    date: liveSession.date,
     durationMinutes: Math.max(1, Math.round((Date.now() - liveSession.startedAt) / 60000)),
-    calories: Number.isFinite(calories) && calories > 0 ? calories : null,
-    distanceKm: null,
-    pushups: null,
-    situps: null,
-    squats: null,
-    sets: null,
-    reps: null,
-    weightKg: null,
+    calories: liveTypedNumber("live-calories"),
     notes: document.getElementById("live-notes").value.trim(),
-    routineId: routineId || "",
+    routineId: liveSession.routineId || "",
     exercises,
-  };
-  // v1.90: "⌚ Vai mesclar com o relógio?" (o Raio-X completa kcal/batimento no próximo 🔄)
-  const startedAt = new Date(liveSession.startedAt);
-  if (Number.isFinite(startedAt.getTime())) workout.startTime = `${String(startedAt.getHours()).padStart(2, "0")}:${String(startedAt.getMinutes()).padStart(2, "0")}`;
-  const liveWatchRow = document.getElementById("liveWatchRow");
-  if (liveWatchRow && !liveWatchRow.hidden) {
-    const on = document.getElementById("live-watch-pending").checked;
-    if (typeof workoutWatchRemember === "function") workoutWatchRemember(on);
-    if (on) workout.watchPending = { at: Date.now() };
-  }
-  healthDb.workouts.push(workout);
-  saveHealthDb();
-
-  // Só descarta o treino em andamento se o histórico gravou de verdade.
-  let saved = false;
-  try {
-    saved = (localStorage.getItem(HEALTH_KEY) || "").includes(`"${workout.id}"`);
-  } catch (err) {
-    saved = false;
-  }
-  if (!saved) {
-    healthDb.workouts = healthDb.workouts.filter((item) => item.id !== workout.id);
-    healthDb.strengthRoutines = routinesBefore;
-    return;
-  }
-  closeTobaModal("liveFinishModal");
-  dropLiveSession();
-  stopLiveTicker();
-  tobaPlayerCheck({ reason: "Treino finalizado 🏁" });
-  openStrengthSummary(workout.id, "viewTraining");
+  }, {
+    watch: "live-watch-pending",
+    modal: "liveFinishModal",
+    reason: "Treino finalizado 🏁",
+    also: (db, workout) => { if (saveRoutine) workout.routineId = saveLiveRoutine(typedTitle, exercises) || ""; },
+    open: (id) => openStrengthSummary(id, "viewTraining"),
+  });
 }
 
 tobaActions({

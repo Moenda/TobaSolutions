@@ -468,7 +468,7 @@ function shareDefaultName() {
 async function openDuo() {
   const list = turismFindList(placesState.listId);
   if (!list) return;
-  hidePlacesUndo();
+  tobaUndoHide();
   renderDuo();
   openTobaModal("duoSheet");
   if (!shareUid() && tobaCloudReadState().uid) {

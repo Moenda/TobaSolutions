@@ -150,7 +150,6 @@ const wgSizeName = (w, s) => (WG_KINDS[w.kind] && WG_KINDS[w.kind].bar ? WG_BAR_
 
 let wgSheet = { step: "", app: "", id: "" };
 const wgGalSize = {};
-let wgLastRemoved = null;
 
 /* ---------------------------------------------------------------------
  * Configuração (dentro do toba_portal_view)
@@ -1149,16 +1148,6 @@ function wgShopToggle(el, event) {
 /* ---------------------------------------------------------------------
  * ⠿ Arrastar pra mudar de lugar (modo montar)
  * ------------------------------------------------------------------- */
-let wgUndoTimer = null;
-function wgUndoBar(text) {
-  const bar = document.getElementById("wgUndo");
-  if (!bar) return;
-  clearTimeout(wgUndoTimer);
-  bar.hidden = !text;
-  bar.firstElementChild.textContent = text;
-  if (text) wgUndoTimer = setTimeout(() => { bar.hidden = true; wgLastRemoved = null; }, 7000);
-}
-
 /* v3.20: a home abre espaço enquanto arrasta (na mesma grade); perto da borda ela rola.
  * Trocar de grade (passar por uma barra que ocupa a linha) segue marcando o alvo e troca ao soltar. */
 let wgDrag = null;
@@ -1287,7 +1276,7 @@ tobaActions({
     const ok = wgSave((list) => list.push({ id, kind: el.dataset.kind, size: el.dataset.size, open: kind.open, look: "escuro", opts }));
     if (!ok) return;
     painelEditing = true;
-    wgLastRemoved = null;
+    tobaUndoHide(); // montou outra coisa: o desfazer de antes não vale mais
     closeTobaModal("widgetModal");
     wgSheet = { step: "", app: wgSheet.app, id: "" };
     wgRedraw();
@@ -1332,21 +1321,15 @@ tobaActions({
     const removed = cfg.widgets[at];
     const ok = wgSave((list) => list.splice(at, 1));
     if (!ok) return;
-    wgLastRemoved = { w: removed, at };
     if (wgSheet.step === "cfg") {
       wgSheet.step = "";
       closeTobaModal("widgetModal");
     }
     wgRedraw();
-    wgUndoBar(`🗑️ ${wgTitle(removed)} saiu da home`);
-  },
-  wgUndo: () => {
-    if (!wgLastRemoved) return;
-    const { w, at } = wgLastRemoved;
-    wgLastRemoved = null;
-    wgUndoBar("");
-    const ok = wgSave((list) => list.splice(Math.min(at, list.length), 0, w));
-    if (ok) wgRedraw();
+    tobaUndo(`🗑️ ${wgTitle(removed)} saiu da home`, () => {
+      if (!wgSave((list) => list.splice(Math.min(at, list.length), 0, removed))) return false;
+      wgRedraw();
+    });
   },
   wgShopToggle,
   // v2.22: 📱 Barra de apps (grava a ordem inteira + os desligados nas opts do widget)

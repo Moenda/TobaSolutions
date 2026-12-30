@@ -164,11 +164,17 @@ function normalizeHealthDb(db) {
   return db;
 }
 
+// v3.28: o guarda-banco (toba-common) junta o que outra tela gravou no meio
+function openHealthDb(raw, db) {
+  tobaDbOpen(HEALTH_KEY, raw, db, { normalize: normalizeHealthDb, whole: ["screen.days.*", "watch.days.*.*"] });
+  return db;
+}
+
 function loadHealthDb() {
   const raw = localStorage.getItem(HEALTH_KEY);
   if (raw === null) {
     isHealthDbLoaded = true;
-    return createEmptyHealthDb();
+    return openHealthDb(null, createEmptyHealthDb());
   }
   // Cópia de segurança única, feita antes da primeira gravação da versão
   // reorganizada (não é tocada depois disso).
@@ -188,7 +194,7 @@ function loadHealthDb() {
       console.warn("Aviso ao salvar auto-backup inicial:", backupErr);
     }
     isHealthDbLoaded = true;
-    return parsed;
+    return openHealthDb(raw, parsed);
   } catch (err) {
     // Dado ilegível: guarda o texto original para recuperação manual e NÃO
     // libera gravação (isHealthDbLoaded fica false), senão a próxima pesagem
@@ -227,7 +233,7 @@ function saveHealthDb(options = {}) {
   // O backup é melhor esforço: se ele falhar (por exemplo, por quota),
   // ainda gravamos o banco atual na chave principal. v2.20: tobaStoreDb
   // (toba-common) também tira a cópia se nem o banco couber.
-  if (!tobaStoreDb(HEALTH_KEY, HEALTH_BACKUP_KEY, JSON.stringify(healthDb))) {
+  if (!tobaDbWrite(HEALTH_KEY, HEALTH_BACKUP_KEY, healthDb, options)) {
     showPageMessage("Não consegui salvar os dados neste aparelho. Exporte um backup e libere espaço no navegador.", { title: "Não salvou", icon: "💥" });
     return false;
   }
@@ -268,7 +274,6 @@ function looksLikeHealthBackup(data) {
   );
 }
 
-
 function exportHealthBackup() {
   // Exporta o objeto completo, incluindo perfil, pesagens e configuração
   // da balança, para que a restauração possa reconstruir o estado.
@@ -287,7 +292,7 @@ async function importHealthBackup(text) {
     return;
   }
   isHealthDbLoaded = true;
-  saveHealthDb();
+  saveHealthDb({ replace: true });
   closeDataModal();
   onHealthDataReplaced();
   showPageMessage("Backup restaurado com sucesso! (⌐■_■)", { title: "Tudo de volta", icon: "✅" });
@@ -316,3 +321,8 @@ tobaSetupApp({
 });
 
 if (!isHealthDbLoaded) showHealthDbLockedMessage();
+
+// v3.28: voltou pelo "voltar" do navegador e outra tela mexeu no banco = abre de novo com o que vale
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && tobaDbStale(HEALTH_KEY)) location.reload();
+});

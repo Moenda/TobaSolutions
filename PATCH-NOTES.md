@@ -5653,3 +5653,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** precisa do APK 4.6. Em Routine › Toba Launcher, toca em 🍄 Cogumelos. Na tela inicial, toca numa letra e anda com o dedo pelas outras.
 
 **Commit sugerido:** `v3.27 - Launcher: floresta de cogumelos, lista animada, tela limpa e APK 4.6`
+
+---
+
+## v3.28 — Faxina: duas telas abertas não apagam mais nada
+
+**Arquivos novos/alterados:** `testes/guarda-banco.test.js` (NOVO), `testes/fim-treino.test.js` (NOVO), `testes/desfazer.test.js` (NOVO), `testes/paginas.test.js` (NOVO), `CLAUDE.md`, `TobaBank/TobaBank-Gastos.html`, `TobaBank/js/bank-core.js`, `TobaBank/js/gastos.js`, `TobaDiet/js/diet-core.js`, `TobaFit/TobaFit-Treinos.html`, `TobaHealth/TobaHealth-Boss.html`, `TobaHealth/js/boss-sono.js`, `TobaHealth/js/health-core.js`, `TobaHealth/js/sessao-alongamento.js`, `TobaHealth/js/sessao-caminhada.js`, `TobaHealth/js/sessao-casa.js`, `TobaHealth/js/sessao-saitama.js`, `TobaHealth/js/sessao.js`, `TobaHealth/js/treinos-tela.js`, `TobaHealth/js/treinos.js`, `TobaKitchen/TobaKitchen-Compras.html`, `TobaKitchen/TobaKitchen-Receitas.html`, `TobaKitchen/TobaKitchen-Semana.html`, `TobaKitchen/js/compras-escolher.js`, `TobaKitchen/js/compras.js`, `TobaKitchen/js/cozinha.js`, `TobaKitchen/js/kitchen-core.js`, `TobaKitchen/js/receitas.js`, `TobaKitchen/js/semana.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaRacing/TobaDrive/js/drive-core.js`, `TobaRacing/TobaDrive/js/drive.js`, `TobaRacing/TobaRacing-Combustivel.html`, `TobaRacing/js/combustivel-colar.js`, `TobaRacing/js/combustivel.js`, `TobaRacing/js/racing-core.js`, `TobaRoutine/TobaRoutine-Garden.html`, `TobaRoutine/TobaRoutine-Task.html`, `TobaRoutine/css/garden-shelf.css`, `TobaRoutine/js/agenda.js`, `TobaRoutine/js/garden-shelf.js`, `TobaRoutine/js/garden.js`, `TobaRoutine/js/routine-core.js`, `TobaRoutine/js/routine-events.js`, `TobaRoutine/js/task.js`, `TobaTurism/TobaTurism-Places.html`, `TobaTurism/js/places-dupla.js`, `TobaTurism/js/places-map.js`, `TobaTurism/js/places-tela.js`, `TobaTurism/js/places.js`, `TobaTurism/js/turism-core.js`, `_molde-app/js/molde-core.js`, `assets/perfil.js`, `assets/portal-widgets.js`, `assets/toba-common.js`, `assets/toba-player.js`, `docs/health.md`, `index.html`
+
+1. **Duas telas abertas:** o Toba aberto em duas abas (ou uma tela velha que voltou) gravava por cima, e o que a outra tinha feito sumia. Agora ele junta as duas. Vale no Bank, Health, Fit, Routine, Kitchen, Ozemtoba, Racing, Drive, Tourism e Perfil.
+2. **Mexeu na mesma coisa nas duas?** Vale a última que tu salvou.
+3. **Voltar no Health e no Bank:** a tela abre de novo se tiver coisa mais nova guardada.
+4. **Fim do treino ao vivo:** força, Saitama, treino em casa, caminhada e alongamento terminam pela mesma regra. Memória cheia não perde o treino: ele continua ali pra tu tentar de novo.
+5. **Desfazer:** a barra é a mesma em quase todo app. Se não der pra salvar, ela volta em vez de sumir.
+6. **Restaurar backup:** continua trocando tudo, sem misturar com o que tinha.
+
+**Dados:** Nenhuma mudança no formato do banco. Bancos e backups antigos continuam funcionando.
+
+**Como testar:** abre a Pesagem numa aba e o Toba Fit em outra. Salva um treino no Fit, depois uma pesagem na primeira aba. Recarrega as duas: tem que ter os dois. Depois apaga um gasto e toca em Desfazer.
+
+**Commit sugerido:** `v3.28 - Faxina: duas telas nao gravam uma por cima da outra, fim de treino e Desfazer num lugar so`

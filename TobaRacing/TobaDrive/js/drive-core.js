@@ -127,16 +127,22 @@ function normalizeDriveDb(db) {
   return out;
 }
 
+// v3.28: o guarda-banco (toba-common) junta o que outra tela gravou no meio
+function openDriveDb(raw, db) {
+  tobaDbOpen(DRIVE_KEY, raw, db, { normalize: normalizeDriveDb, sets: ["autoSkip", "reportSkip"] });
+  return db;
+}
+
 function loadDriveDb() {
   const raw = localStorage.getItem(DRIVE_KEY);
   if (!raw) {
     isDriveDbLoaded = true;
-    return createEmptyDriveDb();
+    return openDriveDb(null, createEmptyDriveDb());
   }
   try {
     const db = normalizeDriveDb(JSON.parse(raw));
     isDriveDbLoaded = true;
-    return db;
+    return openDriveDb(raw, db);
   } catch (err) {
     console.error("Banco do Drive ilegível; gravação travada.", err);
     return createEmptyDriveDb();
@@ -197,7 +203,7 @@ function saveDriveDb(options = {}) {
   if (!isDriveDbLoaded) return false;
   // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
   // se ela não couber, o banco de verdade é gravado mesmo assim
-  if (!tobaStoreDb(DRIVE_KEY, DRIVE_BACKUP_KEY, JSON.stringify(driveDb))) {
+  if (!tobaDbWrite(DRIVE_KEY, DRIVE_BACKUP_KEY, driveDb, options)) {
     // v3.26: não gravou = a tela volta pro que está guardado de verdade (quem chamou confere o false)
     driveDb = loadDriveDb();
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
@@ -256,7 +262,7 @@ async function importDriveBackup(text) {
   }
   driveDb = normalizeDriveDb(data);
   isDriveDbLoaded = true;
-  if (!saveDriveDb({ silent: true })) return; // já avisou "Não salvou"
+  if (!saveDriveDb({ silent: true, replace: true })) return; // já avisou "Não salvou"
   closeDataModal();
   onDriveDataReplaced();
   showPageMessage("Backup restaurado!", { title: "Tudo de volta", icon: "✅" });

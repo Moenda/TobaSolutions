@@ -165,7 +165,7 @@ function saveFuelPaste() {
   const { list, changed } = fuelPasteReady;
   if (!racingCommit(() => { racingDb.fuelings = list; }, { silent: true })) return; // o texto fica na folha
   fuelPasteReady = null;
-  hideFuelUndo();
+  tobaUndoHide();
   closeTobaModal("fuelPasteSheet");
   renderFuelScreen();
   if (typeof tobaPlayerCheck === "function") tobaPlayerCheck({ reason: "racing" });

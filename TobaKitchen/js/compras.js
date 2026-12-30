@@ -14,8 +14,6 @@ let shopMonday = initialShopWeek();
 let shopThisWeek = kitchenWeekMonday();
 let shopLinger = new Set(); // já no carrinho, ainda no lugar
 let shopLingerTimer = 0;
-let shopUndoFn = null;
-let shopUndoTimer = 0;
 let shopItem = null; // { key, extra } aberto na folha
 let shopWakeLock = null;
 
@@ -273,7 +271,7 @@ function takeItem(el) {
     if (!on && db.lastTrip && db.lastTrip.monday === shopMonday) db.lastTrip.keys = db.lastTrip.keys.filter((k) => k !== ref.key);
   });
   if (!ok) return renderShopping();
-  hideUndo();
+  tobaUndoHide();
   if (on) shopLinger.add(id);
   else shopLinger.delete(id);
   if (fromCart) return shopFlip(renderShopping);
@@ -626,25 +624,11 @@ async function applyShopAwake() {
  * ↩ Desfazer (só o que aquela ação fez)
  * ------------------------------------------------------------------- */
 function offerUndo(text, fn) {
-  shopUndoFn = fn;
-  document.getElementById("undoText").textContent = text;
-  document.getElementById("undoBar").hidden = false;
-  clearTimeout(shopUndoTimer);
-  shopUndoTimer = setTimeout(hideUndo, 7000);
-}
-
-function hideUndo() {
-  clearTimeout(shopUndoTimer);
-  shopUndoFn = null;
-  document.getElementById("undoBar").hidden = true;
-}
-
-function undoShop() {
-  const fn = shopUndoFn;
-  hideUndo();
-  if (!fn || !kitchenCommit(fn)) return;
-  shopFlip(renderAll);
-  tobaToast("↩ Desfeito");
+  tobaUndo(text, () => {
+    if (!kitchenCommit(fn)) return false;
+    shopFlip(renderAll);
+    tobaToast("↩ Desfeito");
+  });
 }
 
 /* ---------------------------------------------------------------------
@@ -653,7 +637,7 @@ function undoShop() {
 function setShopTab(tab) {
   const isPick = tab === "pick";
   shopLinger = new Set();
-  hideUndo();
+  tobaUndoHide();
   document.getElementById("tabPick").classList.toggle("active", isPick);
   document.getElementById("tabList").classList.toggle("active", !isPick);
   document.getElementById("viewPick").hidden = !isPick;
@@ -677,7 +661,7 @@ tobaActions({
   moveShopWeek: (el) => {
     shopMonday = kitchenAddDays(shopMonday, 7 * Number(el.dataset.dir));
     shopLinger = new Set();
-    hideUndo();
+    tobaUndoHide();
     renderAll();
   },
   shopTab: (el) => setShopTab(el.dataset.tab),
@@ -699,7 +683,6 @@ tobaActions({
   closeTrip,
   copyShopping,
   toggleAwake,
-  undoShop,
 });
 
 // Voltou pra página: relê o banco (a home também marca) e vira a semana se virou

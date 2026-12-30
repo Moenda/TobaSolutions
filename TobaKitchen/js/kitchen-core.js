@@ -113,16 +113,22 @@ function normalizeKitchenDb(db) {
   return out;
 }
 
+// v3.28: o guarda-banco (toba-common) junta o que outra tela gravou no meio
+function openKitchenDb(raw, db) {
+  tobaDbOpen(KITCHEN_KEY, raw, db, { normalize: normalizeKitchenDb, sets: ["pantry", "extrasRecent", "shopping.*.checked"] });
+  return db;
+}
+
 function loadKitchenDb() {
   const raw = localStorage.getItem(KITCHEN_KEY);
   if (!raw) {
     isKitchenDbLoaded = true;
-    return createEmptyKitchenDb();
+    return openKitchenDb(null, createEmptyKitchenDb());
   }
   try {
     const db = normalizeKitchenDb(JSON.parse(raw));
     isKitchenDbLoaded = true;
-    return db;
+    return openKitchenDb(raw, db);
   } catch (err) {
     console.error("Banco do Kitchen ilegível; gravação travada.", err);
     isKitchenDbLoaded = false; // v3.11: vale também quando relê com a página aberta
@@ -139,7 +145,7 @@ function saveKitchenDb(options = {}) {
   }
   // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
   // se ela não couber, o banco de verdade é gravado mesmo assim
-  if (!tobaStoreDb(KITCHEN_KEY, KITCHEN_BACKUP_KEY, JSON.stringify(kitchenDb))) {
+  if (!tobaDbWrite(KITCHEN_KEY, KITCHEN_BACKUP_KEY, kitchenDb, options)) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }
@@ -238,7 +244,7 @@ async function importKitchenBackup(text) {
   const wasLoaded = isKitchenDbLoaded;
   kitchenDb = normalizeKitchenDb(data);
   isKitchenDbLoaded = true;
-  if (!saveKitchenDb({ silent: true })) { // v3.11: não coube = não diz que restaurou
+  if (!saveKitchenDb({ silent: true, replace: true })) { // v3.11: não coube = não diz que restaurou
     kitchenDb = before;
     isKitchenDbLoaded = wasLoaded;
     return;

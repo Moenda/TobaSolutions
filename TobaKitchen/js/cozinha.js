@@ -111,7 +111,7 @@ function openCookView() {
     recipePlate = live.plate;
     recipeFrom = "dieta";
   }
-  hideUndo();
+  tobaUndoHide();
   tobaAskNotify(); // só por toque: avisar o fim do timer com a tela apagada
   document.querySelectorAll(".container > .app-view").forEach((view) => view.classList.remove("active"));
   document.getElementById("viewCook").classList.add("active");

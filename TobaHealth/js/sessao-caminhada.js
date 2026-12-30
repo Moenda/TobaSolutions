@@ -695,54 +695,26 @@ function saveWalkLive() {
   const data = liveSession.walk;
   const activity = document.getElementById("walk-finish-activity").value === "run" ? "run" : "walk";
   const kmTyped = parseTobaDecimal(document.getElementById("walk-finish-km").value);
-  const minutes = Number(document.getElementById("walk-finish-minutes").value);
-  const calories = Number(document.getElementById("walk-finish-calories").value);
-  const durationMinutes = Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : Math.max(1, Math.round(walkMovingMs(liveSession) / 60000));
   const splits = data.kmAt.map((secs, i) => secs - (data.kmAt[i - 1] || 0)).filter((secs) => secs > 0);
-  const start = new Date(liveSession.startedAt);
-  const workout = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  const track = encodeWalkTrack(data.segs);
+  liveFinishWorkout({
     type: "walking",
     title: WALK_ACTIVITIES[activity].title,
-    date: liveSession.date,
-    durationMinutes,
-    calories: Number.isFinite(calories) && calories > 0 ? calories : null,
+    durationMinutes: Math.round(liveTypedNumber("walk-finish-minutes") || 0) || Math.max(1, Math.round(walkMovingMs(liveSession) / 60000)),
+    calories: liveTypedNumber("walk-finish-calories"),
     distanceKm: kmTyped && kmTyped > 0 ? Math.round(kmTyped * 100) / 100 : null,
-    pushups: null,
-    situps: null,
-    squats: null,
-    sets: null,
-    reps: null,
-    weightKg: null,
     notes: document.getElementById("walk-finish-notes").value.trim(),
     mode: "gps",
     source: "toba",
-    track: encodeWalkTrack(data.segs),
+    ...(track ? { track } : {}),
     splits,
-    startTime: `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`,
-  };
-  if (!workout.track) delete workout.track;
-  liveApplyWatchPending(workout, "walk-watch-pending"); // v2.04: ⌚ mesclar com o relógio
-  healthDb.workouts.push(workout);
-  saveHealthDb();
-  let saved = false;
-  try {
-    saved = (localStorage.getItem(HEALTH_KEY) || "").includes(`"${workout.id}"`);
-  } catch (err) {
-    saved = false;
-  }
-  if (!saved) {
-    healthDb.workouts = healthDb.workouts.filter((item) => item.id !== workout.id);
-    return;
-  }
-  closeTobaModal("walkFinishModal");
-  stopWalkLive();
-  dropLiveSession();
-  stopLiveTicker();
-  tobaPlayerCheck({ reason: `${WALK_ACTIVITIES[activity].title} no histórico ${WALK_ACTIVITIES[activity].icon}` });
-  openModule("viewTraining");
-  openWorkoutView(workout.id);
-  tobaToast(`${WALK_ACTIVITIES[activity].icon} ${WALK_ACTIVITIES[activity].title} no histórico!`);
+  }, {
+    watch: "walk-watch-pending",
+    modal: "walkFinishModal",
+    reason: `${WALK_ACTIVITIES[activity].title} no histórico ${WALK_ACTIVITIES[activity].icon}`,
+    toast: `${WALK_ACTIVITIES[activity].icon} ${WALK_ACTIVITIES[activity].title} no histórico!`,
+    cleanup: stopWalkLive,
+  });
 }
 
 // Saiu do treino (salvou ou descartou): desliga GPS, serviço do APK e mapa

@@ -52,24 +52,14 @@ function bossCommit(change) {
 const bossCopy = () => (healthDb.sleepBoss ? JSON.stringify(healthDb.sleepBoss) : "");
 
 function bossOfferUndo(text, before) {
-  const bar = document.getElementById("bossUndoBar");
-  bar.querySelector("span").textContent = text;
-  bar.hidden = false;
-  bossUi.undo = { before, after: bossCopy() };
-  clearTimeout(bossUi.undoTimer);
-  bossUi.undoTimer = setTimeout(() => { bar.hidden = true; bossUi.undo = null; }, 8000);
-}
-
-function bossUndo() {
-  const u = bossUi.undo;
-  clearTimeout(bossUi.undoTimer);
-  document.getElementById("bossUndoBar").hidden = true;
-  bossUi.undo = null;
-  if (!u || u.after !== bossCopy()) return;
-  const ok = healthCommit((db) => { if (u.before) db.sleepBoss = JSON.parse(u.before); else delete db.sleepBoss; });
-  if (ok && typeof syncRoutineAlerts === "function") syncRoutineAlerts(readRoutineDbRaw());
-  if (ok) tobaSaved();
-  renderBoss();
+  const after = bossCopy();
+  tobaUndo(text, () => {
+    if (after !== bossCopy()) return; // mexeu de novo no meio: esse desfazer já não vale
+    const ok = healthCommit((db) => { if (before) db.sleepBoss = JSON.parse(before); else delete db.sleepBoss; });
+    if (ok && typeof syncRoutineAlerts === "function") syncRoutineAlerts(readRoutineDbRaw());
+    if (ok) tobaSaved();
+    renderBoss();
+  }, { ms: 8000 });
 }
 
 /* ---------------- Passo a passo: teu sono › tua meta › teu treino ---------------- */
@@ -604,7 +594,7 @@ tobaActions({
   bossNeed: (el) => bossSet("need", Number(el.dataset.v)),
   bossPace: (el) => bossSet("pace", Number(el.dataset.v)),
   bossFrom: (el) => bossSet("from", Math.min(1080, Math.max(480, bossUi.from + Number(el.dataset.n)))),
-  bossStart, bossNight, bossRail, bossStep, bossPiece, bossReplay, bossPeek, bossUndo, bossArmor, bossAlerts, bossRestart, bossSetupAlerts: (el) => { bossUi.alerts = el.checked; },
+  bossStart, bossNight, bossRail, bossStep, bossPiece, bossReplay, bossPeek, bossArmor, bossAlerts, bossRestart, bossSetupAlerts: (el) => { bossUi.alerts = el.checked; },
 });
 
 // relogio.js e screen-core.js avisam quando chega dado novo

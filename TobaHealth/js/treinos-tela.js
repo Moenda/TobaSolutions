@@ -11,26 +11,6 @@ const TRAIN_TYPE_COLORS = {
 const trainKg = (kg) => (Number(kg) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 /* ---------------------------------------------------------------------
- * Desfazer (barra de baixo)
- * ------------------------------------------------------------------- */
-let trainUndoFn = null;
-let trainUndoTimer = 0;
-
-function trainOfferUndo(text, fn) {
-  trainUndoFn = fn;
-  document.getElementById("trainUndoText").textContent = text;
-  document.getElementById("trainUndo").hidden = false;
-  clearTimeout(trainUndoTimer);
-  trainUndoTimer = setTimeout(trainHideUndo, 8000);
-}
-
-function trainHideUndo() {
-  clearTimeout(trainUndoTimer);
-  trainUndoFn = null;
-  document.getElementById("trainUndo").hidden = true;
-}
-
-/* ---------------------------------------------------------------------
  * Bora treinar: um quadradinho por treino salvo, com os músculos dele acesos
  * ------------------------------------------------------------------- */
 function routineMuscleMap(routine) {
@@ -206,11 +186,6 @@ function liveDeltaText(entry, index) {
 }
 
 tobaActions({
-  trainUndo: () => {
-    const fn = trainUndoFn;
-    trainHideUndo();
-    if (fn) fn();
-  },
   openRoutineCard: (el) => openRoutineCard(el.dataset.routine),
   openWalkStart: () => openLiveStart("walk"),
   // −5 / −2,5 / +2,5 / +5: mexe na régua do kg sem arrastar

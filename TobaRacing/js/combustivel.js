@@ -399,7 +399,7 @@ async function saveFueling() {
     else racingDb.fuelings.push({ id: racingNewId("f"), ...data, createdAt: Date.now() });
   }, { silent: true });
   if (!saved) return; // a folha fica aberta com tudo que foi digitado
-  hideFuelUndo();
+  tobaUndoHide();
   closeTobaModal("fuelSheet");
   renderFuelScreen();
   // Conquistas da pista no Perfil na hora (toba-player.js nesta página desde v1.56)
@@ -428,37 +428,20 @@ async function offerFuelToBank(data) {
 }
 
 // Apaga na hora e deixa o "Desfazer" por uns segundos.
-let undoFueling = null;
-let undoFuelTimer = null;
-
 function deleteFueling() {
   const item = racingDb.fuelings.find((f) => String(f.id) === fuelInput("fuelId").value);
   if (!item || !racingCommit(() => { racingDb.fuelings = racingDb.fuelings.filter((f) => f !== item); }, { silent: true })) return;
   closeTobaModal("fuelSheet");
   renderFuelScreen();
-  undoFueling = item;
-  fuelInput("undoText").textContent = `Apagou o tanque de ${isoToBrDate(item.date).slice(0, 5)}`;
-  fuelInput("undoBar").hidden = false;
-  clearTimeout(undoFuelTimer);
-  undoFuelTimer = setTimeout(hideFuelUndo, 7000);
-}
-
-function hideFuelUndo() {
-  clearTimeout(undoFuelTimer);
-  undoFueling = null;
-  fuelInput("undoBar").hidden = true;
-}
-
-function undoDeleteFueling() {
-  const item = undoFueling;
-  if (!item || !racingCommit(() => racingDb.fuelings.push(item), { silent: true })) return;
-  hideFuelUndo();
-  renderFuelScreen();
-  tobaSaved("Voltou ✓");
+  tobaUndo(`Apagou o tanque de ${isoToBrDate(item.date).slice(0, 5)}`, () => {
+    if (!racingCommit(() => racingDb.fuelings.push(item), { silent: true })) return false;
+    renderFuelScreen();
+    tobaSaved("Voltou ✓");
+  });
 }
 
 function onRacingDataReplaced() {
-  hideFuelUndo();
+  tobaUndoHide();
   renderFuelScreen();
 }
 
@@ -467,7 +450,6 @@ tobaActions({
   editFueling: (el) => openFuelSheet(racingDb.fuelings.find((f) => String(f.id) === el.dataset.id)),
   saveFueling,
   deleteFueling,
-  undoDeleteFueling,
   pickFuelType: (el) => {
     renderFuelTypeChips(el.dataset.fuel);
     document.querySelector(`.fu-type[data-fuel="${el.dataset.fuel}"]`).focus({ preventScroll: true });

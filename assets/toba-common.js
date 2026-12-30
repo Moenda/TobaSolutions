@@ -487,6 +487,45 @@ function tobaToast(text) {
   tobaToastTimer = setTimeout(() => toast.classList.remove("show"), 1600);
 }
 
+/* ---------------------------------------------------------------------
+ * ↩ Desfazer (v3.28): a barra de baixo de todo app
+ *   tobaUndo("🗑️ Café saiu da lista", () => volta(), { ms });
+ *   tobaUndoHide();   // mudou de tela ou de dia: o desfazer de antes não vale mais
+ * `fn` devolveu false = não deu pra gravar, e a barra volta pra tentar de novo.
+ * O lugar da barra é do CSS da página: <div class="undo-bar wk-undo" id="tobaUndoBar" hidden></div>
+ * (sem ela no HTML, o app cria uma). Uma barra por página: a nova toma o lugar da velha.
+ * ------------------------------------------------------------------- */
+const TOBA_UNDO_MS = 7000;
+let tobaUndoNow = null; // { text, fn, ms }
+let tobaUndoTimer = null;
+
+function tobaUndo(text, fn, { ms = TOBA_UNDO_MS } = {}) {
+  let bar = document.getElementById("tobaUndoBar");
+  if (!bar) {
+    document.body.insertAdjacentHTML("beforeend", '<div class="undo-bar" id="tobaUndoBar" hidden></div>');
+    bar = document.getElementById("tobaUndoBar");
+  }
+  bar.setAttribute("role", "status");
+  bar.innerHTML = `<span>${escapeHtml(text)}</span><button type="button" data-click="tobaUndoRun">Desfazer</button>`;
+  bar.hidden = false;
+  tobaUndoNow = { text, fn, ms };
+  clearTimeout(tobaUndoTimer);
+  tobaUndoTimer = setTimeout(tobaUndoHide, ms);
+}
+
+function tobaUndoHide() {
+  clearTimeout(tobaUndoTimer);
+  tobaUndoNow = null;
+  const bar = document.getElementById("tobaUndoBar");
+  if (bar) bar.hidden = true;
+}
+
+function tobaUndoRun() {
+  const undo = tobaUndoNow;
+  tobaUndoHide();
+  if (undo && undo.fn() === false && !tobaUndoNow) tobaUndo(undo.text, undo.fn, { ms: undo.ms });
+}
+
 // Várias gravações seguidas (digitando o orçamento) viram um aviso só.
 function tobaSaved(text = "Salvo ✓") {
   clearTimeout(tobaSavedTimer);
@@ -537,6 +576,114 @@ function tobaStoreDb(key, backupKey, text) {
     );
   }
   return "nobackup";
+}
+
+/* ---------------------------------------------------------------------
+ * Guarda-banco (v3.28): duas telas abertas não apagam o trabalho uma da outra
+ *   tobaDbOpen(KEY, raw, db, { normalize, sets, whole, once });  // logo depois de ler
+ *   tobaDbWrite(KEY, BACKUP_KEY, db, { replace });               // no lugar do tobaStoreDb
+ * Cada tela guarda o banco na memória. Se outra tela (ou aba) gravou depois que esta
+ * leu, o write junta os dois: o que cada uma pôs, mudou ou apagou. As duas mexeram no
+ * mesmo campo = vale quem gravou por último. O `db` recebido já sai com tudo junto.
+ *   normalize: o "migrador" do app (o que tá gravado pode ser de versão velha)
+ *   sets:  listas sem id que são um saco de valores ("pantry", "shopping.*.checked")
+ *   whole: pedaço que não se mistura, vale inteiro ("screen.days.*")
+ *   once:  { log: (x) => chave } = a mesma coisa marcada nas duas telas entra uma vez só
+ *   replace: true = é pra trocar tudo mesmo (restaurar backup)
+ * Devolve o mesmo do tobaStoreDb. Não gravou = o `db` fica como veio.
+ * Quem grava de FORA do dono lê e grava na mesma hora: segue no tobaStoreDb.
+ * ------------------------------------------------------------------- */
+const TOBA_DB_SEEN = {};
+const TOBA_DB_IDS = ["id", "at", "key", "start"];
+
+function tobaDbOpen(key, raw, db, rules = {}) {
+  TOBA_DB_SEEN[key] = { raw, base: JSON.stringify(db), rules };
+}
+
+// Outra tela gravou depois da última vez que esta leu ou gravou?
+function tobaDbStale(key) {
+  return Boolean(TOBA_DB_SEEN[key]) && localStorage.getItem(key) !== TOBA_DB_SEEN[key].raw;
+}
+
+function tobaDbWrite(key, backupKey, db, { replace = false } = {}) {
+  const seen = TOBA_DB_SEEN[key];
+  const now = localStorage.getItem(key);
+  let merged = null;
+  if (seen && !replace && now !== null && now !== seen.raw) {
+    try {
+      const saved = JSON.parse(now);
+      merged = tobaDbMerge(JSON.parse(seen.base), db, seen.rules.normalize ? seen.rules.normalize(saved) : saved, seen.rules);
+    } catch (err) {
+      console.warn("O que a outra tela gravou não dá pra ler; vale o desta:", err);
+    }
+  }
+  const text = JSON.stringify(merged || db);
+  const stored = tobaStoreDb(key, backupKey, text);
+  if (!stored) return false;
+  if (merged) {
+    Object.keys(db).forEach((k) => { if (!(k in merged)) delete db[k]; });
+    Object.assign(db, JSON.parse(text));
+  }
+  if (seen) Object.assign(seen, { raw: text, base: text });
+  return stored;
+}
+
+// Regra pura: base = como as duas leram; mine = esta tela; theirs = o que tá gravado
+function tobaDbMerge(base, mine, theirs, rules = {}) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const isObj = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+  const at = (list, path) => (list || []).some((p) => {
+    const want = p.split(".");
+    return want.length === path.length && want.every((w, i) => w === "*" || w === path[i]);
+  });
+  // Mescla os itens de duas listas, cada um achado pela chave `of`. A ordem é a desta tela;
+  // o novo da outra entra depois do vizinho que ele tinha lá.
+  const mergeList = (b, m, t, of, join) => {
+    const index = (list) => new Map(list.map((x) => [of(x), x]));
+    const [bs, ms, ts] = [index(b), index(m), index(t)];
+    const out = [];
+    m.forEach((x) => {
+      const k = of(x);
+      if (ts.has(k)) out.push(join(bs.get(k), x, ts.get(k), k));
+      else if (!bs.has(k) || !same(bs.get(k), x)) out.push(x); // novo daqui, ou lá apagou e aqui mudou: fica
+    });
+    let prev = null;
+    t.forEach((x) => {
+      const k = of(x);
+      if (!ms.has(k) && (!bs.has(k) || !same(bs.get(k), x))) out.splice(prev === null ? 0 : out.findIndex((o) => of(o) === prev) + 1, 0, x);
+      if (out.some((o) => of(o) === k)) prev = k;
+    });
+    return out;
+  };
+  const merge = (b, m, t, path) => {
+    if (same(m, t) || same(b, t)) return m;
+    if (same(b, m)) return t;
+    if (at(rules.whole, path)) return m;
+    if (isObj(m) && isObj(t)) {
+      const from = isObj(b) ? b : {};
+      const out = {};
+      new Set([...Object.keys(m), ...Object.keys(t)]).forEach((k) => {
+        const v = merge(from[k], m[k], t[k], [...path, k]);
+        if (v !== undefined) out[k] = v;
+      });
+      return out;
+    }
+    if (!Array.isArray(m) || !Array.isArray(t)) return m === undefined ? t : m; // aqui apagou e lá mudou: fica o de lá
+    const old = Array.isArray(b) ? b : [];
+    if (at(rules.sets, path)) return mergeList(old, m, t, (x) => JSON.stringify(x), (_, x) => x);
+    const id = TOBA_DB_IDS.find((k) => [old, m, t].every((list) => list.every((x) => isObj(x) && x[k] !== undefined && x[k] !== null)
+      && new Set(list.map((x) => String(x[k]))).size === list.length));
+    if (!id) return m;
+    const out = mergeList(old, m, t, (x) => String(x[id]), (x, y, z, k) => merge(x, y, z, [...path, k]));
+    const once = path.length === 1 && rules.once && rules.once[path[0]];
+    if (!once) return out;
+    // Só mexe no repetido que nasceu desta junção: o que já era repetido antes não é apagado
+    const before = new Set(old.map((x) => String(x[id])));
+    const mineIds = new Set(m.map((x) => String(x[id])));
+    const keys = new Set(out.filter((x) => before.has(String(x[id])) || mineIds.has(String(x[id]))).map(once).filter(Boolean));
+    return out.filter((x) => before.has(String(x[id])) || mineIds.has(String(x[id])) || !keys.has(once(x)));
+  };
+  return merge(base, mine, theirs, []);
 }
 
 /* ---------------------------------------------------------------------
@@ -911,7 +1058,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v3.27";
+const TOBA_PATCH_VERSION = "v3.28";
 
 // v2.21: faxina de chave que ninguém lê mais (só apaga, nunca é dado do usuário).
 // toba_mapbox_state = plano B do mapa clássico do Drive (v1.69), sem uso desde v1.70.
@@ -1410,6 +1557,7 @@ function tobaOpenReminder(config) {
 }
 
 tobaActions({
+  tobaUndoRun,
   tobaSaveReminder: async (form) => {
     if (!tobaReminderConfig) return;
     const times = [...new Set([...form.querySelectorAll("#tobaReminderTimes input")].map((input) => input.value).filter(Boolean))].sort();
