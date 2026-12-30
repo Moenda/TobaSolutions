@@ -13,8 +13,6 @@ let recipeServings = 1;
 let recipeFrom = "book"; // pra onde o "‹" da receita volta: book | dieta
 // v2.60: veio do prato do Ozemtoba: { slot, day, g (peso pronto), text ("2 unidades") }
 let recipePlate = null;
-let recipeUndoFn = null;
-let recipeUndoTimer = 0;
 
 /* ---------------------------------------------------------------------
  * Navegação entre as telas da página
@@ -23,29 +21,13 @@ function showKitchenView(id) {
   document.querySelectorAll(".container > .app-view").forEach((view) => view.classList.toggle("active", view.id === id));
   document.getElementById("viewCook").classList.remove("active");
   document.getElementById("pantryDock").hidden = id !== "viewPantry";
-  hideUndo();
+  tobaUndoHide();
   window.scrollTo(0, 0);
 }
 
 /* Desfazer no lugar da pergunta. `fn` devolve true se voltou de verdade. */
 function offerUndo(text, fn) {
-  recipeUndoFn = fn;
-  document.getElementById("undoText").textContent = text;
-  document.getElementById("undoBar").hidden = false;
-  clearTimeout(recipeUndoTimer);
-  recipeUndoTimer = setTimeout(hideUndo, 7000);
-}
-
-function hideUndo() {
-  clearTimeout(recipeUndoTimer);
-  recipeUndoFn = null;
-  document.getElementById("undoBar").hidden = true;
-}
-
-function undoRecipe() {
-  const fn = recipeUndoFn;
-  hideUndo();
-  if (fn && fn()) tobaToast("↩ Desfeito");
+  tobaUndo(text, () => { if (fn()) tobaToast("↩ Desfeito"); });
 }
 
 function openBook() {
@@ -502,7 +484,6 @@ tobaActions({
   openRecipe: (el) => openRecipe(el.dataset.id, { from: "book" }),
   backFromRecipe: () => (recipeFrom === "dieta" ? backToPlate() : openBook()),
   missingToList,
-  undoRecipe,
   backToPlate,
   changeServings: (el) => {
     recipeServings = Math.max(1, Math.min(20, recipeServings + Number(el.dataset.dir)));

@@ -16,8 +16,6 @@ let routineEventAllDayTouched = false;
 let routineEventWhenTouched = false; // escolheu dia ou hora na mão: o texto do nome não manda mais
 let routineEventRead = null; // dia e hora lidos do nome, esperando o toque no botão
 let routineEventPlace = ""; // id do lugar do Toba Places (v3.17), quando o evento veio de lá
-let routineEventUndo = null;
-let routineEventUndoTimer = 0;
 
 const ROUTINE_EVENT_HTML = `
 <div class="toba-modal" id="eventSheet" role="dialog" aria-modal="true" aria-labelledby="eventSheetTitle">
@@ -135,7 +133,7 @@ function openEventSheet(event = null, date = "", at = null) {
   routineEventPlace = event ? event.place || "" : "";
   document.getElementById("eventPlaceLink").hidden = !routineEventPlace;
   document.getElementById("eventPlaceLink").href = `../TobaTurism/TobaTurism-Places.html?lugar=${encodeURIComponent(routineEventPlace)}`;
-  hideEventUndo();
+  tobaUndoHide();
   updateEventForm();
   renderEventRead();
   openTobaModal("eventSheet");
@@ -417,27 +415,8 @@ function deleteRoutineEvent() {
 }
 
 function offerEventUndo(text, fn) {
-  if (!document.getElementById("eventUndoBar")) {
-    document.body.insertAdjacentHTML("beforeend", `<div class="undo-bar ev-undo" id="eventUndoBar" role="status" hidden><span id="eventUndoText"></span><button type="button" data-click="undoRoutineEvent">Desfazer</button></div>`);
-  }
-  routineEventUndo = fn;
-  document.getElementById("eventUndoText").textContent = text;
-  document.getElementById("eventUndoBar").hidden = false;
-  clearTimeout(routineEventUndoTimer);
-  routineEventUndoTimer = setTimeout(hideEventUndo, 7000);
-}
-
-function hideEventUndo() {
-  clearTimeout(routineEventUndoTimer);
-  routineEventUndo = null;
-  const bar = document.getElementById("eventUndoBar");
-  if (bar) bar.hidden = true;
-}
-
-function undoRoutineEvent() {
-  const fn = routineEventUndo;
-  hideEventUndo();
-  if (fn) fn();
+  if (!document.getElementById("tobaUndoBar")) document.body.insertAdjacentHTML("beforeend", '<div class="undo-bar ev-undo" id="tobaUndoBar" hidden></div>');
+  tobaUndo(text, () => { fn(); });
 }
 
 // Texto pronto pro grupo, com o que está na folha agora
@@ -489,6 +468,5 @@ tobaActions({
   touchEventAllDay,
   useEventRead,
   shareRoutineEvent,
-  undoRoutineEvent,
   guessRoutineEvent,
 });

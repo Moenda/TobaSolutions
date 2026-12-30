@@ -747,9 +747,6 @@ function openExpenseModal(id = null, presetDateIso = null) {
 }
 
 // Apaga na hora e deixa o "Desfazer" por uns segundos.
-let undoExpense = null; // { item, index }
-let undoTimer = null;
-
 function deleteExpenseFromModal() {
   const id = document.getElementById("expenseIdInput").value;
   const index = db.transactions.findIndex((t) => String(t.id) === String(id));
@@ -758,26 +755,10 @@ function deleteExpenseFromModal() {
   if (!bankCommit(() => db.transactions.splice(index, 1))) return;
   closeTobaModal("expenseModal");
   tobaSaved(""); // o aviso com Desfazer já diz tudo
-  undoExpense = { item, index };
-  setText("undoText", `Apagou ${formatCurrency(item.amount)} · ${item.description}`);
-  document.getElementById("undoBar").hidden = false;
-  clearTimeout(undoTimer);
-  undoTimer = setTimeout(hideUndo, 7000);
-}
-
-function hideUndo() {
-  clearTimeout(undoTimer);
-  undoExpense = null;
-  document.getElementById("undoBar").hidden = true;
-}
-
-function undoDeleteExpense() {
-  if (!undoExpense) return;
-  const { item, index } = undoExpense;
-  if (bankCommit(() => db.transactions.splice(index, 0, item))) {
-    hideUndo();
+  tobaUndo(`Apagou ${formatCurrency(item.amount)} · ${item.description}`, () => {
+    if (!bankCommit(() => db.transactions.splice(index, 0, item))) return false;
     tobaSaved("Voltou ✓");
-  }
+  });
 }
 
 function toggleCard(cardId) {
@@ -1900,7 +1881,6 @@ tobaActions({
   pickWalletDay,
   guessWhileTyping,
   pickExpenseCategory: () => openCategoryPickerFor(document.getElementById("expenseCategorySelect").value, (id) => setExpenseCategory(id, true)),
-  undoDeleteExpense,
   saveExpense,
   deleteExpenseFromModal,
   saveEditedInstallment,

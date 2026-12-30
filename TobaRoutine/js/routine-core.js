@@ -274,11 +274,17 @@ function normalizeRoutineGarden(db) {
   db.garden = g;
 }
 
+// v3.30: o guarda-banco (toba-common) junta o que outra tela gravou no meio
+function openRoutineDb(raw, db) {
+  tobaDbOpen(ROUTINE_KEY, raw, db, { normalize: normalizeRoutineDb, once: { log: (e) => `${e.taskId}|${e.date}` } });
+  return db;
+}
+
 function loadRoutineDb() {
   const raw = localStorage.getItem(ROUTINE_KEY);
   if (raw === null) {
     isRoutineDbLoaded = true;
-    return createEmptyRoutineDb();
+    return openRoutineDb(null, createEmptyRoutineDb());
   }
   try {
     const db = normalizeRoutineDb(JSON.parse(raw));
@@ -288,7 +294,7 @@ function loadRoutineDb() {
       console.warn("Aviso ao atualizar auto-backup da rotina:", err);
     }
     isRoutineDbLoaded = true;
-    return db;
+    return openRoutineDb(raw, db);
   } catch (err) {
     console.error("Banco do Toba Routine ilegível; gravação travada.", err);
     return createEmptyRoutineDb();
@@ -304,7 +310,7 @@ function saveRoutineDb(options = {}) {
   }
   // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
   // se ela não couber, o banco de verdade é gravado mesmo assim
-  if (!tobaStoreDb(ROUTINE_KEY, ROUTINE_BACKUP_KEY, JSON.stringify(routineDb))) {
+  if (!tobaDbWrite(ROUTINE_KEY, ROUTINE_BACKUP_KEY, routineDb, options)) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }
@@ -336,7 +342,7 @@ async function importRoutineBackup(text) {
   }
   routineDb = data;
   isRoutineDbLoaded = true;
-  saveRoutineDb({ silent: true });
+  saveRoutineDb({ silent: true, replace: true });
   closeDataModal();
   onRoutineDataReplaced();
   showPageMessage("Backup restaurado!", { title: "Tudo de volta", icon: "✅" });

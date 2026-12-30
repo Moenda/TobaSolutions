@@ -110,6 +110,7 @@ function loadDatabase() {
       }
 
       db = parsed;
+      tobaDbOpen(STORAGE_KEY, data, db); // v3.30: guarda-banco (toba-common)
       isDbLoaded = true;
     } catch (e) {
       console.error("Erro crítico ao carregar banco de dados:", e);
@@ -120,6 +121,7 @@ function loadDatabase() {
     }
   } else {
     isDbLoaded = true;
+    tobaDbOpen(STORAGE_KEY, null, db);
     saveDatabase({ silent: true });
   }
 }
@@ -137,7 +139,7 @@ function saveDatabase(options = {}) {
   // O backup é melhor esforço: se ele falhar (por exemplo, por quota),
   // ainda persistimos o banco atual na chave principal. v2.20: tobaStoreDb
   // (toba-common) também tira a cópia se nem o banco couber.
-  if (!tobaStoreDb(STORAGE_KEY, BACKUP_KEY, JSON.stringify(db))) {
+  if (!tobaDbWrite(STORAGE_KEY, BACKUP_KEY, db)) {
     // Sem esse aviso o app parecia ter salvo, e a mudança sumia ao recarregar.
     showPageMessage(
       "Não consegui salvar neste aparelho (memória do navegador cheia?). Baixe um backup em ⚙️ → Dados & Backup antes de continuar.",
@@ -375,4 +377,9 @@ tobaSetupApp({
   exportBackup: exportBankBackup,
   importBackup: importBankBackup,
   resetData: resetBankData,
+});
+
+// v3.30: voltou pelo "voltar" do navegador e outra tela mexeu no banco = abre de novo com o que vale
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && tobaDbStale(STORAGE_KEY)) location.reload();
 });

@@ -1013,7 +1013,7 @@ function deleteWorkout(workoutId) {
   const workout = healthDb.workouts[index];
   if (!healthCommit((db) => db.workouts.splice(index, 1))) return;
   renderWorkoutScreen();
-  trainOfferUndo(`${workout.title || "Treino"} excluído`, () => {
+  tobaUndo(`${workout.title || "Treino"} excluído`, () => {
     if (healthDb.workouts.some((item) => String(item.id) === String(workout.id))) return;
     if (healthCommit((db) => db.workouts.splice(Math.min(index, db.workouts.length), 0, workout))) renderWorkoutScreen();
   });

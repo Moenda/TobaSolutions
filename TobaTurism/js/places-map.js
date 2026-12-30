@@ -30,7 +30,6 @@ const TURISM_LEAFLET_JS = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leafl
 const TURISM_CARTO_KEY = "cb1_4zv2_1_2e88aba5239e1a6ac05ddc60";
 const TURISM_MAP_STYLE_KEY = "toba_turism_map_style"; // "light" | "dark" (conveniência, não é dado)
 
-
 function turismMapStyle() {
   try {
     return localStorage.getItem(TURISM_MAP_STYLE_KEY) === "dark" ? "dark" : "light";
@@ -266,7 +265,7 @@ function turismRegionFromOsm(addr) {
 }
 
 function startPinPlacing(id) {
-  hidePlacesUndo();
+  tobaUndoHide();
   placesMap.placingId = String(id);
   tobaToast("👆 Toca no mapa onde fica");
   renderAll();

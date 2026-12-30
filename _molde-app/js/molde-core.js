@@ -30,16 +30,22 @@ function normalizeMoldeDb(db) {
   return out;
 }
 
+// v3.30: o guarda-banco (toba-common) junta o que outra tela gravou no meio
+function openMoldeDb(raw, db) {
+  tobaDbOpen(MOLDE_KEY, raw, db, { normalize: normalizeMoldeDb });
+  return db;
+}
+
 function loadMoldeDb() {
   const raw = localStorage.getItem(MOLDE_KEY);
   if (!raw) {
     isMoldeDbLoaded = true;
-    return createEmptyMoldeDb();
+    return openMoldeDb(null, createEmptyMoldeDb());
   }
   try {
     const db = normalizeMoldeDb(JSON.parse(raw));
     isMoldeDbLoaded = true;
-    return db;
+    return openMoldeDb(raw, db);
   } catch (err) {
     console.error("Banco do Molde ilegível; gravação travada.", err);
     return createEmptyMoldeDb();
@@ -52,7 +58,7 @@ function saveMoldeDb(options = {}) {
   if (!isMoldeDbLoaded) return false;
   // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
   // se ela não couber, o banco de verdade é gravado mesmo assim
-  if (!tobaStoreDb(MOLDE_KEY, MOLDE_BACKUP_KEY, JSON.stringify(moldeDb))) {
+  if (!tobaDbWrite(MOLDE_KEY, MOLDE_BACKUP_KEY, moldeDb, options)) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }

@@ -259,31 +259,14 @@ async function gardenPourRows(ids) {
 
 /* ---------------- Desfazer ---------------- */
 
-let gardenUndoFn = null;
-let gardenUndoTimer = null;
-
 // fn mexe só no que essa ação pôs ou tirou (nunca volta o jardim inteiro: outra coisa pode ter entrado no meio)
 function gardenOfferUndo(text, fn) {
-  gardenUndoFn = fn;
-  document.getElementById("undoText").textContent = text;
-  document.getElementById("undoBar").hidden = false;
-  clearTimeout(gardenUndoTimer);
-  gardenUndoTimer = setTimeout(hideGardenUndo, 7000);
-}
-
-function hideGardenUndo() {
-  clearTimeout(gardenUndoTimer);
-  gardenUndoFn = null;
-  document.getElementById("undoBar").hidden = true;
-}
-
-function undoGarden() {
-  const fn = gardenUndoFn;
-  hideGardenUndo();
-  if (!fn || !gardenCommit(fn)) return;
-  gardenPouring += 1;
-  tobaToast("↩ Desfeito");
-  gardenRefreshScreens();
+  tobaUndo(text, () => {
+    if (!gardenCommit(fn)) return false;
+    gardenPouring += 1;
+    tobaToast("↩ Desfeito");
+    gardenRefreshScreens();
+  });
 }
 
 /* ---------------- Últimas 4 semanas da planta ---------------- */

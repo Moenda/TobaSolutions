@@ -22,8 +22,6 @@ let oneoffRead = null; // tempo e dia lidos do nome
 let taskDay = toIsoDate(); // dia aberto no quadro
 let taskToday = taskDay;
 let taskDoneAll = false;
-let taskUndoFn = null;
-let taskUndoTimer = 0;
 
 const taskHtml = (id, html) => {
   const box = document.getElementById(id);
@@ -38,7 +36,7 @@ const taskHtml = (id, html) => {
 function changeTask(oneoff, text, change) {
   const id = String(oneoff.id);
   const before = JSON.stringify(oneoff);
-  hideTaskUndo();
+  tobaUndoHide();
   if (!commitOneoffs(change)) return false;
   if (text) offerTaskUndo(text, () => putTaskBack(id, JSON.parse(before)));
   return true;
@@ -51,26 +49,12 @@ function putTaskBack(id, copy) {
 }
 
 function offerTaskUndo(text, fn) {
-  taskUndoFn = fn;
-  document.getElementById("tkUndoText").textContent = text;
-  document.getElementById("tkUndo").hidden = false;
-  clearTimeout(taskUndoTimer);
-  taskUndoTimer = setTimeout(hideTaskUndo, 7000);
-}
-
-function hideTaskUndo() {
-  clearTimeout(taskUndoTimer);
-  taskUndoFn = null;
-  document.getElementById("tkUndo").hidden = true;
-}
-
-function undoTask() {
-  const fn = taskUndoFn;
-  hideTaskUndo();
-  if (!fn || !commitOneoffs(fn)) return;
-  tobaToast("↩ Desfeito");
-  renderTaskPage();
-  tobaPlayerCheck({ silent: true });
+  tobaUndo(text, () => {
+    if (!commitOneoffs(fn)) return false;
+    tobaToast("↩ Desfeito");
+    renderTaskPage();
+    tobaPlayerCheck({ silent: true });
+  });
 }
 
 /* ---------------------------------------------------------------------
@@ -314,7 +298,7 @@ function openOneoffSheet(oneoff = null) {
   oneoffTouched = oneoff ? { time: true, split: true, when: true, emoji: true, deadline: true, edit: true } : {};
   oneoffRead = null;
   renderOneoffGuess("");
-  hideTaskUndo();
+  tobaUndoHide();
   closeTobaModal("oneoffDetail");
   openTobaModal("oneoffSheet");
 }
@@ -521,7 +505,7 @@ function reopenOneoff() {
 
 // Chamado pelo toggleOneoffSession (routine-plan.js) depois de gravar
 function onOneoffSessionToggled(sessionId, { done, finished }) {
-  hideTaskUndo();
+  tobaUndoHide();
   if (document.getElementById("oneoffDetail").classList.contains("active")) renderOneoffDetail();
   renderTaskPage();
   if (done) clearTaskPiece(sessionId, finished);
@@ -546,7 +530,7 @@ function onRoutineDataSaved() {
 
 function onRoutineDataReplaced() {
   syncRoutineAlerts(routineDb);
-  hideTaskUndo();
+  tobaUndoHide();
   renderTaskPage();
   tobaPlayerCheck({ silent: true });
 }
@@ -579,7 +563,6 @@ tobaActions({
     taskDoneAll = true;
     renderTaskPage();
   },
-  undoTask,
   saveOneoff,
   deleteOneoff,
   guessOneoff,

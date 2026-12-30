@@ -880,6 +880,12 @@ function normalizePlayerDb(db) {
   return db;
 }
 
+// v3.30: o guarda-banco (toba-common) junta o que outra tela gravou no meio
+function openPlayerDb(raw, db) {
+  tobaDbOpen(PLAYER_KEY, raw, db, { normalize: normalizePlayerDb, sets: ["seen.achievements", "rpg.golden", "rpg.rgb", "rpg.used"] });
+  return db;
+}
+
 function loadPlayerDb() {
   let raw = null;
   try {
@@ -890,7 +896,7 @@ function loadPlayerDb() {
   if (raw === null) {
     isPlayerDbLoaded = true;
     playerIsNew = true;
-    return createEmptyPlayerDb();
+    return openPlayerDb(null, createEmptyPlayerDb());
   }
   try {
     const db = normalizePlayerDb(JSON.parse(raw));
@@ -900,7 +906,7 @@ function loadPlayerDb() {
       console.warn("Aviso ao atualizar auto-backup do perfil:", err);
     }
     isPlayerDbLoaded = true;
-    return db;
+    return openPlayerDb(raw, db);
   } catch (err) {
     // Ilegível: guarda o texto original (uma cópia por conteúdo) e não grava nada.
     try {
@@ -921,10 +927,10 @@ function loadPlayerDb() {
 
 let playerDb = loadPlayerDb();
 
-function savePlayerDb() {
+function savePlayerDb(options = {}) {
   if (!isPlayerDbLoaded) return false;
   // v2.20: cópia "se der, deu" e, sem espaço, grava sem a cópia (tobaStoreDb no toba-common)
-  if (!tobaStoreDb(PLAYER_KEY, PLAYER_BACKUP_KEY, JSON.stringify(playerDb))) return false;
+  if (!tobaDbWrite(PLAYER_KEY, PLAYER_BACKUP_KEY, playerDb, options)) return false;
   playerIsNew = false;
   return true;
 }

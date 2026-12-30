@@ -1467,78 +1467,47 @@ function saveHomeLive() {
     return;
   }
   const plan = getHomePlan(data.plan);
-  const minutes = Number(document.getElementById("home-minutes").value);
-  const calories = Number(document.getElementById("home-calories").value);
-  const workout = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    type: "home",
-    title: plan ? plan.name : HOME_TYPE_TITLE,
-    date: liveSession.date,
-    durationMinutes: Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : Math.max(1, Math.round(homeMovingMs(liveSession) / 60000)),
-    calories: Number.isFinite(calories) && calories > 0 ? calories : null,
-    distanceKm: null,
-    pushups: null,
-    situps: null,
-    squats: null,
-    sets: null,
-    reps: null,
-    weightKg: null,
-    notes: document.getElementById("home-notes").value.trim(),
-    home: { plan: data.plan, done: { ...data.done } },
-  };
+  const home = { plan: data.plan, done: { ...data.done } };
   // v2.57: 🟣 séries × reps de cada exercício
   if (sets) {
-    workout.home.mode = "sets";
-    workout.home.sets = elasticSetsOf(data);
+    home.mode = "sets";
+    home.sets = elasticSetsOf(data);
   }
   // v2.13: ✋ lado a lado (split = roscas um braço por vez; sides = segundos de cada lado)
-  if (Array.isArray(data.split)) workout.home.split = data.split.slice();
+  if (Array.isArray(data.split)) home.split = data.split.slice();
   const sided = Object.entries(data.sides || {}).filter(([id]) => data.done[id] > 0);
-  if (sided.length) workout.home.sides = Object.fromEntries(sided.map(([id, value]) => [id, { L: value.L || 0, R: value.R || 0 }]));
+  if (sided.length) home.sides = Object.fromEntries(sided.map(([id, value]) => [id, { L: value.L || 0, R: value.R || 0 }]));
   // v2.06: 🟣 elástico: cor, nível e kg de cada exercício + como tava
   const bandIds = Object.keys(data.bands || {}).filter((id) => data.done[id] > 0);
   if (isElasticPlan(data.plan) && bandIds.length) {
-    workout.home.bands = {};
-    workout.home.levels = {};
-    workout.home.kg = {};
+    home.bands = {};
+    home.levels = {};
+    home.kg = {};
     bandIds.forEach((id) => {
-      workout.home.bands[id] = data.bands[id];
-      workout.home.levels[id] = elasticLevel(data.bands[id]);
-      workout.home.kg[id] = elasticKg(data.bands[id]);
+      home.bands[id] = data.bands[id];
+      home.levels[id] = elasticLevel(data.bands[id]);
+      home.kg[id] = elasticKg(data.bands[id]);
     });
-    if (data.feel) workout.home.feel = data.feel;
+    if (data.feel) home.feel = data.feel;
   }
-  // v2.04: horário + ⌚ mesclar com o relógio
-  const startTime = liveStartClock(liveSession.startedAt);
-  if (startTime) workout.startTime = startTime;
-  liveApplyWatchPending(workout, "home-watch-pending");
-  healthDb.workouts.push(workout);
-  saveHealthDb();
-  let saved = false;
-  try {
-    saved = (localStorage.getItem(HEALTH_KEY) || "").includes(`"${workout.id}"`);
-  } catch (err) {
-    saved = false;
-  }
-  if (!saved) {
-    healthDb.workouts = healthDb.workouts.filter((item) => item.id !== workout.id);
-    return;
-  }
-  // Leve demais / pesadão: a próxima já começa uma cor acima / abaixo
-  if (workout.home.feel === "leve" || workout.home.feel === "pesado") {
-    const step = workout.home.feel === "leve" ? 1 : -1;
-    const picks = {};
-    bandIds.forEach((id) => {
-      picks[id] = elasticAtLevel(elasticLevel(data.bands[id]) + step);
-    });
-    elasticStorePicks(picks);
-  }
-  dropLiveSession();
-  stopLiveTicker();
-  tobaPlayerCheck({ reason: "Treino em casa no histórico 🏠" });
-  openModule("viewTraining");
-  openWorkoutView(workout.id);
-  tobaToast("🏠 Treino em casa no histórico!");
+  liveFinishWorkout({
+    type: "home",
+    title: plan ? plan.name : HOME_TYPE_TITLE,
+    durationMinutes: Math.round(liveTypedNumber("home-minutes") || 0) || Math.max(1, Math.round(homeMovingMs(liveSession) / 60000)),
+    calories: liveTypedNumber("home-calories"),
+    notes: document.getElementById("home-notes").value.trim(),
+    home,
+  }, {
+    watch: "home-watch-pending",
+    reason: "Treino em casa no histórico 🏠",
+    toast: "🏠 Treino em casa no histórico!",
+    cleanup: () => {
+      // Leve demais / pesadão: a próxima já começa uma cor acima / abaixo
+      if (home.feel !== "leve" && home.feel !== "pesado") return;
+      const step = home.feel === "leve" ? 1 : -1;
+      elasticStorePicks(Object.fromEntries(bandIds.map((id) => [id, elasticAtLevel(elasticLevel(data.bands[id]) + step)])));
+    },
+  });
 }
 
 /* ---------------------------------------------------------------------

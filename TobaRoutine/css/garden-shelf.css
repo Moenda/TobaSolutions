@@ -581,8 +581,8 @@
 .gd-log-row { padding: 0; }
 
 /* O desfazer aparece por cima da folha aberta também */
-#undoBar { z-index: 1100; }
-body:has(.toba-modal.active) #undoBar { bottom: calc(132px + env(safe-area-inset-bottom)); }
+#tobaUndoBar { z-index: 1100; }
+body:has(.toba-modal.active) #tobaUndoBar { bottom: calc(132px + env(safe-area-inset-bottom)); }
 
 @media (prefers-reduced-motion: reduce) {
   .gp-crown,

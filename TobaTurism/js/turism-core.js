@@ -85,17 +85,23 @@ function normalizeTurismDb(db) {
   return out;
 }
 
+// v3.30: o guarda-banco (toba-common) junta o que outra tela gravou no meio
+function openTurismDb(raw, db) {
+  tobaDbOpen(TURISM_KEY, raw, db, { normalize: normalizeTurismDb });
+  return db;
+}
+
 function loadTurismDb() {
   const raw = localStorage.getItem(TURISM_KEY);
   turismRaw = raw;
   if (!raw) {
     isTurismDbLoaded = true;
-    return createEmptyTurismDb();
+    return openTurismDb(null, createEmptyTurismDb());
   }
   try {
     const db = normalizeTurismDb(JSON.parse(raw));
     isTurismDbLoaded = true;
-    return db;
+    return openTurismDb(raw, db);
   } catch (err) {
     console.error("Banco do Turism ilegível; gravação travada.", err);
     return createEmptyTurismDb();
@@ -111,12 +117,11 @@ function saveTurismDb(options = {}) {
   }
   // v2.20: a cópia de segurança é "se der, deu" (tobaStoreDb no toba-common):
   // se ela não couber, o banco de verdade é gravado mesmo assim
-  const text = JSON.stringify(turismDb);
-  if (!tobaStoreDb(TURISM_KEY, TURISM_BACKUP_KEY, text)) {
+  if (!tobaDbWrite(TURISM_KEY, TURISM_BACKUP_KEY, turismDb, options)) {
     showPageMessage("A memória do navegador encheu e isso não foi salvo. Baixe um backup e libere espaço.", { title: "Não salvou", icon: "💾" });
     return false;
   }
-  turismRaw = text;
+  turismRaw = localStorage.getItem(TURISM_KEY);
   if (typeof onTurismSaved === "function") onTurismSaved(); // 👥 lista junto (places-dupla.js)
   if (!options.silent) tobaSaved();
   return true;
@@ -166,7 +171,7 @@ async function importTurismBackup(text) {
   const wasLoaded = isTurismDbLoaded;
   turismDb = normalizeTurismDb(data);
   isTurismDbLoaded = true;
-  if (!saveTurismDb({ silent: true })) {
+  if (!saveTurismDb({ silent: true, replace: true })) {
     turismDb = before;
     isTurismDbLoaded = wasLoaded;
     return; // já avisou que não coube

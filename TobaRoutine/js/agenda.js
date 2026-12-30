@@ -446,7 +446,7 @@ function bindAgendaDrag() {
 function startAgendaDrag(el, clientY) {
   if (!el.isConnected || document.querySelector(".toba-modal.active")) return;
   const item = { kind: el.dataset.move, id: el.dataset.id, start: Number(el.dataset.start), end: Number(el.dataset.end) };
-  hideEventUndo();
+  tobaUndoHide();
   agendaDrag = { el, item, minute: item.start, grab: clientY - el.getBoundingClientRect().top, y: clientY, frame: 0 };
   el.classList.add("is-lifted");
   if (navigator.vibrate) navigator.vibrate(25);

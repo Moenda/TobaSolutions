@@ -174,7 +174,7 @@ function openPlaceMaps(el) {
  * Folha da lista (nova / editar)
  * ------------------------------------------------------------------- */
 function openListSheet(list, idea = null) {
-  hidePlacesUndo();
+  tobaUndoHide();
   document.getElementById("listIdeasBox").hidden = Boolean(list);
   document.getElementById("listSheetTitle").textContent = list ? "✏️ Editar lista" : "🗂️ Lista nova";
   document.getElementById("listId").value = list ? list.id : "";
@@ -294,7 +294,7 @@ async function deleteList() {
  * Folha do lugar (novo / editar)
  * ------------------------------------------------------------------- */
 function openPlaceSheet(place, prefill = null) {
-  hidePlacesUndo();
+  tobaUndoHide();
   document.getElementById("placeSheetTitle").textContent = place ? "✏️ Editar lugar" : "📍 Lugar novo";
   document.getElementById("placeId").value = place ? place.id : "";
   document.getElementById("placePaste").value = "";

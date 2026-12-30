@@ -278,6 +278,7 @@ firebase/firestore.rules   v2.21: cópia oficial das regras do Firestore publica
 6. **Backups antigos precisam continuar importáveis.** Qualquer mudança de formato tem que passar pelo mesmo normalizador usado no load.
 7. O service worker **nunca** toca no `localStorage`; não mude isso.
 8. **Gravar banco = `tobaStoreDb(CHAVE, CHAVE_AUTO_BACKUP, JSON.stringify(db))`** (toba-common, desde v2.20). A cópia `_AUTO_BACKUP` é "se der, deu" (nunca impede a gravação de verdade); se nem o banco couber, a cópia sai pra abrir espaço e avisa uma vez ("Memória quase cheia"). Devolve `"ok"`, `"nobackup"` ou `false` (não gravou: mostrar o "Não salvou"). Todos os cores (Bank, Health, Routine, Kitchen, Racing, Turism, Drive, Perfil e o `_molde-app`) usam; app novo também. **Quem grava de FORA do dono também** (v2.78: tarefa e compra pela home, "✅ Feito" da notificação, viagem do carro e o hub do Racing): nunca `setItem` direto num `TOBA_*_DB`.
+   **v3.30, guarda-banco:** o dono do banco grava com `tobaDbWrite(CHAVE, COPIA, db)` (que chama o `tobaStoreDb`) e avisa o que leu com `tobaDbOpen(CHAVE, raw, db, regras)`. Se outra tela ou aba gravou no meio, o write **junta** os dois em vez de passar por cima (`tobaDbMerge`, regra pura; `testes/guarda-banco.test.js`). Lista nova no banco: item com `id` já funciona; saco de valores sem id entra em `sets`; pedaço que não pode misturar entra em `whole`. Restaurar backup = `{ replace: true }`. Quem grava de FORA do dono lê e grava na mesma hora e segue no `tobaStoreDb`. Health e Bank também abrem de novo se voltaram pelo "voltar" com banco velho (`tobaDbStale`).
 9. **Nunca cortar lista de dado do usuário com `slice(-N)`** (o Drive cortava as viagens em 500 até a v2.20 e os km/troféus desciam). Limite só em cache/conveniência.
 
 ### 3.2 Chaves do `localStorage`
@@ -540,6 +541,10 @@ Dono: [TobaDiet/js/diet-core.js](TobaDiet/js/diet-core.js) (`dietDb`, trava `isD
 - **Exemplo é sempre fictício** (desde v1.62, pedido do Rafa): placeholder, username de exemplo, texto de ajuda e fantasma usam nomes inventados (Cloba, ClobaMonstro, "a tropa"...), nunca gente de verdade (o Toba é multiplayer: outras pessoas leem). Gon e Killua (os gatos) podem.
 
 ## 6. Como rodar/testar
+
+**↩ Desfazer** (v3.30) = `tobaUndo(texto, fn)` / `tobaUndoHide()` do toba-common, uma barra por página (`#tobaUndoBar`, o lugar é do CSS da página). `fn` que devolve `false` = não gravou, a barra volta. Só a Rotina tem a barrinha própria (`showRoutineUndo`, outro desenho).
+
+**Página nova com o jogador:** o `testes/paginas.test.js` acusa script que falta ou fora de ordem antes do `toba-player.js`, e arquivo fora do `PRECACHE`.
 
 **Testes das regras** (desde v2.78, pasta `testes/`, sem npm): `node --test testes/*.test.js` (Node 22+). O `testes/carregar.js` abre os scripts fora do navegador com um `localStorage` de mentira que tem tamanho máximo. Dado sempre fictício. Mexeu em regra que grava banco? Rode, e ponha o caso novo lá. Fica fora do `PRECACHE`.
 

@@ -507,47 +507,18 @@ function saveStretchLive() {
     return;
   }
   const plan = getStretchPlan(data.plan);
-  const minutes = Number(document.getElementById("stretch-minutes").value);
-  const calories = Number(document.getElementById("stretch-calories").value);
-  const workout = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  liveFinishWorkout({
     type: "stretch",
     title: plan ? plan.name : STRETCH_TYPE_TITLE,
-    date: liveSession.date,
-    durationMinutes: Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : Math.max(1, Math.round(stretchMovingMs(liveSession) / 60000)),
-    calories: Number.isFinite(calories) && calories > 0 ? calories : null,
-    distanceKm: null,
-    pushups: null,
-    situps: null,
-    squats: null,
-    sets: null,
-    reps: null,
-    weightKg: null,
+    durationMinutes: Math.round(liveTypedNumber("stretch-minutes") || 0) || Math.max(1, Math.round(stretchMovingMs(liveSession) / 60000)),
+    calories: liveTypedNumber("stretch-calories"),
     notes: document.getElementById("stretch-notes").value.trim(),
     stretch: { plan: data.plan, held: { ...data.held } },
-  };
-  // v2.04: horário + ⌚ mesclar com o relógio
-  const startTime = liveStartClock(liveSession.startedAt);
-  if (startTime) workout.startTime = startTime;
-  liveApplyWatchPending(workout, "stretch-watch-pending");
-  healthDb.workouts.push(workout);
-  saveHealthDb();
-  let saved = false;
-  try {
-    saved = (localStorage.getItem(HEALTH_KEY) || "").includes(`"${workout.id}"`);
-  } catch (err) {
-    saved = false;
-  }
-  if (!saved) {
-    healthDb.workouts = healthDb.workouts.filter((item) => item.id !== workout.id);
-    return;
-  }
-  dropLiveSession();
-  stopLiveTicker();
-  tobaPlayerCheck({ reason: "Alongamento no histórico 🧘" });
-  openModule("viewTraining");
-  openWorkoutView(workout.id);
-  tobaToast("🧘 Alongamento no histórico!");
+  }, {
+    watch: "stretch-watch-pending",
+    reason: "Alongamento no histórico 🧘",
+    toast: "🧘 Alongamento no histórico!",
+  });
 }
 
 /* ---------------------------------------------------------------------

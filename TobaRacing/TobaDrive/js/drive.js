@@ -376,26 +376,11 @@ function clearRecent() {
 // v3.26: apagou? dá pra desfazer por uns segundos (no lugar do "tem certeza?").
 // keys = { lista do driveDb: como ela estava }
 function driveUndoBar(text, keys, after) {
-  const bar = document.getElementById("driveUndoBar");
-  bar.querySelector("span").textContent = text;
-  bar.hidden = false;
-  clearTimeout(nav.undoTimer);
-  nav.undo = { keys, after };
-  nav.undoTimer = setTimeout(() => {
-    bar.hidden = true;
-    nav.undo = null;
-  }, 7000);
-}
-
-function driveUndo() {
-  const u = nav.undo;
-  nav.undo = null;
-  clearTimeout(nav.undoTimer);
-  document.getElementById("driveUndoBar").hidden = true;
-  if (!u) return;
-  Object.assign(driveDb, u.keys);
-  saveDriveDb({ silent: true });
-  u.after();
+  tobaUndo(text, () => {
+    Object.assign(driveDb, keys);
+    saveDriveDb({ silent: true });
+    after();
+  });
 }
 
 /* ---------------------------------------------------------------------
@@ -2241,7 +2226,6 @@ tobaActions({
   goPlace,
   openPlacesList,
   clearRecent,
-  driveUndo,
   addFavHere,
   goUsual,
   tellArrival,

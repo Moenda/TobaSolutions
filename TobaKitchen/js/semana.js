@@ -14,8 +14,6 @@ let pickDate = weekToday;
 let pickMeal = "almoco";
 let pickQuery = "";
 let entryId = null;
-let weekUndoFn = null;
-let weekUndoTimer = 0;
 let weekRolling = 0; // sorteio em andamento (cada um novo cancela o anterior)
 
 const weekCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -190,25 +188,11 @@ function weekSlide(dir) {
 }
 
 function offerUndo(text, fn) {
-  weekUndoFn = fn;
-  document.getElementById("undoText").textContent = text;
-  document.getElementById("undoBar").hidden = false;
-  clearTimeout(weekUndoTimer);
-  weekUndoTimer = setTimeout(hideUndo, 7000);
-}
-
-function hideUndo() {
-  clearTimeout(weekUndoTimer);
-  weekUndoFn = null;
-  document.getElementById("undoBar").hidden = true;
-}
-
-function undoWeek() {
-  const fn = weekUndoFn;
-  hideUndo();
-  if (!fn || !kitchenCommit(fn)) return;
-  renderWeek();
-  tobaToast("↩ Desfeito");
+  tobaUndo(text, () => {
+    if (!kitchenCommit(fn)) return false;
+    renderWeek();
+    tobaToast("↩ Desfeito");
+  });
 }
 
 /* ---------------------------------------------------------------------
@@ -221,7 +205,7 @@ function openPicker(date, meal) {
   pickQuery = "";
   document.getElementById("pickerSearch").value = "";
   weekSelect(date);
-  hideUndo();
+  tobaUndoHide();
   renderWeek();
   renderPicker();
   openTobaModal("pickerSheet");
@@ -412,7 +396,7 @@ function openEntry(id) {
   if (!entry) return;
   entryId = entry.id;
   weekSelect(entry.date);
-  hideUndo();
+  tobaUndoHide();
   renderWeek();
   renderEntry();
   openTobaModal("entrySheet");
@@ -574,7 +558,7 @@ function goToRecipePage(params) {
  * ------------------------------------------------------------------- */
 function moveWeek(dir) {
   weekRolling += 1;
-  hideUndo();
+  tobaUndoHide();
   weekSelect(kitchenAddDays(weekDay, 7 * dir));
   if (weekMonday === kitchenWeekMonday(weekToday)) weekDay = weekToday; // voltou pra semana de hoje = abre no hoje
   renderWeek();
@@ -590,7 +574,7 @@ function goToday() {
 }
 
 function onKitchenDataReplaced() {
-  hideUndo();
+  tobaUndoHide();
   renderWeek();
 }
 
@@ -640,7 +624,6 @@ tobaActions({
   setEntryServings: (el) => setEntryServings(Number(el.dataset.dir)),
   toggleDone: (el) => toggleDone(el.dataset.id || entryId),
   removeEntry,
-  undoWeek,
   cookEntry: (el) => {
     const entry = findEntry(el.dataset.id || entryId);
     if (entry) goToRecipePage({ cook: entry.recipeId, plan: entry.id, s: entry.servings });

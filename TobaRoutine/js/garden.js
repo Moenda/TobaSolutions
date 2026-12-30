@@ -506,7 +506,7 @@ async function deleteGardenPlant(el) {
     g.feeds = oldFeeds;
     return;
   }
-  hideGardenUndo(); // o desfazer de antes podia falar dela
+  tobaUndoHide(); // o desfazer de antes podia falar dela
   gardenSetPhoto(plant.id, ""); // 📸 a foto vai junto
   closeTobaModal("gardenBye");
   closeTobaModal("gardenDetail");
@@ -686,7 +686,7 @@ async function resetGardenTest() {
     g.feeds = oldFeeds;
     return;
   }
-  hideGardenUndo();
+  tobaUndoHide();
   localStorage.removeItem(GARDEN_PHOTO_KEY); // 📸 as fotos vão junto
   ["gardenDetail", "gardenGrave"].forEach((id) => closeTobaModal(id));
   tobaToast("🧹 Jardim zerado. Bora plantar de verdade 🌱");
@@ -995,7 +995,7 @@ function onRoutineDataSaved() {
 
 function onRoutineDataReplaced() {
   syncRoutineAlerts(routineDb);
-  hideGardenUndo();
+  tobaUndoHide();
   gardenRefreshScreens();
 }
 
@@ -1018,7 +1018,6 @@ tobaActions({
   waterGardenPlant,
   waterGardenAll,
   pickGardenDay,
-  undoGarden,
   openGardenCheck,
   gardenCheckAnswer,
   deleteGardenLog,

@@ -291,52 +291,25 @@ function openSaitamaLiveFinish() {
 
 function finishSaitamaLiveSession() {
   const data = liveSession.saitama;
-  const calories = Number(document.getElementById("live-calories").value);
   if (!getSaitamaLiveTotal(data)) {
     showPageMessage("Conte pelo menos uma leva (toque num quadrado). Correu ou caminhou? Isso entra como treino de Caminhada / Corrida. Se quiser jogar este fora, use Cancelar treino.", { title: "Nada pra salvar" });
     return;
   }
-  const workout = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  liveFinishWorkout({
     type: "saitama",
     title: SAITAMA_LIVE_TITLE,
-    date: liveSession.date,
     durationMinutes: Math.max(1, Math.round((Date.now() - liveSession.startedAt) / 60000)),
-    calories: Number.isFinite(calories) && calories > 0 ? calories : null,
-    distanceKm: null, // v1.50: km vão num treino de Caminhada / Corrida
-    pushups: data.pushups || null,
+    calories: liveTypedNumber("live-calories"),
+    pushups: data.pushups || null, // v1.50: km vão num treino de Caminhada / Corrida
     situps: data.situps || null,
     squats: data.squats || null,
-    sets: null,
-    reps: null,
-    weightKg: null,
     notes: document.getElementById("live-notes").value.trim(),
-  };
-  // v2.04: horário + ⌚ mesclar com o relógio (igual a força)
-  const startTime = liveStartClock(liveSession.startedAt);
-  if (startTime) workout.startTime = startTime;
-  liveApplyWatchPending(workout, "live-watch-pending");
-  healthDb.workouts.push(workout);
-  saveHealthDb();
-
-  // Só descarta o treino em andamento se o histórico gravou de verdade.
-  let saved = false;
-  try {
-    saved = (localStorage.getItem(HEALTH_KEY) || "").includes(`"${workout.id}"`);
-  } catch (err) {
-    saved = false;
-  }
-  if (!saved) {
-    healthDb.workouts = healthDb.workouts.filter((item) => item.id !== workout.id);
-    return;
-  }
-  closeTobaModal("liveFinishModal");
-  dropLiveSession();
-  stopLiveTicker();
-  tobaPlayerCheck({ reason: "Treino do Saitama no histórico 👊" });
-  openModule("viewTraining"); // o ‹ da página do treino volta pra Treinos
-  openWorkoutView(workout.id);
-  tobaToast("👊 Treino do Saitama no histórico!");
+  }, {
+    watch: "live-watch-pending",
+    modal: "liveFinishModal",
+    reason: "Treino do Saitama no histórico 👊",
+    toast: "👊 Treino do Saitama no histórico!",
+  });
 }
 
 tobaActions({
