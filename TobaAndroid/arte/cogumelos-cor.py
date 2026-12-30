@@ -4,10 +4,15 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter as G, map_coordinates, zoom
 ch={}
 for k_,v in OpenEXR.File(sys.argv[1],separate_channels=True).parts[0].channels.items(): ch[k_]=v.pixels.astype(np.float32)
+if len(sys.argv)>4: # REMENDO: pedaço renderizado de novo por cima do inteiro (arquivo x0,y0)
+    _f,_x,_y=sys.argv[4].split(','); _x,_y=int(_x),int(_y)
+    for k_,v in OpenEXR.File(_f,separate_channels=True).parts[0].channels.items():
+        q=v.pixels.astype(np.float32); ch[k_]=ch[k_].copy() if k_ in ch else np.zeros_like(ch['alfa.V']); _h,_w=q.shape; _m=np.clip(np.minimum(np.minimum(np.arange(_h),_h-1-np.arange(_h))[:,None],np.arange(_w)[None])/45,0,1).astype(np.float32); z_=ch[k_][_y:_y+_h,_x:_x+_w]; ch[k_][_y:_y+_h,_x:_x+_w]=z_*(1-_m)+q*_m
 def cam(n): return np.stack([ch[f'{n}.{c}'] for c in 'RGB'],-1)
 A=np.clip(ch.get('alfa.V',ch.get('alfa.X',ch.get('alfa.R'))),0,1); H,W=A.shape; k=W/1440
 lum=lambda n: cam(n).mean(-1)
 ceu,cheio,casa,brilho=[lum(n) for n in ('ceu','cheio','casa','brilho')]
+PELO=1+(cam('pelo') if 'pelo.R' in ch else 0) # cor do Gon e do Killua
 D=np.clip(cam('dist'),0,1); passa=D[...,0]; longe=D[...,1]+1-A; fundo=np.clip(D[...,2]+1-A,0,1)
 yy,xx=np.mgrid[0:H,0:W].astype(np.float32); u=xx/W; v=yy/H
 rng=np.random.default_rng(5)
@@ -50,6 +55,8 @@ for nome in (sys.argv[3].split(',') if len(sys.argv)>3 else LUZ):
     AR=(ar[...,None]*(tom*(1-.6*quente)+cl*.6*quente)*1.15)
     som=cs*(1-.65*mix)+a2*.9*mix
     im=2.3*(ceu*(.62+.5*longe))[...,None]*som+2.0*(cheio*(.32+.85*longe))[...,None]*cc+1.0*casa[...,None]*ca+1.1*brilho[...,None]*cb
+    if 'gatos.R' in ch: im+=1.2*lum('gatos')[...,None]*(hx('ffe9cf' if nome in ('manha','tarde') else 'eaf0ee' if nome=='dia' else 'c3d2f2'))
+    im=im*PELO
     n=nev[...,None]; im=im*(1-n)+AR*n*(1-.45*meio[...,None])
     im+=raio[...,None]*(tom*.6+cl*.4)*.55*(.05+.95*longe-.55*meio)[...,None]
     im+=baixa[...,None]*tom*.35

@@ -92,7 +92,13 @@ def mat(name,base,rough=.7,bump=.4,scale=8,moss=0,emit=0,stretch=1,var=.4,spec=.
 BARK=mat('casca',.15,.85,.9,7,moss=.34,stretch=5); VINE=mat('cipo',.10,.8,.3,20); GROUND=mat('chao',.11,.95,1,6,moss=.26)
 STONE=mat('pedra',.20,.38,.8,5,moss=.0,spec=.6); GRASS=mat('grama',.26,.6,0,3); FERN=mat('samambaia',.24,.6,0,3)
 CAP=mat('chapeu',.22,.42,.5,5,spec=.5,var=.55,trans=.1); WART=mat('pinta',.9,.7,.5,20); STEM=mat('pe',.42,.75,.6,9,stretch=9,var=.35); GILL=mat('lamela',.38,.8,0,9)
-CAT=mat('gato',.014,.5,.25,60,spec=.5); GLOW=mat('brilho',.5,.6,0,9,emit=7); LAMP=mat('janela',.5,.5,0,9,emit=9); WOOD=mat('madeira',.16,.8,.8,9,stretch=6)
+CAT=mat('gato',.014,.5,.25,60,spec=.5); 
+def pelagem(m):
+    # a luz sai em cinza (claro/escuro do pelo) e a cor vai numa camada à parte, 'pelo', que o cor.py multiplica
+    n=m.node_tree.nodes; l=m.node_tree.links; p=n['Principled BSDF']
+    at=n.new('ShaderNodeAttribute'); at.attribute_name='tom'; bw=n.new('ShaderNodeSeparateColor'); l.new(at.outputs['Alpha'],p.inputs['Base Color'])
+    ao=n.new('ShaderNodeOutputAOV'); ao.aov_name='pelo'; l.new(at.outputs['Color'],ao.inputs[0]); n.remove(bw); return m
+pelagem(CAT); GLOW=mat('brilho',.5,.6,0,9,emit=7); LAMP=mat('janela',.5,.5,0,9,emit=9); WOOD=mat('madeira',.16,.8,.8,9,stretch=6)
 
 # ---------- cogumelo ----------
 def mush(name,h,R,dome=.6,seg=96,spots=0,gills=90,bend=.0,sw=.13,foot=1.8,glow=False,ring=True,flat=1.0,wave=.03,link=False,capm=None):
@@ -304,7 +310,41 @@ for _ in range(330):
     put(ferns[rng.integers(4)],x,y,float(gz(x,y))-.03,rr(.5,1.25)*min(1,.35+y*.09),rr(0,6.28),rr(0,.25),rr(0,6))
 
 # ---------- Gon e Killua, de costas, na pedra ----------
-def cat(x,y,z,s,tail,look,rz):
+def mistura(a,b,k): return a+(b-a)*np.clip(k,0,1)[...,None]
+def risco(x,larg=.5): # 1 no meio da listra, 0 fora, com borda macia
+    c=np.abs(((x+.5)%1)-.5)*2; return np.clip((larg-c)/.22+.5,0,1)
+def base(c,p): return np.broadcast_to(np.array(c),p.shape)
+GOLA=.555 # altura do pescoço
+def cor_gon(p,q,t): # tigrado: marrom e bege com risco preto, costas escuras, gola bege, cauda de pluma preta
+    x,y,z=p.T; ax=np.abs(x); w=fbm(x*7+3,y*7,z*7,3); w2=fbm(x*26,y*26,z*15+5,2)
+    marrom=(.23,.140,.078); bege=(.50,.36,.225); preto=(.026,.019,.014)
+    c=mistura(base(marrom,p),np.array(bege),.28+1.5*w+.5*w2)
+    if q==0:
+        k=risco(z*11.5+ax*4.2+w*1.7,.50)*np.clip((ax-.02)/.03,0,1)*np.clip(.95+1.5*w2,.35,1)       # riscos quebrados descendo pelo lado
+        k=np.maximum(k,np.clip((.052+.05*w+.03*w2-ax)/.03,0,1)*np.clip((GOLA-.04-z)/.05,0,1)*.92)      # costas escuras
+        g=np.exp(-((z-GOLA)/.055)**2); c=mistura(c,np.array(bege),g*.75); k=k*(1-.72*g)
+        k=np.maximum(k,risco(x*19+w,.36)*np.clip((z-.585)/.03,0,1)*.9)
+    elif q==1:
+        k=risco(x*22+w*.9,.50)*np.clip((z-.735)/.04,0,1)*np.clip((.115-ax)/.02,0,1)                    # riscos do cocuruto
+        k=np.maximum(k,risco(z*15+ax*8+w,.36)*np.clip((ax-.085)/.03,0,1)*.8); c=mistura(c,np.array(bege),np.clip((.735-z)/.05,0,1)*.6)
+    elif q in (2,3): c=mistura(base((.25,.175,.115),p),np.array(bege),np.clip(1-np.abs(t-.35)*4,0,1)*.4); k=np.clip((t-.66)*2,0,.6)
+    else: k=np.clip(np.maximum(risco(t*7.5+w*.5,.55)*.85,(t-.35)*2.0),0,1); c=mistura(c,np.array((.36,.33,.30)),.35+w2)
+    return mistura(c,np.array(preto),k*.95)
+def cor_killua(p,q,t): # guaxinim: gola branca, manto cinza acastanhado fumê, orelha e cauda escuras
+    x,y,z=p.T; ax=np.abs(x); w=fbm(x*6+9,y*6,z*6,3); w2=fbm(x*30,y*30,z*9+5,2)
+    creme=(.80,.755,.70); cinza=(.125,.111,.103); escuro=(.055,.047,.043)
+    if q==0:
+        m=np.clip((.185-ax+w*.12)/.10,0,1)*np.clip((GOLA-.025-z+w*.05)/.03,0,1); c=mistura(base(creme,p),np.array(cinza),m*(.86+.8*w2)+.04)
+        k=np.exp(-((z-.475+.25*ax)/.030)**2)*np.clip((.13-ax+w*.06)/.05,0,1)*.80                      # mancha escura no ombro
+        k=np.maximum(k,np.clip((.055-ax+w*.05)/.05,0,1)*np.clip((.46-z)/.05,0,1)*(.38+.9*w2))            # fumê na espinha
+        k=np.maximum(k,risco(z*13+ax*5+w,.36)*np.clip((.24-z)/.06,0,1)*np.clip((ax-.09)/.04,0,1)*.38)  # risquinho apagado na anca
+        return mistura(c,np.array(escuro),np.clip(k,0,.9))
+    if q==1:
+        c=mistura(base(creme,p),np.array((.42,.385,.35)),np.clip((z-.745+w*.05)/.04,0,1)*.85); k=risco(x*21+w*.8,.40)*np.clip((z-.745)/.04,0,1)*np.clip((.105-ax)/.02,0,1)*.72
+        return mistura(c,np.array(escuro),k)
+    if q in (2,3): return mistura(base((.27,.235,.21),p),np.array(escuro),np.clip(np.abs(t-.35)*1.7-.15,0,.75))
+    return mistura(base((.17,.142,.125),p),np.array(escuro),.45+t*.8+.5*w2)
+def cat(x,y,z,s,tail,look,rz,pinta):
     # perfil de gato sentado: anca larga, ombro, pescoço curto e cabeça com bochecha
     zz=np.array([0,.03,.10,.20,.32,.44,.54,.62,.68]); wx=np.array([.02,.17,.225,.225,.19,.155,.135,.112,.09]); wy=np.array([.02,.20,.25,.24,.20,.165,.14,.115,.09]); oy=np.array([0,0,0,.01,.04,.08,.10,.11,.12])
     t=np.linspace(0,.68,60); a=np.linspace(0,2*np.pi,72,endpoint=False)[:,None]
@@ -318,32 +358,35 @@ def cat(x,y,z,s,tail,look,rz):
     ch=1+.12*np.exp(-((b-1.95)/.45)**2)*np.abs(np.cos(a))**2  # bochecha
     parts.append(H+np.stack([np.cos(a)*np.sin(b)*.148*ch,np.sin(a)*np.sin(b)*.125,np.cos(b)*np.ones_like(a)*.118],-1))
     for sg in (-1,1): # focinho não aparece de costas; orelha em concha
-        e0=H+np.array([sg*.088,-.01,.062]); tip=e0+np.array([sg*.045,-.015,.165]); u=np.linspace(0,1,24)[None]
+        e0=H+np.array([sg*.088,-.01,.062]); tip=e0+np.array([sg*.050,-.015,.190]); u=np.linspace(0,1,24)[None]
         c=e0*(1-u[...,None])+tip*u[...,None]; rad=.072*(1-u)**.72+.0015
         parts.append(c+np.stack([np.cos(a)*rad,np.sin(a)*rad*.42-.02*np.cos(a)**2*(1-u),np.zeros_like(rad*a)-np.abs(np.cos(a))*.02*(1-u)],-1))
-    P=smooth(tail,70); T=Pack(); tube(T,P,np.interp(np.linspace(0,1,70),[0,.3,.8,1],[.045,.052,.046,.018]),24); parts.append(T.v[0].reshape(24,70,3))
-    body=Pack(); fur=Pack()
+    P=smooth(tail,70); T=Pack(); tube(T,P,np.interp(np.linspace(0,1,70),[0,.3,.8,1],[.045,.058,.056,.022]),24); parts.append(T.v[0].reshape(24,70,3))
+    body=Pack(); fur=Pack(); cb=[]; cf=[]
     for q,p in enumerate(parts):
-        nu,nv,_=p.shape; body.add(p,grid(nu,nv))
+        nu,nv,_=p.shape; body.add(p,grid(nu,nv)); tv=np.broadcast_to(np.linspace(0,1,nv)[None],(nu,nv)).ravel(); cp=pinta(p.reshape(-1,3),q,tv); cb.append(cp*.8)
         du=np.roll(p,-1,0)-np.roll(p,1,0); dv=np.gradient(p,axis=1); n=np.cross(du,dv); n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9
         cen=p.mean(0,keepdims=True); n*=np.sign((n*(p-cen)).sum(-1).mean())
         flow=-dv/(np.linalg.norm(dv,axis=-1,keepdims=True)+1e-9) if q==0 else dv/(np.linalg.norm(dv,axis=-1,keepdims=True)+1e-9)
-        area=np.linalg.norm(du,axis=-1)*np.linalg.norm(dv,axis=-1); w=(area/area.sum()).ravel(); N=int([26000,11000,2200,2200,9000][q]*max(Q,.6)); k=rng.choice(nu*nv,N,p=w)
-        p0=p.reshape(-1,3)[k]+rng.normal(0,.003,(N,3)); nn=n.reshape(-1,3)[k]; fl=flow.reshape(-1,3)[k]; L=(rng.uniform(.6,1.25,N)*[.040,.030,.016,.016,.050][q])[:,None]
+        area=np.linalg.norm(du,axis=-1)*np.linalg.norm(dv,axis=-1); w=(area/area.sum()).ravel(); N=int([30000,12000,2600,2600,17000][q]*max(Q,.6)); k=rng.choice(nu*nv,N,p=w)
+        p0=p.reshape(-1,3)[k]+rng.normal(0,.003,(N,3)); nn=n.reshape(-1,3)[k]; fl=flow.reshape(-1,3)[k]; L=(rng.uniform(.6,1.25,N)*[.042,.030,.016,.016,.092][q]*(1+.7*np.exp(-((p0[:,2]-GOLA)/.06)**2)*(q==0)))[:,None]
         d1=nn*.62+fl*.9+rng.normal(0,.16,(N,3)); d1/=np.linalg.norm(d1,axis=1,keepdims=True); d2=nn*.22+fl+rng.normal(0,.12,(N,3))-np.array([0,0,.15]); d2/=np.linalg.norm(d2,axis=1,keepdims=True)
         side=np.cross(d1,nn+1e-6); side/=np.linalg.norm(side,axis=1,keepdims=True)+1e-9; ww=.0016
         a0=p0; a1=p0+d1*L*.55; a2=a1+d2*L*.55; v=np.stack([a0-side*ww,a0+side*ww,a1-side*ww*.8,a1+side*ww*.8,a2-side*ww*.15,a2+side*ww*.15],1)
+        cs=pinta(p0,q,tv[k])*rng.normal(1,.16,(N,1)).clip(.55,1.5); cf.append((cs[:,None]*np.array([.78,.78,1,1,1.3,1.3])[None,:,None]).reshape(-1,3))
         fur.add(v,(np.array([[0,1,3,2],[2,3,5,4]])[None]+np.arange(N)[:,None,None]*6).reshape(-1,4))
     for sg in (-1,1): # bigode aparecendo dos lados
         for i in range(5):
-            o=H+np.array([sg*.10,.09,-.035-.008*i]); u=np.linspace(0,1,10); tube(fur,np.stack([o[0]+sg*u*.16,o[1]+.02*u,o[2]+(.045-.028*i)*u-.03*u*u],-1),.0011*(1-.8*u),4)
-    for pk,nm in ((body,'gato'),(fur,'pelo')):
-        o=pk.make(nm,CAT); o.location=(x,y,z); o.scale=(s,)*3; o.rotation_euler=(0,0,rz)
+            o=H+np.array([sg*.10,.09,-.035-.008*i]); u=np.linspace(0,1,10); tube(fur,np.stack([o[0]+sg*u*.16,o[1]+.02*u,o[2]+(.045-.028*i)*u-.03*u*u],-1),.0011*(1-.8*u),4); cf.append(np.full((40,3),.55))
+    for pk,nm,cc in ((body,'gato',cb),(fur,'pelo',cf)):
+        o=pk.make(nm,CAT); cc=np.concatenate(cc); y_=cc.mean(1,keepdims=True); assert len(cc)==len(o.data.vertices)
+        o.data.attributes.new('tom','FLOAT_COLOR','POINT').data.foreach_set('color',np.concatenate([cc/y_-1,y_],1).astype(np.float32).ravel())
+        o.location=(x,y,z); o.scale=(s,)*3; o.rotation_euler=(0,0,rz)
 CX,CY=1.18,8.3; cz=float(gz(CX,CY))
 rock=put(stones[3],CX,CY,cz+.10,1.0,.2); rock.scale=(1.75,1.5,2.7); rock.data=rock.data.copy(); rock.data.materials.clear(); rock.data.materials.append(BARK)
 top=cz+.42
-cat(CX-.27,CY,top,1.0,[[-.02,-.20,.05],[-.20,-.29,.03],[-.33,-.24,.05],[-.37,-.16,.13],[-.31,-.13,.20]],1,-.12)
-cat(CX+.30,CY+.03,top,.84,[[.0,-.19,.05],[.16,-.30,.03],[.27,-.33,-.05],[.30,-.34,-.20],[.24,-.34,-.33],[.29,-.34,-.42]],-1,.2)
+cat(CX-.27,CY,top,1.0,[[-.02,-.20,.05],[-.20,-.29,.03],[-.33,-.24,.05],[-.37,-.16,.13],[-.31,-.13,.20]],1,-.12,cor_gon)
+cat(CX+.30,CY+.03,top,.84,[[.0,-.19,.05],[.16,-.30,.03],[.27,-.33,-.05],[.30,-.34,-.20],[.24,-.34,-.33],[.29,-.34,-.42]],-1,.2,cor_killua)
 
 # ---------- luz ----------
 def lamp(kind,loc,to,power,size,group,**k):
@@ -353,10 +396,15 @@ def lamp(kind,loc,to,power,size,group,**k):
     else: d.shadow_soft_size=size
     o=bpy.data.objects.new(group,d); COL.objects.link(o); o.location=loc; o.rotation_euler=(Vector(to)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); o.lightgroup=group; return o
 VL=S.view_layers[0]
-for g in ('ceu','cheio','casa','brilho'): VL.lightgroups.add(name=g)
+for g in ('ceu','cheio','casa','brilho','gatos'): VL.lightgroups.add(name=g)
 lamp('SUN',(3.0,40,26),(0,4,0),5.0,.09,'ceu'); lamp('AREA',(2,36,15),(1,6,1),9000,14,'ceu')
 lamp('AREA',(1.5,11,17),(1.2,12,0),1500,7,'cheio'); lamp('AREA',(-3,-3,7),(1,12,2),260,4,'cheio')
 lamp('POINT',(HX-.05,HY-2.5,hz+1.0),(0,0,0),90,.3,'casa'); lamp('POINT',(HX-.1,HY-1.7,hz+3.4),(0,0,0),22,.15,'casa')
+# luz neutra que só pega nos gatos: sem ela a mata pinta tudo de uma cor e o pelo some
+gl=lamp('AREA',(-1.1,3.2,4.6),(1.2,8.3,1.3),95,1.6,'gatos'); so=bpy.data.collections.new('so_gatos')
+for o in COL.objects:
+    if o.type=='MESH' and o.data.materials[:1]==[CAT]: so.objects.link(o)
+gl.light_linking.receiver_collection=so
 lamp('AREA',(.9,10,5.5),(-2,6.2,3),70,2.5,'ceu'); lamp('AREA',(.4,11,5.5),(2.6,7.9,3),50,2.5,'ceu')
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.035; w.lightgroup='cheio'
 for o in COL.objects:
@@ -367,7 +415,7 @@ cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); COL.objects.lin
 S.render.engine='CYCLES'; C=S.cycles; C.samples=SPP; C.use_adaptive_sampling=True; C.adaptive_threshold=.02; C.max_bounces=5; C.diffuse_bounces=3; C.use_denoising=False; C.caustics_reflective=C.caustics_refractive=False; C.sample_clamp_indirect=4
 S.render.resolution_x=W; S.render.resolution_y=round(W*3120/1440); S.render.film_transparent=True; S.render.threads_mode='AUTO'; S.render.use_persistent_data=False
 # distância suavizada junto com a imagem (R: quanto a névoa deixa passar, G: 0 perto e 1 longe, B: fundo)
-VL.use_pass_normal=False; VL.cycles.denoising_store_passes=True; av=VL.aovs.add(); av.name='dist'; av.type='COLOR'
+VL.use_pass_normal=False; VL.cycles.denoising_store_passes=True; av=VL.aovs.add(); av.name='dist'; av.type='COLOR'; av=VL.aovs.add(); av.name='pelo'; av.type='COLOR'
 for m in bpy.data.materials:
     n=m.node_tree.nodes; l=m.node_tree.links; cd=n.new('ShaderNodeCameraData'); ao=n.new('ShaderNodeOutputAOV'); ao.aov_name='dist'; cb=n.new('ShaderNodeCombineColor')
     def mt(op,a,b,clamp=False):
@@ -380,9 +428,9 @@ for m in bpy.data.materials:
     l.new(mt('EXPONENT',mt('MULTIPLY',mt('MAXIMUM',mt('SUBTRACT',d,7.),0.),-1/20.),0.),cb.inputs[0]); l.new(mt('DIVIDE',mt('SUBTRACT',d,6.),12.,True),cb.inputs[1]); l.new(mt('GREATER_THAN',d,30.),cb.inputs[2]); l.new(cb.outputs[0],ao.inputs[0])
 # cada luz sai limpa de grão, numa camada
 S.use_nodes=True; nt=S.node_tree; nt.nodes.clear(); rl=nt.nodes.new('CompositorNodeRLayers'); fo=nt.nodes.new('CompositorNodeOutputFile'); fo.base_path=OUT.replace('.exr','_'); fo.format.file_format='OPEN_EXR_MULTILAYER'; fo.format.color_depth='16'; fo.file_slots.clear()
-for g in ('ceu','cheio','casa','brilho'):
+for g in ('ceu','cheio','casa','brilho','gatos'):
     dn=nt.nodes.new('CompositorNodeDenoise'); dn.prefilter='ACCURATE'; nt.links.new(rl.outputs['Combined_'+g],dn.inputs[0]); nt.links.new(rl.outputs['Denoising Normal'],dn.inputs['Normal']); nt.links.new(rl.outputs['Denoising Albedo'],dn.inputs['Albedo']); fo.file_slots.new(g); nt.links.new(dn.outputs[0],fo.inputs[g])
-for a,b in (('dist','dist'),('Alpha','alfa')): fo.file_slots.new(b); nt.links.new(rl.outputs[a],fo.inputs[b])
+for a,b in (('dist','dist'),('pelo','pelo'),('Alpha','alfa')): fo.file_slots.new(b); nt.links.new(rl.outputs[a],fo.inputs[b])
 S.render.image_settings.file_format="PNG"
 if len(sys.argv)>4: x0,y0,x1,y1=map(float,sys.argv[4].split(",")); S.render.use_border=S.render.use_crop_to_border=True; S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=x0,x1,1-y1,1-y0
 S.render.filepath=OUT.replace('.exr','.png')

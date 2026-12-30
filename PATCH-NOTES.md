@@ -5708,3 +5708,19 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abre a Pesagem numa aba e o Toba Fit em outra. Salva um treino no Fit, depois uma pesagem na primeira aba. Recarrega as duas: tem que ter os dois. Depois apaga um gasto e toca em Desfazer.
 
 **Commit sugerido:** `v3.30 - Faxina: duas telas nao gravam uma por cima da outra, fim de treino e Desfazer num lugar so`
+
+---
+
+## v3.31 — Launcher: o Gon e o Killua com a cor deles
+
+**Arquivos novos/alterados:** `TobaAndroid/app/src/main/assets/cogumelos-manha.webp`, `cogumelos-dia.webp`, `cogumelos-tarde.webp`, `cogumelos-noite.webp`, `TobaAndroid/arte/cogumelos-cena.py`, `TobaAndroid/arte/cogumelos-cor.py`, `icons/cena-cogumelos.webp`, `assets/toba-common.js`, `docs/android.md`
+
+1. **Gon tigrado:** marrom e bege com risco preto, costas escuras, gola bege e rabo peludo.
+2. **Killua guaxinim:** gola branca, manto cinza, mancha escura no ombro, risquinhos na cabeça e rabo escuro.
+3. **Uma luz só pra eles:** a cor do pelo aparece de manhã, de dia, no fim da tarde e de noite.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** precisa do APK 4.7 gerado depois deste patch. Na tela inicial com a cena Cogumelos, os dois aparecem coloridos na pedra. No site, a prévia em Toba Launcher › Cogumelos já mostra os dois.
+
+**Commit sugerido:** `v3.31 - Launcher: Gon tigrado e Killua branco e cinza na floresta`
