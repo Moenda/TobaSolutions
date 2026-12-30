@@ -195,7 +195,7 @@ TobaKitchen/                 (desde v1.43; ver 3.11)
                                 + ../assets/toba-player.js + js/kitchen-core.js + js/receitas-contas.js (v3.22: contas puras) + js/cozinha.js (v3.22: 👨‍🍳 Modo cozinha e timers, antes do receitas.js) + js/receitas.js + js/chas.js (v1.96: 🍵 Chás) + js/sorvetes.js (v2.18: 🍦 Sorvetes); css/receitas.css
   TobaKitchen-Semana.html    Programação da Semana (v3.11: quadro de ímãs) -> mesma ordem, com js/semana-contas.js (regras puras) + js/semana.js no fim; css/semana.css. ?ok=<id do plan> = acabou de cozinhar
   TobaKitchen-Compras.html   Lista de compras (desde v1.53; 🧺 Escolher itens por chip + 🛒 Lista desde v1.54); ?semana=AAAA-MM-DD abre aquela semana, ?aba=escolher abre no Escolher
-                             -> js/kitchen-recipes.js + ../TobaDiet/js/diet-foods.js + diet-metrics.js + diet-shopping.js (v2.88: 🍽️ Puxar da dieta) + js/kitchen-core.js + js/compras-contas.js (v3.14: regras puras) + js/compras-escolher.js (v3.14: 🧺, texto colado, repetir, dieta) + js/compras.js (🛒 Lista, sempre o último); css/compras.css (não carrega o player: não dá XP)
+                             -> js/kitchen-recipes.js + ../TobaDiet/js/diet-foods.js + diet-metrics.js + diet-shopping.js (v2.88: 🍽️ Puxar da dieta) + js/kitchen-core.js + js/compras-contas.js (v3.14: regras puras) + js/compras-escolher.js (v3.14: 🧺, texto colado, repetir, dieta) + js/compras-editar.js (v3.28: ✏️ segurar o item edita) + js/compras.js (🛒 Lista, sempre o último); css/compras.css (não carrega o player: não dá XP)
   js/kitchen-recipes.js    CATÁLOGO das receitas e ingredientes (no código, não no banco) + regras puras
                            (falta o quê, lista de compras, resumo). Também no portal
   css/kitchen-base.css

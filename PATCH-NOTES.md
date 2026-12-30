@@ -5653,3 +5653,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** precisa do APK 4.6. Em Routine › Toba Launcher, toca em 🍄 Cogumelos. Na tela inicial, toca numa letra e anda com o dedo pelas outras.
 
 **Commit sugerido:** `v3.27 - Launcher: floresta de cogumelos, lista animada, tela limpa e APK 4.6`
+
+---
+
+## v3.28 — Lista de compras: segurar o item edita
+
+**Arquivos novos/alterados:** `TobaKitchen/js/compras-editar.js` (NOVO), `TobaKitchen/js/compras-contas.js`, `TobaKitchen/js/compras-escolher.js`, `TobaKitchen/js/compras.js`, `TobaKitchen/js/kitchen-recipes.js`, `TobaKitchen/js/kitchen-core.js`, `TobaKitchen/TobaKitchen-Compras.html`, `TobaKitchen/css/compras.css`, `testes/compras.test.js`, `sw.js`, `assets/toba-common.js`, `docs/kitchen.md`, `CLAUDE.md`
+
+1. **✏️ Digitou errado? Segura o dedo no item:** abre uma folha pra mudar nome, corredor e emoji. Funciona nas prateleiras, na lista e no carrinho.
+2. **Vale pra todo item:** os que tu digitou e os que já vêm no Toba. Nos que já vêm, o "↺ Voltar como era" desfaz tudo. As receitas não mudam.
+3. **🗑️ Apagar de vez:** o item que tu digitou some das prateleiras, não só da lista.
+4. **Sem item em dobro:** se já tem outro com o mesmo nome, ele avisa e não salva.
+5. **↩ Desfazer:** editou ou apagou sem querer, volta num toque.
+6. **Na folha da quantidade:** o corredor saiu de lá e virou o botão "✏️ Mudar nome, corredor ou emoji".
+
+**Dados:** campo novo e opcional `shopEdits` no banco do Kitchen, com o que tu mudou nos itens. Bancos e backups antigos continuam funcionando.
+
+**Como testar:** em Compras › 🧺 Escolher, segura o dedo num item, troca o nome e o corredor e salva. Ele muda de prateleira. Toca em Desfazer e ele volta.
+
+**Commit sugerido:** `v3.28 - Lista de compras: segurar o item edita nome, corredor e emoji`

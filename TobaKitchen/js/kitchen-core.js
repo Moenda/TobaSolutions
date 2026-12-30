@@ -28,6 +28,7 @@ function createEmptyKitchenDb() {
     extrasRecent: [], // v1.53: digitados no Outros que saíram da lista [{ name, aisle }] (seguem como chip; até 24)
     aisleOrder: [], // v3.14: corredores na ordem do mercado da pessoa [keys de KITCHEN_AISLES] (vazio = a de sempre)
     lastTrip: null, // v3.14: última compra fechada { at: ms, monday, keys: [ids de ingrediente já comprados nessa semana], items: [{ itemId?, name, aisle, qty }] } (🔁 Repetir)
+    shopEdits: {}, // v3.28: nome, corredor e emoji mudados pela pessoa { "<id do catálogo>" | "n:<nome digitado>": { name?, aisle?, emoji? } }
     teas: [], // v1.96: blends de chá [{ id: "t-<ts>-<rand4>", name, emoji, purpose, parts: [{ herb?, name?, parts }], howTo, jar?, createdAt, updatedAt }]
     teaBrews: [], // v1.96: xícaras tomadas [{ id: "b-<ts>-<rand4>", teaId, date: "AAAA-MM-DD", doneAt: ms }]
     ices: [], // v2.18: potes de sorvete montados [{ id: "m-<ts>-<rand4>", name, emoji, program, items: [{ ing, qty }], createdAt, updatedAt }]
@@ -68,6 +69,7 @@ function normalizeKitchenDb(db) {
     out.lastTrip.keys = Array.isArray(out.lastTrip.keys) ? out.lastTrip.keys.map(String) : [];
     out.lastTrip.items = Array.isArray(out.lastTrip.items) ? out.lastTrip.items.filter((x) => x && typeof x === "object" && String(x.name || "").trim()) : [];
   }
+  out.shopEdits = out.shopEdits && typeof out.shopEdits === "object" && !Array.isArray(out.shopEdits) ? out.shopEdits : {}; // v3.28
   // v1.96: chás (bancos antigos não têm; parte sem número vira 1, sem nome nem erva sai da tela mas fica gravada)
   out.teas = Array.isArray(out.teas) ? out.teas.filter((t) => t && typeof t === "object") : [];
   out.teas.forEach((t) => {

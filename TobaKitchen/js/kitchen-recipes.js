@@ -990,6 +990,15 @@ function kitchenExtrasOf(db) {
   return (db && Array.isArray(db.extras) ? db.extras : []).filter((x) => x && typeof x === "object" && String(x.name || "").trim());
 }
 
+// v3.28: o que a pessoa mudou num item (segurou o dedo nele): { name?, aisle?, emoji? } em
+// db.shopEdits, pelo id do catálogo ou "n:<nome>" do digitado. Só vale nas compras: a receita segue igual.
+const kitchenShopEditKey = (itemId, name) => (itemId ? String(itemId) : `n:${kitchenNormalizeText(name)}`);
+
+function kitchenShopLook(db, itemId, info) {
+  const edit = (db && db.shopEdits && db.shopEdits[kitchenShopEditKey(itemId, info.name)]) || {};
+  return { ...info, name: edit.name || info.name, aisle: kitchenAisle(edit.aisle) ? edit.aisle : info.aisle, emoji: edit.emoji || info.emoji };
+}
+
 // v3.14: corredores na ordem do mercado da pessoa (db.aisleOrder, opcional). Seção nova entra no fim, "Outros" é sempre a última.
 function kitchenAisles(db) {
   const order = (db && Array.isArray(db.aisleOrder) ? db.aisleOrder : []).filter((key, i, all) => kitchenAisle(key) && key !== "outros" && all.indexOf(key) === i);
@@ -1031,7 +1040,7 @@ function kitchenShoppingList(db, monday) {
   kitchenPlanToBuy(db, monday).forEach((entry) => {
     const recipe = kitchenRecipe(entry.recipeId);
     kitchenScaledIngredients(recipe, entry.servings).forEach((ing) => {
-      if (!items[ing.id]) items[ing.id] = { key: ing.id, id: ing.id, info: ing.info, amounts: {}, recipes: [], parts: [], optional: true };
+      if (!items[ing.id]) items[ing.id] = { key: ing.id, id: ing.id, info: kitchenShopLook(db, `i-${ing.id}`, ing.info), amounts: {}, recipes: [], parts: [], optional: true };
       const item = items[ing.id];
       const unit = ing.amount === null ? "gosto" : ing.unit;
       item.amounts[unit] = unit === "gosto" ? null : (item.amounts[unit] || 0) + ing.amount;
@@ -1075,7 +1084,7 @@ function kitchenShoppingList(db, monday) {
       id: String(x.id),
       extra: true,
       checked: x.checked === true,
-      info: { name: String(x.name).trim(), emoji: known ? known.emoji : kitchenAisle(aisle).icon, aisle },
+      info: kitchenShopLook(db, x.itemId, { name: String(x.name).trim(), emoji: known ? known.emoji : kitchenAisle(aisle).icon, aisle }),
       recipes: [],
       optional: false,
       amountText: String(x.qty || "").trim(),

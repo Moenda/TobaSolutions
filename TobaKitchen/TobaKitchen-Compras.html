@@ -84,6 +84,28 @@
     </div>
   </div>
 
+  <!-- ✏️ Segurou o dedo num item (v3.28) -->
+  <div class="toba-modal" id="editSheet">
+    <form class="toba-sheet" data-submit="saveEdit" autocomplete="off">
+      <div class="toba-sheet-header">
+        <h3 id="editTitle"></h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <label class="sh-label" for="editName">Nome</label>
+      <input type="text" id="editName" class="form-control" maxlength="40" data-input="editTyping" enterkeyhint="done" aria-describedby="editError" />
+      <p class="sh-edit-error" id="editError" role="alert"></p>
+      <div class="sh-label">Em que corredor fica?</div>
+      <div class="kt-chips is-wrap sh-units" id="editAisles"></div>
+      <div class="sh-label">Emoji</div>
+      <div class="kt-chips is-wrap sh-units sh-emojis" id="editEmojis"></div>
+      <p class="toba-sheet-text" id="editNote">Muda só nas compras. As receitas continuam com o nome de sempre.</p>
+      <div class="sh-item-acts" id="editActs"></div>
+      <div class="toba-sheet-footer">
+        <button type="submit" class="btn kt-btn-fire">Salvar</button>
+      </div>
+    </form>
+  </div>
+
   <!-- 🔀 Ordem dos corredores -->
   <div class="toba-modal" id="orderSheet">
     <div class="toba-sheet">
@@ -142,6 +164,7 @@
   <script src="js/kitchen-core.js"></script>
   <script src="js/compras-contas.js"></script>
   <script src="js/compras-escolher.js"></script>
+  <script src="js/compras-editar.js"></script>
   <script src="js/compras.js"></script>
   <script src="../assets/pwa-register.js"></script>
 </body>

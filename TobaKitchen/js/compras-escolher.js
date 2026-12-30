@@ -14,26 +14,11 @@ let shopDietReady = false;
 /* ---------------------------------------------------------------------
  * Prateleiras
  * ------------------------------------------------------------------- */
-// Catálogo + o que a pessoa já digitou (na lista ou em compras passadas)
-function pickItems() {
-  const catalog = kitchenShopCatalog();
-  const known = new Set(catalog.map((i) => kitchenNormalizeText(i.name)));
-  const typed = [];
-  kitchenExtrasOf(kitchenDb).filter((x) => !x.itemId).concat(kitchenDb.extrasRecent).forEach((x) => {
-    const norm = kitchenNormalizeText(x.name);
-    if (known.has(norm)) return;
-    known.add(norm);
-    const aisle = kitchenAisle(x.aisle) ? x.aisle : "outros";
-    typed.push({ id: null, name: String(x.name).trim(), emoji: (kitchenShopLike(x.name) || {}).emoji || kitchenAisle(aisle).icon, aisle });
-  });
-  return catalog.concat(typed).sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
-}
-
 function pickTile(item, row, twin) {
   const state = row ? (row.got ? "is-got" : twin || row.extra ? "is-on" : "is-recipe") : "";
   const data = item.id ? `data-item="${escapeHtml(item.id)}"` : `data-name="${escapeHtml(item.name)}" data-aisle="${item.aisle}"`;
   const tag = !row ? "" : row.got ? "no carrinho" : state === "is-recipe" ? "🍳 receita" : row.amountText;
-  return `<button type="button" class="sh-tile ${state}" data-click="togglePick" ${data} data-focus="p-${escapeHtml(item.id || item.name)}" aria-pressed="${Boolean(row)}"><i aria-hidden="true">${item.emoji}</i><span>${escapeHtml(item.name.replace(/\s*\(.*\)$/, ""))}</span>${tag ? `<b>${escapeHtml(tag)}</b>` : ""}</button>`;
+  return `<button type="button" class="sh-tile ${state}" data-click="togglePick" data-hold ${data} data-focus="p-${escapeHtml(item.id || item.name)}" aria-pressed="${Boolean(row)}"><i aria-hidden="true">${item.emoji}</i><span>${escapeHtml(item.name.replace(/\s*\(.*\)$/, ""))}</span>${tag ? `<b>${escapeHtml(tag)}</b>` : ""}</button>`;
 }
 
 function renderPick() {
@@ -42,9 +27,10 @@ function renderPick() {
   const byName = new Map(v.all.filter((i) => !v.paid.includes(i)).map((i) => [kitchenNormalizeText(i.info.name), i]));
   const byItem = new Map(kitchenDb.extras.filter((x) => x.itemId).map((x) => [x.itemId, String(x.id)]));
   const rowOf = (item) => byName.get(kitchenNormalizeText(item.name)) || (item.id && byItem.has(item.id) ? v.all.find((i) => i.key === byItem.get(item.id)) : null) || null;
-  const read = shopReadText(pickQuery);
+  const shelf = shopShelf(kitchenDb);
+  const read = shopReadText(pickQuery, shelf);
   const q = read.length === 1 ? kitchenNormalizeText(read[0].item ? read[0].item.name : read[0].name) : "";
-  const all = pickItems().filter((i) => !q || kitchenNormalizeText(i.name).includes(q) || (read[0] && kitchenNormalizeText(i.name).includes(kitchenNormalizeText(pickQuery))));
+  const all = shelf.filter((i) => !q || kitchenNormalizeText(i.name).includes(q) || (read[0] && kitchenNormalizeText(i.name).includes(kitchenNormalizeText(pickQuery))));
   const groups = kitchenAisles(kitchenDb).map((a) => {
     const items = all.filter((i) => i.aisle === a.key).map((item) => ({ item, row: rowOf(item) }));
     const n = items.filter((i) => i.row).length;
@@ -69,8 +55,14 @@ function renderPick() {
   shopSpy();
 }
 
+// Item do catálogo com o nome e o corredor que a pessoa deu
+function pickItemOf(id) {
+  const item = kitchenShopItem(id);
+  return item && kitchenShopLook(kitchenDb, id, item);
+}
+
 function togglePick(el) {
-  const item = el.dataset.item ? kitchenShopItem(el.dataset.item) : { id: null, name: el.dataset.name, aisle: el.dataset.aisle };
+  const item = el.dataset.item ? pickItemOf(el.dataset.item) : { id: null, name: el.dataset.name, aisle: el.dataset.aisle };
   if (!item) return;
   const norm = kitchenNormalizeText(item.name);
   const extra = kitchenDb.extras.find((x) => (item.id && x.itemId === item.id) || kitchenNormalizeText(x.name) === norm);
@@ -108,7 +100,7 @@ function renderDock(v) {
       <button type="button" data-click="stepLast" data-dir="-1" data-focus="dk-" aria-label="Menos"${x.qty ? "" : " disabled"}>−</button>
       <b>${escapeHtml(x.qty || "qtd")}</b>
       <button type="button" data-click="stepLast" data-dir="1" data-focus="dk+" aria-label="Mais">+</button>
-    </span>` : '<span class="sh-dock-name is-hint">Toca no que precisa</span>'}
+    </span>` : '<span class="sh-dock-name is-hint">Toca pra pôr, segura pra editar</span>'}
     <button type="button" class="sh-dock-go" data-click="shopTab" data-tab="list" aria-label="Ver a lista, ${v.missing.length} pra pegar">🛒 <b>${v.missing.length}</b></button>`;
 }
 
@@ -157,12 +149,12 @@ function clearSearch() {
 }
 
 function addTyped(el, event) {
-  const read = shopReadText(pickQuery);
+  const read = shopReadText(pickQuery, shopShelf(kitchenDb));
   if (!read.length) return;
   // "banan" + Enter com um quadradinho só na tela: é ele
   const tiles = document.querySelectorAll("#pickGroups .sh-tile");
   if (event && event.type !== "click" && read.length === 1 && !read[0].item && tiles.length === 1 && tiles[0].dataset.item) {
-    read[0].item = kitchenShopItem(tiles[0].dataset.item);
+    read[0].item = pickItemOf(tiles[0].dataset.item);
     read[0].name = read[0].item.name;
   }
   addShopItems(read.map((r) => ({ name: r.name, aisle: r.item ? r.item.aisle : shopGuessAisle(r.name) || "outros", qty: r.qty, itemId: r.item ? r.item.id : null })), (done) => {
@@ -206,7 +198,7 @@ document.getElementById("pickSearch").addEventListener("beforeinput", (event) =>
 function shopRepeatItems() {
   if (!kitchenDb.lastTrip) return [];
   const missing = new Set(shopView(kitchenDb, shopMonday).missing.map((i) => kitchenNormalizeText(i.info.name)));
-  return kitchenDb.lastTrip.items.filter((i) => !missing.has(kitchenNormalizeText((kitchenShopItem(i.itemId) || i).name)));
+  return kitchenDb.lastTrip.items.filter((i) => !missing.has(kitchenNormalizeText((pickItemOf(i.itemId) || i).name)));
 }
 
 function shopRepeatHtml() {

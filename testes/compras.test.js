@@ -104,3 +104,86 @@ test("banco antigo entra sem os campos novos e mais e menos na quantidade", () =
   assert.equal(passo("2 pés", 1), "3 pés");
   assert.equal(t.rodar("shopSwapUnit('2', 'g')"), "500 g");
 });
+
+/* v3.28: segurar o item edita nome, corredor e emoji */
+const naPrateleira = (t, db, nome) => json(t.rodar("shopShelf(db).filter((i) => i.name === nome)", { db, nome }));
+const editar = (t, db, ref, novo) => t.rodar("shopEditItem(db, ref, novo)", { db, ref, novo });
+
+test("editar digitado conserta a lista, os recentes e a última compra", () => {
+  const t = carregar(SCRIPTS);
+  const db = banco({
+    extras: [x("a", "Vnagre de cloba", "limpeza", { qty: "2", checked: true })],
+    extrasRecent: [{ name: "vnagre de Cloba", aisle: "limpeza" }, { name: "Gelo", aisle: "bebidas" }],
+    lastTrip: { at: 1, monday: SEG, keys: [], items: [{ name: "Vnagre de cloba", aisle: "limpeza", qty: "" }] },
+  });
+  assert.equal(editar(t, db, { name: "Vnagre de cloba" }, { name: " Vinagre  de cloba ", aisle: "temperos", emoji: "🍶" }), "");
+  assert.deepEqual(json(db.extras[0]), x("a", "Vinagre de cloba", "temperos", { qty: "2", checked: true }));
+  assert.deepEqual(json(db.extrasRecent), [{ name: "Vinagre de cloba", aisle: "temperos" }, { name: "Gelo", aisle: "bebidas" }]);
+  assert.deepEqual(json(db.lastTrip.items), [{ name: "Vinagre de cloba", aisle: "temperos", qty: "" }]);
+  assert.deepEqual(naPrateleira(t, db, "Vnagre de cloba"), []);
+  assert.deepEqual(naPrateleira(t, db, "Vinagre de cloba"), [{ id: null, name: "Vinagre de cloba", emoji: "🍶", aisle: "temperos" }]);
+  const linha = json(t.rodar("shopView(db, seg).all[0].info", { db, seg: SEG }));
+  assert.deepEqual(linha, { name: "Vinagre de cloba", emoji: "🍶", aisle: "temperos" });
+});
+
+test("editar item do catálogo vale na prateleira, na lista e no texto digitado, e volta ao original", () => {
+  const t = carregar(SCRIPTS);
+  const db = banco({ extras: [x("a", "Álcool", "limpeza", { itemId: "alcool" })] });
+  assert.equal(editar(t, db, { itemId: "alcool" }, { name: "Álcool gel", aisle: "higiene", emoji: "" }), "");
+  assert.deepEqual(naPrateleira(t, db, "Álcool gel"), [{ id: "alcool", name: "Álcool gel", emoji: "🧴", aisle: "higiene" }]);
+  const v = json(t.rodar("shopView(db, seg).all.map((i) => [i.info.name, i.aisle.key])", { db, seg: SEG }));
+  assert.deepEqual(v, [["Álcool gel", "higiene"]]);
+  assert.equal(t.rodar("shopReadText('2 álcool gel', shopShelf(db))[0].item.id", { db }), "alcool");
+  assert.equal(editar(t, db, { itemId: "alcool" }, { name: "Álcool", aisle: "limpeza", emoji: "🧴" }), "");
+  assert.deepEqual(json(db.shopEdits), {});
+  assert.equal(db.extras[0].name, "Álcool");
+});
+
+test("ingrediente de receita editado segue sendo o mesmo ingrediente", () => {
+  const t = carregar(SCRIPTS);
+  const db = banco({ plan: [frango] });
+  assert.equal(editar(t, db, { itemId: "i-frango" }, { name: "Sassami", aisle: "frios", emoji: "" }), "");
+  t.rodar("shopPut(db, { name: 'Sassami', aisle: 'frios', itemId: 'i-frango', qty: '1 kg' })", { db });
+  const v = json(t.rodar("shopView(db, seg).all.filter((i) => i.info.name === 'Sassami').map((i) => [i.key, i.aisle.key, i.amountText])", { db, seg: SEG }));
+  assert.deepEqual(v, [["frango", "frios", "1,3 kg"]]);
+});
+
+test("nome vazio ou repetido não muda nada", () => {
+  const t = carregar(SCRIPTS);
+  const db = banco({ extras: [x("a", "Gelo", "bebidas")] });
+  const antes = json(db);
+  assert.equal(editar(t, db, { name: "Gelo" }, { name: "  ", aisle: "bebidas", emoji: "" }), "empty");
+  assert.equal(editar(t, db, { name: "Gelo" }, { name: "arróz", aisle: "bebidas", emoji: "" }), "taken");
+  assert.deepEqual(json(db), antes);
+  assert.equal(editar(t, db, { name: "Gelo" }, { name: "GELO", aisle: "bebidas", emoji: "" }), ""); // só a caixa mudou
+  assert.equal(db.extras[0].name, "GELO");
+});
+
+test("apagar digitado some de tudo e o desfazer devolve", () => {
+  const t = carregar(SCRIPTS);
+  const db = banco({ extras: [x("a", "Gelo", "bebidas"), x("b", "Vela", "limpeza")], extrasRecent: [{ name: "Gelo", aisle: "bebidas" }], lastTrip: { at: 1, monday: SEG, keys: [], items: [{ name: "Gelo", aisle: "bebidas", qty: "" }] } });
+  editar(t, db, { name: "Gelo" }, { name: "Gelo", aisle: "bebidas", emoji: "🧊" });
+  const antes = json(db);
+  const volta = t.rodar("shopForget(db, 'Gelo')", { db });
+  assert.deepEqual(naPrateleira(t, db, "Gelo"), []);
+  assert.deepEqual([db.extras.length, db.extrasRecent.length, db.lastTrip.items.length], [1, 0, 0]);
+  volta(db);
+  assert.deepEqual(naPrateleira(t, db, "Gelo")[0].emoji, "🧊");
+  assert.deepEqual(json(db.extrasRecent), antes.extrasRecent);
+  assert.deepEqual(json(db.lastTrip), antes.lastTrip);
+});
+
+test("banco antigo sem shopEdits abre, e a home lê sem o campo", () => {
+  const t = carregar(SCRIPTS);
+  assert.deepEqual(json(t.rodar("normalizeKitchenDb({ version: 1 }).shopEdits")), {});
+  assert.deepEqual(json(t.rodar("normalizeKitchenDb({ shopEdits: [1] }).shopEdits")), {});
+  assert.equal(t.rodar("kitchenShoppingPending(db, seg)", { db: { extras: [x("a", "Gelo", "bebidas")] }, seg: SEG }), 1);
+});
+
+test("digitado antigo com nome de item do catálogo é editado junto com ele", () => {
+  const t = carregar(SCRIPTS);
+  const db = banco({ extras: [x("a", "alcool", "outros")] });
+  assert.equal(editar(t, db, { itemId: "alcool" }, { name: "Álcool gel", aisle: "limpeza", emoji: "" }), "");
+  assert.deepEqual(json(t.rodar("shopView(db, seg).all.map((i) => i.info.name)", { db, seg: SEG })), ["Álcool gel"]);
+  assert.equal(json(t.rodar("shopShelf(db).filter((i) => !i.id)", { db })).length, 0);
+});

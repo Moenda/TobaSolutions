@@ -366,6 +366,15 @@ body { overflow-x: clip; }
 .sh-receipt + p { margin-bottom: 12px; }
 .sh-item-acts .btn { min-height: 46px; }
 
+.sh-item-acts { display: grid; gap: 8px; }
+
+/* ---------- ✏️ Segurar pra editar (v3.28) ---------- */
+[data-hold] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.is-held { transform: scale(0.95); transition: transform 0.45s; }
+.sh-edit-error { min-height: 1.3em; margin: 4px 0 6px; color: var(--red); font-size: 0.82rem; font-weight: 600; }
+.sh-emojis { margin-bottom: 12px; }
+.sh-emojis .kt-chip { font-size: 1.25rem; }
+
 .sh-order { display: flex; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid var(--border-soft); }
 .sh-order b { flex: 0 0 24px; color: color-mix(in srgb, var(--rc) 70%, var(--text)); font-variant-numeric: tabular-nums; }
 .sh-order span { flex: 1; font-size: 0.92rem; font-weight: 700; }

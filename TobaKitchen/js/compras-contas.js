@@ -40,9 +40,9 @@ function shopGuessAisle(name) {
 // "Limões" e "limão", "ovos" e "ovo" são a mesma compra
 const shopStem = (text) => kitchenNormalizeText(text).split(/\s+/).map((w) => (w.length < 4 && w !== "ovos" ? w : w.replace(/(oes|aes)$/, "ao").replace(/([aeiou])s$/, "$1"))).join(" ");
 
-function shopFindItem(name) {
+function shopFindItem(name, shelf = kitchenShopCatalog()) {
   const norm = kitchenNormalizeText(name);
-  const catalog = kitchenShopCatalog();
+  const catalog = shelf.filter((i) => i.id);
   return catalog.find((i) => kitchenNormalizeText(i.name) === norm) || catalog.find((i) => shopStem(i.name) === shopStem(name)) || null;
 }
 
@@ -57,8 +57,9 @@ function shopQtyText(n, unit) {
 }
 
 /* Um item por linha, vírgula ou ponto e vírgula. Devolve [{ name, qty, item }].
- * Também entende a lista que o próprio Toba manda (pula título, seção e "Confere se tem"). */
-function shopReadText(text) {
+ * Também entende a lista que o próprio Toba manda (pula título, seção e "Confere se tem").
+ * `shelf` = shopShelf(db), pra achar pelo nome que a pessoa deu. */
+function shopReadText(text, shelf = kitchenShopCatalog()) {
   const out = [];
   const lines = String(text || "").split("\n").filter((l) => !/^\s*(🧂\s*confere se tem|🛒\s*lista do toba)/iu.test(l));
   lines.join("\n").split(/\n|;|,(?!\d)/).forEach((raw) => {
@@ -81,13 +82,13 @@ function shopReadText(text) {
         qty = words[2];
       }
     }
-    const item = shopFindItem(line);
+    const item = shopFindItem(line, shelf);
     // "pão e leite" são dois; "Queijo e presunto" também, menos quando o catálogo tem o nome inteiro
     const names = !item && !qty && / e /i.test(line) ? line.split(/ e /i).map((p) => p.trim()).filter(Boolean) : [line];
     names.forEach((n) => {
       const name = n.replace(/[.!]+$/, "").trim().slice(0, 40);
       if (!name) return;
-      const found = shopFindItem(name);
+      const found = shopFindItem(name, shelf);
       const label = found ? found.name : name.charAt(0).toUpperCase() + name.slice(1);
       if (out.some((o) => kitchenNormalizeText(o.name) === kitchenNormalizeText(label))) return;
       out.push({ name: label, qty: qty.slice(0, 20), item: found });
@@ -176,4 +177,70 @@ function shopClose(db, monday, now) {
 function shopRemember(db, x) {
   const norm = kitchenNormalizeText(x.name);
   db.extrasRecent = [{ name: String(x.name).trim(), aisle: x.aisle }].concat(db.extrasRecent.filter((r) => kitchenNormalizeText(r.name) !== norm)).slice(0, KITCHEN_RECENT_MAX);
+}
+
+/* ---------------------------------------------------------------------
+ * ✏️ Editar item (v3.28)
+ * ------------------------------------------------------------------- */
+const shopSameName = (a, b) => kitchenNormalizeText(a) === kitchenNormalizeText(b);
+
+// Emoji que o digitado ganha sozinho: o do parecido no catálogo ou o do corredor
+const shopAutoEmoji = (name, aisle) => (kitchenShopLike(name) || {}).emoji || (kitchenAisle(aisle) || kitchenAisle("outros")).icon;
+
+// Tudo que aparece nas prateleiras: catálogo + o que a pessoa digitou (id null), A–Z, do jeito que ela deixou
+function shopShelf(db) {
+  const out = kitchenShopCatalog().map((i) => kitchenShopLook(db, i.id, i));
+  const known = new Set(out.map((i) => kitchenNormalizeText(i.name)));
+  kitchenExtrasOf(db).filter((x) => !x.itemId).concat(db.extrasRecent).forEach((x) => {
+    const norm = kitchenNormalizeText(x.name);
+    if (known.has(norm)) return;
+    known.add(norm);
+    const aisle = kitchenAisle(x.aisle) ? x.aisle : "outros";
+    out.push(kitchenShopLook(db, null, { id: null, name: String(x.name).trim(), emoji: shopAutoEmoji(x.name, aisle), aisle }));
+  });
+  return out.sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
+}
+
+/* Muda nome, corredor e emoji ("" = automático) de um item: ref = { itemId } do
+ * catálogo ou { name } do digitado. Vale na prateleira, na lista e no 🔁 Repetir.
+ * Devolve "" se mudou, "empty" sem nome ou "taken" se outro item já tem o nome. */
+function shopEditItem(db, ref, next) {
+  const base = kitchenShopItem(ref.itemId);
+  const name = String(next.name || "").trim().replace(/\s+/g, " ").slice(0, 40);
+  const aisle = kitchenAisle(next.aisle) ? next.aisle : "outros";
+  if (!name) return "empty";
+  const isMe = (i) => (base ? i.id === base.id : !i.id && shopSameName(i.name, ref.name));
+  if (shopShelf(db).some((i) => !isMe(i) && shopSameName(i.name, name))) return "taken";
+  const shown = base ? kitchenShopLook(db, base.id, base).name : ref.name;
+  const mine = (x) => (base && x.itemId === base.id) || (!x.itemId && shopSameName(x.name, shown));
+  const trip = db.lastTrip ? db.lastTrip.items : [];
+  [...db.extras, ...db.extrasRecent, ...trip].filter(mine).forEach((x) => Object.assign(x, { name, aisle }, base ? { itemId: base.id } : {}));
+  if (!db.shopEdits) db.shopEdits = {};
+  const auto = base ? base.emoji : shopAutoEmoji(name, aisle);
+  const edit = {};
+  if (base && name !== base.name) edit.name = name;
+  if (base && aisle !== base.aisle) edit.aisle = aisle;
+  if (next.emoji && next.emoji !== auto) edit.emoji = String(next.emoji);
+  delete db.shopEdits[kitchenShopEditKey(base && base.id, ref.name)];
+  if (Object.keys(edit).length) db.shopEdits[kitchenShopEditKey(base && base.id, name)] = edit;
+  return "";
+}
+
+// Apaga um digitado de vez (lista, prateleira e última compra). Devolve o desfazer
+function shopForget(db, name) {
+  const mine = (x) => !x.itemId && shopSameName(x.name, name);
+  const key = kitchenShopEditKey(null, name);
+  const edit = db.shopEdits && db.shopEdits[key];
+  const at = db.lastTrip ? db.lastTrip.at : null;
+  const gone = { extras: db.extras.filter(mine), recent: db.extrasRecent.filter(mine), trip: at === null ? [] : db.lastTrip.items.filter(mine) };
+  db.extras = db.extras.filter((x) => !mine(x));
+  db.extrasRecent = db.extrasRecent.filter((x) => !mine(x));
+  if (gone.trip.length) db.lastTrip.items = db.lastTrip.items.filter((x) => !mine(x));
+  if (edit) delete db.shopEdits[key];
+  return (back) => {
+    back.extras.push(...gone.extras);
+    back.extrasRecent.unshift(...gone.recent);
+    if (gone.trip.length && back.lastTrip && back.lastTrip.at === at) back.lastTrip.items.push(...gone.trip);
+    if (edit) back.shopEdits[key] = edit;
+  };
 }

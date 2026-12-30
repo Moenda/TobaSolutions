@@ -7,6 +7,7 @@
  * - Escolhido: mora em db.extras com o próprio "checked", vale pra qualquer
  *   semana até sair da lista. Igual a um ingrediente = uma linha só.
  * - 🏁 Fechar a compra: limpa o carrinho e guarda em db.lastTrip.
+ * - ✏️ Segurar o dedo num item, em qualquer aba, edita (compras-editar.js).
  * Contas em compras-contas.js. Toda gravação passa pelo kitchenCommit.
  * ===================================================================== */
 const SHOP_LINGER_MS = 1100; // tocou: a linha espera no lugar, pra próxima não pular debaixo do dedo
@@ -174,7 +175,7 @@ function shopRow(item) {
   const data = `data-key="${escapeHtml(item.key)}"${item.extra ? ' data-extra="1"' : ""}`;
   const name = escapeHtml(item.info.name);
   return `
-    <div class="sh-row${item.got ? " is-got" : ""}" data-flip="${escapeHtml(id)}">
+    <div class="sh-row${item.got ? " is-got" : ""}" data-hold ${data} data-flip="${escapeHtml(id)}">
       <button type="button" class="sh-take" data-click="takeItem" ${data} data-focus="t-${escapeHtml(id)}" aria-pressed="${item.got}">
         <span class="sh-tick" aria-hidden="true">✓</span>
         <span class="sh-emoji" aria-hidden="true">${item.info.emoji}</span>
@@ -216,7 +217,7 @@ function renderShopping() {
 }
 
 function shopGotChip(i) {
-  return `<button type="button" class="sh-got" data-click="takeItem" data-key="${escapeHtml(i.key)}"${i.extra ? ' data-extra="1"' : ""} aria-label="Devolver ${escapeHtml(i.info.name)} pra lista">${i.info.emoji} ${escapeHtml(i.info.name)}</button>`;
+  return `<button type="button" class="sh-got" data-click="takeItem" data-hold data-key="${escapeHtml(i.key)}"${i.extra ? ' data-extra="1"' : ""} aria-label="Devolver ${escapeHtml(i.info.name)} pra lista">${i.info.emoji} ${escapeHtml(i.info.name)}</button>`;
 }
 
 function renderShopCart(v) {
@@ -242,7 +243,7 @@ function renderShopHome(v) {
     <section class="sh-aisle sh-home" data-flip="a:home">
       <h3><i>🏠</i>Confere em casa</h3>
       <p>As receitas usam e você deve ter. Acabou? Toca que vai pra lista.</p>
-      <div class="sh-gots">${list.map((i) => `<button type="button" class="sh-got" data-click="homeRanOut" data-key="${escapeHtml(i.key)}"${i.staple ? ' data-staple="1"' : ""}>${i.info.emoji} ${escapeHtml(i.info.name)}</button>`).join("")}</div>
+      <div class="sh-gots">${list.map((i) => `<button type="button" class="sh-got" data-click="homeRanOut" data-hold data-key="${escapeHtml(i.key)}"${i.staple ? ' data-staple="1"' : ""}>${i.info.emoji} ${escapeHtml(i.info.name)}</button>`).join("")}</div>
     </section>` : "";
 }
 
@@ -369,9 +370,8 @@ function renderItem() {
       <button type="button" class="round-btn" data-click="stepItem" data-dir="1" aria-label="Mais">+</button>
     </div>
     <div class="kt-chips is-wrap sh-units">${units.map((u) => `<button type="button" class="chip-btn kt-chip${qty && u[0].toLowerCase() === q.unit.toLowerCase() ? " is-on" : ""}" data-click="unitItem" data-unit="${escapeHtml(u[0])}">${escapeHtml(u[1])}</button>`).join("")}</div>
-    ${x && !x.itemId && !item.parts ? `<div class="sh-label">Em que corredor fica?</div>
-    <div class="kt-chips is-wrap sh-units">${KITCHEN_AISLES.map((a) => `<button type="button" class="chip-btn kt-chip${item.info.aisle === a.key ? " is-on" : ""}" data-click="aisleItem" data-aisle="${a.key}">${a.icon} ${a.short || a.name}</button>`).join("")}</div>` : ""}
     <div class="sh-item-acts">
+      <button type="button" class="btn btn-secondary" data-click="editItem">✏️ Mudar nome, corredor ou emoji</button>
       ${item.parts && !item.got ? '<button type="button" class="btn btn-secondary" data-click="haveItem">🏠 Já tenho em casa</button>' : ""}
       ${item.parts ? "" : '<button type="button" class="btn btn-secondary" data-click="dropItem">🗑️ Tirar da lista</button>'}
     </div>`;
@@ -403,12 +403,6 @@ function unitItem(el) {
 function stepItem(el) {
   const x = shopItemExtra();
   setItemQty(shopStepQty(x ? x.qty : "", Number(el.dataset.dir)));
-}
-
-function aisleItem(el) {
-  if (!kitchenCommit((db) => { db.extras.find((x) => String(x.id) === shopItem.key).aisle = el.dataset.aisle; })) return;
-  renderItem();
-  renderAll();
 }
 
 function haveItem() {
@@ -689,7 +683,6 @@ tobaActions({
   openItem,
   stepItem,
   unitItem,
-  aisleItem,
   haveItem,
   dropItem,
   openOrder,

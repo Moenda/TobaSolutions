@@ -15,7 +15,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v128";
+const VERSION = "toba-v129";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -218,6 +218,7 @@ const PRECACHE = [
   "./TobaKitchen/js/semana.js",
   "./TobaKitchen/js/compras-contas.js",
   "./TobaKitchen/js/compras-escolher.js",
+  "./TobaKitchen/js/compras-editar.js",
   "./TobaKitchen/js/compras.js",
   "./TobaRacing/TobaRacing-Index.html",
   "./TobaRacing/TobaRacing-Combustivel.html",
