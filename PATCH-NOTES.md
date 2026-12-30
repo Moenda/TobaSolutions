@@ -5724,3 +5724,18 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** precisa do APK 4.7 gerado depois deste patch. Na tela inicial com a cena Cogumelos, os dois aparecem coloridos na pedra. No site, a prévia em Toba Launcher › Cogumelos já mostra os dois.
 
 **Commit sugerido:** `v3.31 - Launcher: Gon tigrado e Killua branco e cinza na floresta`
+
+---
+
+## v3.32 — Home: rodela do Raio-X só com o número
+
+**Arquivos novos/alterados:** `assets/portal-widgets.js`, `assets/portal.css`, `assets/toba-common.js`
+
+1. **Rodela do Raio-X do dia:** saiu o "NOTA" que ficava espremido embaixo do número. Agora é só o número, no centro.
+2. **Nota 100:** os três dígitos cabem dentro da rodela sem encostar no anel.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** na home, olha o widget Raio-X do dia, no tamanho médio e no grande.
+
+**Commit sugerido:** `v3.32 - Home: rodela do Raio-X so com o numero`

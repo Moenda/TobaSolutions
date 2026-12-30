@@ -368,13 +368,13 @@ function wgSleepMin(s) {
   return s && Number(s.min) > 0 ? Number(s.min) + (Number(s.napMin) || 0) : 0;
 }
 // Anel triplo (de fora pra dentro: passos, ativas, sono) com a nota no meio
-function wgTriRing(rings, center, sub) {
+function wgTriRing(rings, center) {
   const arc = (r, pct, cls) => {
     const c = 2 * Math.PI * r;
     const dash = ((Math.min(100, Math.max(0, pct)) / 100) * c).toFixed(1);
     return `<circle cx="50" cy="50" r="${r}" class="wg-tri-bg ${cls}"></circle><circle cx="50" cy="50" r="${r}" class="wg-tri-fg ${cls}" stroke-dasharray="${dash} ${c.toFixed(1)}"></circle>`;
   };
-  return `<span class="wg-tri"><svg viewBox="0 0 100 100" aria-hidden="true">${arc(44, rings[0], "is-r1")}${arc(34, rings[1], "is-r2")}${arc(24, rings[2], "is-r3")}</svg><span class="wg-tri-in"><b>${wgEsc(center)}</b>${sub ? `<i>${wgEsc(sub)}</i>` : ""}</span></span>`;
+  return `<span class="wg-tri"><svg viewBox="0 0 100 100" aria-hidden="true">${arc(44, rings[0], "is-r1")}${arc(34, rings[1], "is-r2")}${arc(24, rings[2], "is-r3")}</svg><span class="wg-tri-in${String(center).length > 2 ? " is-3" : ""}"><b>${wgEsc(center)}</b></span></span>`;
 }
 function wgStatRow(cls, icon, label, value, pct) {
   return `<span class="wg-stat ${cls}"><span class="wg-row"><span>${icon} ${wgEsc(label)}</span><b>${wgEsc(value)}</b></span><span class="wg-bar"><b style="width:${wgPct(pct)}%"></b></span></span>`;
@@ -566,7 +566,7 @@ const WG_BODY = {
     const sleep = wgSleepMin(watchNightSleep(x.days, d, ctx.today));
     const tone = wgNotaTone(score && score.score);
     if (score) w.badge = `nota ${score.score}${score.score >= 85 ? " 🔥" : ""}`;
-    const ring = wgTriRing([(steps / x.goalSteps) * 100, (kcal / kGoal) * 100, (sleep / x.goalSleep) * 100], score ? String(score.score) : "--", "nota");
+    const ring = wgTriRing([(steps / x.goalSteps) * 100, (kcal / kGoal) * 100, (sleep / x.goalSleep) * 100], score ? String(score.score) : "--");
     const stats = `<span class="wg-col wg-grow wg-stats">${wgStatRow("is-r1", "👟", "Passos", formatPortalNumber(steps, 0), (steps / x.goalSteps) * 100)}${wgStatRow("is-r2", "🔥", "Ativas", `${formatPortalNumber(kcal, 0)} kcal`, (kcal / kGoal) * 100)}${wgStatRow("is-r3", "😴", "Sono", sleep ? wgMin(sleep) : "--", (sleep / x.goalSleep) * 100)}</span>`;
     let html = `<span class="wg-tri-row is-${tone || "none"}">${ring}${stats}</span>`;
     if (w.size !== "G") return html;

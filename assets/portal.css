@@ -1412,7 +1412,8 @@
 .wg-tri-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
 .wg-tri-in b { font-size: 1.25rem; font-weight: 900; letter-spacing: -0.03em; }
 .wg.is-G .wg-tri-in b { font-size: 1.6rem; }
-.wg-tri-in i { font-size: 0.75rem; font-style: normal; color: var(--sub); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+.wg-tri-in.is-3 b { font-size: 1.05rem; }
+.wg.is-G .wg-tri-in.is-3 b { font-size: 1.15rem; }
 .wg-tri-row.is-good .wg-tri-in b { color: var(--acc); }
 .wg-tri-row.is-hot .wg-tri-in b { color: #ffc4b8; }
 .wg.is-escuro .wg-tri-row.is-hot .wg-tri-in b { color: var(--coral); }
