@@ -6,10 +6,9 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffXfermode;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
@@ -19,8 +18,8 @@ import java.io.InputStream;
 import java.util.Random;
 
 /**
- * v2.82 (APK 4.3): 🌲 fundo do Toba Launcher, a floresta que muda com a hora. Desenha UMA vez
- * num bitmap de meia resolução e só refaz quando troca a luz ou o tamanho: sem animação, sem bateria.
+ * v2.82 (APK 4.3): 🌲 fundo do Toba Launcher, a floresta que muda com a hora. Desenha (ou abre) UMA vez
+ * num bitmap e só refaz quando troca a luz ou o tamanho: sem animação, sem bateria.
  */
 final class HomeScene extends View {
     static final int DAWN = 0, DAY = 1, DUSK = 2, NIGHT = 3;
@@ -50,16 +49,12 @@ final class HomeScene extends View {
             {0xFF2A0F1E, 0xFFC2452E, 0x99FF9A4A, 0xFFFFBE7A, 0xFF7A2A2A, 0xFF44181F, 0xFF180810},
             {0xFF080304, 0xFF2A1212, 0x66B08A78, 0xFFB49A8C, 0xFF1F0E0F, 0xFF130809, 0xFF080304},
     };
-    // v3.27 (APK 4.6): 🍄 o desenho mora em assets, em tons de cinza; a hora entra multiplicando estas cores (alto, meio, pé)
+    // v3.29 (APK 4.7): 🍄 floresta em 3D, uma imagem por hora em assets (TobaAndroid/arte/cogumelos-*.py)
     static final String MUSHROOMS = "cogumelos";
-    private static final int[][] MUSH = {
-            {0xFF7F86C8, 0xFFFFB79A, 0xFF7A6EA6},
-            {0xFF46AAAA, 0xFF69E1AA, 0xFF3C8CBE},
-            {0xFF7A5CB4, 0xFFFF9C74, 0xFF5A5AA8},
-            {0xFF2C4272, 0xFF4F8C94, 0xFF28406E},
-    };
-    private int light = -1;
+    private static final String[] MUSH = {"cogumelos-manha.webp", "cogumelos-dia.webp", "cogumelos-tarde.webp", "cogumelos-noite.webp"};
+    private int light = -1, loading = -1;
     private String pal = "";
+    private boolean sleepy; // hora de dormir: a mesma cena, mais apagada
     private boolean mine; // papel de parede da pessoa atrás: aqui só o véu escuro
     private Bitmap cache;
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -89,6 +84,7 @@ final class HomeScene extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         drawScene(canvas);
+        if (sleepy && !mine) canvas.drawColor(0x66000006);
         if (dark > 0) canvas.drawColor(dark << 24);
     }
 
@@ -102,12 +98,17 @@ final class HomeScene extends View {
         return all[Math.max(0, light)];
     }
 
-    void setLight(int next, String nextPal, boolean nextMine) {
+    void setLight(int next, String nextPal, boolean nextMine, boolean bed) {
+        if (bed != sleepy) {
+            sleepy = bed;
+            invalidate();
+        }
         if (next == light && nextPal.equals(pal) && nextMine == mine) return;
         light = next;
         pal = nextPal;
         mine = nextMine;
         cache = null;
+        loading = -1;
         invalidate();
     }
 
@@ -117,41 +118,61 @@ final class HomeScene extends View {
             canvas.drawColor(light == NIGHT ? 0xB8000006 : 0x66000000);
             return;
         }
-        // a cena simples aguenta meia resolução; o traço fino dos cogumelos não
-        float k = pal.equals(MUSHROOMS) ? Math.min(1f, 1080f / getWidth()) : 0.5f;
-        int w = Math.max(1, Math.round(getWidth() * k)), h = Math.max(1, Math.round(getHeight() * k));
-        if (cache == null || cache.getWidth() != w || cache.getHeight() != h) cache = scene(getContext(), w, h, pal, light);
+        if (pal.equals(MUSHROOMS)) {
+            if (cache == null) load();
+            if (cache != null) canvas.drawBitmap(cache, crop(cache, getWidth(), getHeight()), paint);
+            else canvas.drawColor(0xFF03090C); // a imagem tá abrindo em outra linha: a tela não espera por ela
+            return;
+        }
+        int w = Math.max(1, getWidth() / 2), h = Math.max(1, getHeight() / 2); // meia resolução: a cena simples aguenta
+        if (cache == null || cache.getWidth() != w || cache.getHeight() != h) cache = paint(w, h, palette(pal, light));
         dst.set(0, 0, getWidth(), getHeight());
         canvas.drawBitmap(cache, null, dst, paint);
     }
 
-    static Bitmap scene(Context c, int w, int h, String pal, int light) {
-        if (pal.equals(MUSHROOMS)) {
-            try (InputStream in = c.getAssets().open("cena-cogumelos.webp")) {
-                Bitmap art = BitmapFactory.decodeStream(in);
-                if (art != null) return tint(art, w, h, MUSH[Math.max(0, light)]);
-            } catch (Exception | OutOfMemoryError e) {
-                android.util.Log.w("Toba", "Cena dos cogumelos não abriu", e); // cai na floresta
-            }
-        }
-        return paint(w, h, palette(pal, light));
+    // Abre a imagem fora da tela e aparece clareando
+    private void load() {
+        if (loading == light) return;
+        int want = loading = light;
+        Context c = getContext().getApplicationContext();
+        new Thread(() -> {
+            Bitmap b = art(c, want);
+            if (b == null) b = paint(540, 1170, palette("floresta", want));
+            Bitmap got = b;
+            post(() -> {
+                if (loading != want || light != want || !pal.equals(MUSHROOMS)) return;
+                loading = -1;
+                cache = got;
+                clear(230);
+            });
+        }).start();
     }
 
-    private static Bitmap tint(Bitmap art, int w, int h, int[] color) {
+    private static Bitmap art(Context c, int light) {
+        try (InputStream in = c.getAssets().open(MUSH[Math.max(0, light)])) {
+            return BitmapFactory.decodeStream(in);
+        } catch (Exception | OutOfMemoryError e) {
+            android.util.Log.w("Toba", "Cena dos cogumelos não abriu", e); // cai na floresta
+            return null;
+        }
+    }
+
+    // Enche a tela sem esticar
+    private static Matrix crop(Bitmap art, int w, int h) {
+        float k = Math.max(w / (float) art.getWidth(), h / (float) art.getHeight());
+        Matrix m = new Matrix();
+        m.setScale(k, k);
+        m.postTranslate((w - art.getWidth() * k) / 2, (h - art.getHeight() * k) / 2);
+        return m;
+    }
+
+    // Um bitmap do tamanho pedido, pra tela de bloqueio
+    static Bitmap scene(Context c, int w, int h, String pal, int light) {
+        Bitmap art = pal.equals(MUSHROOMS) ? art(c, light) : null;
+        if (art == null) return paint(w, h, palette(pal, light));
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(b);
-        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-        float k = Math.max(w / (float) art.getWidth(), h / (float) art.getHeight()); // enche a tela sem esticar
-        float x = (w - art.getWidth() * k) / 2, y = h - art.getHeight() * k;
-        c.save();
-        c.translate(x, y);
-        c.scale(k, k);
-        c.drawBitmap(art, 0, 0, p);
-        c.restore();
+        new Canvas(b).drawBitmap(art, crop(art, w, h), new Paint(Paint.FILTER_BITMAP_FLAG));
         art.recycle();
-        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
-        p.setShader(new LinearGradient(0, 0, 0, h, color, new float[] {0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, w, h, p);
         return b;
     }
 

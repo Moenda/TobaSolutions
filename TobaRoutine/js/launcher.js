@@ -75,12 +75,14 @@ const launcherIs44 = () => typeof TOBA_NATIVE.launcherApps === "function";
 
 // Do APK 4.6 em diante: 🍄 Cogumelos e a tela limpa
 const launcherIs46 = () => "clean" in launcherState.cfg;
+// Do APK 4.7 em diante: 🌦️ clima
+const launcherIs47 = () => "weather" in launcherState.cfg;
 
 const LAUNCHER_PALS = [["floresta", "Floresta"], ["aurora", "Aurora"], ["oceano", "Oceano"], ["brasa", "Brasa"]];
 
 const LAUNCHER_COLORS = {
   lock: "var(--c-roxo)", gray: "var(--muted)", favs: "var(--c-ouro)", hidden: "var(--c-azul)", byUse: "var(--c-verde)", drain: "var(--c-coral)",
-  clean: "var(--c-azul)", card: "var(--c-coral)", foot: "var(--c-verde)", alarm: "var(--c-ouro)", events: "var(--c-azul)", media: "var(--c-rosa)", badges: "var(--c-verde)", toba: "var(--c-roxo)", cloba: "var(--c-coral)",
+  clean: "var(--c-azul)", weather: "var(--c-ouro)", card: "var(--c-coral)", foot: "var(--c-verde)", alarm: "var(--c-ouro)", events: "var(--c-azul)", media: "var(--c-rosa)", badges: "var(--c-verde)", toba: "var(--c-roxo)", cloba: "var(--c-coral)",
 };
 
 const launcherSwitch = (key, icon, title, body, on = launcherState.cfg[key]) => `
@@ -126,13 +128,14 @@ function launcherMoreHtml(cfg) {
     <section class="card"><div class="card-title">🏠 O que aparece</div>
       ${launcherIs46() ? launcherSwitch("clean", "🧹", "Tela limpa", "De dia, só relógio, apps e o Cloba.") : ""}
       ${cfg.clean ? "" : `${launcherSwitch("card", "🍴", "Cartão da vez", "A refeição ou tarefa da hora.")}`}
+      ${launcherIs47() ? launcherSwitch("weather", "🌦️", "Clima", cfg.clean ? "A próxima hora numa linha." : "Hoje e amanhã: 7h, 12h, 16h e 20h.") : ""}
       ${cfg.clean ? "" : `${launcherSwitch("foot", "📌", "Quadrados de baixo", launcherState.tiles ? "Os três são teus: escolhe aqui." : "Tarefas, plantas e Boss da Dieta.")}
       ${cfg.foot && launcherState.tiles ? launcherSlotsHtml(cfg) : ""}`}
       ${launcherSwitch("alarm", "⏰", "Despertador", "A hora do Tobarme embaixo do relógio.")}
       ${launcherSwitch("events", "📅", "Próximo evento", "O que vem no Toba Calendar.")}
       ${launcherSwitch("media", "🎵", "Música tocando", "Pausa e pula sem abrir o app.")}
       ${launcherSwitch("badges", "💬", "Mensagens novas", "Quantas tem, do lado do app.")}
-      ${cfg.clean ? "" : launcherSwitch("toba", "🏰", "Botão do Toba", "Mais atalhos, no fim da fileira de baixo.")}
+      ${cfg.clean ? "" : launcherSwitch("toba", "🏰", "Botão do Toba", launcherIs47() ? "Mais atalhos, embaixo do Cloba." : "Mais atalhos, no fim da fileira de baixo.")}
       ${launcherSwitch("cloba", "🤖", "Botão do Cloba", "Um toque e a gente conversa.")}</section>`;
 }
 

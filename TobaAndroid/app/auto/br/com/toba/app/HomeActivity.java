@@ -63,8 +63,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * v2.82 (APK 4.3): 📱 Toba Launcher, a tela inicial. Tudo NATIVO e sem internet: nada aqui depende
- * do site abrir (ele só manda uma cópia dos números, LauncherStore.KEY_DATA).
+ * v2.82 (APK 4.3): 📱 Toba Launcher, a tela inicial. Tudo NATIVO e nada aqui depende do site abrir
+ * (ele só manda uma cópia dos números, LauncherStore.KEY_DATA) nem da internet (só o clima usa, LauncherWeather).
  *
  * Regra nº 1: é a tela inicial do celular de alguém. Nunca pode prender a pessoa:
  * - nasce desligada no manifest; liga/desliga pelo site (TobaBridge.launcherOn);
@@ -73,7 +73,7 @@ import java.util.Map;
  * - app dormindo à noite some da vista, mas continua na lista, com freio. Telefone nunca tem freio.
  */
 public class HomeActivity extends Activity {
-    private static final int WHITE = 0xFFEFF7F3, SOFT = 0xB3FFFFFF, GREEN = 0xFF36C98F, PURPLE = 0xFF6B5ACD;
+    private static final int WHITE = 0xFFEFF7F3, SOFT = 0xB3FFFFFF, GREEN = 0xFF36C98F, PURPLE = 0xFF6B5ACD, RAIN = 0xFF7CC4FF;
     private static final android.animation.TimeInterpolator SOFT_STOP = new android.view.animation.DecelerateInterpolator(2f);
     private static final int MAX_BOOTS = 3;
     static final int TIME_NOTIF = 3010;
@@ -85,6 +85,7 @@ public class HomeActivity extends Activity {
     private Letters letters;
     private LinearLayout dock;      // o Cloba, flutuando em cima da fileira de baixo
     private LauncherMedia media;
+    private LauncherWeather weather;
     private JSONObject cfg = new JSONObject();
     private Map<String, Long> use;  // uso de 30 dias, só com "mais usados primeiro" ligado
     private FrameLayout overlay;   // lista de apps, freio, menu ou "larguei o celular"
@@ -164,6 +165,9 @@ public class HomeActivity extends Activity {
         media = new LauncherMedia(this, handler, () -> {
             if (resumed) render();
         });
+        weather = new LauncherWeather(this, handler, () -> {
+            if (resumed) render();
+        });
         LauncherApps la = getSystemService(LauncherApps.class);
         if (la != null) la.registerCallback(packages, handler);
         loadApps();
@@ -197,6 +201,7 @@ public class HomeActivity extends Activity {
         cfg = LauncherStore.cfg(this);
         if (cfg.optBoolean("media")) media.start();
         orderApps();
+        if (cfg.optBoolean("weather")) weather.refresh();
         LauncherLock.sync(this);
         IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
         f.addAction(Intent.ACTION_TIME_CHANGED);
@@ -218,6 +223,7 @@ public class HomeActivity extends Activity {
             LauncherStore.prefs(this).edit().putInt("boots", 0).apply();
             PurchaseListener.onChange = null;
             media.stop();
+            weather.stop();
             unregisterReceiver(clock);
             commitPending();
         }
@@ -250,6 +256,7 @@ public class HomeActivity extends Activity {
     private final BroadcastReceiver clock = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
+            if (cfg.optBoolean("weather")) weather.refresh();
             render();
         }
     };
@@ -357,7 +364,7 @@ public class HomeActivity extends Activity {
         hours = LauncherLogic.hours(data, cfg, now);
         int bed = LauncherLogic.minutes(hours[0]), wake = LauncherLogic.minutes(hours[1]);
         night = LauncherLogic.isNight(nowMin, bed, wake);
-        scene.setLight(HomeScene.lightAt(t.getHour(), night), cfg.optString("pal"), cfg.optString("bg").equals("meu"));
+        scene.setLight(HomeScene.lightAt(t.getHour(), night), cfg.optString("pal"), cfg.optString("bg").equals("meu"), night);
         placeDock();
 
         home.removeAllViews();
@@ -372,11 +379,13 @@ public class HomeActivity extends Activity {
         TextView sub = text(home, night ? LauncherLogic.bedText(nowMin, bed) : date, 16, SOFT);
         sub.setOnClickListener(v -> openToba("TobaRoutine/TobaRoutine-Calendar.html"));
         margin(sub, 2, 6, 0, 0);
-        infoLine(data, today, now);
+        String song = media.title();
+        boolean strip = !night && !clean && cfg.optBoolean("weather") && weatherFits(!song.isEmpty());
+        infoLine(data, today, now, strip);
 
         if (night) nightCard(data);
         else if (shows("card") || pending != null) dayCard(data, today);
-        String song = media.title();
+        if (strip) weatherStrip(today);
 
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -416,18 +425,18 @@ public class HomeActivity extends Activity {
 
         if (!song.isEmpty()) mediaRow(song);
         if (night) {
-            LinearLayout f = bottomRow(58);
+            LinearLayout f = bottomRow();
+            f.setGravity(Gravity.CENTER_VERTICAL);
             TextView b = pill(f, "Larguei o celular", PURPLE, WHITE);
-            b.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1));
-            tobaTile(f);
+            b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(58), 1));
             b.setOnClickListener(v -> showPut());
-        } else if (shows("foot") || shows("toba")) {
+        } else if (shows("foot")) {
             footer(data, today);
         }
     }
 
     // Embaixo da data: ⏰ próximo despertador e o próximo evento do Calendar
-    private void infoLine(JSONObject data, String today, long now) {
+    private void infoLine(JSONObject data, String today, long now, boolean strip) {
         LinearLayout line = new LinearLayout(this);
         line.setGravity(Gravity.CENTER_VERTICAL);
         line.setMinimumHeight(dp(24));
@@ -436,6 +445,9 @@ public class HomeActivity extends Activity {
         long at = cfg.optBoolean("alarm", true) ? LauncherStore.nextAlarm(this) : 0;
         if (at > 0 && at - now < 86400000L) small(line, "⏰ " + Wake.clock(at), 0).setOnClickListener(v -> openAlarm());
         else if (night && cfg.optBoolean("alarm", true)) small(line, "⏰ sem alarme", 0).setOnClickListener(v -> openAlarm());
+        String sky = strip || !cfg.optBoolean("weather") || !LauncherWeather.allowed(this) ? ""
+                : LauncherWeather.line(LauncherStore.obj(this, LauncherWeather.KEY), today, LocalDate.now().plusDays(1).toString(), nowMin);
+        if (!sky.isEmpty()) small(line, sky, 0).setOnClickListener(v -> showWeather());
         String event = cfg.optBoolean("events", true) ? LauncherLogic.event(data, today, LocalDate.now().plusDays(1).toString(), nowMin) : "";
         if (!event.isEmpty()) small(line, event, 1).setOnClickListener(v -> openToba("TobaRoutine/TobaRoutine-Calendar.html"));
     }
@@ -448,8 +460,169 @@ public class HomeActivity extends Activity {
         t.setSingleLine();
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(0, dp(7), dp(14), dp(7));
+        shade(t);
         line.addView(t, new LinearLayout.LayoutParams(weight > 0 ? 0 : -2, -2, weight));
         return t;
+    }
+
+    /* ---------------- 🌦️ Clima: hoje e amanhã ---------------- */
+
+    // Sobrou altura pros apps? Senão o clima vira uma linha embaixo da data
+    private boolean weatherFits(boolean song) {
+        int all = root.getHeight() > 0 ? root.getHeight() : getResources().getDisplayMetrics().heightPixels;
+        float big = Math.max(1, getResources().getConfiguration().fontScale);
+        int favs = 0;
+        for (String key : LauncherStore.favs(this)) if (find(key) != null) favs++;
+        float need = 170 + 40 * big + (shows("card") ? 92 * big : 0) + 94 * big + 18 + Math.min(favs, LauncherLogic.MAX_FAVS) * (song ? 52 : 58)
+                + (song ? 66 : 0) + (shows("foot") ? BASE_DP + 8 : 0);
+        return dp(need) + topInset + Math.min(bottomInset, dp(48)) <= all;
+    }
+
+    private void weatherStrip(String today) {
+        JSONObject w = LauncherStore.obj(this, LauncherWeather.KEY);
+        boolean on = LauncherWeather.allowed(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setBackground(glass(22));
+        box.setPadding(dp(8), dp(10), dp(8), dp(10));
+        if (!on || !LauncherWeather.knows(w, today)) {
+            if (on && !w.has("at")) return; // ainda buscando pela primeira vez: a tela não pula com aviso
+            if (on) return;
+            TextView t = text(box, "🌦️  Liga o clima daqui", 15, WHITE);
+            t.setGravity(Gravity.CENTER);
+            box.setOnClickListener(v -> askPlace());
+        } else {
+            String tomorrow = LocalDate.now().plusDays(1).toString();
+            weatherDay(box, w, "Hoje", today, nowMin);
+            if (LauncherWeather.knows(w, tomorrow)) {
+                View cut = new View(this);
+                cut.setBackgroundColor(0x26FFFFFF);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.max(1, dp(1)), dp(56));
+                lp.setMargins(dp(4), 0, dp(4), 0);
+                box.addView(cut, lp);
+                weatherDay(box, w, "Amanhã", tomorrow, -1);
+            }
+            box.setOnClickListener(v -> showWeather());
+        }
+        home.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        margin(box, 0, 10, 0, 0);
+    }
+
+    // Um dia em 4 colunas: hora, céu e temperatura. A hora que já passou fica apagadinha
+    private void weatherDay(LinearLayout box, JSONObject w, String name, String date, int nowMin) {
+        LinearLayout col = column(box);
+        TextView head = text(col, name, 12, SOFT);
+        head.setPadding(dp(6), 0, 0, dp(3));
+        LinearLayout line = new LinearLayout(this);
+        col.addView(line, new LinearLayout.LayoutParams(-1, -2));
+        StringBuilder say = new StringBuilder(name).append(": ");
+        for (int h : LauncherWeather.HOURS) {
+            LauncherWeather.Hour x = LauncherWeather.hour(w, date, h);
+            LinearLayout cell = column(line);
+            boolean wet = x.prob >= 40;
+            weatherText(cell, h + "h", 12, SOFT);
+            weatherText(cell, LauncherWeather.emoji(x), 18, WHITE);
+            weatherText(cell, x.temp + "°", 14, WHITE).setTypeface(Typeface.DEFAULT_BOLD);
+            weatherText(cell, wet ? x.prob + "%" : " ", 11, RAIN);
+            if (nowMin >= h * 60 + 60) cell.setAlpha(0.42f);
+            say.append(h).append("h ").append(LauncherWeather.sky(x.code)).append(", ").append(x.temp).append(" graus. ");
+        }
+        box.setContentDescription((box.getContentDescription() == null ? "" : box.getContentDescription()) + say.toString());
+    }
+
+    private TextView weatherText(LinearLayout cell, String s, int size, int color) {
+        TextView t = text(cell, s, 0, color);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, size); // 8 colunas: a letra não pode crescer com o celular
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine();
+        t.setIncludeFontPadding(false);
+        t.setPadding(0, dp(1), 0, dp(1));
+        return t;
+    }
+
+    // Tocou no clima: os dois dias em detalhe
+    private void showWeather() {
+        weather.now();
+        JSONObject w = LauncherStore.obj(this, LauncherWeather.KEY);
+        LinearLayout box = menu("🌦️ O tempo por aqui");
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(14), 0, dp(14), 0);
+        scroll.addView(col);
+        box.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        box.getLayoutParams().height = -2;
+        scroll.getLayoutParams().height = -2;
+        LocalDate day = LocalDate.now();
+        weatherRows(col, w, "Hoje", day.toString(), nowMin / 60);
+        weatherRows(col, w, "Amanhã", day.plusDays(1).toString(), 0);
+        if (w.optLong("at") > 0) {
+            boolean old = System.currentTimeMillis() - w.optLong("at") > 86400000L;
+            margin(text(col, "Visto " + (old ? "faz mais de um dia" : "às " + Wake.clock(w.optLong("at"))) + ", no Open-Meteo.", 12, 0x99FFFFFF), 0, 14, 0, 10);
+        }
+    }
+
+    private void weatherRows(LinearLayout col, JSONObject w, String name, String date, int from) {
+        if (!LauncherWeather.knows(w, date)) return;
+        int[] r = LauncherWeather.range(w, date);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        col.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        margin(head, 0, name.equals("Hoje") ? 0 : 18, 0, 0);
+        LinearLayout left = column(head);
+        TextView t = text(left, name, 16, WHITE);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView span = new TextView(this);
+        span.setText(r[0] + "° a " + r[1] + "°");
+        span.setTextColor(WHITE);
+        span.setTextSize(16);
+        head.addView(span);
+        text(col, LauncherWeather.rain(w, date, from), 14, SOFT);
+        for (int h : LauncherWeather.HOURS) {
+            LauncherWeather.Hour x = LauncherWeather.hour(w, date, h);
+            LinearLayout line = new LinearLayout(this);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            col.addView(line, new LinearLayout.LayoutParams(-1, -2));
+            margin(line, 0, 10, 0, 0);
+            TextView hour = weatherText(line, h + "h", 15, SOFT);
+            hour.setLayoutParams(new LinearLayout.LayoutParams(dp(34), -2));
+            hour.setGravity(Gravity.START);
+            weatherText(line, LauncherWeather.emoji(x), 24, WHITE).setLayoutParams(new LinearLayout.LayoutParams(dp(38), -2));
+            LinearLayout mid = column(line);
+            mid.setPadding(dp(8), 0, 0, 0);
+            text(mid, LauncherWeather.sky(x.code), 14, WHITE);
+            text(mid, "Sente " + x.feel + "°, vento " + x.wind + " km/h", 12, SOFT);
+            LinearLayout end = new LinearLayout(this);
+            end.setOrientation(LinearLayout.VERTICAL);
+            line.addView(end, new LinearLayout.LayoutParams(dp(52), -2));
+            TextView temp = weatherText(end, x.temp + "°", 18, WHITE);
+            temp.setTypeface(Typeface.DEFAULT_BOLD);
+            temp.setGravity(Gravity.END);
+            TextView wet = weatherText(end, "💧 " + x.prob + "%", 12, x.prob >= 40 ? RAIN : SOFT);
+            wet.setGravity(Gravity.END);
+            if (name.equals("Hoje") && nowMin >= h * 60 + 60) line.setAlpha(0.42f);
+        }
+    }
+
+    private void askPlace() {
+        SharedPreferences p = LauncherStore.prefs(this);
+        String coarse = android.Manifest.permission.ACCESS_COARSE_LOCATION;
+        if (p.getBoolean("askedPlace", false) && !shouldShowRequestPermissionRationale(coarse)) {
+            // o Android não pergunta mais: só pelos ajustes do app
+            open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
+        requestPermissions(new String[] {coarse}, 47);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code != 47 || results.length == 0) return;
+        LauncherStore.prefs(this).edit().putBoolean("askedPlace", true).apply();
+        if (LauncherWeather.allowed(this)) weather.now();
+        else Toast.makeText(this, "Sem a localização não dá. Pra tirar o convite: Ajustes do launcher, Clima.", Toast.LENGTH_LONG).show();
+        render();
     }
 
     private void openAlarm() {
@@ -461,8 +634,9 @@ public class HomeActivity extends Activity {
         return !cfg.optBoolean("clean") && cfg.optBoolean(key, true);
     }
 
+    // Largura que a cápsula do canto toma de quem encosta nela (a home já para 48 dp antes da borda)
     private int clobaRoom() {
-        return cfg.optBoolean("cloba", true) ? 20 + CLOBA_DP + 10 - 48 : 0;
+        return cfg.optBoolean("cloba", true) || shows("toba") ? DOCK_END + CAPSULE_DP + 8 - 48 : 0;
     }
 
     private void mediaRow(String song) {
@@ -502,40 +676,68 @@ public class HomeActivity extends Activity {
         return t;
     }
 
-    /* ---------------- Botões do Toba (na fileira de baixo) e do Cloba (flutua em cima dela) ---------------- */
+    /* ---------------- Cápsula do canto: Cloba em cima, Toba embaixo ----------------
+     * Dois círculos do mesmo tamanho encaixados num vidro só. O de baixo fica na altura da fileira de
+     * quadrados e o vidro tem a mesma folga em toda a volta. Só um ligado = só um círculo. */
 
     private static final String CLOBA = "com.anthropic.claude";
-    private static final int CLOBA_DP = 72;
+    private static final int DISC_DP = 72, GAP_DP = 4, CAPSULE_DP = DISC_DP + 2 * GAP_DP, BASE_DP = CAPSULE_DP, DOCK_END = 16;
 
     private void placeDock() {
-        int bottom = Math.min(bottomInset, dp(48)) + dp(16) + dp(night ? 58 : shows("foot") || shows("toba") ? 72 : 0);
-        boolean on = cfg.optBoolean("cloba", true);
-        dock.setPadding(0, 0, dp(20), bottom + dp(16));
-        letters.setPadding(0, topInset + dp(150), 0, bottom + dp(on ? CLOBA_DP + 28 : 14));
+        int base = Math.min(bottomInset, dp(48)) + dp(16);
+        boolean cloba = cfg.optBoolean("cloba", true), toba = shows("toba");
+        int tall = (cloba ? DISC_DP + GAP_DP : 0) + (toba ? DISC_DP + GAP_DP : 0) + GAP_DP;
+        letters.setPadding(0, topInset + dp(150), 0, base + dp(cloba || toba ? tall + 12 : night || shows("foot") ? BASE_DP + 12 : 14));
         dock.removeAllViews();
-        if (!on) return;
-        LauncherApp a = null;
-        for (LauncherApp x : apps) if (x.pkg.equals(CLOBA)) a = x;
-        LauncherApp cloba = a;
+        dock.setPadding(0, 0, dp(DOCK_END), base);
+        if (!cloba && !toba) return;
+        LinearLayout capsule = new LinearLayout(this);
+        capsule.setOrientation(LinearLayout.VERTICAL);
+        capsule.setPadding(dp(GAP_DP), dp(GAP_DP), dp(GAP_DP), 0);
+        capsule.setBackground(glass(CAPSULE_DP / 2));
+        dock.addView(capsule, new LinearLayout.LayoutParams(dp(CAPSULE_DP), dp(tall)));
+        if (cloba) {
+            LauncherApp a = null;
+            for (LauncherApp x : apps) if (x.pkg.equals(CLOBA)) a = x;
+            LauncherApp app = a;
+            disc(capsule, app == null ? null : app.icon(), "🤖", "Falar com o Cloba", v -> {
+                if (app == null || !app.open(this)) open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            });
+        }
+        if (!toba) return;
+        Drawable mine = null;
+        try {
+            mine = getPackageManager().getApplicationIcon(getPackageName());
+        } catch (Exception ignored) {
+            // sem ícone: vai o castelinho
+        }
+        disc(capsule, mine, "🏰", "Atalhos do Toba", v -> showQuick()).setOnLongClickListener(v -> {
+            openToba("");
+            return true;
+        });
+    }
+
+    private View disc(LinearLayout capsule, Drawable icon, String emoji, String say, View.OnClickListener run) {
         View b;
-        if (cloba != null) {
+        if (icon != null) {
             Disc v = new Disc(this);
-            v.setImageDrawable(cloba.icon());
+            v.setImageDrawable(icon);
             tone(v);
             b = v;
         } else {
             TextView t = new TextView(this);
-            t.setText("🤖");
-            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 36);
+            t.setText(emoji);
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 34);
             t.setGravity(Gravity.CENTER);
-            t.setBackground(touch(night ? 0xE614141F : 0xE60B2222, CLOBA_DP / 2));
+            t.setBackground(touch(night ? 0xE614141F : 0xE60B2222, DISC_DP / 2));
             b = t;
         }
-        b.setContentDescription("Falar com o Cloba");
-        b.setOnClickListener(v -> {
-            if (cloba == null || !cloba.open(this)) open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        });
-        dock.addView(b, new LinearLayout.LayoutParams(dp(CLOBA_DP), dp(CLOBA_DP)));
+        b.setContentDescription(say);
+        b.setOnClickListener(run);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(DISC_DP), dp(DISC_DP));
+        lp.bottomMargin = dp(GAP_DP);
+        capsule.addView(b, lp);
+        return b;
     }
 
     /** Ícone de app enchendo uma bolinha, seja qual for o formato que o celular dá pra ele. */
@@ -569,40 +771,13 @@ public class HomeActivity extends Activity {
         }
     }
 
-    // A fileira de baixo vai de uma ponta à outra: as letras terminam em cima dela
-    private LinearLayout bottomRow(int height) {
+    // A fileira de baixo encosta na cápsula; sem ela, vai de uma ponta à outra
+    private LinearLayout bottomRow() {
         LinearLayout f = new LinearLayout(this);
-        f.setGravity(Gravity.END);
-        home.addView(f, new LinearLayout.LayoutParams(-1, dp(height)));
-        margin(f, 0, 0, -28, 0);
+        home.addView(f, new LinearLayout.LayoutParams(-1, dp(BASE_DP)));
+        int room = clobaRoom();
+        margin(f, 0, 8, room > 0 ? room : -28, 0);
         return f;
-    }
-
-    private void tobaTile(LinearLayout f) {
-        if (!shows("toba")) return;
-        FrameLayout b = new FrameLayout(this);
-        b.setBackground(glass(18));
-        b.setContentDescription("Atalhos do Toba");
-        b.setOnClickListener(v -> showQuick());
-        b.setOnLongClickListener(v -> {
-            openToba("");
-            return true;
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(60), -1);
-        if (f.getChildCount() > 0) lp.leftMargin = dp(8);
-        f.addView(b, lp);
-        try {
-            ImageView v = new ImageView(this);
-            v.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName()));
-            tone(v);
-            b.addView(v, new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER));
-        } catch (Exception e) {
-            TextView t = new TextView(this);
-            t.setText("🏰");
-            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 26);
-            t.setGravity(Gravity.CENTER);
-            b.addView(t, new FrameLayout.LayoutParams(-1, -1));
-        }
     }
 
     // Atalhos do Toba: um toque pra anotar sem passear pelo app
@@ -708,12 +883,9 @@ public class HomeActivity extends Activity {
     }
 
     private void footer(JSONObject data, String today) {
-        LinearLayout f = bottomRow(72);
+        LinearLayout f = bottomRow();
         JSONArray slots = cfg.optJSONArray("slots");
-        if (shows("foot") && slots != null) {
-            for (int i = 0; i < slots.length(); i++) tile(f, data, today, slots, i);
-        }
-        tobaTile(f);
+        for (int i = 0; slots != null && i < slots.length(); i++) tile(f, data, today, slots, i);
     }
 
     // [emoji, texto] do quadrado: com número quando o Toba já mandou um
@@ -744,9 +916,9 @@ public class HomeActivity extends Activity {
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(glass(18));
+        t.setBackground(glass(24));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
-        if (f.getChildCount() > 0) lp.leftMargin = dp(8);
+        if (f.getChildCount() > 0) lp.leftMargin = dp(6);
         f.addView(t, lp);
         TextView e = text(t, it[1], 0, WHITE);
         e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 20);
@@ -754,8 +926,10 @@ public class HomeActivity extends Activity {
         TextView l = text(t, it[2], 0, WHITE);
         l.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
         l.setGravity(Gravity.CENTER);
-        l.setSingleLine();
-        margin(l, 0, 4, 0, 0);
+        l.setMaxLines(1); // setSingleLine não deixa a letra encolher
+        l.setAutoSizeTextTypeUniformWithConfiguration(10, 13, 1, android.util.TypedValue.COMPLEX_UNIT_DIP);
+        margin(l, 4, 4, 4, 0);
+        l.getLayoutParams().height = dp(18);
         t.setOnClickListener(v -> openToba(it[3]));
         t.setOnLongClickListener(v -> {
             pickTile(slots, at);
@@ -1306,7 +1480,7 @@ public class HomeActivity extends Activity {
 
     // Vidro: deixa a cena aparecer atrás e tem um fio claro na borda, pra não sumir no escuro
     private Drawable glass(int radius) {
-        GradientDrawable g = shape(night ? 0x8C0C0C1C : 0x8C06191A, radius);
+        GradientDrawable g = shape(night ? 0xA60C0C1C : 0xA606191A, radius);
         g.setStroke(Math.max(1, dp(1)), 0x30FFFFFF);
         return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), g, shape(WHITE, radius));
     }
@@ -1320,8 +1494,14 @@ public class HomeActivity extends Activity {
         t.setText(s);
         t.setTextColor(color);
         if (sp > 0) t.setTextSize(sp);
+        shade(t);
         parent.addView(t, new LinearLayout.LayoutParams(-1, -2));
         return t;
+    }
+
+    // Sombra: a letra não pode sumir em cima do clarão da cena
+    private void shade(TextView t) {
+        t.setShadowLayer(dp(5), 0, dp(1), 0xD9000000);
     }
 
     private void title(ViewGroup parent, String s) {
@@ -1395,6 +1575,7 @@ public class HomeActivity extends Activity {
         t.setText(name);
         t.setTextColor(WHITE);
         t.setTextSize(19);
+        shade(t);
         t.setSingleLine();
         t.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);

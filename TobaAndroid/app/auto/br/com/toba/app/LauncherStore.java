@@ -29,6 +29,7 @@ import java.util.Set;
  * - bites: [{ slotId, date, at }] refeições marcadas aqui esperando o site gravar no TOBA_DIET_DB
  * - brake: { date, saved, opened } · grants: { pacote: até quando (ms) } · put: última vez do "Larguei o celular"
  * - hidden: { pacote: true } apps escondidos da lista (a busca ainda acha)
+ * - weather: última previsão (LauncherWeather) · askedPlace: já pediu a localização uma vez
  * - lockKey: cena que o Toba pôs na tela de bloqueio (LauncherLock)
  * - boots: aberturas seguidas que não chegaram a ficar de pé (ver HomeActivity)
  */

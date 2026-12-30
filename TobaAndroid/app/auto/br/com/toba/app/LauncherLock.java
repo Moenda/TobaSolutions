@@ -54,7 +54,7 @@ final class LauncherLock {
             Alarms.scheduleLauncherLight(c, System.currentTimeMillis() + LauncherLogic.nextLight(now, bed, wake) * 60000L);
             Point size = size(c);
             int light = LauncherLogic.light(now, bed, wake);
-            String key = cfg.optString("pal") + light + "x" + size.x + "x" + size.y;
+            String key = cfg.optString("pal") + (cfg.optString("pal").equals(HomeScene.MUSHROOMS) ? "3d" : "") + light + "x" + size.x + "x" + size.y;
             if (key.equals(had)) return;
             Bitmap b = HomeScene.scene(c, size.x, size.y, cfg.optString("pal"), light);
             wm.setBitmap(b, null, false, WallpaperManager.FLAG_LOCK);

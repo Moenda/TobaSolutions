@@ -37,7 +37,7 @@ final class LauncherLogic {
 
     // Liga/desliga da tela inicial: chave -> padrão (v2.86, APK 4.4)
     private static final Object[][] FLAGS = {{"sync", true}, {"lock", false}, {"gray", false}, {"alarm", true}, {"events", true},
-            {"media", true}, {"badges", true}, {"card", true}, {"foot", true}, {"cloba", true}, {"toba", true}, {"byUse", false}, {"clean", false}};
+            {"media", true}, {"badges", true}, {"card", true}, {"foot", true}, {"cloba", true}, {"toba", true}, {"byUse", false}, {"clean", false}, {"weather", true}};
     // Os 3 quadrados de baixo (APK 4.5): id, emoji, nome, página. O id é gravado: nunca renomear nem remover.
     static final String[][] TILES = {
             {"rotina", "📌", "Rotina", "TobaRoutine/TobaRoutine-Rotina.html"},

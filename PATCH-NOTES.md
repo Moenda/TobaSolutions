@@ -5672,3 +5672,20 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** em Compras › 🧺 Escolher, segura o dedo num item, troca o nome e o corredor e salva. Ele muda de prateleira. Toca em Desfazer e ele volta.
 
 **Commit sugerido:** `v3.28 - Lista de compras: segurar o item edita nome, corredor e emoji`
+
+---
+
+## v3.29 — Launcher: floresta em 3D, clima e a cápsula do Cloba com o Toba
+
+**Arquivos novos/alterados:** `TobaAndroid/app/src/main/assets/cogumelos-manha.webp`, `cogumelos-dia.webp`, `cogumelos-tarde.webp`, `cogumelos-noite.webp` (NOVOS, no lugar do `cena-cogumelos.webp`), `TobaAndroid/arte/cogumelos-cena.py` e `cogumelos-cor.py` (NOVOS, no lugar do `cena-cogumelos.js`), `TobaAndroid/app/auto/br/com/toba/app/LauncherWeather.java` (NOVO), `HomeActivity.java`, `HomeScene.java`, `LauncherLock.java`, `LauncherLogic.java`, `LauncherStore.java`, `TobaAndroid/app/build.gradle` (APK 4.7), `TobaRoutine/js/launcher.js`, `icons/cena-cogumelos.webp`, `sw.js`, `assets/toba-common.js`, `docs/android.md`
+
+1. **Floresta de cogumelos refeita em 3D:** luz descendo entre as árvores, névoa, cipó, caminho de pedra, cogumelos que brilham e a casa-cogumelo de porta aberta. O Gon e o Killua agora têm pelo. Está na resolução da tela, sem borrão, e muda de cor de manhã, de dia, no fim da tarde e de noite.
+2. **Cloba e Toba encaixados:** os dois viraram círculos do mesmo tamanho dentro de uma cápsula só, alinhada com os quadrados de baixo.
+3. **Clima de hoje e amanhã:** 7h, 12h, 16h e 20h, pela localização do celular. Tocou, abre o detalhe com sensação, vento e chance de chuva.
+4. **Letras mais fáceis de ler:** o texto da tela inicial ganhou sombra.
+
+**Dados:** Nenhuma mudança no banco. A previsão fica só no celular. Pra buscar o clima, sai do celular só a região aproximada (uns 1 km), pro mesmo serviço que o Garden já usa.
+
+**Como testar:** precisa do APK 4.7. Na tela inicial, confere a floresta e a cápsula no canto. Toca em "Liga o clima daqui" se aparecer e deixa a localização. Depois toca no clima pra ver o detalhe.
+
+**Commit sugerido:** `v3.29 - Launcher: floresta em 3D, clima de hoje e amanha, capsula do Cloba com o Toba e APK 4.7`
