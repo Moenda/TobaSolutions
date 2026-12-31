@@ -27,6 +27,7 @@ function createEmptyTurismDb() {
     //                    pinBy: "mao" (pino posto pela pessoa: o app nunca troca sozinho),
     //             v3.18 (opcionais): hot: true (⭐ quero muito); só em lista junto: by (uid de quem pôs),
     //                    others: { uid: o que a pessoa achou }, base: última cópia combinada com a nuvem }]
+    //             v3.35 (opcional): buzz: texto até 500 (🗣️ o que as últimas resenhas dizem; só deste celular/conta)
     // lists[] v3.18 (opcionais): share (👥 lista junto, ver places-dupla.js) e gone: [{ id, at }] (apagados que faltam subir)
   };
 }
@@ -76,6 +77,11 @@ function normalizeTurismDb(db) {
     p.review = p.review === undefined || p.review === null ? "" : String(p.review).slice(0, 500);
     // v3.16: só existe em quem voltou no lugar
     if (p.visits !== undefined && !Array.isArray(p.visits)) delete p.visits;
+    // v3.35: só existe em quem veio com as resenhas
+    if (p.buzz !== undefined) {
+      if (typeof p.buzz === "string" && p.buzz) p.buzz = p.buzz.slice(0, TURISM_BUZZ_MAX);
+      else delete p.buzz;
+    }
     // Sem pino mas o link comprido do Maps tem a coordenada: usa ela (só em memória até a próxima gravação)
     if (p.lat === null) {
       const coords = turismCoordsFromUrl(p.url);

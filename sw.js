@@ -15,7 +15,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v130";
+const VERSION = "toba-v131";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -244,6 +244,7 @@ const PRECACHE = [
   "./TobaTurism/js/places-dupla.js", // v3.18
   "./TobaTurism/js/places-map.js",
   "./TobaTurism/js/places-tela.js", // v3.16
+  "./TobaTurism/js/places-varios.js", // v3.35
   "./TobaTurism/js/places.js",
   "./TobaRacing/TobaDrive/TobaDrive.html",
   "./TobaRacing/TobaDrive/css/drive-base.css",

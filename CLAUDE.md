@@ -221,7 +221,7 @@ TobaTurism/                  (desde v1.55; ver 3.13)
   TobaTurism-Places.html   Toba Places: listas (?lista=<id> abre uma) e lugares; ?title=&text=&url= = veio do Compartilhar (abre "Lugar novo" já preenchido)
                              -> js/turism-metrics.js + ../TobaHealth/js/health-metrics.js + ../TobaRoutine/js/routine-metrics.js
                                 + ../TobaKitchen/js/kitchen-recipes.js + ../TobaRacing/js/racing-metrics.js + ../assets/toba-player.js (desde v1.56)
-                                + js/turism-core.js + js/places-contas.js (v3.16: contas puras) + js/places-dupla.js (v3.18: 👥 lista junto pela nuvem) + js/places-map.js + js/places-tela.js (v3.16: a tela: ingresso, carimbo, ficha, Fui, roteiro, sorteio) + js/places.js (formulários e abertura, sempre o último); css/places.css
+                                + js/turism-core.js + js/places-contas.js (v3.16: contas puras) + js/places-dupla.js (v3.18: 👥 lista junto pela nuvem) + js/places-map.js + js/places-varios.js (v3.35: 🧺 vários de uma vez, textin da IA) + js/places-tela.js (v3.16: a tela: ingresso, carimbo, ficha, Fui, roteiro, sorteio) + js/places.js (formulários e abertura, sempre o último); css/places.css
   js/places-map.js         🗺️ Mapa (Leaflet carregado na hora, pinos, busca no Nominatim, pôr pino tocando, "perto de mim") (desde v1.56)
   js/turism-metrics.js     Regras puras (resumo, link do Maps / busca, roteiro) + catálogos TURISM_TAGS e TURISM_RATINGS. Também no portal
   js/turism-core.js        Dono do TOBA_TURISM_DB + turismOpenExternal (abre o Maps; no APK vai pelo próprio WebView)

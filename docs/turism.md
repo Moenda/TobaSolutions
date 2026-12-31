@@ -26,6 +26,8 @@ Arquivos: [TobaTurism/js/turism-core.js](../TobaTurism/js/turism-core.js) (dono 
     // v3.16 (opcionais, só existem quando usados):
     visits: ["AAAA-MM-DD"] /* 🔁 outras idas; a primeira continua no visitedAt (as conquistas contam por ela) */,
     pinBy: "mao" /* pino posto pela pessoa: a busca nunca troca */,
+    // v3.35 (opcional, só existe quando veio):
+    buzz: "" /* 🗣️ o que as últimas resenhas dizem, até 500 (TURISM_BUZZ_MAX) */,
     // v1.65:
     review: "" /* "como foi a visita", texto livre até 500; só com status "been" (salvar como "want" grava "") */
   } ]
@@ -46,7 +48,18 @@ Arquivos: [TobaTurism/js/turism-core.js](../TobaTurism/js/turism-core.js) (dono 
 - Um lugar mora numa lista só (`listId`); trocar a lista na folha do lugar só muda esse campo. Apagar a lista apaga os lugares dela (com confirmação).
 - **Abrir no Maps** (`turismMapsUrl`): o `url` colado; sem ele, busca `google.com/maps/search/?api=1&query=nome, endereço ou cidade`. **Roteiro** (`turismRouteUrl`): formato de caminho `maps/dir//A/B` com até 10 lugares (ver acima). Link externo abre por `turismOpenExternal` (no APK, `location.href` cai no `shouldOverrideUrlLoading` e abre o app do Maps).
 - **Colar do Maps** (`turismParseShared` em places.js): do texto do Compartilhar pega 1ª linha = nome, 2ª = endereço, link do Maps (ou o 1º link); só o link comprido `/maps/place/<nome>/` também dá o nome. O link curto `maps.app.goo.gl` não é aberto (sem rede/CORS), só guardado.
-- **📤 Mandar / 📥 Colar lista**: texto pra WhatsApp (`turismListText`) que o `turismParseListText` lê de volta: cabeçalho `emoji nome · cidade`, cada lugar começa com `📌`/`✅` e tem linhas `📍` endereço, `🗺️` link, `📝` anotação, `🏷️` tags pelo rótulo. Importar junta numa lista de mesmo nome+cidade (pula nome repetido) ou cria uma nova; tudo entra como `want` (o "já fui" é de quem mandou). Mudou o formato do Mandar? Mude o leitor junto, e continue lendo o antigo.
+- **📤 Mandar / 📥 Colar lista**: texto pra WhatsApp (`turismListText`) que o `turismParseListText` lê de volta: cabeçalho `emoji nome · cidade`, cada lugar começa com `📌`/`✅` e tem linhas `📍` endereço, `🗺️` link, `📝` anotação, `🏷️` tags pelo rótulo. Desde a v3.35 o Colar é a 🧺 (abaixo): junta numa lista de mesmo nome+cidade ou cria uma nova, com o repetido desmarcado; tudo entra como `want` (o "já fui" é de quem mandou). Mudou o formato do Mandar? Mude o leitor junto, e continue lendo o antigo.
+- **🧺 Vários de uma vez (v3.35, `places-varios.js`):** cola o texto (`importSheet`), confere e desmarca (`manySheet`), grava tudo num `turismCommit` só, com ↩ Desfazer. `turismParseMany` lê três jeitos: o **textin** abaixo, o texto do 📤 Mandar e lista solta de chat (números, tópicos, títulos, tabela). Compartilhar uma lista com o Toba (`turismLooksMany`) cai na mesma conferência; um lugar só do Maps segue no "Lugar novo".
+  ```
+  TOBA LUGARES | São Paulo
+  LISTA | 🍣 | Japonês omakase
+  - Nome | bairro | tipo | marcas | endereço
+  SOBRE | texto (vai pra anotação, até 300)
+  RESENHAS | texto (vai pro buzz, até 500)
+  ```
+  Tipo = rótulo de `TURISM_KINDS`; marcas = rótulos de `TURISM_TAGS`. Mudou o formato? Mude `manyAskText` (o pedido que a pessoa copia pra IA) e o leitor juntos, e continue lendo o antigo.
+  - Cada `LISTA` vira uma lista. **Lista 👥 junto nunca recebe sozinha** (`manyTargets`): mesmo nome = lista nova separada; só entra nela se a pessoa escolher "Tudo em ...", com aviso.
+  - `buzz` **não sobe na lista junto**: as regras publicadas do Firestore recusam campo novo no `okPlace`. Pra subir, mudar `SHARE_FIELDS`, `shareCore` e as regras, e publicar.
 - Conquistas `tu-*` no Perfil desde v1.56 (ver 3.9); visitar não dá XP sozinho. 📤 Mandar leva o tipo na linha `🏷️` (antes das tags) e custo-benefício/"iria de novo" numa linha `💬` (o 📥 Colar ignora a `💬`).
 - **Comentário da visita** (v1.65, `review`): diferente do `note` (lembrete de antes de ir). Campo no ✏️ (dentro do `placeRatingBox`, só com ✅ Já fui) e no ✅ Fui (`rateSheet`, opcional). As frases prontas `TURISM_REVIEW_CHIPS` (places.js) só acrescentam/tiram texto do campo: **não são keys gravadas**, pode mudar à vontade. Aparece no card (`.tr-place-review`, 3 linhas), no balão do mapa e no 📤 Mandar numa linha `✍️` (o 📥 Colar ignora; importado entra com `review: ""`).
 - Backup do app: `toba_turism_backup_*.json` (objeto puro, precisa de `lists` e `places`). Importar passa pelo `normalizeTurismDb()`.

@@ -607,6 +607,133 @@ button.pl-stamp {
   display: none;
 }
 
+/* 🧺 Vários de uma vez (v3.35) */
+.pl-many-count {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+
+.pl-many-shared {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--c-ouro);
+}
+
+.pl-many-group {
+  margin-bottom: 18px;
+}
+
+.pl-many-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.pl-many-head > span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pl-many-head small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.pl-many-head .chip-btn {
+  flex: 0 0 auto;
+  height: 44px;
+}
+
+.pl-many {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: 8px;
+  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--rc) 17%, #131a22);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pl-many-icon {
+  flex: 0 0 26px;
+  font-style: normal;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.pl-many-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.pl-many-text > em,
+.pl-many-text > strong {
+  font-style: normal;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--rc) 72%, #fff);
+}
+
+.pl-many-text > strong {
+  color: var(--c-ouro);
+}
+
+.pl-many-text > span {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.pl-many-check {
+  flex: 0 0 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--rc);
+  border-radius: 8px;
+  background: var(--rc);
+  color: #0d1117;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.pl-many[aria-checked="false"] {
+  background: var(--surface-2);
+}
+
+.pl-many[aria-checked="false"] > :not(.pl-many-check) {
+  opacity: 0.6;
+}
+
+.pl-many[aria-checked="false"] .pl-many-check {
+  border-color: var(--muted);
+  background: none;
+  color: transparent;
+}
+
+/* Texto da IA é comprido: no ingresso aparecem 3 linhas, o resto fica na ficha */
+.pl-ticket-note {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* 👥 Lista junto (v3.18) */
 .pl-duo {
   width: 100%;

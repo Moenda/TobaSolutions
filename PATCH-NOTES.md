@@ -5774,3 +5774,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** no Ozemtoba, cola um prato com `- Salada | 1 prato | alface, espinafre` e vê se não aparece aviso vermelho. Depois toca na salada e confere as folhas novas.
 
 **Commit sugerido:** `v3.34 - Ozemtoba: espinafre e mais folhas na salada`
+
+---
+
+## v3.35 — Places: vários lugares de uma vez
+
+**Arquivos novos/alterados:** `TobaTurism/js/places-varios.js` (NOVO), `TobaTurism/TobaTurism-Places.html`, `TobaTurism/js/places.js`, `TobaTurism/js/places-tela.js`, `TobaTurism/js/places-contas.js`, `TobaTurism/js/turism-core.js`, `TobaTurism/js/turism-metrics.js`, `TobaTurism/css/places.css`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `docs/turism.md`, `testes/places-varios.test.js` (NOVO)
+
+1. **Colar vários:** o botão 🧺 lê uma lista inteira de uma vez. Cada categoria vira uma lista (🍣 Omakase, ☕ Cafés).
+2. **Quem entra?:** antes de gravar aparece tudo pra conferir. Toca pra tirar ou pôr. O que tu já tem vem desmarcado.
+3. **Pedido pra IA:** escreve o que quer, copia o pedido e cola no chat. Ela devolve no formato que o Toba entende.
+4. **O que andam falando:** cada lugar guarda um resumo das últimas resenhas, que aparece na ficha dele.
+5. **Lista a dois protegida:** lista montada junto só recebe os lugares colados se tu escolher ela.
+6. **Desfazer:** errou a colada? Um toque tira só o que ela pôs.
+
+**Dados:** campo novo e opcional `buzz` em cada lugar (resumo das resenhas). Bancos e backups antigos continuam funcionando.
+
+**Como testar:** no Places, toca em 🧺 Colar vários ou convite, cola uma lista, desmarca um lugar e grava. Confere as listas novas e o Desfazer.
+
+**Commit sugerido:** `v3.35 - Places: colar varios lugares de uma vez, com conferencia e resenhas`

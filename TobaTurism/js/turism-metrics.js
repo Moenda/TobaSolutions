@@ -23,6 +23,8 @@ const TURISM_TAGS = [
   { key: "noite", icon: "🌙", label: "Abre tarde" },
 ];
 
+const TURISM_BUZZ_MAX = 500; // v3.35: tamanho das 🗣️ últimas resenhas (places[].buzz)
+
 // Nota de quem já foi (uma por lugar)
 const TURISM_RATINGS = [
   { key: "top", icon: "🔥", label: "Top demais" },

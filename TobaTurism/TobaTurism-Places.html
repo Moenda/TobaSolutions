@@ -62,7 +62,7 @@
         <div class="pl-under">
           <div id="listsGrid"></div>
           <section id="passport" aria-label="Passaporte" hidden></section>
-          <button type="button" class="btn btn-secondary tr-import-btn" data-click="openImport">📥 Colar lista ou convite</button>
+          <button type="button" class="btn btn-secondary tr-import-btn" data-click="openImport">🧺 Colar vários ou convite</button>
         </div>
       </div>
     </section>
@@ -170,6 +170,7 @@
         <div class="tr-paste-box" id="pasteBox">
           <button type="button" class="btn tr-btn-paste" id="pasteBtn" data-click="pasteFromMaps">📋 Colar do Maps</button>
           <textarea id="placePaste" class="form-control tr-paste" rows="1" data-input="parsePasteField" aria-label="Texto do Google Maps" placeholder="ou segura aqui e cola"></textarea>
+          <button type="button" class="btn btn-secondary" data-click="openImportFromPlace">🧺 Colar vários de uma vez</button>
         </div>
         <div class="form-group">
           <label for="placeName">Nome do lugar *</label>
@@ -191,6 +192,10 @@
         <div class="form-group">
           <label for="placeNote">Anotação</label>
           <textarea id="placeNote" class="form-control" rows="2" maxlength="300" placeholder="Ex: pedir o pão de queijo recheado, o Cloba viu no Shorts"></textarea>
+        </div>
+        <div class="form-group" id="placeBuzzBox" hidden>
+          <label for="placeBuzz">🗣️ O que andam falando</label>
+          <textarea id="placeBuzz" class="form-control" rows="3" maxlength="500"></textarea>
         </div>
         <div class="tr-label">Status</div>
         <div class="tr-chips" id="placeStatusChips"></div>
@@ -283,20 +288,42 @@
     </div>
   </div>
 
-  <!-- Colar lista que mandaram -->
+  <!-- 🧺 Vários de uma vez (v3.35): cola, confere, grava -->
   <div class="toba-modal" id="importSheet">
     <div class="toba-sheet">
       <div class="toba-sheet-header">
-        <h3>📥 Colar lista ou convite</h3>
+        <h3>🧺 Vários de uma vez</h3>
         <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
       </div>
       <form data-submit="importList" autocomplete="off">
-        <p class="toba-sheet-text">Alguém te mandou uma lista pelo 📤 Mandar do Toba Places? Cola o texto inteiro aqui que ela entra no seu celular. Convite pra montar junto também vale.</p>
-        <textarea id="importText" class="form-control" rows="7" placeholder="☕ Cafés por SP · São Paulo&#10;..."></textarea>
+        <div class="tr-paste-box">
+          <button type="button" class="btn tr-btn-paste" data-click="pasteMany">📋 Colar a lista</button>
+          <textarea id="importText" class="form-control" rows="5" aria-label="Texto com os lugares" placeholder="ou segura aqui e cola: o textin da IA, uma lista do 📤 Mandar ou um convite"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="manyWish">🤖 Ainda não tem a lista? Pede pra IA garimpar</label>
+          <input type="text" id="manyWish" class="form-control" maxlength="200" placeholder="Ex: omakase, peruano, café com doce bom" />
+        </div>
+        <button type="button" class="btn btn-secondary" data-click="copyManyAsk">🤖 Copiar o pedido</button>
         <div class="toba-sheet-footer">
-          <button type="submit" class="btn btn-primary">📥 Trazer a lista</button>
+          <button type="submit" class="btn btn-primary">👀 Conferir</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="toba-modal" id="manySheet" data-backdrop="static">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>👀 Quem entra?</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <p class="pl-many-count" id="manyCount" role="status"></p>
+      <div class="tr-chips is-wrap" id="manyWhere"></div>
+      <p class="pl-many-shared" id="manyShared" hidden>👥 Essa lista é junto: quem tá nela vai ver esses lugares.</p>
+      <div class="tr-chips" id="manyKinds"></div>
+      <div id="manyList"></div>
+      <div class="toba-sheet-footer"><button type="button" class="btn btn-primary" id="manyGo" data-click="saveMany"></button></div>
     </div>
   </div>
 
@@ -319,6 +346,7 @@
   <script src="js/places-contas.js"></script>
   <script src="js/places-dupla.js"></script>
   <script src="js/places-map.js"></script>
+  <script src="js/places-varios.js"></script>
   <script src="js/places-tela.js"></script>
   <script src="js/places.js"></script>
   <script src="../assets/pwa-register.js"></script>

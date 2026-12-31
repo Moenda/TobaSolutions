@@ -6,6 +6,7 @@
  * - turism-metrics.js = regras puras e catálogos; turism-core.js = banco
  * - places-contas.js  = contas puras da tela (v3.16)
  * - places-map.js     = 🗺️ mapa
+ * - places-varios.js = 🧺 vários de uma vez: textin, 📥 colar lista (v3.35)
  * - places-tela.js    = a tela (ingresso, carimbo, ficha, Fui, roteiro, sorteio)
  * Fast UI: quase tudo é tocar em chip; digitar só o nome (ou colar do Maps).
  * ===================================================================== */
@@ -304,6 +305,8 @@ function openPlaceSheet(place, prefill = null) {
   document.getElementById("placeAddress").value = place ? place.address : prefill?.address || "";
   document.getElementById("placeRegion").value = place ? place.region : turismRegionFromAddress(prefill?.address);
   document.getElementById("placeNote").value = place ? place.note : "";
+  document.getElementById("placeBuzz").value = place?.buzz || "";
+  document.getElementById("placeBuzzBox").hidden = !place?.buzz; // só quem veio com as resenhas
   document.getElementById("placeReview").value = place ? place.review || "" : "";
   renderReviewChips("placeReview");
   document.getElementById("deletePlaceBtn").hidden = !place;
@@ -576,6 +579,9 @@ async function savePlace() {
     }
     if (old) {
       Object.assign(place, fields, { listId: home });
+      const buzz = document.getElementById("placeBuzz").value.trim().slice(0, TURISM_BUZZ_MAX);
+      if (buzz) place.buzz = buzz;
+      else delete place.buzz;
       if (!been) delete place.visits;
       else delete place.hot;
       const coords = turismCoordsFromUrl(place.url);
@@ -674,67 +680,6 @@ async function shareList() {
 }
 
 /* ---------------------------------------------------------------------
- * 📥 Colar lista que mandaram (formato do 📤 Mandar)
- * ------------------------------------------------------------------- */
-function openImport() {
-  document.getElementById("importText").value = "";
-  openTobaModal("importSheet");
-}
-
-function importList() {
-  const invite = shareInviteId(document.getElementById("importText").value);
-  if (invite) {
-    closeTobaModal("importSheet");
-    openInvite(invite);
-    return;
-  }
-  const parsed = turismParseListText(document.getElementById("importText").value);
-  if (!parsed.places.length) {
-    showPageMessage("Não achei nenhum lugar nesse texto. Ele precisa vir do 📤 Mandar do Toba Places (com as linhas 📌 e ✅).", { title: "Hmm 🤔", icon: "📥" });
-    return;
-  }
-  const name = parsed.name || "Lista recebida";
-  let list = turismDb.lists.find((l) => turismNorm(l.name) === turismNorm(name) && turismNorm(l.city) === turismNorm(parsed.city));
-  const isNew = !list;
-  if (!list) list = { id: turismNewId("l"), name, emoji: parsed.emoji, city: parsed.city, createdAt: Date.now() };
-  const have = new Set(placesOfList(list.id).map((p) => turismNorm(p.name)));
-  const now = Date.now();
-  const fresh = parsed.places.filter((p) => !have.has(turismNorm(p.name)) && have.add(turismNorm(p.name))).map((p, i) => ({
-    id: turismNewId("p"),
-    listId: list.id,
-    name: p.name,
-    url: p.url,
-    address: p.address,
-    region: p.region || turismRegionFromAddress(p.address),
-    note: p.note,
-    tags: p.tags,
-    kind: p.kind,
-    status: "want", // o "já fui" é de quem mandou; aqui começa tudo pra ir
-    rating: null,
-    value: null,
-    again: null,
-    review: "",
-    visitedAt: null,
-    lat: null,
-    lng: null,
-    ...turismCoordsFromUrl(p.url),
-    geoMiss: false,
-    addedAt: now - i, // mantém a ordem de quem mandou
-  }));
-  if (!turismCommit(() => {
-    if (isNew) turismDb.lists.push(list);
-    turismDb.places.push(...fresh);
-  })) return;
-  closeTobaModal("importSheet");
-  Object.assign(placesState, { listId: list.id, mode: "list", filter: "want", tag: null, kind: null, region: null });
-  setListUrl(list.id);
-  renderAll();
-  turismPlayerCheck();
-  tobaToast(isNew ? `📥 Lista nova com ${fresh.length} ${fresh.length === 1 ? "lugar" : "lugares"}!` : fresh.length ? `📥 +${fresh.length} na ${list.name}` : "Já tinha tudo 😎");
-  fresh.forEach((p) => turismGeocodeOne(p)); // antes só procurava o pino quando abria o mapa e tocava em 🔎
-}
-
-/* ---------------------------------------------------------------------
  * Ações e abertura da página
  * ------------------------------------------------------------------- */
 // Conquistas do Perfil na hora (toba-player.js carregado nesta página desde v1.56)
@@ -779,8 +724,6 @@ tobaActions({
   addReviewChip,
   onReviewInput,
   shareList,
-  openImport,
-  importList,
 });
 
 window.addEventListener("pageshow", (event) => {
@@ -836,7 +779,9 @@ window.addEventListener("pageshow", (event) => {
     } catch (err) {
       /* segue */
     }
-    openPlaceSheet(null, turismParseShared(shared));
+    // v3.35: mandaram uma lista inteira (do chat, do 📤 Mandar)? Vai pra conferência
+    if (turismLooksMany(shared)) openMany(shared);
+    else openPlaceSheet(null, turismParseShared(shared));
   }
   shareStart();
 })();

@@ -88,6 +88,7 @@ function turismListText(list) {
     if (p.address) lines.push(`📍 ${p.address}`);
     lines.push(`🗺️ ${turismMapsUrl(p, list)}`);
     if (p.note) lines.push(`📝 ${p.note.replace(/\s*\n\s*/g, " ")}`);
+    if (p.buzz) lines.push(`🗣️ ${p.buzz.replace(/\s*\n\s*/g, " ")}`); // v3.35
     const kind = turismKind(p.kind);
     const tags = [...(kind ? [kind] : []), ...p.tags.map((k) => turismTag(k)).filter(Boolean)];
     if (tags.length) lines.push(`🏷️ ${tags.map((t) => `${t.icon} ${t.label}`).join(", ")}`);
@@ -136,6 +137,7 @@ function turismParseListText(text) {
     const address = rest("📍");
     const region = rest("\u{1F3D8}"); // 🏘️
     const note = rest("📝");
+    const buzz = rest("\u{1F5E3}"); // 🗣️
     const tags = rest("\u{1F3F7}"); // 🏷️
     if (url !== null) {
       // Link de busca gerado pelo Toba não precisa ser guardado: o nome já basta
@@ -143,6 +145,7 @@ function turismParseListText(text) {
     } else if (address !== null) cur.address = address.slice(0, 160);
     else if (region !== null) cur.region = region.slice(0, 40);
     else if (note !== null) cur.note = note.slice(0, 300);
+    else if (buzz !== null) cur.buzz = buzz.slice(0, TURISM_BUZZ_MAX);
     else if (tags !== null) {
       tags.split(",").map((t) => turismNoVs(t)).forEach((item) => {
         const kind = TURISM_KINDS.find((k) => turismNoVs(`${k.icon} ${k.label}`) === item);
@@ -217,7 +220,7 @@ function placesSearch(db, text) {
   return sortPlaces(db.places.filter((p) => {
     const list = lists.get(p.listId);
     if (!list) return false;
-    const hay = turismNorm([p.name, p.region, p.address, p.note, p.review, turismKind(p.kind)?.label, ...p.tags.map((k) => turismTag(k)?.label), list.name, list.city].filter(Boolean).join(" "));
+    const hay = turismNorm([p.name, p.region, p.address, p.note, p.buzz, p.review, turismKind(p.kind)?.label, ...p.tags.map((k) => turismTag(k)?.label), list.name, list.city].filter(Boolean).join(" "));
     return words.every((w) => hay.includes(w));
   }));
 }

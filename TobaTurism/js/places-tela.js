@@ -41,12 +41,12 @@ const placesHere = () => placesState.me || placesState.hint;
 /* ---------------------------------------------------------------------
  * Desfazer (devolve só o que a última ação mudou)
  * ------------------------------------------------------------------- */
-function offerPlacesUndo(text, fn) {
+function offerPlacesUndo(text, fn, options) {
   tobaUndo(text, () => {
     if (!turismCommit(fn)) return false;
     tobaToast("↩ Voltou como tava");
     renderAll();
-  });
+  }, options);
 }
 
 // Devolve um lugar exatamente como era antes (ou põe de volta, se foi apagado)
@@ -407,7 +407,8 @@ function renderListView(list) {
   const filtered = placesState.kind || placesState.tag || placesState.region;
   box.innerHTML = !s.total
     ? `${tobaEmpty("🎟️", "Bora encher", "No Google Maps, abre o lugar › Compartilhar e escolhe o Toba. Ou toca no botão e digita.")}
-       <button type="button" class="btn tr-btn-go tr-empty-add" data-click="headerAdd">+ Primeiro lugar</button>`
+       <button type="button" class="btn tr-btn-go tr-empty-add" data-click="headerAdd">+ Primeiro lugar</button>
+       <button type="button" class="btn btn-secondary tr-import-btn" data-click="openImport">🧺 Colar vários de uma vez</button>`
     : filtered
       ? tobaEmpty("🔎", "Nada com esse filtro", "Tira o filtro de cima pra ver tudo.")
       : placesState.filter === "want"
@@ -460,6 +461,7 @@ function openPlace(el) {
       ${line("🏘️", escapeHtml(p.region))}
       ${line("📍", escapeHtml(p.address))}
       ${line("📝", escapeHtml(p.note))}
+      ${line("🗣️", p.buzz ? `<b>O que andam falando</b><br>${escapeHtml(p.buzz)}` : "")}
       ${p.by && list?.share && p.by !== list.share.me ? line("🎟️", `Quem pôs: ${escapeHtml(shareName(list, p.by))}`) : ""}
       ${Object.entries(p.others || {}).map(([uid, m]) => (m.status === "been"
     ? line("🛂", `<b>${escapeHtml(shareName(list, uid))}</b> foi${placeLastVisit(m) ? ` em ${isoToBrDate(placeLastVisit(m))}` : ""}${placeVerdict(m).length ? `<br>${placeVerdict(m).join("<br>")}` : ""}${m.review ? `<br>"${escapeHtml(m.review)}"` : ""}`)
