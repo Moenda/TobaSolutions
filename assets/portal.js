@@ -1083,7 +1083,11 @@ tobaActions({
   moveModule: (el) => moveModule(Number(el.dataset.index), Number(el.dataset.dir)),
 });
 
+// 🔮 Um exemplo de pergunta por dia na barrinha (v3.36). Todos são conferidos no testes/cloba.test.js
+const PORTAL_CLOBA_ASKS = ["Quanto eu dormi essa semana?", "Tô emagrecendo?", "Onde eu mais gasto?", "Quanto andei de carro esse mês?", "O celular atrapalha meu sono?", "Como foi minha semana?", "Qual músculo treinei mais?"];
+
 document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("clobaAskHint").textContent = PORTAL_CLOBA_ASKS[new Date().getDay()];
   loadPortalCards();
   applyPortalCards(false); // quem desenha é o renderPortalPanels aqui embaixo (era desenhado 2 vezes)
   fillBankCardForm(getBankCardConfig());

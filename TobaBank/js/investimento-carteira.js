@@ -114,10 +114,6 @@ function renderShare(funds, total) {
   box.innerHTML = parts.map((p) => `<i style="flex-grow: ${p.value / total}; background: ${p.color}"></i>`).join("");
 }
 
-function fundBalance(fund) {
-  return fund.isCofrinho ? sumAmounts(fund.deposits) : getFundStats(fund).balance;
-}
-
 /* ---------- Linha de cada investimento ---------- */
 function fundRowHtml(fund, total) {
   const isCof = !!fund.isCofrinho;

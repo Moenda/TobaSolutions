@@ -59,6 +59,7 @@ const WG_OPENS = {
   invest: { app: "bank", label: "📈 Investimentos", href: "./TobaBank/TobaBank-Investimento.html" },
   rax: { app: "bank", label: "🧾 Raxador", href: "./TobaBank/TobaBank-Raxador.html" },
   bankmenu: { app: "bank", label: "🏦 Menu do Bank", href: "./TobaBank/TobaBank-Index.html" },
+  cloba: { app: "extras", label: "🔮 Pergunte ao Cloba", href: "./Toba-Cloba.html" },
   tasks: { app: "routine", label: "🛠️ Tasks", href: "./TobaRoutine/TobaRoutine-Task.html" },
   rotina: { app: "routine", label: "🔁 Rotina", href: "./TobaRoutine/TobaRoutine-Rotina.html" },
   agenda: { app: "routine", label: "📅 Agenda", href: "./TobaRoutine/TobaRoutine-Agenda.html" },
@@ -133,7 +134,7 @@ const WG_KINDS = {
   tr_conta: { app: "tourism", title: "Lugares", desc: "Pra ir x já visitados", sizes: ["P"], def: "P", open: "places" },
   x_relogio: { app: "extras", title: "Relógio", desc: "Hora grandona e a data", sizes: ["P", "M"], def: "P", open: "nada" },
   x_atalho: { app: "extras", title: "Atalho de app", desc: "Ícone grandão que abre o app que tu escolher", sizes: ["P"], def: "P", open: "app" },
-  x_cloba: { app: "extras", title: "Papo do Cloba", desc: "Uma do Cloba por dia (muda à meia-noite)", sizes: ["M"], def: "M", open: "nada" },
+  x_cloba: { app: "extras", title: "Papo do Cloba", desc: "Uma do Cloba por dia (muda à meia-noite)", sizes: ["M"], def: "M", open: "cloba" },
   x_num: { app: "extras", title: "🔢 Número", desc: "Qualquer número de qualquer app (os do painel antigo)", sizes: ["P"], def: "P", open: "app" },
   // v3.20: 🧭 o dia de todos os apps numa linha do tempo (dia-contas.js + portal-dia.js)
   x_dia: { app: "extras", title: "Teu dia", desc: "A da vez em destaque e o dia inteiro no trilho: tarefa, refeição, evento e hora de deitar. Marca dali mesmo", sizes: ["M"], def: "M", open: "nada", bar: true },

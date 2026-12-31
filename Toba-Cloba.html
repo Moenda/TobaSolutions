@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
+  <title>Toba | Pergunte ao Cloba 🔮</title>
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Toba" />
+  <link rel="stylesheet" href="assets/toba-common.css" />
+  <link rel="stylesheet" href="assets/cloba.css" />
+</head>
+
+<!-- v3.36: 🔮 Pergunte ao Cloba. Só lê os bancos (cloba-dados.js); a tela é o cloba.js -->
+<body>
+  <main class="container cl-page">
+    <header class="toba-header">
+      <a class="toba-back" href="index.html" data-label="Voltar para o Toba Solutions" aria-label="Voltar para o Toba Solutions">‹</a>
+      <a class="toba-titles" href="index.html">
+        <span class="toba-app">⚡ Toba</span>
+        <span class="toba-page">🔮 Pergunte ao Cloba</span>
+      </a>
+    </header>
+
+    <section id="clHello" class="cl-hello">
+      <img class="cl-face" src="icons/icon-192.png" alt="" width="84" height="84" />
+      <h1>Pergunta, que eu faço a conta</h1>
+      <p>Procuro nos teus apps e respondo na hora, tudo aqui no teu celular.</p>
+    </section>
+
+    <div id="clFeed" class="cl-feed" aria-live="polite"></div>
+
+    <section class="cl-ideas" aria-label="Perguntas prontas">
+      <div id="clTabs" class="cl-tabs" role="tablist" aria-label="Assuntos"></div>
+      <div id="clShelf" class="cl-shelf"></div>
+      <div id="clRecent"></div>
+      <div id="clMissed"></div>
+    </section>
+
+    <form class="cl-ask" data-submit="clobaAsk">
+      <div id="clHints" class="cl-hints" hidden></div>
+      <div class="cl-ask-row">
+        <input id="clInput" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" maxlength="160" data-input="clobaHint" aria-label="Tua pergunta" placeholder="Pergunta do teu jeito…" />
+        <button type="submit" class="cl-send" aria-label="Perguntar">🔮</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="assets/toba-common.js"></script>
+  <script src="assets/toba-cloud.js"></script>
+  <script src="TobaBank/js/bank-metrics.js"></script>
+  <script src="TobaBank/js/investimento-contas.js"></script>
+  <script src="TobaHealth/js/health-metrics.js"></script>
+  <script src="TobaRoutine/js/routine-metrics.js"></script>
+  <script src="TobaRoutine/js/routine-dates.js"></script>
+  <script src="TobaRoutine/js/garden-metrics.js"></script>
+  <script src="TobaKitchen/js/kitchen-recipes.js"></script>
+  <script src="TobaDiet/js/diet-foods.js"></script>
+  <script src="TobaDiet/js/diet-metrics.js"></script>
+  <script src="TobaRacing/js/racing-metrics.js"></script>
+  <script src="TobaTurism/js/turism-metrics.js"></script>
+  <script src="TobaTurism/js/places-contas.js"></script>
+  <script src="TobaRacing/TobaDrive/js/drive-metrics.js"></script>
+  <script src="assets/toba-rpg.js"></script>
+  <script src="assets/toba-player.js"></script>
+  <script src="TobaHealth/js/hall-shared.js"></script>
+  <script src="assets/cloba-dados.js"></script>
+  <script src="assets/cloba-entende.js"></script>
+  <script src="assets/cloba-responde.js"></script>
+  <script src="assets/cloba-especiais.js"></script>
+  <script src="assets/cloba.js"></script>
+  <script src="assets/pwa-register.js"></script>
+</body>
+
+</html>

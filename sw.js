@@ -15,7 +15,7 @@
  *   uma vez abre offline; o 📶 da Enciclopédia baixa todas de uma vez.
  * - NUNCA mexe no localStorage: seus dados não passam por aqui.
  * Mudou a lista de arquivos? Aumente a versão abaixo. */
-const VERSION = "toba-v131";
+const VERSION = "toba-v132";
 const TILE_CACHE = "toba-tiles-v1";
 const TILE_MAX = 3000;
 const PLANT_CACHE = "toba-plants-v1"; // mesmo nome do GARDEN_PHOTO_CACHE (garden-book.js)
@@ -35,6 +35,7 @@ const PRECACHE = [
   "./index.html",
   "./Toba-Perfil.html",
   "./Toba-Amigos.html",
+  "./Toba-Cloba.html", // v3.36: 🔮 Pergunte ao Cloba
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -55,6 +56,12 @@ const PRECACHE = [
   "./assets/portal-dia.css",
   "./assets/portal-sync.js",
   "./assets/launcher-feed.js", // v2.82: 📱 números do dia pro Toba Launcher
+  "./assets/cloba-dados.js", // v3.36: 🔮 Pergunte ao Cloba
+  "./assets/cloba-entende.js",
+  "./assets/cloba-responde.js",
+  "./assets/cloba-especiais.js",
+  "./assets/cloba.js",
+  "./assets/cloba.css",
   "./assets/toba-player.css",
   "./assets/toba-player.js",
   "./assets/perfil.css",
@@ -83,6 +90,7 @@ const PRECACHE = [
   "./TobaBank/js/bank-metrics.js",
   "./TobaBank/js/categorias.js",
   "./TobaBank/js/gastos.js",
+  "./TobaBank/js/investimento-contas.js", // v3.36
   "./TobaBank/js/investimento.js",
   "./TobaBank/js/investimento-carteira.js",
   "./TobaBank/js/raxador.js",

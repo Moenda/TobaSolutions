@@ -5793,3 +5793,25 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** no Places, toca em 🧺 Colar vários ou convite, cola uma lista, desmarca um lugar e grava. Confere as listas novas e o Desfazer.
 
 **Commit sugerido:** `v3.35 - Places: colar varios lugares de uma vez, com conferencia e resenhas`
+
+---
+
+## v3.36 — 🔮 Pergunte ao Cloba
+
+**Arquivos novos/alterados:** `Toba-Cloba.html` (NOVO), `assets/cloba-dados.js` (NOVO), `assets/cloba-entende.js` (NOVO), `assets/cloba-responde.js` (NOVO), `assets/cloba-especiais.js` (NOVO), `assets/cloba.js` (NOVO), `assets/cloba.css` (NOVO), `TobaBank/js/investimento-contas.js` (NOVO), `TobaBank/js/investimento.js`, `TobaBank/js/investimento-carteira.js`, `TobaBank/TobaBank-Investimento.html`, `index.html`, `assets/portal.js`, `assets/portal.css`, `assets/portal-widgets.js`, `assets/toba-common.js`, `sw.js`, `CLAUDE.md`, `testes/cloba.test.js` (NOVO), `testes/cloba-ficticio.js` (NOVO), `testes/investimentos.test.js`
+
+1. **Pergunta do teu jeito:** "quanto dormi nos últimos 7 dias", "quanto andei de carro", "tô emagrecendo?". O Cloba responde com número grande, gráfico e zoeira.
+2. **Todos os apps juntos:** sono, passos, treino, comida, peso, celular, gastos, investimentos, carro, tarefas, plantas, compras, lugares e XP.
+3. **Cruza qualquer coisa com qualquer coisa:** "tem relação do meu sono com dirigir com mais eficiência?", "gasto x sono", "mapa de caloria x exercício". Quando faltam dias, ele fala que faltam.
+4. **Detetive:** "o que mexe com meu sono?" compara o sono com todos os outros assuntos e mostra as pistas.
+5. **Conversa que continua:** depois da resposta dá pra emendar "e no mês passado?".
+6. **Entende erro de digitação** e sugere perguntas enquanto tu escreve.
+7. **Sem inventar:** se não entendeu, ele diz. A pergunta fica guardada no celular pra tu copiar e mandar pro Cloba aprender.
+8. **Na home:** barra "Pergunta pro Cloba" com um exemplo novo por dia. O widget do Cloba também abre a tela.
+9. **Funciona sem internet:** a conta é feita no celular e nada sai dele.
+
+**Dados:** Nenhuma mudança no banco. As últimas perguntas ficam só neste celular.
+
+**Como testar:** na home, toca em "Pergunta pro Cloba" e escreve "quanto dormi nos últimos 7 dias". Depois "e no mês passado?". Depois "tem relação do meu sono com dirigir com maior eficiência". Nos Investimentos, confere se os valores estão iguais aos de antes.
+
+**Commit sugerido:** `v3.36 - Pergunte ao Cloba: perguntas livres com resposta e graficos de todos os apps`

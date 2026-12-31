@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { carregar } = require("./carregar");
 
-const ARQUIVOS = ["assets/toba-common.js", "TobaBank/js/bank-core.js", "TobaBank/js/investimento.js", "TobaBank/js/investimento-carteira.js"];
+const ARQUIVOS = ["assets/toba-common.js", "TobaBank/js/bank-core.js", "TobaBank/js/investimento-contas.js", "TobaBank/js/investimento.js", "TobaBank/js/investimento-carteira.js"];
 const fundo = (id, extra) => ({ id, name: id, isCofrinho: false, deposits: [], withdrawals: [], balanceLogs: [], isFinished: false, ...extra });
 const perto = (a, b, folga = 0.01) => assert.ok(Math.abs(a - b) < folga, `${a} devia ser ${b}`);
 const abre = (funds = []) => {
