@@ -158,3 +158,17 @@ button.cl-row { cursor: pointer; }
   @keyframes cl-in { from { opacity: 0; transform: translateY(14px); } }
   @keyframes cl-grow { from { transform: scaleY(0); } }
 }
+
+/* ✍️ Anotar comida (v3.37) */
+.cl-eats { display: flex; flex-direction: column; }
+.cl-eat { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 0; border-top: 1px solid var(--border-soft); font-size: 0.95rem; }
+.cl-eat:first-child { border-top: 0; padding-top: 0; }
+.cl-eat-x { flex: 0 0 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; }
+.cl-step { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; border-radius: 14px; background: var(--surface-2); }
+.cl-step button { flex: 0 0 52px; height: 46px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--rc) 24%, var(--surface-3)); color: var(--text); font-size: 1.3rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.cl-step b { min-width: 0; padding: 0 6px; font-weight: 750; text-align: center; }
+.cl-step small { font-size: 0.78rem; font-weight: 600; color: var(--text-2); }
+.cl-eat-tip { flex: 1 0 100%; margin-top: 4px; font-size: 0.8rem; color: var(--text-2); }
+.cl-eat-like { display: flex; flex-wrap: wrap; gap: 8px; }
+.cl-eat-like [aria-pressed="true"] { border-color: var(--rc); background: color-mix(in srgb, var(--rc) 26%, var(--surface)); }
+.cl-eat-go { width: 100%; min-height: 50px; font-size: 1rem; }

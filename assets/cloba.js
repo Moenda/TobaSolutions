@@ -1,12 +1,13 @@
 /* =====================================================================
  * 🔮 Pergunte ao Cloba (v3.36) · a tela
- * Lê os bancos, pergunta pro clobaAnswer (cloba-responde.js) e desenha. Não grava em banco nenhum:
- * só toba_cloba_ask (últimas perguntas e as que ele não soube), que fica neste aparelho.
+ * Lê os bancos, pergunta pro clobaAnswer (cloba-responde.js) e desenha. Aqui só se guarda
+ * toba_cloba_ask (últimas perguntas e as que ele não soube), que fica neste aparelho. Quem grava em banco
+ * é só o ✍️ anotar (cloba-anota.js + cloba-anota-tela.js, v3.37), no toque da pessoa.
  * ===================================================================== */
 const CLOBA_ASK_KEY = "toba_cloba_ask";
 const clEl = (id) => document.getElementById(id);
 const clRich = (t) => escapeHtml(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-const cl = { cx: null, at: 0, last: null, n: 0, tab: 0, charts: {} };
+const cl = { cx: null, at: 0, last: null, n: 0, tab: 1, charts: {} };
 
 function clobaPrefs() {
   let p = {};
@@ -163,6 +164,7 @@ function clobaAskNow(text) {
   const raw = String(text || "").trim();
   if (!raw) return;
   const cx = clobaFresh();
+  if (clobaNoteTurn(raw, cx)) return; // ✍️ "tomei um whey, anota aí" (cloba-anota-tela.js)
   let a;
   try {
     a = clobaAnswer(raw, cx, cl.last);
@@ -175,15 +177,22 @@ function clobaAskNow(text) {
   clobaRemember("recent", raw, 12);
   if (a.unknown) clobaRemember("missed", raw, 30);
   const id = `clChart${++cl.n}`;
-  const box = document.createElement("section");
-  box.className = "cl-turn";
-  box.innerHTML = `<p class="cl-me">${escapeHtml(raw)}</p>${clobaCardHtml(a, id)}`;
-  clEl("clHello").hidden = true;
-  clEl("clFeed").appendChild(box);
-  while (clEl("clFeed").children.length > 12) clEl("clFeed").firstElementChild.remove();
+  const box = clobaTurn(raw, clobaCardHtml(a, id));
   clobaChartBind(id);
   clobaSide();
   history.replaceState(null, "", `?q=${encodeURIComponent(raw)}`);
+  clobaShow(box);
+}
+function clobaTurn(raw, html) {
+  const box = document.createElement("section");
+  box.className = "cl-turn";
+  box.innerHTML = `<p class="cl-me">${escapeHtml(raw)}</p>${html}`;
+  clEl("clHello").hidden = true;
+  clEl("clFeed").appendChild(box);
+  while (clEl("clFeed").children.length > 12) clEl("clFeed").firstElementChild.remove();
+  return box;
+}
+function clobaShow(box) {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   requestAnimationFrame(() => window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 12, behavior: calm || cl.n === 1 ? "auto" : "smooth" }));
 }
@@ -194,7 +203,7 @@ function clobaTabs() {
   const s = CLOBA_SHELVES[cl.tab];
   const list = clobaShelf(clobaFresh(), s);
   clEl("clShelf").style.setProperty("--rc", s.c);
-  clEl("clShelf").innerHTML = list.length ? list.map((t) => `<button type="button" data-click="clobaTap" data-q="${escapeHtml(t)}">${escapeHtml(t)}<span aria-hidden="true">›</span></button>`).join("") : tobaEmpty(s.e, "Ainda não tem dado disso", s.n === "Cruzar" ? "Preciso de uns 10 dias de duas coisas pra comparar." : "Usa o app uns dias que as perguntas aparecem aqui.");
+  clEl("clShelf").innerHTML = list.length ? list.map((t) => `<button type="button" data-click="clobaTap" data-q="${escapeHtml(t)}">${escapeHtml(t)}<span aria-hidden="true">›</span></button>`).join("") : tobaEmpty(s.e, "Ainda não tem dado disso", s.note ? "Monta teu Ozemtoba uma vez que eu passo a anotar por aqui." : s.n === "Cruzar" ? "Preciso de uns 10 dias de duas coisas pra comparar." : "Usa o app uns dias que as perguntas aparecem aqui.");
 }
 function clobaSide() {
   const p = clobaPrefs();

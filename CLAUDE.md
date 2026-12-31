@@ -112,11 +112,13 @@ assets/toba-player.js/.css Perfil do jogador (desde v1.40): cálculo de XP/níve
                            (+XP, medalha, level up). Usado no portal, no Toba-Perfil.html e no Treinos (ver 3.9)
 assets/perfil.js / .css    Só da página Toba-Perfil.html
 assets/amigos-contas.js + amigos.js / .css  Só do Toba-Amigos.html (v3.24: 🏁 corrida do mês, 📣 novidades, duelo no cabo de guerra). Contas puras no amigos-contas.js (testes/amigos-corrida.test.js), sempre antes
-Toba-Cloba.html            🔮 Pergunte ao Cloba (v3.36): pergunta solta, resposta com gráfico. ?q=<pergunta> já abre respondida. Sem internet e sem IA de fora; SÓ LÊ os bancos
+Toba-Cloba.html            🔮 Pergunte ao Cloba (v3.36): pergunta solta, resposta com gráfico. ?q=<pergunta> já abre respondida. Sem internet e sem IA de fora. Só lê os bancos; a única coisa que grava é o ✍️ anotar (v3.37)
 assets/cloba-dados.js      O que o Cloba sabe: CLOBA_METRICS (assunto = palavras + `day()` que devolve o valor de um dia). Usa as regras puras dos *-metrics.js, nunca conta própria
 assets/cloba-entende.js    Frase -> assunto(s), período, modo (total, comparar, recorde, quando, dia da semana, cruzar). Só texto; conserta erro de digitação
 assets/cloba-responde.js   Contas e montagem da resposta: clobaAnswer(texto, cx, anterior) devolve objeto pronto; clobaPairs/clobaRelation cruzam dois assuntos quaisquer
 assets/cloba-especiais.js  CLOBA_SPECIALS: perguntas que não são "número por dia" (tô emagrecendo, resumo, livre hoje, músculo parado, maior compra...)
+assets/cloba-anota.js      v3.37: ✍️ "tomei um whey, anota aí" -> rascunho (clobaNote) -> clobaNoteSave no TOBA_DIET_DB. Regra pura + gravação (testes/cloba-anota.test.js)
+assets/cloba-anota-tela.js O cartão de conferir, Anotar e Desfazer. Antes do cloba.js
 assets/cloba.js / .css     A tela (conversa, gráficos com toque, prateleiras). Testes: testes/cloba.test.js com o banco inventado do testes/cloba-ficticio.js
 assets/perfil-hall.js      Hall dos Heróis no Perfil (desde v1.47): vitrine do peso, grade 2×2 e páginas (só lê o TOBA_HEALTH_DB)
 assets/perfil-corpo.js / .css v3.19: 🔥 Meu corpo (período, evolução, descanso, ficha do músculo) e 🗓️ ano de treino, depois do perfil-hall.js. Só leitura
@@ -439,6 +441,7 @@ Dono: [TobaHealth/js/health-core.js](TobaHealth/js/health-core.js) (variável `h
 - **🩻 Raio-X → Ozemtoba** (desde v2.63): [relogio-dieta.js](TobaHealth/js/relogio-dieta.js) lê `TOBA_DIET_DB` pelas funções do `diet-metrics.js` (`dietDay`, `dietAnalysis`, `dietGoal`, `dietBody`, `dietSpend`, `dietSlope`, `dietProtein`), só leitura. Mudou a assinatura ou o retorno delas? Confira o Raio-X.
 - **Portal → card do Kitchen** (desde v1.43) lê `TOBA_KITCHEN_DB` direto por `calcKitchenSummary()` de [kitchen-recipes.js](TobaKitchen/js/kitchen-recipes.js) (só leitura; ilegível = card sem números).
 - **Compras do Kitchen → Ozemtoba** (v2.88): lê o plano do `TOBA_DIET_DB` pela `dietShopping()` (só leitura; quem grava é a Compras, no `TOBA_KITCHEN_DB`).
+- **✍️ Pergunte ao Cloba → Ozemtoba** (v3.37, **exceção que grava**): `clobaNoteSave()` (cloba-anota.js) acrescenta UMA anotação no `log` do `TOBA_DIET_DB`, só no toque em "Anotar", relendo o banco na hora e por `tobaStoreDb`. Nunca troca refeição que já tem anotação. Detalhes em docs/diet.md. Outra coisa pra anotar (gasto, treino, peso...) só leva pra tela dona (`CLOBA_NOTE_OTHER`).
 - **🔮 Pergunte ao Cloba → todos os bancos** (v3.36, só leitura): `Toba-Cloba.html` lê Bank, Health, Routine, Kitchen, Diet, Racing, Turism, Drive e o Perfil. **Dado novo por dia em qualquer app = item novo em `CLOBA_METRICS`** (cloba-dados.js) + pergunta no `testes/cloba.test.js`; com isso ele já responde total, recorde, dia da semana e cruza com o resto. Pergunta que não é número por dia = item em `CLOBA_SPECIALS`. Não entendeu ou falta dia = diz isso, nunca chuta. Relação entre dois assuntos pede no mínimo 10 pares (5 tanques no km/l) e a tela sempre avisa que andar junto não prova causa.
 - **🤖 Rotina ← Health, Fit e Ozemtoba** (v2.92, **exceção que grava** no `TOBA_ROUTINE_DB`): `routineAbsorbAuto()` marca a tarefa com `auto` quando a coisa foi feita no outro app (treino, pesagem, refeições, sono). Lê os outros bancos, só grava o da Rotina. Gravação sem toque da pessoa só depois do `tobaCloudSettled()` (ver docs/routine.md).
 - **📱 Toba Launcher → Ozemtoba** (v2.82, **exceção que grava**): `dietAbsorbNative()` em diet-metrics.js põe no `TOBA_DIET_DB` a refeição marcada na tela inicial (portal, Ozemtoba e Raio-X), por `tobaStoreDb`. `launcher-feed.js` só lê.

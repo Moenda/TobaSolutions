@@ -379,9 +379,9 @@ function clobaBmi(cx, q) {
   return a;
 }
 function clobaHelp(cx, q) {
-  return clobaCard("🔮", "var(--c-roxo)", "O que eu sei responder", "", "", q, {
+  return clobaCard("🔮", "var(--c-roxo)", "O que eu sei fazer", "", "", q, {
     say: "Pergunta do teu jeito, até com letra trocada. Eu procuro nos teus apps e faço a conta na hora.",
-    list: [["😴", "Sono, celular e corpo", "quanto dormi nos últimos 7 dias"], ["🍽️", "Comida e peso", "tô emagrecendo?"], ["💸", "Grana", "onde eu mais gasto?"], ["🚗", "Carro", "quanto andei de carro esse mês"], ["🏋️", "Treino", "quantas vezes treinei esse mês"], ["🔗", "Uma coisa com a outra", "o celular atrapalha meu sono?"]].map(([e, n, s]) => ({ e, n, s, q: s })),
+    list: [["✍️", "Anotar o que tu comeu", "tomei um whey agora"], ["😴", "Sono, celular e corpo", "quanto dormi nos últimos 7 dias"], ["🍽️", "Comida e peso", "tô emagrecendo?"], ["💸", "Grana", "onde eu mais gasto?"], ["🚗", "Carro", "quanto andei de carro esse mês"], ["🏋️", "Treino", "quantas vezes treinei esse mês"], ["🔗", "Uma coisa com a outra", "o celular atrapalha meu sono?"]].map(([e, n, s]) => ({ e, n, s, q: s })),
     listTitle: "Toca num exemplo",
     notes: ["Vale período: ontem, últimos 15 dias, mês passado, março, de 01/03 a 10/03.", "Vale recorde, média, comparar, por dia da semana e última vez.", "Tudo é feito no teu celular. Nada sai daqui."],
   });

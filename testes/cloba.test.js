@@ -7,7 +7,7 @@ const { bancos, dia } = require("./cloba-ficticio.js");
 const HOJE = "2027-03-18"; // quinta
 const ARQUIVOS = ["assets/toba-common.js", "TobaBank/js/bank-metrics.js", "TobaBank/js/investimento-contas.js", "TobaHealth/js/health-metrics.js", "TobaRoutine/js/routine-metrics.js", "TobaRoutine/js/routine-dates.js",
   "TobaRoutine/js/garden-metrics.js", "TobaKitchen/js/kitchen-recipes.js", "TobaDiet/js/diet-foods.js", "TobaDiet/js/diet-metrics.js", "TobaRacing/js/racing-metrics.js", "TobaTurism/js/turism-metrics.js", "TobaTurism/js/places-contas.js",
-  "TobaRacing/TobaDrive/js/drive-metrics.js", "assets/toba-rpg.js", "assets/toba-player.js", "TobaHealth/js/hall-shared.js", "assets/cloba-dados.js", "assets/cloba-entende.js", "assets/cloba-responde.js", "assets/cloba-especiais.js"];
+  "TobaRacing/TobaDrive/js/drive-metrics.js", "assets/toba-rpg.js", "assets/toba-player.js", "TobaHealth/js/hall-shared.js", "assets/cloba-dados.js", "assets/cloba-entende.js", "assets/cloba-responde.js", "assets/cloba-especiais.js", "assets/cloba-anota.js"];
 function abrir(dados = bancos(HOJE)) {
   const t = carregar(ARQUIVOS);
   Object.entries(dados).forEach(([k, v]) => t.memoria.setItem(k, typeof v === "string" ? v : JSON.stringify(v)));
@@ -115,7 +115,7 @@ test("não sabe = fala que não sabe", () => {
 test("toda pergunta pronta e toda sugestão é entendida, com dado e sem dado", () => {
   const vazio = abrir({});
   const quebrado = abrir({ TOBA_HEALTH_DB: "{oi", TOBA_BANK_DB: "[]" });
-  const fila = T.rodar("CLOBA_SHELVES.flatMap((s) => s.list)");
+  const fila = T.rodar("CLOBA_SHELVES.filter((s) => !s.note).flatMap((s) => s.list)");
   fila.push(...JSON.parse(/PORTAL_CLOBA_ASKS = (\[.*?\]);/.exec(require("node:fs").readFileSync(require("node:path").join(__dirname, "../assets/portal.js"), "utf8"))[1]));
   const vistas = new Set();
   const erros = [];

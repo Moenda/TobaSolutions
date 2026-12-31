@@ -674,6 +674,7 @@ function clobaAnswer(raw, cx, prev = null) {
 
 /* Prateleiras de perguntas prontas (a tela mostra só o que tem dado; o teste confere que TODAS são entendidas) */
 const CLOBA_SHELVES = [
+  { e: "✍️", n: "Anotar", c: "var(--c-agua)", note: true, list: ["Tomei um whey agora", "Almocei o que tava no plano", "Comi 2 ovos e uma banana", "Comi 2 fatias de pizza ontem às 21h", "Tomei um copo de leite com whey"] },
   { e: "🔗", n: "Cruzar", c: "var(--c-roxo)", list: ["Tem relação do meu sono com dirigir com mais eficiência?", "Mapa de caloria x exercício", "O celular atrapalha meu sono?", "O que mexe com meu sono?", "O treino ajuda meu sono?", "Sono x gastos", "Stress x celular", "Passos x calorias comidas"] },
   { e: "😴", n: "Sono", c: "var(--c-anil)", list: ["Quanto tempo dormi nos últimos 7 dias?", "Que horas eu durmo?", "Que horas devo dormir hoje?", "Qual minha melhor noite de sono?", "Sono por dia da semana", "Quanto sono profundo eu tenho?"] },
   { e: "🍽️", n: "Comida", c: "var(--c-laranja)", list: ["Quanto de caloria eu comi?", "Quanta proteína comi essa semana?", "O que eu comi ontem?", "Quantas vezes saí da dieta?", "Bati a meta de proteína?", "O que tem pra jantar?"] },
@@ -686,5 +687,6 @@ const CLOBA_SHELVES = [
 ];
 // Só pergunta que tem resposta de verdade nos dados dessa pessoa
 function clobaShelf(cx, shelf) {
+  if (shelf.note) return cx.diet.plan ? shelf.list.filter((t) => { const n = clobaNote(t, cx); return n && !n.done; }) : [];
   return clobaMemo(cx, `shelf:${shelf.n}`, () => shelf.list.filter((t) => { const a = clobaAnswer(t, cx); return a && !a.empty && !a.unknown && !a.thin; }));
 }

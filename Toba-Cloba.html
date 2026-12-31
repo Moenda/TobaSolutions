@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="assets/cloba.css" />
 </head>
 
-<!-- v3.36: 🔮 Pergunte ao Cloba. Só lê os bancos (cloba-dados.js); a tela é o cloba.js -->
+<!-- v3.36: 🔮 Pergunte ao Cloba. Lê os bancos (cloba-dados.js); a tela é o cloba.js. v3.37: ✍️ anota comida no Ozemtoba (cloba-anota.js) -->
 <body>
   <main class="container cl-page">
     <header class="toba-header">
@@ -31,8 +31,8 @@
 
     <section id="clHello" class="cl-hello">
       <img class="cl-face" src="icons/icon-192.png" alt="" width="84" height="84" />
-      <h1>Pergunta, que eu faço a conta</h1>
-      <p>Procuro nos teus apps e respondo na hora, tudo aqui no teu celular.</p>
+      <h1>Pergunta ou manda anotar</h1>
+      <p>Faço a conta dos teus apps e anoto o que tu comeu, tudo aqui no teu celular.</p>
     </section>
 
     <div id="clFeed" class="cl-feed" aria-live="polite"></div>
@@ -47,8 +47,8 @@
     <form class="cl-ask" data-submit="clobaAsk">
       <div id="clHints" class="cl-hints" hidden></div>
       <div class="cl-ask-row">
-        <input id="clInput" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" maxlength="160" data-input="clobaHint" aria-label="Tua pergunta" placeholder="Pergunta do teu jeito…" />
-        <button type="submit" class="cl-send" aria-label="Perguntar">🔮</button>
+        <input id="clInput" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" maxlength="160" data-input="clobaHint" aria-label="Tua pergunta ou o que anotar" placeholder="Pergunta ou anota aí…" />
+        <button type="submit" class="cl-send" aria-label="Mandar">🔮</button>
       </div>
     </form>
   </main>
@@ -75,6 +75,8 @@
   <script src="assets/cloba-entende.js"></script>
   <script src="assets/cloba-responde.js"></script>
   <script src="assets/cloba-especiais.js"></script>
+  <script src="assets/cloba-anota.js"></script>
+  <script src="assets/cloba-anota-tela.js"></script>
   <script src="assets/cloba.js"></script>
   <script src="assets/pwa-register.js"></script>
 </body>

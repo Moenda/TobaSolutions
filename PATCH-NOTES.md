@@ -5815,3 +5815,24 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** na home, toca em "Pergunta pro Cloba" e escreve "quanto dormi nos últimos 7 dias". Depois "e no mês passado?". Depois "tem relação do meu sono com dirigir com maior eficiência". Nos Investimentos, confere se os valores estão iguais aos de antes.
 
 **Commit sugerido:** `v3.36 - Pergunte ao Cloba: perguntas livres com resposta e graficos de todos os apps`
+
+---
+
+## v3.37 — ✍️ O Cloba agora anota o que tu comeu
+
+**Arquivos novos/alterados:** `assets/cloba-anota.js` (NOVO), `assets/cloba-anota-tela.js` (NOVO), `assets/cloba.js`, `assets/cloba.css`, `assets/cloba-responde.js`, `assets/cloba-especiais.js`, `assets/toba-common.js`, `Toba-Cloba.html`, `sw.js`, `CLAUDE.md`, `docs/diet.md`, `testes/cloba-anota.test.js` (NOVO), `testes/cloba.test.js`
+
+1. **Manda anotar:** escreve "tomei um whey agora, adiciona no ozemtoba" no Pergunte ao Cloba e ele monta a anotação.
+2. **Tu confere antes:** aparece um cartão com a comida, as calorias e a proteína. Dá pra mudar a quantidade, trocar a comida ou tirar. Só grava quando tu toca em Anotar.
+3. **Entende do teu jeito:** "comi 2 ovos e uma banana", "3 colheres de arroz e 150g de frango", "pizza ontem às 21h", "meia pizza".
+4. **Refeição do plano:** "jantei certinho" marca a janta inteira. Refeição que já tá anotada nunca é trocada.
+5. **Corrige na conversa:** com o cartão aberto, "foram 2 scoops" acerta a quantidade.
+6. **Não chuta caloria:** comida que ele não conhece fica esperando a conta, igual no Ozemtoba.
+7. **Desfazer:** tira só o que ele acabou de anotar.
+8. **Gasto, treino, peso e o resto:** ele ainda não anota, mas te leva pra tela certa. "Gastei 50 no mercado" já abre o gasto preenchido.
+
+**Dados:** Nenhum campo novo no banco. A anotação entra no Ozemtoba no mesmo formato de sempre.
+
+**Como testar:** em Pergunte ao Cloba, escreve "tomei um whey agora adiciona lá no ozemtoba", toca em Anotar e confere no Ozemtoba. Depois volta e pergunta "quanto de caloria comi hoje".
+
+**Commit sugerido:** `v3.37 - Pergunte ao Cloba: anota comida no Ozemtoba com conferencia e desfazer`

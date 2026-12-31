@@ -171,3 +171,11 @@ TOBA PLANO
 **📱 Refeição marcada no Toba Launcher (v2.82):** `dietAbsorbNative()` (diet-metrics.js) lê a fila do APK em toda página que carrega esse arquivo (Ozemtoba, home, Raio-X) e grava como "✅ comi" pela `dietApplyNativeBites` (regra pura, testada em `testes/launcher.test.js`). Refeição já anotada: o banco manda. Não gravou: a fila fica no APK. A foto dos valores (`dietSnapshot`) e o congelar do dia (`dietFreezeInto`) são os mesmos da tela.
 
 **🛒 Plano na lista de compras (v2.88):** Plano › "Pôr a semana na lista de compras" abre a Compras do Kitchen (`?dieta=1`), que é quem grava. Comida nova no `DIET_FOODS` que se compra diferente de como se come (lata, unidade, cru): linha no `DIET_SHOP` (diet-shopping.js). Detalhes em docs/kitchen.md.
+
+**✍️ Anotar pelo Pergunte ao Cloba (v3.37):** "tomei um whey agora, adiciona no ozemtoba" vira um rascunho na tela do Cloba (`clobaNote`, assets/cloba-anota.js) e só grava no toque em Anotar (`clobaNoteSave`).
+
+- Contas pelas funções daqui (`dietFindExact`, `dietSearch`, `dietParseAmount`, `dietSnapshot`, `dietDay`, `dietFreezeInto`). Mudou o formato do `log` ou a assinatura delas? Confira o cloba-anota.js e rode `testes/cloba-anota.test.js`.
+- Sem refeição falada = por fora (`off: true`), igual ao 🍰. Falou a refeição ("no almoço", "jantei") e ela está aberta = entra nela (`ok`, ou `swap` com a regra do `near`). Já tem anotação = entra por fora, nunca troca.
+- Comida igual à de uma refeição aberta do plano, até 3 h da hora dela = sugere essa refeição, com a quantidade do plano.
+- Não falou quanto = última vez, senão o plano, senão uma porção; o cartão avisa. Comida que não existe = ⏳ sem conta, nunca chute.
+- Mesma comida anotada há menos de 1 h = aviso antes de gravar. Desfazer tira só a anotação feita ali.
