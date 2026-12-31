@@ -5758,3 +5758,19 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** precisa do APK 4.8. Abre o Toba uma vez, volta pra tela inicial e olha a frase. Abre um jogo 3 vezes e o recado aparece. Os apps vigiados ficam em Toba Launcher › Apps vigiados.
 
 **Commit sugerido:** `v3.33 - Launcher: cartao do Cloba e apps vigiados com recado ao abrir`
+
+---
+
+## v3.34 — Ozemtoba: espinafre e mais folhas na salada
+
+**Arquivos novos/alterados:** `TobaDiet/js/diet-foods.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/js/diet-shopping.js`, `TobaKitchen/js/kitchen-recipes.js`, `assets/toba-common.js`, `docs/diet.md`, `testes/dieta-salada.test.js` (NOVO)
+
+1. **Folhas novas:** espinafre, agrião, couve, acelga, almeirão e escarola entram na salada de montar e no catálogo de comidas.
+2. **Colar do Cloba:** o prato com espinafre passa sem o aviso "Não tenho pra salada". Alface americana, crespa, lisa ou roxa também vale, e chicória entra como escarola.
+3. **Lista de compras:** as folhas da salada chegam lá em maço ou pé.
+
+**Dados:** Nenhuma mudança no banco. A salada que já estava montada continua igual.
+
+**Como testar:** no Ozemtoba, cola um prato com `- Salada | 1 prato | alface, espinafre` e vê se não aparece aviso vermelho. Depois toca na salada e confere as folhas novas.
+
+**Commit sugerido:** `v3.34 - Ozemtoba: espinafre e mais folhas na salada`

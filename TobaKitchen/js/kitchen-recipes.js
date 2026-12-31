@@ -672,7 +672,7 @@ const KITCHEN_BASICS = [
   },
   {
     id: "b-salada", basic: true, name: "Folhas lavadas direito", emoji: "🥗", minutes: 20, servings: 1, meals: [], ingredients: [],
-    foods: ["alface", "rucula", "tomate", "pepino", "repolho"],
+    foods: ["alface", "rucula", "espinafre", "agriao", "couve-crua", "acelga", "almeirao", "escarola", "tomate", "pepino", "repolho"],
     needs: ["As folhas e legumes", "Água", "Hipoclorito próprio pra alimentos"],
     steps: [
       { text: "Tira as folhas feias e lava uma por uma na torneira." },

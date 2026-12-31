@@ -117,7 +117,7 @@ function dietParseSalad(text) {
   const line = String(text || "").split(/\r?\n/).map((l) => l.replace(/\*\*|`/g, "").trim()).find((l) => /^(minha\s+)?salada\s*\|/i.test(l));
   if (!line) return null;
   const names = line.split("|")[1].split(/,|\se\s/).map((n) => n.trim()).filter(Boolean);
-  const find = (n) => DIET_SALAD.find((x) => dietNormalizeText(x.name) === dietNormalizeText(n));
+  const find = (n) => DIET_SALAD.find((x) => [x.name, ...(x.aka || "").split(",")].map(dietNormalizeText).includes(dietNormalizeText(n)));
   return { ids: dietSaladIds(names.map(find).filter(Boolean).map((x) => x.id)), unknown: names.filter((n) => !find(n)) };
 }
 

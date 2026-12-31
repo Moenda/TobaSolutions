@@ -143,6 +143,12 @@ const DIET_FOODS = {
   "ricota": { name: "Ricota", emoji: "🧀", cat: "leite", kcal: 140, p: 12.6, c: 3.8, f: 8.1, m: { fatia: 35, cs: 20 }, src: "taco" },
   "alface": { name: "Alface", emoji: "🥬", cat: "verde", kcal: 11, p: 1.3, c: 1.7, f: 0.2, m: { folha: 10, cs: 8, prato: 50 }, src: "taco" },
   "rucula": { name: "Rúcula", emoji: "🥬", cat: "verde", kcal: 13, p: 1.8, c: 2.2, f: 0.1, m: { prato: 40 }, src: "taco" },
+  "espinafre": { name: "Espinafre cru", emoji: "🍃", cat: "verde", kcal: 16, p: 2, c: 2.6, f: 0.2, m: { prato: 40 }, src: "taco" },
+  "agriao": { name: "Agrião cru", emoji: "🌿", cat: "verde", kcal: 17, p: 2.7, c: 2.3, f: 0.2, m: { prato: 40 }, src: "taco" },
+  "couve-crua": { name: "Couve crua", emoji: "🥬", cat: "verde", kcal: 27, p: 2.9, c: 4.3, f: 0.5, m: { prato: 40 }, src: "taco" },
+  "acelga": { name: "Acelga crua", emoji: "🥬", cat: "verde", kcal: 21, p: 1.4, c: 4.6, f: 0.1, m: { prato: 50 }, src: "taco" },
+  "almeirao": { name: "Almeirão cru", emoji: "🌿", cat: "verde", kcal: 18, p: 1.8, c: 3.3, f: 0.2, m: { prato: 40 }, src: "taco" },
+  "escarola": { name: "Escarola crua (chicória)", emoji: "🥬", cat: "verde", kcal: 14, p: 1.1, c: 2.9, f: 0.1, m: { prato: 50 }, src: "taco" },
   "tomate": { name: "Tomate", emoji: "🍅", cat: "verde", kcal: 15, p: 1.1, c: 3.1, f: 0.2, m: { fatia: 15, cs: 30, un: 100 }, src: "taco" },
   "pepino": { name: "Pepino", emoji: "🥒", cat: "verde", kcal: 10, p: 0.9, c: 2, f: 0, m: { fatia: 3, cs: 18 }, src: "taco" },
   "cenoura-crua": { name: "Cenoura crua", emoji: "🥕", cat: "verde", kcal: 34, p: 1.3, c: 7.7, f: 0.2, m: { cs: 12, un: 120 }, src: "taco", aka: "cenoura" },
@@ -234,10 +240,10 @@ const DIET_FOODS = {
 };
 
 /* 🥗 Salada de montar (v2.62): o que pode ir nela e quanto entra num prato (g),
- * só pra conta. Ordem = ordem dos chips; o id nunca muda (é o do DIET_FOODS). */
+ * só pra conta. aka = outros nomes aceitos no 📥 Colar. Ordem = ordem dos chips; o id nunca muda (é o do DIET_FOODS). */
 const DIET_SALAD_REF = "f:salada";
 const DIET_SALAD = [
-  { id: "alface", name: "Alface", g: 40 },
+  { id: "alface", name: "Alface", g: 40, aka: "alface americana,alface crespa,alface lisa,alface roxa" },
   { id: "tomate", name: "Tomate", g: 80 },
   { id: "pepino", name: "Pepino", g: 50 },
   { id: "cenoura-crua", name: "Cenoura", g: 25 },
@@ -245,6 +251,12 @@ const DIET_SALAD = [
   { id: "palmito", name: "Palmito", g: 45 },
   { id: "cebola", name: "Cebola", g: 15 },
   { id: "rucula", name: "Rúcula", g: 20 },
+  { id: "espinafre", name: "Espinafre", g: 20 },
+  { id: "agriao", name: "Agrião", g: 20 },
+  { id: "couve-crua", name: "Couve", g: 20 },
+  { id: "acelga", name: "Acelga", g: 30 },
+  { id: "almeirao", name: "Almeirão", g: 20 },
+  { id: "escarola", name: "Escarola", g: 30, aka: "chicória" },
   { id: "repolho", name: "Repolho", g: 30 },
   { id: "beterraba", name: "Beterraba", g: 40 },
   { id: "brocolis", name: "Brócolis", g: 40 },

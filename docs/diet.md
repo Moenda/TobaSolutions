@@ -13,7 +13,7 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 
 #### Arquivos
 
-- [diet-foods.js](../TobaDiet/js/diet-foods.js): **catálogo** (163 comidas), os ingredientes da 🥗 salada (`DIET_SALAD`) e medidas caseiras. Também no portal.
+- [diet-foods.js](../TobaDiet/js/diet-foods.js): **catálogo** (169 comidas), os ingredientes da 🥗 salada (`DIET_SALAD`) e medidas caseiras. Também no portal.
 - [diet-metrics.js](../TobaDiet/js/diet-metrics.js): **regras puras** (contas, dia, sequência, análise, texto do vai e vem). Não toca em tela nem grava. Também no portal.
 - [diet-core.js](../TobaDiet/js/diet-core.js): dono do banco (`dietDb`, trava `isDietDbLoaded`), backup.
 - [diet.js](../TobaDiet/js/diet.js): telas. `?tab=hoje|plano|comidas|analise` abre a aba, `?fora=1` abre o 🍰 Comi outra coisa, `?boss=1` o 👹 Boss.
@@ -85,7 +85,8 @@ COMI | 28/12 | 11:30 | Almoço
 - No plano é um item só: `f:salada`, por prato. A conta sai dos ingredientes (`dietSaladSum`, gramas médios do `DIET_SALAD`), sem pesar nada. Azeite e molho são itens à parte.
 - Ordem: `item.sal` (posto no prato ou na anotação) > `salad.days` daquele dia > `salad.std` > `DIET_SALAD_START`. `dietSlotFor` já entrega o item com a do dia.
 - A anotação guarda `sal` e os números da hora. Remontar depois do 🍴 troca só a salada dela.
-- No 📥 Colar: `SALADA | alface, tomate, palmito` vira a padrão.
+- No 📥 Colar: `SALADA | alface, tomate, palmito` vira a padrão. Vale o `name` do `DIET_SALAD` ou o `aka` dele (v3.34); fora disso, avisa "Não tenho pra salada".
+- Folhas (v3.34): alface, rúcula, espinafre, agrião, couve, acelga, almeirão e escarola, sempre os números da folha **crua**. Couve refogada é outra comida (`couve`).
 
 #### 📅 Plano por dia (desde v2.61)
 
