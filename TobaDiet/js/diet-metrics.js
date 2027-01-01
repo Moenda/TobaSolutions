@@ -495,7 +495,7 @@ function dietAnalysis(db, health, options = {}) {
   const fullP = closed.filter((d) => !d.eaten.partial.p);
   const ruled = days.filter((d) => d.due);
   const out = {
-    days, closed: closed.length, kcalAvg, pAvg: avg((d) => d.eaten.p, fullP),
+    days, closed: closed.length, closedDays: closed, kcalAvg, pAvg: avg((d) => d.eaten.p, fullP),
     dueTotal: ruled.reduce((s, d) => s + d.due, 0), okTotal: ruled.reduce((s, d) => s + d.ok, 0),
     ruleDays: days.filter((d) => d.inRule).length, extras: days.reduce((s, d) => s + d.extras.filter((l) => l.off).length, 0),
     body, spend, expected: null, real: null, gap: null,
@@ -506,6 +506,73 @@ function dietAnalysis(db, health, options = {}) {
     out.real = kcalAvg - (body.pace / 7) * DIET_KCAL_PER_KG;
     if (spend) out.gap = out.real - spend.tdee;
   }
+  return out;
+}
+
+/* 🔎 O que os dias fechados contam (v3.38). Recebe o dietAnalysis pronto, não grava nada.
+ *   peaks   dias fora da curva (festa, rodízio): 50% e 500 kcal acima do dia do meio. Precisa de
+ *           3 dias fechados, e pico é exceção: se passa de 1/3 dos dias, é o costume e não conta
+ *   calmAvg média sem os picos (a média cheia continua valendo pra tendência: o corpo conta tudo)
+ *   balance comido menos o gasto estimado, separado em dias abaixo e acima
+ *   meals   calorias por refeição; foods = as comidas que mais somaram */
+const DIET_PEAK_SHARE = 1.5;
+const DIET_PEAK_KCAL = 500;
+
+function dietInsights(a, goal) {
+  const days = a.closedDays;
+  const n = days.length;
+  const avg = (list) => (list.length ? list.reduce((s, d) => s + d.eaten.kcal, 0) / list.length : null);
+  const sorted = days.map((d) => d.eaten.kcal).sort((x, y) => x - y);
+  const typical = n ? (sorted[Math.floor((n - 1) / 2)] + sorted[Math.ceil((n - 1) / 2)]) / 2 : null;
+  let peaks = n >= 3 ? days.filter((d) => d.eaten.kcal >= typical * DIET_PEAK_SHARE && d.eaten.kcal >= typical + DIET_PEAK_KCAL) : [];
+  if (peaks.length > n / 3) peaks = [];
+  const calmAvg = peaks.length ? avg(days.filter((d) => !peaks.includes(d))) : null;
+
+  let balance = null;
+  if (a.spend && n >= 3) {
+    const diff = days.map((d) => d.eaten.kcal - a.spend.tdee);
+    const sum = (list) => list.reduce((s, x) => s + x, 0);
+    const [below, above] = [diff.filter((x) => x <= 0), diff.filter((x) => x > 0)];
+    balance = { days: n, below: sum(below), belowDays: below.length, above: sum(above), aboveDays: above.length, total: sum(diff), kg: sum(diff) / DIET_KCAL_PER_KG };
+  }
+
+  const meals = {};
+  const foods = {};
+  days.forEach((d) => d.log.filter((l) => l.status !== "skip" && Number(l.kcal) > 0).forEach((l) => {
+    const key = l.slotId ? dietNormalizeText(l.name) : "";
+    const meal = meals[key] || (meals[key] = { name: l.slotId ? l.name : "Por fora", time: l.time || "", extra: !l.slotId, kcal: 0 });
+    meal.kcal += Number(l.kcal);
+    const items = Array.isArray(l.items) && l.items.length ? l.items : [{ n: l.name, kcal: l.kcal }];
+    items.filter((i) => i && i.n && Number(i.kcal) > 0).forEach((i) => {
+      const name = String(i.n).replace(/\s*\(.*\)/, "") || String(i.n);
+      const food = foods[dietNormalizeText(name)] || (foods[dietNormalizeText(name)] = { name, e: i.e || "", kcal: 0, times: 0 });
+      food.kcal += Number(i.kcal);
+      food.times += 1;
+    });
+  }));
+  const total = days.reduce((s, d) => s + d.eaten.kcal, 0);
+  const rank = (map) => Object.values(map).map((x) => ({ ...x, share: total ? x.kcal / total : 0 })).sort((x, y) => y.kcal - x.kcal);
+
+  const isWeekend = (d) => [0, 6].includes(dietWeekday(d.iso));
+  const [off, work] = [days.filter(isWeekend), days.filter((d) => !isWeekend(d))];
+  const full = days.filter((d) => !d.eaten.partial.p);
+  return {
+    typical, peaks, calmAvg, balance, meals: rank(meals), foods: rank(foods),
+    weekend: off.length >= 2 && work.length >= 3 ? { off: avg(off), work: avg(work) } : null,
+    proteinDays: goal && goal.p ? { ok: full.filter((d) => d.eaten.p >= goal.p * 0.9).length, of: full.length } : null,
+  };
+}
+
+/* 📅 O comido de cada dia desta semana, de segunda a domingo, pra pôr do lado do plano.
+ * { <dia da semana>: { iso, kcal, plus, goal } }; dia que não chegou ou sem nada anotado fica de fora */
+function dietWeekEaten(db, today, kitchenDb = null) {
+  const monday = tobaAddDays(today, -DIET_WEEK.indexOf(dietWeekday(today)));
+  const out = {};
+  DIET_WEEK.forEach((d, i) => {
+    const iso = tobaAddDays(monday, i);
+    const day = iso <= today ? dietDay(db, iso, { today, kitchenDb }) : null;
+    if (day && day.log.length) out[d] = { iso, kcal: day.eaten.kcal, plus: Boolean(day.pending.length || day.eaten.partial.kcal), goal: day.goal.kcal };
+  });
   return out;
 }
 
@@ -835,7 +902,7 @@ function dietParseEaten(db, text, today, kitchenDb = null) {
 const DIET_EMOJI_RULES = [
   [/\bsuco|vitamina de/, "🧃"], [/refri|coca|guarana|soda|energetico/, "🥤"], [/cafe|cappuccino|expresso/, "☕"], [/\bcha\b|mate/, "🍵"],
   [/cerveja|chopp?/, "🍺"], [/vinho/, "🍷"], [/yopro|iogurte|leite|whey|shake/, "🥛"], [/sorvete|picole|acai/, "🍨"], [/brigadeiro|chocolate|bombom/, "🍫"],
-  [/bolo|torta/, "🍰"], [/cookie|biscoito|bolacha/, "🍪"], [/pudim|doce|mousse/, "🍮"], [/pizza|esfiha/, "🍕"], [/hamburg|\bx[ -]/, "🍔"], [/hot ?dog|cachorro.quente/, "🌭"],
+  [/bolo|torta|chocotone|panetone/, "🍰"], [/cookie|biscoito|bolacha/, "🍪"], [/pudim|doce|mousse/, "🍮"], [/pizza|esfiha/, "🍕"], [/hamburg|\bx[ -]/, "🍔"], [/hot ?dog|cachorro.quente/, "🌭"],
   [/coxinha|pastel|kibe|quibe|empada|salgad/, "🥟"], [/batata frita|fritas/, "🍟"], [/strogonoff|estrogonofe|curry|escondidinho/, "🍛"], [/sushi|temaki|sashimi/, "🍣"],
   [/macarrao|lasanha|espaguete|nhoque|massa/, "🍝"], [/sopa|caldo|canja/, "🍲"], [/frango|peru\b/, "🍗"], [/peixe|tilapia|salmao|atum|sardinha/, "🐟"], [/camarao/, "🍤"],
   [/bacon|linguica|calabresa|salsicha|presunto/, "🥓"], [/carne|bife|patinho|alcatra|picanha|costela|churrasco|porco|lombo/, "🥩"], [/ovo|omelete/, "🍳"], [/queijo|requeijao/, "🧀"],

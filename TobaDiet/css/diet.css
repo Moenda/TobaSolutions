@@ -176,11 +176,39 @@ button.dt-week-day { cursor: pointer; color: var(--text); padding: 6px 0; border
 .dt-item .dt-food { flex: 1; min-width: 0; }
 .dt-drop { flex: 0 0 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--coral); font-size: 1rem; cursor: pointer; }
 .dt-week-day small { color: var(--muted); font-size: 0.68rem; }
-.dt-week-bar { position: relative; width: 100%; max-width: 26px; height: 74px; display: flex; align-items: flex-end; background: var(--surface-3); border-radius: 5px; }
-.dt-week-bar i { width: 100%; background: var(--accent); border-radius: 5px; }
-.dt-week-bar i.is-over { background: var(--coral); }
-.dt-week-bar i.is-pending { background: var(--gold); }
-.dt-week-bar em { position: absolute; left: -2px; right: -2px; height: 2px; background: var(--text); }
+/* v3.38: u = o plano (contorno), i = o que comi (cheio, coral no que passou da meta), em = linha da meta/gasto */
+.dt-week-day > b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dt-week-day > b.is-plan { color: var(--muted); font-weight: 600; }
+.dt-week.is-days .dt-week-day { min-width: 0; }
+.dt-duo { position: relative; width: 100%; height: 104px; border-bottom: 1px solid var(--border); }
+.dt-duo.is-tall { height: 140px; }
+.dt-duo u { position: absolute; bottom: 0; left: 50%; width: min(100%, 30px); transform: translateX(-50%); border: 1.5px dashed color-mix(in srgb, var(--accent) 65%, transparent); border-bottom: 0; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.dt-duo i { position: absolute; bottom: 0; left: 50%; width: min(72%, 20px); transform: translateX(-50%); border-radius: 4px 4px 0 0; background: var(--accent); }
+.dt-duo.is-tall i { width: min(72%, 26px); }
+.dt-duo i.is-over { background: linear-gradient(to top, var(--accent) var(--cut), var(--coral) var(--cut)); }
+.dt-duo i.is-open { opacity: 0.4; }
+.dt-duo em { position: absolute; left: -3px; right: -3px; height: 2px; background: var(--text); }
+.dt-duo em.is-spend { height: 0; background: none; border-top: 2px dashed var(--gold); }
+.dt-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 0.74rem; color: var(--text-2); }
+.dt-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dt-legend i { width: 11px; height: 11px; border-radius: 3px; background: var(--accent); }
+.dt-legend i.is-plan { background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1.5px dashed color-mix(in srgb, var(--accent) 65%, transparent); }
+.dt-legend i.is-over { background: var(--coral); }
+.dt-legend i.is-open { opacity: 0.4; }
+.dt-legend i.is-line { width: 14px; height: 2px; border-radius: 0; background: var(--text); }
+.dt-legend i.is-line.is-spend { height: 0; background: none; border-top: 2px dashed var(--gold); }
+.dt-day-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-soft); font-size: 0.84rem; line-height: 1.5; }
+.dt-day-line > span > * { display: block; }
+.dt-day-line > span > span { color: var(--text-2); }
+.dt-day-line .chip-btn { flex: 0 0 auto; }
+.dt-rank { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.dt-rank + .dt-rank { border-top: 1px solid var(--border-soft); }
+.dt-rank-text { flex: 1; min-width: 0; font-size: 0.88rem; line-height: 1.35; }
+.dt-rank-text b { display: block; overflow-wrap: anywhere; }
+.dt-rank-text small { font-size: 0.73rem; color: var(--muted); }
+.dt-rank-text u { display: block; height: 6px; margin-top: 5px; border-radius: 6px; background: var(--surface-3); overflow: hidden; }
+.dt-rank-text u i { display: block; height: 100%; border-radius: 6px; background: var(--meal); }
+.dt-rank .dt-slot-num b { color: var(--text); }
 .dt-verdict { margin-bottom: 0.4rem; font-size: 0.86rem; color: var(--text); border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .dt-spark { width: 100%; height: auto; display: block; margin-top: 6px; }
 .dt-spark-ends { display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--muted); }

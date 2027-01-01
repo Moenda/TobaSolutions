@@ -5836,3 +5836,25 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** em Pergunte ao Cloba, escreve "tomei um whey agora adiciona lá no ozemtoba", toca em Anotar e confere no Ozemtoba. Depois volta e pergunta "quanto de caloria comi hoje".
 
 **Commit sugerido:** `v3.37 - Pergunte ao Cloba: anota comida no Ozemtoba com conferencia e desfazer`
+
+---
+
+## v3.38 — 📊 Ozemtoba: plano de um lado, o que tu comeu do outro
+
+**Arquivos novos/alterados:** `TobaDiet/js/diet-metrics.js`, `TobaDiet/js/diet.js`, `TobaDiet/css/diet.css`, `TobaDiet/TobaDiet-Index.html`, `assets/toba-common.js`, `docs/diet.md`, `testes/dieta-analise.test.js` (NOVO)
+
+1. **Plano x o que eu comi:** o gráfico da aba Plano só mostrava o combinado, por isso ficava reto. Agora o contorno é o plano e a barra cheia é o que tu comeu na semana.
+2. **Ver o dia:** toca num dia da semana e aparece o plano e o comido, com atalho pra abrir ele.
+3. **Dia fora da curva:** festa e rodízio aparecem separados. A Média mostra também quanto dá sem eles.
+4. **Gráfico de calorias novo:** número em cima de cada dia, linha da meta, linha do gasto e coral só no que passou.
+5. **Saldo de calorias:** quanto tu comeu a menos ou a mais do que gastou, e quanto isso vale em gordura.
+6. **Em que refeição:** onde moram as calorias do teu dia.
+7. **O que mais pesou:** as 6 comidas que mais somaram.
+8. **Semana x fim de semana:** aparece quando tiver dias dos dois lados.
+9. **A comida vem primeiro:** na Análise, o que tu come sobe pro topo e a balança vem depois.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** no Ozemtoba, abre o Plano e toca num dia que já passou: tem que aparecer plano e comi. Na Análise, confere a média, o saldo e as comidas que mais pesaram.
+
+**Commit sugerido:** `v3.38 - Ozemtoba: plano x comido na semana e analise com dia fora da curva, saldo e o que mais pesou`

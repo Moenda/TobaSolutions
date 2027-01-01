@@ -92,6 +92,7 @@ COMI | 28/12 | 11:30 | Almoço
 
 - O jeito principal de montar a regra: cada dia da semana tem as suas refeições. No banco nada mudou: é o `days` de cada refeição (terça = refeição com `days: [2]`).
 - Aba Plano: a semana (segunda primeiro, `DIET_WEEK`) é o seletor; embaixo aparece só o dia tocado. `dietIsByDay` = tem refeição que não é de todo dia.
+- **Plano x o que eu comi** (v3.38): contorno tracejado = o plano de agora; barra cheia = o comido **desta** semana (`dietWeekEaten`, segunda até hoje), coral no que passou da meta. Os dois na mesma escala. Nunca mostrar o plano como barra cheia: parecia o que ele comeu. Comeu = o número de cima é o comido; senão, o do plano, apagadinho.
 - Hoje mostra "📅 Amanhã" quando o plano muda de um dia pro outro.
 - **💪 Minha proteína**: `labels["f:whey"]` (por 100 g, com `name` opcional) + `spoons["f:whey"].scoop` = a dose. Ler com `dietProtein`, gravar com `dietSetProtein` (números por dose). O plano aponta sempre pra `f:whey`. No 📥 Colar: `PROTEINA | Beef do Cloba | 40 g | 150 kcal 33 p 3 c 0 g`, sozinha ou com o plano.
 - **🍦 Ninja** no 🍰: `dtIceFoods` (potes `i:`), começa em 0,5 pote. `dietIceDb` põe a proteína da pessoa no whey da receita; rótulo posto no Kitchen (`iceLabels`) ganha. O Diet só lê o banco do Kitchen.
@@ -115,6 +116,11 @@ COMI | 28/12 | 11:30 | Almoço
 - **Peso da colher:** o plano mostra grama e colher sempre. `place` só decide qual vem grande (🏠 grama, 🏢 colher). Calibrou a colher, vale pro plano inteiro.
 - **Dia na regra** (`dietDay().inRule`): 80% das refeições certinhas (`DIET_OK_SHARE`) e total até 10% acima da meta (`DIET_OK_OVER`). `null` = ainda em aberto, sem plano no dia ou esperando conta: não soma nem quebra a sequência. "Pulei" **não** conta como seguida: comer menos nunca é prêmio.
 - **Dia fechado** (Análise): 80% das refeições anotadas e nada ⏳. Só dia fechado entra em média.
+- **🔎 `dietInsights`** (v3.38, pura, recebe o `dietAnalysis` pronto): só dias fechados.
+  - Fora da curva (`peaks`): 50% **e** 500 kcal acima do dia do meio, com 3+ dias; se passar de 1/3 dos dias é costume, não pico. `calmAvg` é a média sem eles. A média cheia segue na Tendência e no Gasto real: o corpo conta tudo.
+  - 💰 Saldo: comido menos o gasto **estimado**. Nunca sugerir comer menos pra compensar um dia alto.
+  - Em que refeição e O que mais pesou somam o mesmo total; por fora entra como "Por fora".
+  - Dia sem fechar aparece apagado no gráfico e fica fora de toda média.
 - **O 🩻 Raio-X do Health também usa estas contas** (v2.63, `relogio-dieta.js`): mudou `dietDay` ou `dietAnalysis`, confira lá.
 - **Balança e relógio** (só leitura do `TOBA_HEALTH_DB`): `weighIns` (`weight`, `fat`, `bmr`), `height`, `age`, `gender` e `watch.days[].activeKcal`.
   - Basal: o da balança; sem ele, Katch-McArdle (massa magra); sem gordura, Mifflin-St Jeor.
