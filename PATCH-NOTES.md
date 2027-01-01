@@ -5858,3 +5858,20 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** no Ozemtoba, abre o Plano e toca num dia que já passou: tem que aparecer plano e comi. Na Análise, confere a média, o saldo e as comidas que mais pesaram.
 
 **Commit sugerido:** `v3.38 - Ozemtoba: plano x comido na semana e analise com dia fora da curva, saldo e o que mais pesou`
+
+---
+
+## v3.39 — 🎲 Bora hoje? sorteado toda vez que abre
+
+**Arquivos novos/alterados:** `TobaTurism/js/places-contas.js`, `TobaTurism/js/places-tela.js`, `assets/toba-common.js`, `CLAUDE.md`, `docs/turism.md`, `testes/places.test.js`
+
+1. **Abriu, sorteou:** o "Bora hoje?" do Toba Places mostrava o mesmo lugar o dia inteiro. Agora cada vez que tu abre sai um lugar sorteado.
+2. **Não repete:** o lugar da última vez não sai de novo na abertura seguinte.
+3. **⭐ Quero muito:** tem mais chance de sair.
+4. **O que continua igual:** rolê marcado pra hoje aparece primeiro, dia de chuva fica com lugar coberto e o 📍 Perto de mim mostra o mais perto.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abre o Toba Places, volta e abre de novo algumas vezes. Cada vez tem que vir um lugar diferente do anterior.
+
+**Commit sugerido:** `v3.39 - Places: Bora hoje sorteado a cada abertura, sem repetir o ultimo`

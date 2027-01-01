@@ -260,7 +260,7 @@ function placesSuggestOrder(places, { me = null, day = 0, wet = false } = {}) {
   return [...old.slice(at), ...old.slice(0, at)];
 }
 
-// O lugar do dia: o que tá marcado pra hoje no Calendar manda; senão, a fila. A home e o Places usam a mesma conta.
+// O lugar do dia: o que tá marcado pra hoje no Calendar manda; senão, a fila. É o do widget da home e a base do placesOnOpen.
 function placesOfDay(places, { plans = {}, today = toIsoDate(), ...order } = {}) {
   const now = places.filter((p) => plans[p.id] && plans[p.id].date <= today);
   if (now.length) return now.sort((a, b) => String(plans[a.id].time).localeCompare(String(plans[b.id].time)))[0];
@@ -302,6 +302,17 @@ function placesWet(weather, today, now) {
 function placeBankCategory(kind) {
   if (["boteco", "drinks"].includes(kind) || turismKind(kind)?.group === "passeio") return kind === "hotel" ? "viagens" : "role";
   return "comida";
+}
+
+// v3.39: "Bora hoje?" sorteado a cada abertura. Marcado pra hoje e 📍 Perto de mim seguem a placesOfDay;
+// com chuva só entra lugar coberto (se tiver) e ⭐ Quero muito entra com 3 bilhetes. avoid = o da última vez.
+function placesOnOpen(places, { me = null, plans = {}, today = toIsoDate(), wet = false, avoid = "", random = Math.random } = {}) {
+  const planned = places.some((p) => plans[p.id] && plans[p.id].date <= today);
+  if (planned || (me && places.some((p) => turismHasPin(p)))) return placesOfDay(places, { me, plans, today, wet });
+  const dry = wet ? places.filter((p) => !PLACES_OPEN_AIR.includes(p.kind)) : [];
+  const pool = dry.length ? dry : places;
+  const hot = pool.filter((p) => p.hot);
+  return placesDraw([...pool, ...hot, ...hot], { avoid, random });
 }
 
 // Sorteio: nunca repete o que já tá na tela. Com GPS, sorteia só na redondeza (os 5 mais perto).

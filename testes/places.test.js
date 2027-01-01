@@ -49,6 +49,19 @@ test("sugestão: o mais antigo sem GPS (girando por dia), o mais perto com GPS",
   assert.equal(t.rodar("placesDraw([], {})", {}), null);
 });
 
+test("abrir o Places sorteia: todos saem, não repete o último, e marcado, chuva e GPS seguem valendo", () => {
+  const t = abrir();
+  const ps = [lugar("a", { kind: "parque", lat: -23.9, lng: -46.3 }), lugar("b", { kind: "cafe", lat: -23.55, lng: -46.63 }), lugar("c", { kind: "pizza" })];
+  const sai = (o, lista = ps) => [...new Set([0, 0.2, 0.4, 0.6, 0.8, 0.99].map((r) => t.rodar("placesOnOpen(ps, { ...o, today: '2026-12-17', random: () => r }).id", { ps: lista, o, r })))].sort();
+  igual(sai({}), ["a", "b", "c"]);
+  igual(sai({ avoid: "b" }), ["a", "c"]);
+  igual(sai({ wet: true }), ["b", "c"]);
+  igual(sai({ wet: true }, [ps[0]]), ["a"]);
+  igual(sai({ avoid: "b", plans: { b: { date: "2026-12-17", time: "" } } }), ["b"]);
+  igual(sai({ avoid: "b", me: { lat: -23.55, lng: -46.64 } }), ["b"]);
+  igual(sai({ avoid: "c" }, [{ ...ps[2], hot: true }]), ["c"]);
+});
+
 test("roteiro: começa pelos mais juntos e não faz zigue-zague", () => {
   const t = abrir();
   const ps = [lugar("longe", { lat: -23.9, lng: -46.3 }), lugar("a", { lat: -23.55, lng: -46.6 }), lugar("c", { lat: -23.55, lng: -46.64 }), lugar("b", { lat: -23.55, lng: -46.62 }), lugar("x")];

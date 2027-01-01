@@ -150,6 +150,16 @@ function clearPlacesFind() {
   onPlacesFind();
 }
 
+// O último que apareceu no "Bora hoje?", pra próxima abertura não repetir (só conveniência deste aparelho)
+function lastPlacePick(id) {
+  try {
+    if (id) localStorage.setItem("toba_turism_last_pick", id);
+    return localStorage.getItem("toba_turism_last_pick") || "";
+  } catch (err) {
+    return "";
+  }
+}
+
 function renderSuggest() {
   const everyone = placesWanted(turismDb, { city: placesState.city });
   const moods = PLACES_MOODS.filter((m) => everyone.some((p) => m.ok(p)));
@@ -161,8 +171,9 @@ function renderSuggest() {
   const pool = placesWanted(turismDb, { city: placesState.city, mood: placesState.mood });
   const today = toIsoDate();
   let pick = pool.find((p) => p.id === placesState.pickId);
-  if (!pick) pick = placesOfDay(pool, { me: placesState.me, wet: placesRain, plans: placesPlan, today });
+  if (!pick) pick = placesOnOpen(pool, { me: placesState.me, wet: placesRain, plans: placesPlan, today, avoid: lastPlacePick() });
   placesState.pickId = pick.id;
+  lastPlacePick(pick.id);
   const isToday = placesPlan[pick.id] && placesPlan[pick.id].date <= today;
   const outside = PLACES_OPEN_AIR.includes(pick.kind);
   const rain = !placesRain || isToday ? "" : outside ? "☔ Hoje deve chover, e esse é ao ar livre" : pool.some((p) => PLACES_OPEN_AIR.includes(p.kind)) ? "☔ Hoje deve chover, então fui de lugar coberto" : "";
