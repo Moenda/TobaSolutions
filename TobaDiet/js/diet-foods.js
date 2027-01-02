@@ -180,6 +180,7 @@ const DIET_FOODS = {
   "melao": { name: "Melão", emoji: "🍈", cat: "fruta", kcal: 29, p: 0.7, c: 7.5, f: 0, m: { fatia: 90 }, src: "taco", aka: "melao" },
   "morango": { name: "Morango", emoji: "🍓", cat: "fruta", kcal: 30, p: 0.9, c: 6.8, f: 0.3, m: { un: 12 }, src: "taco", aka: "morangos" },
   "uva": { name: "Uva", emoji: "🍇", cat: "fruta", kcal: 49, p: 0.6, c: 12.7, f: 0.2, m: { un: 8 }, src: "taco", aka: "uvas" },
+  "cereja": { name: "Cereja", emoji: "🍒", cat: "fruta", kcal: 63, p: 1.1, c: 16, f: 0.2, m: { un: 8 }, src: "est", aka: "cerejas" },
   "pera": { name: "Pera", emoji: "🍐", cat: "fruta", kcal: 53, p: 0.6, c: 14, f: 0.1, m: { un: 130 }, src: "taco" },
   "kiwi": { name: "Kiwi", emoji: "🥝", cat: "fruta", kcal: 51, p: 1.3, c: 11.5, f: 0.6, m: { un: 94 }, src: "taco" },
   "goiaba": { name: "Goiaba", emoji: "🍈", cat: "fruta", kcal: 54, p: 1.1, c: 13, f: 0.4, m: { un: 170, unp: 50 }, src: "taco" },

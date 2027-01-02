@@ -5895,3 +5895,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** no Hoje do Ozemtoba, toca num cartão rosa que veio do 📥 Colar prato. Tem que abrir com os itens, sem popup. Toca em ✏️ Mudar, troca uma quantidade e confere a conta.
 
 **Commit sugerido:** `v3.40 - Ozemtoba: por fora abre item a item e refeicao anotada nao solta quando troca o plano`
+
+---
+
+## v3.41 — 🍒 Comida nova do textin entra na tua lista
+
+**Arquivos novos/alterados:** `TobaDiet/js/diet-metrics.js`, `TobaDiet/js/diet.js`, `TobaDiet/js/diet-foods.js`, `TobaDiet/TobaDiet-Index.html`, `TobaDiet/css/diet.css`, `assets/toba-common.js`, `docs/diet.md`, `testes/dieta-colada.test.js` (NOVO)
+
+1. **Lista que cresce sozinha:** comida que chega no 📥 Colar do Cloba agora aparece na busca e em ✍️ Minhas. Antes ela ficava só na anotação do dia.
+2. **As antigas também:** o que tu já tinha colado antes entra na lista.
+3. **Sem repetida:** colou a mesma comida dez vezes, ela aparece uma vez só, com os números da última.
+4. **✏️ Segurar edita:** segura o dedo na comida e ela abre pra mudar nome, calorias e medidas, igual à Lista de compras. Vale na busca, no Comi outra coisa, na aba Comidas e dentro do prato.
+5. **Tirar da lista:** segura, abre e toca em 🗑️ Apagar. As repetidas saem junto.
+6. **🍒 Cereja:** entrou na lista de fábrica, com número estimado.
+
+**Dados:** dois campos novos e opcionais na comida, `paste` (veio do texto) e `del` (tu tirou da lista). Banco e backup antigos continuam funcionando. Dia já anotado não muda.
+
+**Como testar:** cola um prato com uma comida nova. Abre uma refeição, toca em ＋ Comida e busca o nome: tem que achar. Segura o dedo nela e muda as calorias.
+
+**Commit sugerido:** `v3.41 - Ozemtoba: comida do texto colado entra na lista e segurar o dedo edita`

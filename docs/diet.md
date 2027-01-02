@@ -13,7 +13,7 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 
 #### Arquivos
 
-- [diet-foods.js](../TobaDiet/js/diet-foods.js): **catálogo** (169 comidas), os ingredientes da 🥗 salada (`DIET_SALAD`) e medidas caseiras. Também no portal.
+- [diet-foods.js](../TobaDiet/js/diet-foods.js): **catálogo** (170 comidas), os ingredientes da 🥗 salada (`DIET_SALAD`) e medidas caseiras. Também no portal.
 - [diet-metrics.js](../TobaDiet/js/diet-metrics.js): **regras puras** (contas, dia, sequência, análise, texto do vai e vem). Não toca em tela nem grava. Também no portal.
 - [diet-core.js](../TobaDiet/js/diet-core.js): dono do banco (`dietDb`, trava `isDietDbLoaded`), backup.
 - [diet.js](../TobaDiet/js/diet.js): telas. `?tab=hoje|plano|comidas|analise` abre a aba, `?fora=1` abre o 🍰 Comi outra coisa, `?boss=1` o 👹 Boss.
@@ -31,7 +31,7 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
   },
   picks: { "AAAA-MM-DD": { "<slotId>": 1 } }, // 🔄 prato trocado na mão, só naquele dia (posição, 0 = Prato 1)
   dishes: [ { id: "d-...", name, items: [item] } ],              // 🍱 pratos prontos
-  foods: [ { id: "f-...", name, emoji, cat, u: "g"|"ml"|"un", kcal, p, c, f, m: { medida: g }, gone? } ], // comidas da pessoa; apagada = gone (plano antigo ainda acha)
+  foods: [ { id: "f-...", name, emoji, cat, u: "g"|"ml"|"un", kcal, p, c, f, m: { medida: g }, gone?, paste?, del? } ], // comidas da pessoa; apagada = gone + del (plano antigo ainda acha); veio do 📥 Colar = gone + paste (v3.41, aparece nas listas pela dietOwnFoods)
   spoons: { "f:arroz": { cs: 30 } },   // ⚖️ peso da colher da pessoa por cima do catálogo
   labels: { "f:whey": { kcal, p, c, f } }, // 🏷️ rótulo da pessoa por cima do catálogo
   log: [ {
@@ -78,7 +78,11 @@ COMI | 28/12 | 11:30 | Almoço
 
 - `dietParseEaten`. Data (`dd/mm`, `hoje`, `ontem`), hora e nome são opcionais e em qualquer ordem. Vários `COMI` no mesmo texto = várias refeições.
 - Nome igual ao de uma refeição do dia entra nela (`swap`, com a regra do `near`). Senão, entra com `off: true`. A prévia deixa trocar o destino.
-- Com kcal na linha vale o número da linha, mesmo que a comida exista no catálogo. Ela vai pra `foods` com `gone: true`: a anotação continua editável e as listas não enchem.
+- Com kcal na linha vale o número da linha, mesmo que a comida exista no catálogo. Ela vai pra `foods` com `gone: true, paste: true`: cada texto cria a comida de novo e a anotação guarda a dela.
+- **Comida colada entra nas listas** (v3.41): a `dietOwnFoods` mostra uma por nome. Ordem: criada ou editada pela pessoa > catálogo > última colada. Colada antiga, sem `paste`, é reconhecida por ser `gone`, sem `del`, sem medida e estar em alguma anotação. Nunca filtrar `foods` por `!gone` na mão: usar `dietOwnFoods`/`dietAllRefs`.
+- Editar uma colada (`dtFoodSave`) tira `gone`/`paste` e ela vira da pessoa; trocou grama por unidade, nasce outra. Tirar da lista = `dietForgetFood`, que marca `del` nela e nas coladas de mesmo nome.
+- Plano colado com kcal na linha ignora as coladas: a estimativa de um prato não passa por cima do número do plano.
+- **✏️ Segurar edita** (v3.41): `data-hold="<ref>"` em linha ou quadradinho de comida abre a folha dela, igual à Lista de compras.
 - Colar de novo não soma: troca a anotação da refeição, ou a de fora com a mesma hora e nome. Sem hora no texto, a de fora soma.
 - Não mexe no plano. O `📥` tenta ler o texto copiado sozinho (`dtPasteFromClipboard`), só se for do Ozemtoba.
 

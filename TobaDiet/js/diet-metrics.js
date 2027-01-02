@@ -716,9 +716,46 @@ function dietDayHeader(line) {
   return days.length ? days : null;
 }
 
+/* 🍒 As comidas da pessoa que aparecem nas listas (v3.41): as que ela criou e as que
+ * chegaram pelo 📥 Colar. Cada texto colado cria a comida de novo (a anotação guarda a
+ * dela), então nome repetido aparece uma vez só: a criada ou editada > a do catálogo > a
+ * última colada. to = { ref guardado: ref que aparece }, pra contar as repetidas juntas.
+ * Colada antes da v3.41 não tem paste: é a gone, sem medida, que tá em alguma anotação. */
+let dietCatalogNames = null; // nome ou apelido sem acento -> "f:id"
+function dietOwnFoods(db) {
+  const foods = dietListOf(db, "foods").filter(Boolean);
+  const mine = foods.filter((f) => !f.gone);
+  const to = {};
+  const byName = {};
+  mine.forEach((f) => { to[`u:${f.id}`] = `u:${f.id}`; byName[dietNormalizeText(f.name)] = `u:${f.id}`; });
+  const hidden = foods.filter((f) => f.gone && !f.del && (f.paste || !Object.keys(f.m || {}).length));
+  if (!hidden.length) return { foods: mine, to };
+  if (!dietCatalogNames) {
+    dietCatalogNames = {};
+    Object.entries(DIET_FOODS).forEach(([id, f]) => [f.name, ...(f.aka || "").split(",")].map(dietNormalizeText).filter(Boolean).forEach((n) => { dietCatalogNames[n] = dietCatalogNames[n] || `f:${id}`; }));
+  }
+  const eaten = hidden.every((f) => f.paste) ? null : new Set(dietListOf(db, "log").flatMap((l) => (Array.isArray(l && l.items) ? l.items : []).map((i) => i && i.ref)));
+  const pasted = [];
+  hidden.filter((f) => f.paste || eaten.has(`u:${f.id}`)).reverse().forEach((f) => {
+    const name = dietNormalizeText(f.name);
+    if (!byName[name]) {
+      byName[name] = dietCatalogNames[name] || `u:${f.id}`;
+      if (!dietCatalogNames[name]) pasted.push(f);
+    }
+    to[`u:${f.id}`] = byName[name];
+  });
+  return { foods: [...mine, ...pasted], to };
+}
+
+// Tira das listas a comida e as coladas de mesmo nome. Nada sai do banco: a anotação e o plano ainda acham
+function dietForgetFood(db, food) {
+  const name = dietNormalizeText(food.name);
+  dietListOf(db, "foods").forEach((f) => { if (f === food || (f.gone && dietNormalizeText(f.name) === name)) { f.gone = true; f.del = true; } });
+}
+
 // Toda comida que dá pra achar pelo nome
 function dietAllRefs(db, kitchenDb = null) {
-  const refs = [...dietListOf(db, "foods").filter((f) => !f.gone).map((f) => `u:${f.id}`), ...Object.keys(DIET_FOODS).map((id) => `f:${id}`)];
+  const refs = [...dietOwnFoods(db).foods.map((f) => `u:${f.id}`), ...Object.keys(DIET_FOODS).map((id) => `f:${id}`)];
   if (typeof KITCHEN_RECIPES !== "undefined") refs.push(...KITCHEN_RECIPES.map((r) => `k:${r.id}`));
   if (typeof KITCHEN_ICE_RECIPES !== "undefined") refs.push(...[...kitchenIcesOf(kitchenDb), ...KITCHEN_ICE_RECIPES].map((r) => `i:${r.id}`));
   return refs;
@@ -813,7 +850,9 @@ function dietParsePlan(db, text, kitchenDb = null) {
     const macros = cols[2] ? dietParseMacros(cols[2]) : null;
     // a mesma comida aparece todo dia no plano: procura uma vez só
     const known = dietNormalizeText(cols[0]);
-    let food = found[known] || dietFindExact({ ...(db || {}), foods: [...dietListOf(db, "foods"), ...foods] }, cols[0], kitchenDb);
+    // as coladas do "comi" só valem aqui se a linha veio sem caloria
+    const mine = [...dietListOf(db, "foods").filter((f) => f && (!macros || !f.gone)), ...foods];
+    let food = found[known] || dietFindExact({ ...(db || {}), foods: mine }, cols[0], kitchenDb);
     if (!food && macros) {
       const own = dietFoodFromMacros(cols[0], amount, macros);
       foods.push(own);
@@ -853,8 +892,8 @@ let dietFoodSeq = 0;
  *   - Strogonoff de frango | 150 g | 260 kcal 20 p 6 c 17 g
  *   - Salada | 1 prato | alface, tomate
  * Data (dd/mm, hoje, ontem), hora e nome em qualquer ordem, todos opcionais.
- * Com kcal na linha vale o número da linha: a comida entra em foods já com gone,
- * então dá pra corrigir a anotação e ela não aparece nas listas. */
+ * Com kcal na linha vale o número da linha: a comida entra em foods com
+ * gone + paste: a anotação fica com a dela, e as listas mostram uma por nome (dietOwnFoods). */
 const dietIsEatenHead = (line) => /^[^\p{L}\d]*comi\s*(\||:?$)/iu.test(line);
 
 function dietParseEaten(db, text, today, kitchenDb = null) {
@@ -893,7 +932,7 @@ function dietParseEaten(db, text, today, kitchenDb = null) {
     const macros = cols[2] ? dietParseMacros(cols[2]) : null;
     if (macros) {
       if (macros.kcal === 0) ["p", "c", "f"].forEach((k) => { if (macros[k] === null) macros[k] = 0; });
-      const own = { ...dietFoodFromMacros(cols[0], amount, macros), gone: true };
+      const own = { ...dietFoodFromMacros(cols[0], amount, macros), gone: true, paste: true };
       foods.push(own);
       meal.items.push({ ref: `u:${own.id}`, qty: amount.qty, m: own.u === "g" ? "g" : "un" });
       return;

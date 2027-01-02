@@ -485,11 +485,14 @@ function dtRenderPlano() {
 /* ---------------------------------------------------------------------
  * 🥚 Comidas
  * ------------------------------------------------------------------- */
+// ✏️ Segurar o dedo edita. Receita e sorvete moram no Kitchen: ali só o toque
+const dtHoldAttr = (food) => (food && food.unit !== "por" ? ` data-hold="${escapeHtml(food.ref)}"` : "");
+
 function dtFoodRow(food, action) {
   const unit = food.unit === "un" ? "1 unidade" : food.unit === "por" ? `1 ${food.portion}` : `100 ${food.unit}`;
   const tag = { rotulo: " · média de rótulo", est: " · estimativa", meu: " · do teu jeito", kitchen: " · Toba Kitchen" }[food.src] || "";
-  return `<button type="button" class="dt-food" data-click="${action}" data-ref="${escapeHtml(food.ref)}">
-    <span class="dt-food-emoji">${escapeHtml(food.emoji)}</span>
+  return `<button type="button" class="dt-food" data-click="${action}"${dtHoldAttr(food)} data-ref="${escapeHtml(food.ref)}">
+    <span class="dt-food-emoji">${escapeHtml(dietEmoji(food.emoji, food.name))}</span>
     <span class="dt-food-text"><b>${escapeHtml(food.name)}</b><small>${unit}${tag}</small></span>
     <span class="dt-slot-kcal">${dtKcal(food.kcal)} kcal${food.p !== null ? `<small>${dietFormatNumber(food.p, 1)} g prot.</small>` : ""}</span></button>`;
 }
@@ -513,11 +516,12 @@ function dtFoodsOf(cat) {
 // ⭐ O que a pessoa mais põe no prato
 function dtFrequent() {
   const count = {};
-  const add = (i, w) => { if (i && i.ref) count[i.ref] = (count[i.ref] || 0) + w; };
+  const { to } = dietOwnFoods(dietDb); // a mesma comida colada várias vezes conta junto
+  const add = (i, w) => { if (i && i.ref) { const ref = to[i.ref] || i.ref; count[ref] = (count[ref] || 0) + w; } };
   dietDb.log.slice(-200).forEach((l) => (l.items || []).forEach((i) => add(i, 1)));
   dietDb.plan.slots.forEach((s) => dietMenusOf(s).forEach((menu) => menu.forEach((i) => add(i, 2))));
   const kitchenDb = dtKitchen();
-  return Object.keys(count).sort((a, b) => count[b] - count[a]).map((ref) => dietFood(dietDb, ref, kitchenDb)).filter((f) => f && !f.gone).slice(0, 20);
+  return Object.keys(count).sort((a, b) => count[b] - count[a]).map((ref) => dietFood(dietDb, ref, kitchenDb)).filter((f) => f && (!f.gone || to[f.ref])).slice(0, 20);
 }
 
 function dtCatChips(active, action, extra) {
@@ -812,7 +816,7 @@ function dtRenderMeal() {
     const t = dietItemTexts(info, mode === "dish" ? "" : place);
     // no "comi", o ✕ tira o que ficou no prato num toque só
     const drop = mode === "log" && items.length > 1 ? `<button type="button" class="dt-drop" data-click="dtItemDrop" data-index="${i}" aria-label="Não comi: ${escapeHtml(info.n)}">✕</button>` : "";
-    return `<div class="dt-item"><button type="button" class="dt-food" data-click="dtItemEdit" data-index="${i}"><span class="dt-food-emoji">${escapeHtml(dietEmoji(info.e, info.n))}</span><span class="dt-food-text"><b>${escapeHtml(info.n)}</b><small>${escapeHtml(t.main)}${t.sub ? ` · ${escapeHtml(t.sub)}` : ""}</small></span><span class="dt-slot-kcal">${dtKcal(info.kcal === null ? null : Math.round(info.kcal))} kcal</span></button>${drop}</div>`;
+    return `<div class="dt-item"><button type="button" class="dt-food" data-click="dtItemEdit"${dtHoldAttr(info.food)} data-index="${i}"><span class="dt-food-emoji">${escapeHtml(dietEmoji(info.e, info.n))}</span><span class="dt-food-text"><b>${escapeHtml(info.n)}</b><small>${escapeHtml(t.main)}${t.sub ? ` · ${escapeHtml(t.sub)}` : ""}</small></span><span class="dt-slot-kcal">${dtKcal(info.kcal === null ? null : Math.round(info.kcal))} kcal</span></button>${drop}</div>`;
   }).join("") || `<p class="dt-hint">Nada ainda. Toca em ＋ Comida.</p>`;
   dtEl("dtMealLabel").textContent = mode === "log" ? "Tira no ✕ o que tu não comeu" : "O que vai no prato";
   const total = dietItemsTotals(dietDb, items, kitchenDb);
@@ -904,7 +908,7 @@ function dtOpenQty(ref, item = null, index = -1, quick = false) {
   }
   dtQty = { ref, m, qty, index, quick };
   dtEl("dtQtySave").textContent = quick ? "✓ Comi isso" : "Pôr no prato";
-  dtEl("dtQtyTitle").textContent = `${food.emoji} ${food.name}`;
+  dtEl("dtQtyTitle").textContent = `${dietEmoji(food.emoji, food.name)} ${food.name}`;
   dtEl("dtQtyRemove").hidden = index < 0;
   dtRenderQty(true);
   openTobaModal("dtQtySheet");
@@ -944,9 +948,10 @@ const DT_QUICK_FOODS = ["bolo-simples", "bolo-chocolate", "coxinha", "pao-queijo
 function dtQuickFoods() {
   const kitchenDb = dtKitchen();
   const count = {};
-  dietDb.log.filter((l) => l.off).slice(-100).forEach((l) => (l.items || []).forEach((i) => { count[i.ref] = (count[i.ref] || 0) + 1; }));
+  const { to } = dietOwnFoods(dietDb);
+  dietDb.log.filter((l) => l.off).slice(-100).forEach((l) => (l.items || []).forEach((i) => { const ref = to[i.ref] || i.ref; count[ref] = (count[ref] || 0) + 1; }));
   const mine = Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 8);
-  return [...new Set([...mine, ...DT_QUICK_FOODS.map((id) => `f:${id}`)])].map((ref) => dietFood(dietDb, ref, kitchenDb)).filter((f) => f && !f.gone).slice(0, 16);
+  return [...new Set([...mine, ...DT_QUICK_FOODS.map((id) => `f:${id}`)])].map((ref) => dietFood(dietDb, ref, kitchenDb)).filter((f) => f && (!f.gone || to[f.ref])).slice(0, 16);
 }
 
 // 🍦 Potes da Ninja: os que a pessoa montou ou já fez primeiro
@@ -971,7 +976,7 @@ function dtRenderQuick() {
   dtEl("dtQuickNote").innerHTML = words ? `<button type="button" class="btn btn-secondary dt-wide" data-click="dtQuickNote">⏳ Não sei a conta: anota "${escapeHtml(text.slice(0, 40))}"</button>` : "";
   dtEl("dtQuickList").classList.toggle("is-tiles", tiles);
   dtEl("dtQuickList").innerHTML = dishes.map((d) => `<button type="button" class="dt-food" data-click="dtQuickDish" data-id="${escapeHtml(d.id)}"><span class="dt-food-emoji">🍱</span><span class="dt-food-text"><b>${escapeHtml(d.name)}</b><small>Prato inteiro</small></span><span class="dt-slot-kcal">${dietFormatNumber(dietItemsTotals(dietDb, d.items, kitchenDb).kcal)} kcal</span></button>`).join("")
-    + (!words && dtQuickCat === "kitchen" ? dtFoodRows(foods, "dtQuickPick", "kitchen") : foods.map((f) => (tiles ? `<button type="button" class="dt-tile" data-click="dtQuickPick" data-ref="${escapeHtml(f.ref)}"><span>${escapeHtml(f.emoji)}</span>${escapeHtml(f.name)}</button>` : dtFoodRow(f, "dtQuickPick"))).join(""))
+    + (!words && dtQuickCat === "kitchen" ? dtFoodRows(foods, "dtQuickPick", "kitchen") : foods.map((f) => (tiles ? `<button type="button" class="dt-tile" data-click="dtQuickPick"${dtHoldAttr(f)} data-ref="${escapeHtml(f.ref)}"><span>${escapeHtml(dietEmoji(f.emoji, f.name))}</span>${escapeHtml(f.name)}</button>` : dtFoodRow(f, "dtQuickPick"))).join(""))
     + (!foods.length && !dishes.length ? `<p class="dt-hint">${words ? "Essa eu não tenho. Anota pelo nome aqui em cima que a conta entra depois." : "Nada aqui ainda."}</p>` : "");
 }
 
@@ -1161,7 +1166,7 @@ async function dtOpenFoodSheet(ref, fromPick = false) {
   }
   const own = !food || food.own;
   dtFoodEdit = { ref: ref || "", u: food ? food.unit : "g", fromPick, m: food ? { ...food.m } : {} };
-  dtEl("dtFoodTitle").textContent = food ? `${food.emoji} ${food.name}` : "＋ Comida nova";
+  dtEl("dtFoodTitle").textContent = food ? `${dietEmoji(food.emoji, food.name)} ${food.name}` : "＋ Comida nova";
   dtEl("dtFoodOwnBox").hidden = !own;
   dtEl("dtFoodName").value = food ? food.name : dtEl("dtPickQuery").value.trim() && fromPick ? dtEl("dtPickQuery").value.trim() : "";
   dtEl("dtFoodKcal").value = food ? dtShow(food.kcal) : "";
@@ -1186,6 +1191,64 @@ function dtRenderFoodSheet() {
   dtEl("dtFoodMeasuresBox").hidden = u === "un" || !keys.length;
   dtEl("dtFoodMeasures").innerHTML = keys.map((k) => `<label><span>1 ${DIET_MEASURES[k].one}</span><input type="text" inputmode="decimal" class="form-control" data-measure="${k}" value="${dtShow(m[k])}" autocomplete="off" /></label>`).join("");
 }
+
+// Editou a comida por cima de outra folha: a de baixo mostra o número novo
+function dtRefreshSheets() {
+  const open = (id) => dtEl(id).classList.contains("active");
+  if (open("dtMealSheet")) dtRenderMeal();
+  if (open("dtPickSheet")) dtRenderPick();
+  if (open("dtQuickSheet")) dtRenderQuick();
+}
+
+/* ✏️ Segurar o dedo na comida edita (v3.41), igual à Lista de compras do Kitchen
+ * (compras-editar.js). No computador, botão direito. */
+const DT_HOLD_MS = 450;
+const DT_HOLD_SLIP = 10; // mexeu mais que isso (px): tá rolando a lista
+let dtHold = null; // { el, x, y, timer } com o dedo em cima
+let dtHeld = false; // já abriu: o toque que sobra quando solta não vale
+
+function dtStopHold() {
+  if (dtHold) {
+    clearTimeout(dtHold.timer);
+    dtHold.el.classList.remove("is-held");
+  }
+  dtHold = null;
+}
+
+function dtFireHold(el) {
+  dtStopHold();
+  if (dtHeld || dtEl("dtFoodSheet").classList.contains("active")) return;
+  dtHeld = true;
+  if (navigator.vibrate) navigator.vibrate(18);
+  dtOpenFoodSheet(el.dataset.hold);
+}
+
+const dtHoldTarget = (event) => (event.target instanceof Element ? event.target.closest("[data-hold]") : null);
+document.addEventListener("pointerdown", (event) => {
+  dtStopHold();
+  dtHeld = false;
+  const el = dtHoldTarget(event);
+  if (!el || !event.isPrimary || event.button) return;
+  dtHold = { el, x: event.clientX, y: event.clientY, timer: setTimeout(() => dtFireHold(el), DT_HOLD_MS) };
+  el.classList.add("is-held");
+});
+document.addEventListener("pointermove", (event) => {
+  if (dtHold && Math.hypot(event.clientX - dtHold.x, event.clientY - dtHold.y) > DT_HOLD_SLIP) dtStopHold();
+});
+["pointerup", "pointercancel"].forEach((name) => document.addEventListener(name, dtStopHold));
+window.addEventListener("scroll", dtStopHold, { passive: true, capture: true }); // capture: a lista rola dentro da folha
+document.addEventListener("contextmenu", (event) => {
+  const el = dtHoldTarget(event);
+  if (!el) return;
+  event.preventDefault();
+  dtFireHold(el);
+});
+window.addEventListener("click", (event) => {
+  if (!dtHeld || !event.detail) return; // detail 0 = teclado
+  dtHeld = false;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
 
 // Lê os pesos digitados; null = tem número errado
 function dtReadMeasures() {
@@ -1214,8 +1277,14 @@ function dtFoodSave() {
     if (!name) return showPageMessage("Como chama essa comida?", { title: "Faltou o nome", icon: "✍️" });
     const old = ref ? dietDb.foods.find((f) => `u:${f.id}` === ref) : null;
     const data = { name, u, ...x, m: u === "un" ? {} : m };
-    if (old) Object.assign(old, data);
-    else {
+    // veio do 📥 Colar e foi editada: agora é dela, e as coladas de mesmo nome saem da lista.
+    // Trocou grama por unidade? Vira outra comida, senão os 150 g da anotação virariam 150 unidades
+    const swap = old && old.gone && (old.u === "un") !== (u === "un");
+    if (old && old.gone) dietForgetFood(dietDb, old);
+    if (old && !swap) {
+      Object.assign(old, data);
+      ["gone", "del", "paste"].forEach((k) => delete old[k]);
+    } else {
       const food = { id: dietNewFoodId(), emoji: "🍽️", cat: "extra", ...data };
       dietDb.foods.push(food);
       savedRef = `u:${food.id}`;
@@ -1232,6 +1301,7 @@ function dtFoodSave() {
   if (!saveDietDb()) return dtRender();
   closeTobaModal("dtFoodSheet");
   dtRender();
+  dtRefreshSheets();
   if (fromPick) {
     closeTobaModal("dtPickSheet");
     dtOpenQty(savedRef);
@@ -1610,13 +1680,15 @@ tobaActions({
     delete dietDb.spoons[dtFoodEdit.ref];
     if (saveDietDb()) closeTobaModal("dtFoodSheet");
     dtRender();
+    dtRefreshSheets();
   },
   dtFoodDelete: async () => {
     if (!(await showPageMessage("Tirar essa comida da lista? Plano e anotações que usam ela continuam valendo.", { confirm: true, confirmLabel: "Tirar" }))) return;
     const food = dietDb.foods.find((f) => `u:${f.id}` === dtFoodEdit.ref);
-    if (food) food.gone = true; // some das listas, mas o plano antigo ainda acha
+    if (food) dietForgetFood(dietDb, food); // some das listas, mas o plano antigo ainda acha
     if (saveDietDb()) closeTobaModal("dtFoodSheet");
     dtRender();
+    dtRefreshSheets();
   },
 
   dtOpenGoal,
