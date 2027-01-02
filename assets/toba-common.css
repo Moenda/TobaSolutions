@@ -361,7 +361,7 @@ a {
 }
 
 .btn-danger:hover {
-  background: var(--red);
+  background: color-mix(in srgb, var(--btn-red) 82%, #000);
 }
 
 /* Contorno colorido (Atualizar saldo, Finalizar, Reabrir...) */
@@ -1037,7 +1037,7 @@ button.toba-stat:active,
 .app-card .toba-row { background-color: var(--surface); }
 
 button.toba-row,
-.toba-row[role="button"] { width: 100%; cursor: pointer; }
+.toba-row[role="button"], .toba-row[data-click] { width: 100%; cursor: pointer; }
 
 /* Feito: o cartão acende na cor dele. Agora: contorno forte. Atrasado: vermelho */
 .toba-row.is-done,
@@ -1430,7 +1430,7 @@ button.toba-row,
   width: 5px;
   height: 10px;
   margin-top: -2px;
-  border: solid #0d1117;
+  border: solid var(--bg);
   border-width: 0 2.5px 2.5px 0;
   transform: rotate(45deg) scale(0);
   transition: transform 0.15s ease;

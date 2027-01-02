@@ -126,7 +126,7 @@
 .pf-lego-svg {
   width: 28px;
   height: 21px;
-  fill: #f85149;
+  fill: var(--red);
   filter: drop-shadow(0 2px 0 #8e1519);
 }
 
@@ -313,7 +313,7 @@
 
 .pf-ss-status.is-live {
   border-color: rgba(248, 81, 73, 0.55);
-  color: #ff7b72;
+  color: var(--coral);
 }
 
 .pf-ss-status.is-soon {
@@ -440,7 +440,7 @@
 }
 
 .pf-ss-row.is-live .pf-ss-row-badge {
-  color: #ff7b72;
+  color: var(--coral);
 }
 
 /* 👆 Balãozinho "como pegou" (v1.64: segurar num item liberado) */
@@ -746,7 +746,7 @@
 .pf-tier-prata { color: #e6edf3; }
 .pf-tier-ouro { color: var(--gold-2); }
 .pf-tier-lenda { color: #d2a8ff; }
-.pf-tier-rgb { background: linear-gradient(90deg, #ff4d6d, #ffc83d, #3fb950, #58a6ff, #bc8cff); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+.pf-tier-rgb { background: linear-gradient(90deg, #ff4d6d, #ffc83d, var(--green), var(--blue), #bc8cff); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
 
 /* Recompensas */
 .pf-tabs {
@@ -906,9 +906,8 @@
 .pf-ledger-text strong {
   color: var(--text);
   font-size: 0.82rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .pf-ledger-xp {
@@ -1059,7 +1058,7 @@
   font-weight: 900;
   letter-spacing: 0.6px;
   color: #1a1300;
-  background: linear-gradient(110deg, #e3b341 30%, #fff3c4 50%, #e3b341 70%);
+  background: linear-gradient(110deg, var(--gold-2) 30%, #fff3c4 50%, var(--gold-2) 70%);
   background-size: 250% 100%;
   animation: pfh-shine 2.2s linear infinite, pfh-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
@@ -1280,7 +1279,7 @@
   height: 10px;
   margin-top: 0.6rem;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--green), #2ea043);
+  background: linear-gradient(90deg, var(--green), var(--btn-green-hover));
   overflow: hidden;
 }
 

@@ -396,7 +396,7 @@ function renderProfileYear() {
   }
   box.innerHTML = `
     <div class="co-year-title"><b>${year.trained.length} ${year.trained.length === 1 ? "dia" : "dias"} de treino em um ano</b></div>
-    <div class="co-year-scroll"><svg viewBox="0 0 ${53 * step} 121" width="${53 * step}" height="121" role="img" aria-label="${year.trained.length} dias de treino no último ano" id="coYearMap">${labels.map((l) => `<text x="${l.col * step}" y="9">${l.name}</text>`).join("")}${cells}</svg></div>
+    <div class="co-year-scroll" tabindex="0" role="group" aria-label="Ano de treino, rola pro lado"><svg viewBox="0 0 ${53 * step} 121" width="${53 * step}" height="121" role="img" aria-label="${year.trained.length} dias de treino no último ano" id="coYearMap">${labels.map((l) => `<text x="${l.col * step}" y="9">${l.name}</text>`).join("")}${cells}</svg></div>
     <div class="co-year-key" aria-hidden="true"><span>de boa</span><i class="yr-1"></i><i class="yr-2"></i><i class="yr-3"></i><i class="yr-4"></i><span>monstro</span></div>
     <div class="co-year-day">
       <button type="button" class="round-btn" data-click="corpoDayStep" data-step="-1" aria-label="Treino anterior">‹</button>

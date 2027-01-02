@@ -20,7 +20,7 @@
 </head>
 
 <body>
-  <div class="container">
+  <main class="container">
     <header class="toba-header">
       <a class="toba-back" href="TobaRoutine-Index.html" data-label="Voltar para o hub do Routine" aria-label="Voltar para o hub do Routine">‹</a>
       <a class="toba-titles" href="TobaRoutine-Index.html">
@@ -33,10 +33,10 @@
       </div>
     </header>
 
-    <div class="tab-nav rt-tabs" role="tablist">
-      <button type="button" class="tab-btn active" data-click="showRoutineView" data-view="viewToday">✅ Hoje</button>
-      <button type="button" class="tab-btn" data-click="showRoutineView" data-view="viewTasks">📋 Tarefas</button>
-      <button type="button" class="tab-btn" data-click="showRoutineView" data-view="viewHistory">📜 Histórico</button>
+    <div class="tab-nav rt-tabs" role="tablist" aria-label="Partes da rotina">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="viewToday" data-click="showRoutineView" data-view="viewToday">✅ Hoje</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="viewTasks" data-click="showRoutineView" data-view="viewTasks">📋 Tarefas</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="viewHistory" data-click="showRoutineView" data-view="viewHistory">📜 Histórico</button>
     </div>
 
     <div id="viewToday" class="app-view active">
@@ -58,7 +58,7 @@
     <div id="viewHistory" class="app-view">
       <div id="rtHistory"></div>
     </div>
-  </div>
+  </main>
 
   <!-- Itens só desta página dentro da ⚙️ -->
   <div id="tobaSettingsExtra" hidden>

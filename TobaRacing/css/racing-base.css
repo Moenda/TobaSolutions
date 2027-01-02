@@ -260,7 +260,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 6px;
-  background-image: repeating-conic-gradient(#f0f6fc 0 25%, #0d1117 0 50%);
+  background-image: repeating-conic-gradient(var(--text) 0 25%, var(--bg) 0 50%);
   background-size: 12px 12px;
   opacity: 0.55;
 }

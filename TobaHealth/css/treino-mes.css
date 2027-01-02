@@ -6,7 +6,7 @@
 .tmes-pill {
   display: inline-block; vertical-align: middle; margin-left: 4px; padding: 1px 7px; border-radius: 999px;
   font-size: 0.75rem; font-weight: 800; letter-spacing: 0; color: var(--c, var(--muted));
-  border: 1px solid var(--c, var(--border)); background: color-mix(in srgb, var(--c, #8b949e) 14%, transparent);
+  border: 1px solid var(--c, var(--border)); background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent);
 }
 .tmes-mini { display: inline-flex; align-items: flex-end; gap: 3px; height: 30px; flex: none; vertical-align: middle; }
 .tmes-mini i { display: block; width: 7px; border-radius: 2px; min-height: 3px; }

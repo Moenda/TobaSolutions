@@ -408,7 +408,7 @@
   place-items: center;
   font-size: 0.8rem;
   font-weight: 900;
-  color: #0d1117;
+  color: var(--bg);
 }
 
 .rc-name {
@@ -488,7 +488,7 @@
   font-size: 0.7rem;
   color: #fff;
   border-radius: 999px;
-  background: var(--red);
+  background: var(--btn-red);
   border: 2px solid var(--bg);
 }
 
@@ -524,7 +524,7 @@
   font-size: 0.75rem;
   font-weight: 800;
   color: #fff;
-  background: var(--red);
+  background: var(--btn-red);
   border-radius: 999px;
   padding: 1px 6px;
   white-space: nowrap;
@@ -1178,7 +1178,7 @@
   height: 30px;
   border-radius: 50%;
   border: 2px solid var(--bg);
-  background: var(--red);
+  background: var(--btn-red);
   color: #fff;
   font: inherit;
   font-size: 0.8rem;
@@ -1247,7 +1247,7 @@
 }
 
 .wg-btn.is-add { background: var(--btn-green); color: #fff; }
-.wg-btn.is-done { background: var(--blue); color: #0d1117; }
+.wg-btn.is-done { background: var(--blue); color: var(--bg); }
 .wg-btn.is-wide { width: 100%; min-height: 46px; background: hsl(var(--h) 50% 38%); color: #fff; font-size: 0.92rem; }
 
 .wg-addbig {
@@ -1344,7 +1344,7 @@
   cursor: pointer;
 }
 
-.wg-pill.is-on, .wg-open.is-on { background: var(--blue); border-color: var(--blue); color: #0d1117; }
+.wg-pill.is-on, .wg-open.is-on { background: var(--blue); border-color: var(--blue); color: var(--bg); }
 .wg-pill:disabled { opacity: 0.4; cursor: default; }
 
 .wg-opens { display: flex; flex-direction: column; gap: 6px; }

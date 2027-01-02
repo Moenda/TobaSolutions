@@ -6077,3 +6077,21 @@ O pixel art do Toba RPG e os mostradores do Toba Drive ficaram como estavam.
 **Como testar:** abre o Raio-X › 😴 Sono e o 📱 Screen e confere as letrinhas embaixo dos gráficos. Depois o hub do Routine, nos dias que já passaram.
 
 **Commit sugerido:** `v3.50 - Letra miuda maior e textos apagados legiveis em todos os apps`
+
+---
+
+## v3.51 — 🧹 Acabamento do audit
+
+**Arquivos novos/alterados:** as páginas dos apps (`<main>`), `TobaRoutine/TobaRoutine-Rotina.html`, `TobaRoutine/TobaRoutine-Agenda.html`, `TobaRoutine/js/routine.js`, `assets/perfil-hall.js`, `assets/perfil-corpo.js`, `assets/perfil.css`, `assets/toba-player.js`, `assets/toba-common.js`, `TobaHealth/js/boss-sono.js`, `TobaHealth/css/screen.css`, `TobaKitchen/js/semana.js` e as cores repetidas nos CSS
+
+1. **Conquista com nome inteiro:** no histórico do Perfil o nome comprido quebra linha em vez de virar "Participou do Ano No…".
+2. **Leitor de tela:** as abas da Rotina e da Agenda dizem qual tá aberta, as barras do Hall dizem progresso de quê, a tela de level up tem nome e toda página tem título e avisa onde começa o conteúdo.
+3. **Teclado:** as setas andam entre as abas em todo app que tem abas, e o 🗓️ Ano de treino rola.
+4. **📱 Mapa do mês no Screen:** o número agora se lê até no dia mais pesado, e bolinha vermelha de aviso ficou com vermelho que deixa o branco aparecer.
+5. **Uma cor só:** as cores repetidas à mão agora vêm todas da paleta do Toba. O desenho é o mesmo.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** Perfil › De onde veio seu XP: nome comprido de conquista aparece inteiro. Depois passeia pelas telas: tem que estar tudo igual.
+
+**Commit sugerido:** `v3.51 - Acabamento do audit: abas, barras, nomes inteiros e cores da paleta`

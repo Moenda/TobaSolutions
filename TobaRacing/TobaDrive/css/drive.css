@@ -800,9 +800,9 @@ body:not(.is-nav) .dv-bubble,
   height: 18px;
   padding: 0 3px;
   border-radius: 9px;
-  background: #0d1117;
-  border: 1.5px solid #30363d;
-  color: #c9d1d9;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  color: var(--text-2);
   font-size: 0.6875rem;
   font-weight: 800;
   line-height: 15px;
@@ -827,8 +827,8 @@ body:not(.is-nav) .dv-bubble,
   gap: 8px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: var(--surface, #161b22);
-  border: 1px solid var(--border, #30363d);
+  background: var(--surface, var(--surface));
+  border: 1px solid var(--border, var(--border));
   font-size: 0.9rem;
 }
 
@@ -1627,7 +1627,7 @@ body.is-over .dv-route::after {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #c9d1d9;
+  background: var(--text-2);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
   transition: transform 0.2s ease, background 0.2s ease;
 }
@@ -1906,7 +1906,7 @@ body.is-over .dv-route::after {
 }
 
 .dv-fm-handle.is-pin {
-  background: #e3b341;
+  background: var(--gold-2);
   font-size: 14px;
 }
 
@@ -1919,7 +1919,7 @@ body.is-over .dv-route::after {
   height: 30px;
   border-radius: 50%;
   background: #fff;
-  border: 3px solid #8b949e;
+  border: 3px solid var(--muted);
   font-size: 14px;
   box-sizing: border-box;
 }
@@ -1939,7 +1939,7 @@ body.is-over .dv-route::after {
 }
 
 .dv-fm-radar.is-add {
-  border-color: #f85149;
+  border-color: var(--red);
 }
 
 .dv-fm-both-ic {
@@ -1961,7 +1961,7 @@ body.is-over .dv-route::after {
 }
 
 .dv-rep-radar.is-mine .dv-rep-n {
-  background: #f85149;
+  background: var(--red);
 }
 
 .dv-rep-n {
@@ -2018,7 +2018,7 @@ body.is-over .dv-route::after {
 }
 
 .dv-carbox-txt small {
-  color: var(--text-muted, #8b949e);
+  color: var(--text-muted, var(--muted));
   font-size: 0.78rem;
 }
 
@@ -2100,7 +2100,7 @@ body.is-over .dv-route::after {
 }
 
 .dv-tool small {
-  color: var(--text-muted, #8b949e);
+  color: var(--text-muted, var(--muted));
   font-size: 0.78rem;
   line-height: 1.3;
 }
@@ -2117,7 +2117,7 @@ body.is-over .dv-route::after {
   gap: 8px;
   margin: -0.2rem 0 0.5rem;
   font-size: 0.82rem;
-  color: var(--text-muted, #8b949e);
+  color: var(--text-muted, var(--muted));
 }
 
 .dv-rm-what {
@@ -2156,9 +2156,9 @@ body.is-over .dv-route::after {
 }
 
 .dv-rm-dir.is-on {
-  border-color: #e3b341;
+  border-color: var(--gold-2);
   background: rgba(227, 179, 65, 0.2);
-  color: #e3b341;
+  color: var(--gold-2);
 }
 
 .dv-fm-radar.is-sel {
@@ -2166,8 +2166,8 @@ body.is-over .dv-route::after {
 }
 
 .dv-fm-radar.is-del {
-  border-color: #8b949e;
-  background: #21262d;
+  border-color: var(--muted);
+  background: var(--surface-3);
 }
 
 /* ---------- v2.46: 📸 Radar repaginado, radar por radar (drive.js renderReportRadarBox) ---------- */
@@ -2178,7 +2178,7 @@ body.is-over .dv-route::after {
 .dv-rep-map.is-placing,
 .dv-rep-map.is-placing .leaflet-container {
   cursor: crosshair;
-  outline: 2px dashed #3fb950;
+  outline: 2px dashed var(--green);
   outline-offset: -2px;
 }
 
@@ -2196,7 +2196,7 @@ body.is-over .dv-route::after {
 }
 
 .dv-rr.is-sel {
-  border-color: #e3b341;
+  border-color: var(--gold-2);
   box-shadow: 0 0 0 1px rgba(227, 179, 65, 0.5);
 }
 
@@ -2245,7 +2245,7 @@ body.is-over .dv-route::after {
 }
 
 .dv-rr-n.is-mine {
-  background: #f85149;
+  background: var(--red);
 }
 
 .dv-rr-n.is-new {
@@ -2269,7 +2269,7 @@ body.is-over .dv-route::after {
 
 .dv-rr-flag {
   flex: 0 0 auto;
-  color: #e3b341;
+  color: var(--gold-2);
 }
 
 .dv-rr-x {
@@ -2304,12 +2304,12 @@ body.is-over .dv-route::after {
 }
 
 .dv-rr-opt.is-ok.is-on {
-  border-color: #3fb950;
+  border-color: var(--green);
   background: rgba(63, 185, 80, 0.18);
 }
 
 .dv-rr-opt.is-no.is-on {
-  border-color: #f85149;
+  border-color: var(--red);
   background: rgba(248, 81, 73, 0.18);
 }
 
@@ -2337,7 +2337,7 @@ body.is-over .dv-route::after {
 }
 
 .dv-rr-dir.is-on {
-  border-color: #e3b341;
+  border-color: var(--gold-2);
   background: rgba(227, 179, 65, 0.16);
   color: #f2cc60;
 }
@@ -2350,7 +2350,7 @@ body.is-over .dv-route::after {
   margin: 4px 0 8px;
   padding: 8px 10px;
   border-radius: 14px;
-  border: 1px dashed #3fb950;
+  border: 1px dashed var(--green);
   font-size: 0.88rem;
 }
 
@@ -2363,7 +2363,7 @@ body.is-over .dv-route::after {
 }
 
 .dv-fm-radar.is-changed {
-  outline: 2px dashed #e3b341;
+  outline: 2px dashed var(--gold-2);
   outline-offset: 2px;
 }
 

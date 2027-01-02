@@ -27,7 +27,7 @@
 
 .bs-hp { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; padding: 4px; border: 2px solid var(--border); border-radius: 6px; background: #0b0a14; }
 .bs-hp i { height: 14px; border-radius: 2px; background: var(--surface-3); }
-.bs-hp i.is-on { background: linear-gradient(180deg, #ff8d86, #da3633); }
+.bs-hp i.is-on { background: linear-gradient(180deg, #ff8d86, var(--btn-red)); }
 
 /* Golpe da noite: o boss treme, o número salta e os blocos caem na ordem */
 .bs-dmg { position: absolute; left: 50%; top: 8%; font-size: 1.9rem; font-weight: 900; color: #fff; text-shadow: 0 0 2px #000, 0 2px 0 #000, 0 0 14px var(--coral); opacity: 0; animation: bs-dmg 1.7s 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -40,7 +40,7 @@
 @keyframes bs-shake { 0%, 100% { transform: none; } 20% { transform: translateX(9px); } 40% { transform: translateX(-7px); } 60% { transform: translateX(5px); } 80% { transform: translateX(-3px); } }
 @keyframes bs-flash { 0%, 100% { filter: hue-rotate(var(--hue, 0deg)); } 50% { filter: brightness(4) grayscale(1); } }
 @keyframes bs-fall { from { transform: none; opacity: 1; } to { transform: rotate(90deg); opacity: 0.45; } }
-@keyframes bs-cell { 0% { background: #da3633; transform: none; opacity: 1; } 30% { background: #fff; } 90% { background: #fff; transform: translateY(14px) rotate(20deg); opacity: 0; } 100% { background: var(--surface-3); transform: none; opacity: 1; } }
+@keyframes bs-cell { 0% { background: var(--btn-red); transform: none; opacity: 1; } 30% { background: #fff; } 90% { background: #fff; transform: translateY(14px) rotate(20deg); opacity: 0; } 100% { background: var(--surface-3); transform: none; opacity: 1; } }
 
 .bs-news { margin-top: 12px; padding: 11px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); font-size: 0.88rem; line-height: 1.45; }
 .bs-news.is-won { background: rgba(227, 179, 65, 0.16); }

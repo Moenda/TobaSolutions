@@ -1893,12 +1893,13 @@ function showPlayerBigScreen({ kicker, big, title, line, extra = "", button = "B
     el.className = "tp-big";
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-labelledby", "tpBigTitle");
     el.innerHTML = `
       <div class="tp-big-rays" aria-hidden="true"></div>
       <div class="tp-big-box">
         <div class="tp-big-kicker">${kicker}</div>
         <div class="tp-big-number">${big}</div>
-        <div class="tp-big-title">${title}</div>
+        <div class="tp-big-title" id="tpBigTitle">${title}</div>
         <p class="tp-big-line">${line}</p>
         ${extra}
         <button type="button" class="btn btn-primary tp-big-btn">${button}</button>

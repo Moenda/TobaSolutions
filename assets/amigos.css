@@ -755,7 +755,7 @@ button.am-new {
   font-weight: 900;
   letter-spacing: 0.5px;
   margin: 0.4rem 0;
-  background: linear-gradient(90deg, #58a6ff, #3fb950);
+  background: linear-gradient(90deg, var(--blue), var(--green));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

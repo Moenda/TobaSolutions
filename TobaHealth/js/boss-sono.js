@@ -187,7 +187,7 @@ function renderBossWizard(boss) {
     : boss.current ? `<button type="button" class="btn btn-primary" data-click="bossRetarget">✅ Usar essa meta</button>`
       : `<button type="button" class="btn btn-primary" data-click="bossStart">⚔️ Começar o treino</button>`;
   return `<section class="card">
-      <div class="bs-dots" aria-label="Passo ${page} de 3">${[1, 2, 3].map((n) => `<i class="${n <= page ? "is-on" : ""}"></i>`).join("")}</div>
+      <div class="bs-dots" role="img" aria-label="Passo ${page} de 3">${[1, 2, 3].map((n) => `<i class="${n <= page ? "is-on" : ""}"></i>`).join("")}</div>
       <h2 class="bs-title">${BOSS_PAGES[page]}</h2>
       ${bossUi.restart ? `<p class="bs-verdict">🔁 <strong>Recomeçando do nível 1.</strong> A luta de agora só termina quando tu tocar em Começar. Troféu e XP continuam teus.</p>` : ""}
       ${body}

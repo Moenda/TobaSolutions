@@ -510,7 +510,7 @@
 }
 
 .kt-ice-launch .kt-launch-icon {
-  background: #58a6ff;
+  background: var(--blue);
 }
 
 .kt-ice-launch .kt-launch-detail {
@@ -631,11 +631,11 @@
 }
 
 .kt-ice-macro.is-p .kt-ice-macro-v {
-  color: #58a6ff;
+  color: var(--blue);
 }
 
 .kt-ice-macro.is-c .kt-ice-macro-v {
-  color: #e3b341;
+  color: var(--gold-2);
 }
 
 .kt-ice-macro.is-f .kt-ice-macro-v {
@@ -668,7 +668,7 @@
 }
 
 .kt-ice-tag-frozen {
-  color: #58a6ff;
+  color: var(--blue);
 }
 
 .kt-chip.is-suggested:not(.is-on) {
@@ -727,14 +727,14 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #58a6ff;
-  color: #0d1117;
+  background: var(--blue);
+  color: var(--bg);
   font-weight: 900;
   font-size: 0.8rem;
 }
 
 .kt-ice-step.is-done .kt-ice-step-n {
-  background: var(--green, #3fb950);
+  background: var(--green, var(--green));
 }
 
 .kt-ice-step-body {

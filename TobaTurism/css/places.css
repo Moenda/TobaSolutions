@@ -707,7 +707,7 @@ button.pl-stamp {
   border: 2px solid var(--rc);
   border-radius: 8px;
   background: var(--rc);
-  color: #0d1117;
+  color: var(--bg);
   font-style: normal;
   font-weight: 900;
 }

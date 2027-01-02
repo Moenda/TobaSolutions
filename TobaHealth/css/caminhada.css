@@ -191,13 +191,13 @@
 
 .walk-mini-start {
   fill: var(--green);
-  stroke: #0d1117;
+  stroke: var(--bg);
   stroke-width: 1.5;
 }
 
 .walk-mini-end {
   fill: var(--red);
-  stroke: #0d1117;
+  stroke: var(--bg);
   stroke-width: 1.5;
 }
 

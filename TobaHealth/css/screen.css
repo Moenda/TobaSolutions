@@ -115,7 +115,7 @@
   flex: none;
   border-radius: 50%;
   background: var(--coral);
-  color: #0d1117;
+  color: var(--bg);
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -123,7 +123,7 @@
   font-size: 0.75rem;
 }
 
-/* 🗓️ mapa do mês */
+/* 🗓️ mapa do mês (62% no dia mais pesado: o número branco ainda se lê em cima) */
 .scr-cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; text-transform: capitalize; }
 .scr-cal {
   display: grid;
@@ -136,7 +136,7 @@
   aspect-ratio: 1;
   border-radius: 7px;
   border: 1px solid transparent;
-  background: color-mix(in srgb, var(--scr) calc(var(--a, 0) * 100%), var(--surface-3));
+  background: color-mix(in srgb, var(--scr) calc(var(--a, 0) * 62%), var(--surface-3));
   color: var(--text);
   font: inherit;
   font-size: 0.72rem;
@@ -148,7 +148,7 @@
 .scr-cal-cell.is-blank { background: none; cursor: default; }
 .scr-cal-cell.is-empty, .scr-cal-cell.is-future { background: var(--surface-3); opacity: 0.35; cursor: default; }
 .scr-cal-cell.is-hit { border-color: var(--green); }
-.scr-cal-cell small { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-size: 0.6875rem; font-weight: 800; opacity: 0.9; }
+.scr-cal-cell small { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-size: 0.6875rem; font-weight: 800; }
 .scr-cal-cell.is-hit::after { content: "✓"; position: absolute; right: 4px; top: 2px; font-size: 0.6875rem; color: var(--green); }
 .scr-cal-cell.is-today { box-shadow: inset 0 0 0 1px var(--text-2); }
 .scr-cal-cell.is-sel, .scr-cal-cell.is-picked { outline: 2px solid var(--gold-2); outline-offset: 1px; }
@@ -164,7 +164,7 @@
   width: 14px;
   height: 14px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--scr) calc(var(--a, 0) * 100%), var(--surface-3));
+  background: color-mix(in srgb, var(--scr) calc(var(--a, 0) * 62%), var(--surface-3));
 }
 .scr-cal-key-hit { margin-left: auto; color: var(--green); }
 

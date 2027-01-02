@@ -87,7 +87,7 @@
   transition: transform 0.12s ease-out, background-color 0.15s ease-out;
 }
 .dl-go:active { transform: scale(0.9); background: color-mix(in srgb, var(--kc) 30%, transparent); }
-.dl-go.is-done { background: var(--green); border-color: var(--green); color: #0d1117; }
+.dl-go.is-done { background: var(--green); border-color: var(--green); color: var(--bg); }
 .dl-go.is-link { width: 44px; height: 44px; border-width: 1px; border-color: color-mix(in srgb, var(--kc) 50%, var(--border)); }
 
 /* Trilho: arrasta pro lado, 1 hora = 46 px */
@@ -158,7 +158,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--green);
-  color: #0d1117;
+  color: var(--bg);
   font-size: 0.72rem;
   font-weight: 900;
 }

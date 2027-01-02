@@ -374,6 +374,18 @@ window.addEventListener("click", (event) => {
   if (el) tobaSlidePick(box, el);
 }, true);
 
+// Abas (role="tablist"): setas do teclado andam de uma pra outra (v3.51)
+document.addEventListener("keydown", (event) => {
+  const tab = event.target;
+  if (event.defaultPrevented || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  if (!(tab instanceof Element) || !tab.matches('[role="tab"]')) return;
+  const list = tab.closest('[role="tablist"]');
+  if (!list) return;
+  const tabs = [...list.querySelectorAll('[role="tab"]')].filter((t) => t.getClientRects().length);
+  event.preventDefault();
+  tabs[(tabs.indexOf(tab) + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length].focus();
+});
+
 document.addEventListener("keydown", (event) => {
   const box = event.target;
   if (!(box instanceof Element) || !box.matches("[data-slide]")) return;
@@ -495,6 +507,14 @@ function tobaSetHeader({ page, back } = {}) {
   if (backEl) {
     backEl.setAttribute("aria-label", back ? "Voltar" : backEl.dataset.label || "Voltar");
   }
+}
+
+// O nome da tela vira o título da página pro leitor de tela (v3.51). Quem já tem <h1> fica como está.
+function tobaPageHeading() {
+  const name = document.querySelector(".toba-header .toba-page") || document.querySelector(".toba-header .toba-app, .portal-logo");
+  if (!name || document.querySelector("h1")) return;
+  name.setAttribute("role", "heading");
+  name.setAttribute("aria-level", "1");
 }
 
 /* ---------------------------------------------------------------------
@@ -1169,7 +1189,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v3.50";
+const TOBA_PATCH_VERSION = "v3.51";
 
 // v2.21: faxina de chave que ninguém lê mais (só apaga, nunca é dado do usuário).
 // toba_mapbox_state = plano B do mapa clássico do Drive (v1.69), sem uso desde v1.70.
@@ -1972,6 +1992,7 @@ function renderTobaSpace() {
 document.addEventListener("DOMContentLoaded", () => {
   ensureTobaShell();
   ensureTobaSettings();
+  tobaPageHeading();
   tobaSyncAutoTrips(); // v2.02: viagens do Android Auto pro histórico do Drive
   tobaShareDriveFavs();
   tobaShareDriveTuning(); // v2.13

@@ -241,7 +241,7 @@
 }
 
 .home-fig .sf-band {
-  stroke: var(--band, #8b949e);
+  stroke: var(--band, var(--muted));
   stroke-width: 3;
 }
 
@@ -347,7 +347,7 @@
 }
 
 .elastic-order-chip b {
-  color: var(--gold, #d29922);
+  color: var(--gold, var(--gold));
 }
 
 .elastic-kg {

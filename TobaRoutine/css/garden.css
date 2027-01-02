@@ -898,7 +898,7 @@
 }
 
 .gd-kind-quick .is-bad {
-  color: var(--red, #f85149);
+  color: var(--red, var(--red));
 }
 
 .gd-kind-quick .is-ok {
@@ -906,7 +906,7 @@
 }
 
 .gd-kind-quick .is-meh {
-  color: var(--gold, #e3b341);
+  color: var(--gold, var(--gold-2));
 }
 
 .gd-block {
@@ -1077,7 +1077,7 @@
   right: 0;
   top: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #58a6ff, #b4f0bd, #58a6ff, transparent);
+  background: linear-gradient(90deg, transparent, var(--blue), #b4f0bd, var(--blue), transparent);
   box-shadow: 0 0 12px 2px rgba(88, 166, 255, 0.6);
   animation: gd-scan 2.6s ease-in-out infinite;
   pointer-events: none;
@@ -1133,7 +1133,7 @@
 
 .gd-step.is-done .gd-step-title > span {
   background: var(--gd-leaf);
-  color: #0d1117;
+  color: var(--bg);
 }
 
 .gd-step-title b {
@@ -1338,7 +1338,7 @@
 
 .gd-tile-tags .is-bad {
   background: rgba(248, 81, 73, 0.14);
-  color: var(--red, #f85149);
+  color: var(--red, var(--red));
 }
 
 .gd-tile-tags .is-ok {
@@ -1348,7 +1348,7 @@
 
 .gd-tile-tags .is-meh {
   background: rgba(227, 179, 65, 0.14);
-  color: var(--gold, #e3b341);
+  color: var(--gold, var(--gold-2));
 }
 
 /* 🧭 Guia de planta (v2.48) */
@@ -1419,7 +1419,7 @@
 }
 
 .gd-guide-opt.is-on {
-  border-color: var(--gold, #e3b341);
+  border-color: var(--gold, var(--gold-2));
   background: rgba(227, 179, 65, 0.16);
 }
 
@@ -1468,7 +1468,7 @@
 .gd-guide-pick-text small {
   font-size: 0.75rem;
   font-weight: 800;
-  color: var(--gold, #e3b341);
+  color: var(--gold, var(--gold-2));
 }
 
 .gd-guide-pick-text strong {
@@ -1478,7 +1478,7 @@
 }
 
 .gd-guide-warn {
-  color: var(--red, #f85149);
+  color: var(--red, var(--red));
 }
 
 .gd-guide-actions {

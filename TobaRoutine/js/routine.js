@@ -69,7 +69,7 @@ function renderRoutineTask(task, date, { done = false, overdue = false, streak =
   ].filter(Boolean).join(" · ");
   const card = `
     <div class="toba-row rt-task${done ? " is-done" : ""}${overdue ? " is-late" : ""}${next ? " is-now" : ""}${highlight ? " is-highlight" : ""}" style="--rc:${tobaTimeColor(task.time)}" id="rt-${escapeHtml(task.id)}-${date}">
-      <span class="toba-row-icon" data-click="editTask" data-id="${escapeHtml(task.id)}">${escapeHtml(task.emoji)}</span>
+      <span class="toba-row-icon" aria-hidden="true" data-click="editTask" data-id="${escapeHtml(task.id)}">${escapeHtml(task.emoji)}</span>
       <div class="toba-row-body" role="button" tabindex="0" data-click="editTask" data-id="${escapeHtml(task.id)}">
         <span class="toba-row-name">${escapeHtml(task.name)}${task.time ? ` <em>${task.time}</em>` : ""}</span>
         <span class="toba-row-sub">${meta}</span>
@@ -568,7 +568,10 @@ function renderRoutineHistory() {
 function showRoutineView(viewId) {
   routineView = viewId;
   document.querySelectorAll(".app-view").forEach((v) => v.classList.toggle("active", v.id === viewId));
-  document.querySelectorAll(".rt-tabs .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === viewId));
+  document.querySelectorAll(".rt-tabs .tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.view === viewId);
+    b.setAttribute("aria-selected", String(b.dataset.view === viewId));
+  });
   tobaSetHeader({ page: ROUTINE_VIEW_TITLES[viewId] });
   renderRoutine();
 }

@@ -473,15 +473,15 @@
   right: 6%;
   height: 6px;
   border-radius: 3px;
-  background: #8b949e;
+  background: var(--muted);
 }
 
 .gb-grip {
   position: relative;
   width: 84px;
   height: 6px;
-  border-inline: 5px solid #c9d1d9;
-  background: #8b949e;
+  border-inline: 5px solid var(--text-2);
+  background: var(--muted);
 }
 
 .gb-side {
@@ -499,15 +499,15 @@
   width: 10px;
   height: 24px;
   border-radius: 3px;
-  background: #8b949e;
+  background: var(--muted);
 }
 
 .gb-plate[data-kg="20"] { height: 56px; width: 13px; background: #388bfd; }
-.gb-plate[data-kg="15"] { height: 50px; width: 12px; background: #e3b341; }
-.gb-plate[data-kg="10"] { height: 42px; width: 11px; background: #3fb950; }
+.gb-plate[data-kg="15"] { height: 50px; width: 12px; background: var(--gold-2); }
+.gb-plate[data-kg="10"] { height: 42px; width: 11px; background: var(--green); }
 .gb-plate[data-kg="5"] { height: 32px; background: #e6edf3; }
-.gb-plate[data-kg="2-5"] { height: 25px; width: 8px; background: #f85149; }
-.gb-plate[data-kg="1-25"] { height: 19px; width: 6px; background: #8b949e; }
+.gb-plate[data-kg="2-5"] { height: 25px; width: 8px; background: var(--red); }
+.gb-plate[data-kg="1-25"] { height: 19px; width: 6px; background: var(--muted); }
 
 .gb-plate.is-new {
   animation: gb-in-right 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;

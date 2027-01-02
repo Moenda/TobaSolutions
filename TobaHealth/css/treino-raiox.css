@@ -129,8 +129,8 @@ button.trx-cmp-row { cursor: pointer; }
 .trx-cmp-num { fill: var(--muted); font-size: 12.5px; font-weight: 700; }
 .trx-cmp-num.is-me { fill: var(--gold-2); font-weight: 800; }
 .trx-cmp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 0.35rem; font-size: 0.72rem; color: var(--muted); }
-.trx-cmp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; background: #30363d; }
-.trx-cmp-legend i.is-me { background: #e3b341; }
+.trx-cmp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; background: var(--border); }
+.trx-cmp-legend i.is-me { background: var(--gold-2); }
 .trx-cmp-legend i.is-avg { height: 0; width: 14px; border-top: 2px dashed var(--gold-2); background: none; border-radius: 0; vertical-align: 3px; }
 
 /* Semana */

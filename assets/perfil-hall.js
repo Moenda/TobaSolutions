@@ -60,9 +60,9 @@ function hallFormat(value, fmt) {
   return formatWorkoutNumber(value, 0);
 }
 
-function hallBar(ratio, extra = "") {
+function hallBar(ratio, extra = "", label = "Caminho até o próximo marco") {
   const pct = Math.round(Math.max(0, Math.min(1, ratio)) * 1000) / 10;
-  return `<span class="pfh-bar${extra}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="--w:${pct}%"></i></span>`;
+  return `<span class="pfh-bar${extra}" role="progressbar" aria-label="${escapeHtml(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="--w:${pct}%"></i></span>`;
 }
 
 // "8,7 elefantes" / "1 gato"
@@ -140,7 +140,7 @@ function renderProfileHall(state) {
           <span class="pfh-tile-icon">👊</span>
           <span class="pfh-tile-label">Saitama</span>
           <span class="pfh-tile-value">${hallCount(saitamaPct, "pct", hallFormat(saitamaPct, "pct"))}</span>
-          ${hallBar(saitamaPct / 100, " is-coral")}
+          ${hallBar(saitamaPct / 100, " is-coral", "Caminho até os 3 anos do careca")}
           <span class="pfh-tile-sub">do treino de 3 anos do careca</span>
         </button>
       </div>
@@ -276,7 +276,7 @@ function renderHallLiftPage(data, state) {
         <span class="pfh-crowd-body">
           <strong>${hidden ? "???" : escapeHtml(a.name)}</strong>
           <span>${a.unlocked ? "✅ Conquistada" : escapeHtml(a.hint)}</span>
-          ${a.unlocked ? "" : hallBar(a.progress, " is-mini")}
+          ${a.unlocked ? "" : hallBar(a.progress, " is-mini", `Progresso: ${a.name}`)}
         </span>
       </button>`;
   }).join("");

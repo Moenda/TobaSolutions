@@ -115,9 +115,9 @@ function renderDay() {
     const now = next && next.id === entry.id;
     const id = escapeHtml(entry.id);
     return `
-      <div class="toba-row${done ? " is-done" : ""}${now ? " is-now" : ""}" style="--rc:${meal.color}" role="button" tabindex="0" data-click="openEntry" data-id="${id}">
-        <span class="toba-row-icon">${escapeHtml(look.emoji)}</span>
-        <span class="toba-row-body">
+      <div class="toba-row${done ? " is-done" : ""}${now ? " is-now" : ""}" style="--rc:${meal.color}" data-click="openEntry" data-id="${id}">
+        <span class="toba-row-icon" aria-hidden="true">${escapeHtml(look.emoji)}</span>
+        <span class="toba-row-body" role="button" tabindex="0" data-click="openEntry" data-id="${id}">
           <span class="toba-row-name">${escapeHtml(look.name)}</span>
           <span class="toba-row-sub"><em>${meal.short}</em>${look.free ? "" : ` · ${look.minutes} min · ${look.kcal} kcal`}</span>
         </span>

@@ -299,7 +299,7 @@
 .rt-segment input:checked + span {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
   border-color: var(--accent);
-  color: #0d1117;
+  color: var(--bg);
 }
 
 .rt-help {
