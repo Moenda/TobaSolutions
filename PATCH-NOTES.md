@@ -5951,3 +5951,18 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** na Análise do Ozemtoba, passa o dedo pelas barras de calorias e toca em Ver o dia. Depois abre dezembro e confere os títulos dos blocos de baixo.
 
 **Commit sugerido:** `v3.43 - Ozemtoba: analise polida, dedo no grafico mostra o dia e tela sem pulo`
+
+---
+
+## v3.44 — 🔮 Cloba na ficha do Toba
+
+**Arquivos novos/alterados:** `PRODUCT.md`, `assets/toba-common.js`
+
+1. **Pergunte ao Cloba na lista de apps:** a ficha que o Impeccable lê antes de mexer em tela agora conta que ele existe e o que ele faz.
+2. **Nas telas:** não mudou nada.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abrir a ⚙️ e conferir o Patch v3.44.
+
+**Commit sugerido:** `v3.44 - Pergunte ao Cloba na ficha do Toba (PRODUCT.md)`

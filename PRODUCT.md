@@ -33,7 +33,7 @@ Os apps conversam entre si, coisa que app solto não faz: a rega vira tarefa, o 
 
 ## Capabilities and Constraints
 
-**Apps:** Toba Bank (Gastos, Investimentos, Raxador), Toba Health (Raio-X, Pesagem, Boss do Sono, Despertador), Toba Fit (treinos), Toba Routine (Rotina, Task, Agenda, Calendar, Garden, Screen, Launcher), Toba Kitchen (receitas, semana, compras, chás, sorvetes), Ozemtoba (dieta), Toba Racing (combustível, Toba Drive), Toba Tourism (Places), Perfil com Toba RPG e Toba dos amigos.
+**Apps:** Toba Bank (Gastos, Investimentos, Raxador), Toba Health (Raio-X, Pesagem, Boss do Sono, Despertador), Toba Fit (treinos), Toba Routine (Rotina, Task, Agenda, Calendar, Garden, Screen, Launcher), Toba Kitchen (receitas, semana, compras, chás, sorvetes), Ozemtoba (dieta), Toba Racing (combustível, Toba Drive), Toba Tourism (Places), Perfil com Toba RPG, Toba dos amigos e Pergunte ao Cloba (pergunta solta sobre os dados de todos os apps, resposta com gráfico; também anota comida no Ozemtoba; funciona sem internet e sem IA de fora).
 
 **Plataforma:** PWA estático no GitHub Pages. O APK Android abre esse mesmo site num WebView. Só três partes são nativas: Android Auto, Toba Launcher e o toque do Despertador.
 
