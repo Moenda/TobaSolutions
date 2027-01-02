@@ -365,25 +365,38 @@ function calcWatchDayRecords(healthData, today) {
     .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && (!today || date <= today))
     .sort();
   const dayNum = (iso) => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000);
+  const nums = dates.map(dayNum);
+  const allSteps = dates.map((date) => Number((days[date] || {}).steps) || 0);
+  const allMeters = dates.map((date) => Number((days[date] || {}).distanceM) || 0);
+  // v3.48: o maior dos últimos 365 dias numa passada só. A fila guarda os candidatos do maior
+  // pro menor (antes relia o ano inteiro a cada dia de histórico).
+  const top = (values) => {
+    const queue = [];
+    return {
+      add(i) { while (queue.length && values[queue[queue.length - 1]] <= values[i]) queue.pop(); queue.push(i); },
+      best(from) { while (queue.length && queue[0] < from) queue.shift(); return queue.length ? Math.max(0, values[queue[0]]) : 0; },
+    };
+  };
+  const topSteps = top(allSteps);
+  const topMeters = top(allMeters);
   const out = [];
   let start = 0;
+  let filled = 0;
   dates.forEach((date, i) => {
-    const now = dayNum(date);
-    while (start < i && dayNum(dates[start]) < now - WATCH_RECORD_WINDOW) start++;
-    let bestSteps = 0;
-    let bestM = 0;
-    let filled = 0;
-    for (let k = start; k < i; k++) {
-      const prev = days[dates[k]] || {};
-      const steps = Number(prev.steps) || 0;
-      if (steps > 0) filled++;
-      bestSteps = Math.max(bestSteps, steps);
-      bestM = Math.max(bestM, Number(prev.distanceM) || 0);
+    if (i) {
+      topSteps.add(i - 1);
+      topMeters.add(i - 1);
+      if (allSteps[i - 1] > 0) filled++;
+    }
+    while (start < i && nums[start] < nums[i] - WATCH_RECORD_WINDOW) {
+      if (allSteps[start] > 0) filled--;
+      start++;
     }
     if (filled < WATCH_RECORD_WINDOW / 2) return;
-    const day = days[date] || {};
-    const steps = Number(day.steps) || 0;
-    const meters = Number(day.distanceM) || 0;
+    const bestSteps = topSteps.best(start);
+    const bestM = topMeters.best(start);
+    const steps = allSteps[i];
+    const meters = allMeters[i];
     if (steps > 0 && bestSteps > 0 && steps > bestSteps) {
       out.push({ date, label: `Melhor dia de passos em 1 ano: ${Math.round(steps).toLocaleString("pt-BR")}` });
     } else if (meters > 0 && bestM > 0 && meters > bestM) {
@@ -411,11 +424,12 @@ function watchMetricAddDays(iso, n) { return tobaAddDays(iso, n); } // v2.21: co
 /* 🎯 Meta adaptativa das ativas: a mediana dos 28 dias ANTES do dia (precisa de 7 com dado)
  * + 10%, arredondada de 10 em 10 (entre 150 e 1.500). Sem histórico = 300 kcal.
  * Sobe sozinha quando tu anda mais e desce (devagar) quando a vida aperta: sempre um passo à frente. */
-function calcWatchKcalGoal(days, date) {
+function calcWatchKcalGoal(days, date, ready) {
   const vals = [];
+  const num = ready ? watchMetricDayNum(date) : 0;
   for (let i = 1; i <= 28; i++) {
-    const d = days && days[watchMetricAddDays(date, -i)];
-    const v = d ? Number(d.activeKcal) : NaN;
+    const d = ready ? null : days && days[watchMetricAddDays(date, -i)];
+    const v = ready ? ready.kcal.get(num - i) : d ? Number(d.activeKcal) : NaN;
     if (Number.isFinite(v) && v > 0) vals.push(v);
   }
   if (vals.length < 7) return { goal: WATCH_KCAL_GOAL_DEFAULT, base: null, n: vals.length };
@@ -429,7 +443,8 @@ function calcWatchKcalGoal(days, date) {
 /* Nota do dia: 😴 sono 30 + 👟 passos 25 + 🔥 ativas 20 + 😤 stress 15 + 🏃 se mexer de propósito 10.
  * Cada parte vale 0 a 1; parte sem dado sai da conta (o resto vira 100%). Precisa dos passos
  * e de mais 1 parte. Devolve { score, parts: [{ k, f (0-1), w, v, goal? }] } ou null. */
-function calcWatchDayScore(healthData, date) {
+// `ready` (v3.48, opcional) = watchScoreReady(healthData): o que toda nota consulta, lido uma vez só.
+function calcWatchDayScore(healthData, date, ready) {
   const w = healthData && healthData.watch;
   const days = w && w.days && typeof w.days === "object" ? w.days : null;
   const d = days && days[date];
@@ -446,7 +461,7 @@ function calcWatchDayScore(healthData, date) {
   if (sleepMin > 0) parts.push({ k: "sleep", w: WATCH_NOTA_WEIGHTS.sleep, f: clamp((sleepMin / goalSleep - 0.5) / 0.5), v: sleepMin, goal: goalSleep });
   const active = Number(d.activeKcal);
   if (active > 0) {
-    const kg = calcWatchKcalGoal(days, date).goal;
+    const kg = calcWatchKcalGoal(days, date, ready).goal;
     parts.push({ k: "active", w: WATCH_NOTA_WEIGHTS.active, f: clamp(active / kg), v: active, goal: kg });
   }
   const stress = Number(d.stress);
@@ -459,6 +474,7 @@ function calcWatchDayScore(healthData, date) {
     const dd = days[iso];
     const ex = dd && Array.isArray(dd.ex) ? dd.ex : [];
     if (ex.some((x) => x && Number(x.end) - Number(x.start) >= 15 * 60000)) return true;
+    if (ready) return ready.trained.has(iso);
     return (Array.isArray(healthData.workouts) ? healthData.workouts : []).some((x) => x && x.date === iso);
   };
   const mv = moved(date) ? 1 : moved(watchMetricAddDays(date, -1)) && moved(watchMetricAddDays(date, -2)) ? 0.6 : 0;
@@ -469,15 +485,28 @@ function calcWatchDayScore(healthData, date) {
   return { score, parts };
 }
 
+// Dias com treino e calorias ativas por número do dia, pra dar a nota de muitos dias de uma vez.
+function watchScoreReady(healthData) {
+  const days = healthData.watch.days;
+  const trained = new Set();
+  (Array.isArray(healthData.workouts) ? healthData.workouts : []).forEach((x) => { if (x) trained.add(x.date); });
+  const kcal = new Map();
+  Object.keys(days).forEach((date) => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && days[date]) kcal.set(watchMetricDayNum(date), Number(days[date].activeKcal));
+  });
+  return { trained, kcal };
+}
+
 /* Todas as notas até `today` (inclusive), em ordem de data: [{ date, score }]. */
 function calcWatchDayScores(healthData, today) {
   const days = healthData && healthData.watch && healthData.watch.days;
   if (!days || typeof days !== "object") return [];
+  const ready = watchScoreReady(healthData);
   return Object.keys(days)
     .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && (!today || date <= today))
     .sort()
     .map((date) => {
-      const r = calcWatchDayScore(healthData, date);
+      const r = calcWatchDayScore(healthData, date, ready);
       return r ? { date, score: r.score } : null;
     })
     .filter(Boolean);
@@ -570,14 +599,21 @@ const BODYWEIGHT_FIELDS = {
 };
 
 function calcBodyWeightOn(healthData, dateStr) {
-  const weighIns = (healthData?.weighIns || [])
-    .filter((w) => w && Number(w.weight) > 0)
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  if (!weighIns.length) return BODYWEIGHT_DEFAULT_KG;
   const day = String(dateStr || "");
-  const before = weighIns.filter((w) => String(w.date).slice(0, 10) <= day);
+  // v3.48: uma passada só, sem ordenar a lista toda a cada treino. Empate na data: vale a última da lista.
+  let first = null;
+  let last = null;
+  let firstDate = "";
+  let lastDate = "";
+  const until = day ? `${day.slice(0, 10)}~` : ""; // "~" vem depois do "T07:30": pega a pesagem de qualquer hora do dia
+  for (const w of healthData?.weighIns || []) {
+    if (!w || !(Number(w.weight) > 0)) continue;
+    const date = String(w.date);
+    if (!first || date < firstDate) { first = w; firstDate = date; }
+    if (date <= until && (!last || date >= lastDate)) { last = w; lastDate = date; }
+  }
   // Treino antes da 1ª pesagem usa a 1ª pesagem
-  return Number((before.length ? before[before.length - 1] : weighIns[0]).weight);
+  return first ? Number((last || first).weight) : BODYWEIGHT_DEFAULT_KG;
 }
 
 function calcExerciseLoad(healthData, exerciseId) {

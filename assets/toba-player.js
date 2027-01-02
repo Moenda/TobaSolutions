@@ -202,15 +202,25 @@ const PLAYER_SEASONS = [
   { id: "natal", icon: "🎄", label: "Natal", of: "do Natal", when: "em dezembro (Natal)", range: (y) => playerSeasonRange(y, "12-01", "12-30"), desc: (y) => `Bateu ponto no Natal do Toba ${y}. O peru que lute.` },
 ];
 
+// Datas das festas de um ano, calculadas uma vez só (a Páscoa saía de novo pra cada dia do histórico)
+const playerSeasonYears = new Map();
+function playerSeasonsOfYear(y) {
+  let list = playerSeasonYears.get(y);
+  if (!list) {
+    list = PLAYER_SEASONS.map((season) => ({ season, range: season.range(y) })).filter((x) => x.range);
+    playerSeasonYears.set(y, list);
+  }
+  return list;
+}
+
 // Festas que pegam essa data "AAAA-MM-DD": [{ season, year, key, start, end }]
 function playerSeasonsOn(iso) {
   const year = Number(String(iso || "").slice(0, 4));
   const hits = [];
   [year, year + 1].forEach((y) => {
     if (y < PLAYER_SEASON_FIRST_YEAR) return;
-    PLAYER_SEASONS.forEach((season) => {
-      const range = season.range(y);
-      if (range && iso >= range[0] && iso <= range[1]) hits.push({ season, year: y, key: `${season.id}-${y}`, start: range[0], end: range[1] });
+    playerSeasonsOfYear(y).forEach(({ season, range }) => {
+      if (iso >= range[0] && iso <= range[1]) hits.push({ season, year: y, key: `${season.id}-${y}`, start: range[0], end: range[1] });
     });
   });
   return hits;
@@ -1227,7 +1237,7 @@ function computePlayer(options = {}) {
   const events = []; // { date, kind, xp, icon, label }
   const unlockedAt = {}; // { achievementId: "AAAA-MM-DD" }
 
-  const stats = {
+  const statsNow = {
     workouts: 0, kcal: 0, km: 0, watchKm: 0, bikeKm: 0, bikeRides: 0, liftKg: 0, saitamaReps: 0, saitamaWorkouts: 0,
     carecaDay: 0, carecaFull: 0, groups: 0, monthGroups: 0, records: 0,
     weekend: 0, types: 0, weighIns: 0, streakBest: 0,
@@ -1248,12 +1258,21 @@ function computePlayer(options = {}) {
     notaGood: 0, notaBest: 0, notaSeq: 0, breaths: 0, // v2.04 (🩻 Raio-X)
     scrDays: 0, scrGood: 0, scrSeq: 0, scrU2h: 0, scrU1h: 0, scrLowU: 0, scrBed: 0, scrMorning: 0, scrWeek: 0, // v2.08 (📱 Toba Screen)
   };
+  // v3.48: o `stats` anota sozinho o que mudou. Antes cada dia de histórico comparava os ~100 números.
+  const changed = new Set();
+  const stats = new Proxy(statsNow, {
+    set(target, key, value) {
+      if (!(key in target) || !Object.is(target[key], value)) changed.add(key);
+      target[key] = value;
+      return true;
+    },
+  });
   const activeDays = new Set(); // dias com alguma coisa feita (pras temporadas)
   // Anota quais números cada conquista leu (statReaders: número -> conquistas).
-  let checkedStats = null;
+  let firstCheck = true;
   let readingAchievement = null;
   const statReaders = new Map();
-  const statsSpy = new Proxy(stats, {
+  const statsSpy = new Proxy(statsNow, {
     get(target, key) {
       let readers = statReaders.get(key);
       if (!readers) statReaders.set(key, readers = new Set());
@@ -1266,16 +1285,15 @@ function computePlayer(options = {}) {
     // v2.84: só refaz a conta das conquistas que leem um número que mudou desde a última
     // conferência (antes eram todas, a cada dia de histórico, e a tela travava quase 1 s).
     let todo = null;
-    if (!checkedStats) {
-      checkedStats = {};
+    if (firstCheck) {
+      firstCheck = false;
       todo = new Set(PLAYER_ACHIEVEMENTS);
     }
-    for (const key in stats) {
-      if (Object.is(stats[key], checkedStats[key]) && key in checkedStats) continue;
-      checkedStats[key] = stats[key];
+    changed.forEach((key) => {
       const readers = statReaders.get(key);
       if (readers) readers.forEach((a) => (todo || (todo = new Set())).add(a));
-    }
+    });
+    changed.clear();
     if (!todo) return;
     todo.forEach((a) => {
       if (unlockedAt[a.id]) return;
@@ -1632,7 +1650,7 @@ function computePlayer(options = {}) {
     ...info,
     title: playerLevelTitle(info.level),
     streak,
-    stats,
+    stats: statsNow,
     achievements,
     unlockedIds,
     events,

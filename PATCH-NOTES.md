@@ -6023,3 +6023,18 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Toba Routine › Toba Launcher: toca em Clima e em Ícones sem cor e olha o celularzinho. Depois, na Lista de compras, segura um item.
 
 **Commit sugerido:** `v3.47 - Launcher com espelho da tela inicial e abas, ajustes no Compras, Places e Despertador`
+
+---
+
+## v3.48 — ⚡ Jogador mais leve
+
+**Arquivos novos/alterados:** `assets/toba-player.js`, `TobaHealth/js/health-metrics.js`, `testes/player-rapido.test.js` (NOVO), `assets/toba-common.js`, `docs/player.md`
+
+1. **Home, Perfil e Treinos respondem mais cedo:** a conta de XP, conquistas e recordes relia o histórico inteiro várias vezes. Agora passa uma vez só. Quanto mais histórico, maior a diferença.
+2. **Mesmo resultado:** XP, nível, streak, conquistas e datas saem iguaizinhos aos de antes.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abre o Perfil e confere se o nível, o XP e as conquistas são os mesmos de sempre.
+
+**Commit sugerido:** `v3.48 - Jogador mais leve: XP, conquistas e recordes numa passada so`
