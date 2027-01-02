@@ -283,6 +283,117 @@ function tobaMissingActions(root = document) {
   return [...missing];
 }
 
+/* ---------------------------------------------------------------------
+ * 👆 Gráfico de passar o dedo (v3.49)
+ *   <svg ${tobaSlide("Mapa das horas", "mapa")}> com os pedaços em [data-click]
+ * Tocar num pedaço continua sendo o data-click dele. Por cima disso: arrastar
+ * escolhe o pedaço mais perto do dedo, toque no vão pega o vizinho, e no teclado
+ * (ou leitor de tela) as setas andam. `id` = único na tela: é por ele que o gráfico
+ * é achado de novo quando a ação redesenha tudo. Letreiro = data-tip do pedaço
+ * ou o [aria-live] do lado.
+ * ------------------------------------------------------------------- */
+function tobaSlide(label, id = label) {
+  return `data-slide="${escapeHtml(id)}" role="slider" tabindex="0" aria-label="${escapeHtml(label)}" aria-valuemin="0" aria-valuenow="0" aria-valuetext="Setas pra andar pelo gráfico"`;
+}
+
+let tobaSliding = null; // { box, startX, startY, moved }
+let tobaSlideEnd = 0;
+
+function tobaSlideBox(box) {
+  if (box.isConnected) return box;
+  return [...document.querySelectorAll("[data-slide]")].find((x) => x.dataset.slide === box.dataset.slide && x.getClientRects().length) || null;
+}
+
+function tobaSlideNear(box, x, y) {
+  let best = null, far = Infinity;
+  box.querySelectorAll("[data-click]").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+    if (d < far) { far = d; best = el; }
+  });
+  return best;
+}
+
+function tobaSlidePick(box, el) {
+  const cells = [...box.querySelectorAll("[data-click]")];
+  const at = cells.indexOf(el);
+  if (at < 0 || Number(box.dataset.at ?? -1) === at) return box;
+  box.dataset.at = at;
+  runTobaAction(el.dataset.click, el, null);
+  const now = tobaSlideBox(box); // a ação pode ter redesenhado o gráfico
+  if (!now) return null;
+  now.dataset.at = at;
+  tobaSlideTell(now, el);
+  return now;
+}
+
+function tobaSlideTell(box, el) {
+  const tip = el.dataset.tip || box.parentElement.querySelector("[aria-live]")?.innerText || "";
+  box.setAttribute("aria-valuemax", String(box.querySelectorAll("[data-click]").length - 1));
+  box.setAttribute("aria-valuenow", box.dataset.at);
+  box.setAttribute("aria-valuetext", tip.replace(/\s+/g, " ").trim());
+}
+
+document.addEventListener("pointerdown", (event) => {
+  const box = event.target instanceof Element ? event.target.closest("[data-slide]") : null;
+  if (!box || event.button) return;
+  tobaSliding = { box, startX: event.clientX, startY: event.clientY, moved: false };
+});
+
+document.addEventListener("pointermove", (event) => {
+  const s = tobaSliding;
+  if (!s) return;
+  if (!s.moved && Math.hypot(event.clientX - s.startX, event.clientY - s.startY) < 6) return;
+  s.moved = true;
+  const box = tobaSlideBox(s.box);
+  if (!box) { tobaSliding = null; return; }
+  const el = tobaSlideNear(box, event.clientX, event.clientY);
+  s.box = (el && tobaSlidePick(box, el)) || box;
+});
+
+["pointerup", "pointercancel"].forEach((type) => document.addEventListener(type, () => {
+  if (tobaSliding && tobaSliding.moved) tobaSlideEnd = Date.now();
+  tobaSliding = null;
+}));
+
+// O "clique" que sobra depois de arrastar não conta; o que caiu no vão vai pro vizinho.
+window.addEventListener("click", (event) => {
+  const box = event.target instanceof Element ? event.target.closest("[data-slide]") : null;
+  if (!box) return;
+  const dragged = Date.now() - tobaSlideEnd < 400;
+  const cell = event.target.closest("[data-click]");
+  const onCell = cell && box.contains(cell);
+  if (!dragged && onCell) {
+    box.dataset.at = [...box.querySelectorAll("[data-click]")].indexOf(cell);
+    setTimeout(() => { const now = tobaSlideBox(box); if (now) { now.dataset.at = box.dataset.at; tobaSlideTell(now, cell); } });
+    return;
+  }
+  event.stopPropagation();
+  if (dragged) return;
+  const el = tobaSlideNear(box, event.clientX, event.clientY);
+  if (el) tobaSlidePick(box, el);
+}, true);
+
+document.addEventListener("keydown", (event) => {
+  const box = event.target;
+  if (!(box instanceof Element) || !box.matches("[data-slide]")) return;
+  const cells = [...box.querySelectorAll("[data-click]")];
+  if (!cells.length) return;
+  const last = cells.length - 1;
+  const at = Number(box.dataset.at ?? -1);
+  // No mapa, a linha de baixo é o próximo dia: pula o tanto de pedaços de uma linha.
+  const row = cells.filter((c) => c.getAttribute("y") === cells[0].getAttribute("y")).length;
+  const up = row < cells.length ? -row : 1;
+  const go = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: up, ArrowDown: -up }[event.key];
+  let to = event.key === "Home" ? 0 : event.key === "End" ? last : null;
+  if (to === null && !go) return;
+  event.preventDefault();
+  if (to === null) to = at < 0 ? (go > 0 ? 0 : last) : at + go;
+  if (to < 0 || to > last) return;
+  const now = tobaSlidePick(box, cells[to]);
+  if (now && now !== document.activeElement) now.focus({ preventScroll: true });
+});
+
 document.addEventListener("click", (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
@@ -1058,7 +1169,7 @@ const TOBA_NATIVE = window.TobaNative || null;
 
 // v1.86: versão do patch, mostrada embaixo do backup na ⚙️ ("APK 2.1 · Patch v1.86").
 // TODO patch novo sobe aqui junto da entrada do PATCH-NOTES (CLAUDE.md seção 7).
-const TOBA_PATCH_VERSION = "v3.48";
+const TOBA_PATCH_VERSION = "v3.49";
 
 // v2.21: faxina de chave que ninguém lê mais (só apaga, nunca é dado do usuário).
 // toba_mapbox_state = plano B do mapa clássico do Drive (v1.69), sem uso desde v1.70.

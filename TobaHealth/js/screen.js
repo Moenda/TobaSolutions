@@ -222,7 +222,7 @@ function scrHourBars(vals, normal, opts = {}) {
     out += `<rect class="watch-chart-hit" x="${x.toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${H}" data-click="scrTip" data-tip="${escapeHtml(tip)}" />`;
   }
   const line = pts.length > 1 ? `<polyline points="${pts.join(" ")}" class="wx-normal" />` : "";
-  return scrTipWrap(`<svg class="wsl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(opts.label || "Hora a hora")}">${out}${line}</svg>`, "👆 Toca numa hora pra ver o número");
+  return scrTipWrap(`<svg class="wsl-svg" viewBox="0 0 ${W} ${H}" ${tobaSlide(opts.label || "Hora a hora")}>${out}${line}</svg>`, "👆 Passa o dedo pra ver cada hora");
 }
 
 // Barras simples de dias [{ label, v, hi, tip, good }]
@@ -244,7 +244,7 @@ function scrDayBars(rows, opts = {}) {
     out += `<rect class="watch-chart-hit" x="${x.toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${H}" data-click="scrTip" data-tip="${escapeHtml(r.tip || "")}" ${r.go ? `data-go="${r.go}"` : ""} />`;
   });
   if (opts.line) out += `<line x1="0" x2="${W}" y1="${y(opts.line).toFixed(1)}" y2="${y(opts.line).toFixed(1)}" class="wps-goal-line" />`;
-  return scrTipWrap(`<svg class="wsl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(opts.label || "Dias")}">${out}</svg>`, opts.hint || "👆 Toca numa barra");
+  return scrTipWrap(`<svg class="wsl-svg" viewBox="0 0 ${W} ${H}" ${tobaSlide(opts.label || "Dias")}>${out}</svg>`, opts.hint || "👆 Passa o dedo nas barras");
 }
 
 // 🗺️ Mapa de calor: dia da semana x hora (média das últimas `weeks` semanas, hoje fora)
@@ -293,7 +293,7 @@ function scrHeat(date, mode, weeks = 8, onlyPkg = "") {
   const byWd = SCR_ORDER.map((wd) => ({ wd, v: avg[wd].reduce((s, x) => s + (x || 0), 0) })).filter((x) => cnt[x.wd]);
   byWd.sort((a, b) => b.v - a.v);
   return {
-    svg: scrTipWrap(`<svg class="wsl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa de calor das horas">${cells}</svg>`, "👆 Toca num quadradinho"),
+    svg: scrTipWrap(`<svg class="wsl-svg" viewBox="0 0 ${W} ${H}" ${tobaSlide("Mapa de calor das horas")}>${cells}</svg>`, "👆 Passa o dedo no mapa"),
     top: ranked.slice(0, 3), worstDay: byWd[0], bestDay: byWd[byWd.length - 1], days, fmt, avg,
   };
 }
@@ -844,7 +844,7 @@ function scrTrend(date) {
         ${scrTile("Diferença", dd ? dd.txt : "--", "", dd ? dd.cls : "")}
       </div>
       <div class="wx-sub">📊 Média por dia, semana a semana</div>
-      ${scrDayBars(weeks, { label: "Semanas", hint: "👆 Toca numa semana" })}
+      ${scrDayBars(weeks, { label: "Semanas", hint: "👆 Passa o dedo nas semanas" })}
       ${wdAvg.filter((x) => x.v !== null).length >= 4 ? `<div class="wx-sub">📅 Dia da semana (12 semanas)</div>${scrDayBars(wdAvg, { label: "Dia da semana", hint: "👆 Toca num dia" })}` : ""}
     </div>`;
 }

@@ -197,17 +197,46 @@ a {
   gap: 8px;
 }
 
-/* Área de toque de 44 px no ‹ e no título, sem mudar o desenho (v3.45) */
+/* Área de toque de 44 px nos botões pequenos, sem mudar o desenho (v3.49).
+   Os quadrados do cabeçalho ficam a 8 px um do outro: 4 px pra cada lado não encosta no vizinho. */
 .toba-back,
-.toba-titles {
+.toba-titles,
+.toba-icon-btn,
+.toba-add-btn,
+.close-btn,
+.tc-forgot,
+.tc-nag-x {
   position: relative;
 }
 
 .toba-back::after,
-.toba-titles::after {
+.toba-titles::after,
+.toba-icon-btn::after,
+.toba-add-btn::after,
+.close-btn::after,
+.tc-forgot::after,
+.tc-nag-x::after {
   content: "";
   position: absolute;
-  inset: -7px -5px;
+  inset: -4px;
+}
+
+.toba-back::after,
+.toba-titles::after { inset: -7px -5px; }
+.close-btn::after { inset: -6px; }
+.tc-forgot::after { inset: -8px 0; }
+.tc-nag-x::after { inset: -13px -14px; }
+
+/* 👆 Gráfico de passar o dedo (tobaSlide): pro lado é dele, pra cima e pra baixo a tela rola */
+[data-slide] {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+[data-slide]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
 }
 
 /* Engrenagem e demais botões quadrados do cabeçalho */

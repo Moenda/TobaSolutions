@@ -296,8 +296,8 @@ function wxHourBars(vals, normal, opts = {}) {
   }
   const line = pts.length > 1 ? `<polyline points="${pts.join(" ")}" class="wx-normal" />` : "";
   return `<div class="wx-tipwrap">
-    <div class="watch-chart-tip is-hint" aria-live="polite">👆 Toca numa hora pra ver o número</div>
-    <svg class="wsl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(opts.label || "Hora a hora")}">${bars}${line}</svg>
+    <div class="watch-chart-tip is-hint" aria-live="polite">👆 Passa o dedo pra ver cada hora</div>
+    <svg class="wsl-svg" viewBox="0 0 ${W} ${H}" ${tobaSlide(opts.label || "Hora a hora")}>${bars}${line}</svg>
   </div>`;
 }
 
@@ -347,8 +347,8 @@ function wxHeatmap(valuesOf, date, opts = {}) {
   let best = null;
   order.forEach((wd) => avg[wd].forEach((v, h) => { if (h >= from && v !== null && (!best || v > best.v)) best = { v, wd, h }; }));
   return { svg: `<div class="wx-tipwrap">
-    <div class="watch-chart-tip is-hint" aria-live="polite">👆 Toca num quadradinho</div>
-    <svg class="wsl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(opts.label || "Mapa de horas")}">${cells}</svg>
+    <div class="watch-chart-tip is-hint" aria-live="polite">👆 Passa o dedo no mapa</div>
+    <svg class="wsl-svg" viewBox="0 0 ${W} ${H}" ${tobaSlide(opts.label || "Mapa de horas")}>${cells}</svg>
   </div>`, best, days, avg };
 }
 

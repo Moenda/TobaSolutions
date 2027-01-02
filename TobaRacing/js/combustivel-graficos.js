@@ -82,7 +82,7 @@ function fuelChartHtml(kind, list, fresh) {
   const hits = list.map((p, i) => `<rect x="${(x(i) - slot / 2).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${h}" fill="transparent" class="fu-hit" data-click="pickFuelPoint" data-index="${i}"/>`).join("");
   const fuels = [...new Set(list.map((p) => p.fuel).filter(Boolean))];
   return `<div class="fu-chart-read" aria-live="polite"><b>${kind.read(values[pick])}</b><span>${list[pick].sub}</span></div>
-    <svg class="fu-chart${fresh ? " is-new" : ""}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${kind.aria}">
+    <svg class="fu-chart${fresh ? " is-new" : ""}" viewBox="0 0 ${w} ${h}" ${tobaSlide(kind.aria, "tanques")}>
       ${kind.bars ? "" : `<line x1="${x(pick).toFixed(1)}" x2="${x(pick).toFixed(1)}" y1="${top - 6}" y2="${h - bottom}" class="fu-guide"/><polyline pathLength="1" points="${list.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ")}" class="fu-line"/>`}
       ${marks}
       ${[...named].map(num).join("")}

@@ -553,23 +553,6 @@
   from { transform: translate(-50%, 16px); opacity: 0; }
 }
 
-/* Área de toque de 44 px nos botões pequenos, sem mudar o desenho */
-.toba-back,
-.toba-icon-btn,
-.toba-add-btn,
-.close-btn {
-  position: relative;
-}
-
-.toba-back::after,
-.toba-icon-btn::after,
-.toba-add-btn::after,
-.close-btn::after {
-  content: "";
-  position: absolute;
-  inset: -6px -4px;
-}
-
 .tab-content .toba-stat-label,
 .tab-content .toba-stat-sub {
   font-size: 0.75rem;

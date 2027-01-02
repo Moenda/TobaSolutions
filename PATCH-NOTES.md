@@ -6038,3 +6038,21 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abre o Perfil e confere se o nível, o XP e as conquistas são os mesmos de sempre.
 
 **Commit sugerido:** `v3.48 - Jogador mais leve: XP, conquistas e recordes numa passada so`
+
+---
+
+## v3.49 — 👆 Gráfico de passar o dedo
+
+**Arquivos novos/alterados:** `assets/toba-common.js`, `assets/toba-common.css`, `TobaHealth/js/screen.js`, `TobaHealth/js/relogio-horas.js`, `TobaHealth/js/relogio-analise.js`, `TobaHealth/js/relogio-sono.js`, `TobaRacing/js/combustivel-graficos.js`, `TobaBank/css/gastos.css`, `CLAUDE.md`, `docs/health.md`
+
+1. **Mapa de calor das horas:** chega de mirar em quadradinho de formiga. Passa o dedo por cima e o letreiro vai contando dia e hora. Vale no 📱 Screen, nas 🔥 Calorias e no 😤 Stress.
+2. **Barras também:** passos, sono, calorias, semanas do Screen e tanques do Combustível respondem do mesmo jeito. Tocar numa barra só continua funcionando.
+3. **Pra cima e pra baixo a tela rola** normal, mesmo com o dedo no gráfico.
+4. **Sem dedo também dá:** as setas do teclado andam pelo gráfico e o leitor de tela lê cada número.
+5. **Botões do topo e ✕ mais fáceis de acertar:** ⚙️, +, ✕ das folhas e o ✕ do aviso de backup ganharam área de toque maior. O desenho é o mesmo.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** Routine › 📱 Screen › Mapa de calor: desliza o dedo pro lado e vê o letreiro mudar. Depois Raio-X › 👟 Passos e faz igual nas barras.
+
+**Commit sugerido:** `v3.49 - Graficos de passar o dedo e botoes pequenos mais faceis de acertar`

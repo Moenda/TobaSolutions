@@ -222,8 +222,8 @@ function watchAnChart(buckets, m, goal, avg, opts = {}) {
   const hiB = opts.hi ? buckets.find((b) => b.date === opts.hi && b.v !== null) : null;
   const first = hiB ? `${watchAnBucketName(hiB, daily)} · ${m.fmt(hiB.v)}` : "";
   return `<div class="watch-chart-wrap">
-    <div class="watch-chart-tip${first ? "" : " is-hint"}" aria-live="polite">${first ? escapeHtml(first) : "👆 Toca numa barra pra ver o número"}</div>
-    <svg class="watch-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de ${escapeHtml(m.name)}">
+    <div class="watch-chart-tip${first ? "" : " is-hint"}" aria-live="polite">${first ? escapeHtml(first) : "👆 Passa o dedo nas barras"}</div>
+    <svg class="watch-chart" viewBox="0 0 ${W} ${H}" ${tobaSlide(`Gráfico de ${m.name}`)}>
     ${goal ? line(goal, "watch-chart-goal") : ""}${avg ? line(avg, "watch-chart-avg") : ""}${bars}</svg></div>
     <div class="watch-an-legend">${goal ? `<span><i class="is-goal"></i>meta ${escapeHtml(m.fmt(goal))}</span>` : ""}${avg ? `<span><i class="is-avg"></i>${escapeHtml(opts.avgLabel || "média")} ${escapeHtml(m.fmt(avg))}</span>` : ""}</div>`;
 }

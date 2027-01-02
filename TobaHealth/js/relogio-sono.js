@@ -201,8 +201,8 @@ function watchSleepStackChart(dates, opts = {}) {
   const line = (v, cls) => `<line x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${cls}" />`;
   const first = opts.hi && wslNight(opts.hi) ? wslTipHtml(opts.hi, false) : "";
   return `<div class="watch-chart-wrap">
-    <div class="watch-chart-tip wsl-tip${first ? "" : " is-hint"}" aria-live="polite">${first || "👆 Toca numa barra pra ver a noite"}</div>
-    <svg class="watch-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sono por noite, dividido nas fases">
+    <div class="watch-chart-tip wsl-tip${first ? "" : " is-hint"}" aria-live="polite">${first || "👆 Passa o dedo nas noites"}</div>
+    <svg class="watch-chart" viewBox="0 0 ${W} ${H}" ${tobaSlide("Sono por noite, dividido nas fases")}>
       ${goal ? line(goal, "watch-chart-goal") : ""}${opts.avg ? line(opts.avg, "watch-chart-avg") : ""}${bars}</svg></div>
     <div class="watch-an-legend wsl-legend">
       <span><i style="background:${WSL_STAGE.d.color}"></i>Prof.</span><span><i style="background:${WSL_STAGE.l.color}"></i>Leve</span><span><i style="background:${WSL_STAGE.r.color}"></i>REM</span>
