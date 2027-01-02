@@ -131,6 +131,9 @@ COMI | 28/12 | 11:30 | Almoço
   - Tudo é média por dia fechado, então mês pela metade compara com mês inteiro. Menos de `DIET_MONTH_MIN` (7) dias fechados = barra apagada e sem veredito.
   - Sem verde/vermelho na diferença: comer menos não é nota boa.
   - `dtMonth` (só na tela) = período aberto: "" são as últimas 4 semanas. O recado do topo, a Balança e o Gasto são sempre de agora.
+- **👆 Dia tocado** (v3.43, `dtBarDay`/`dtBarPick`): toque ou dedo deslizando no gráfico de calorias só acende a barra e troca a linha de baixo, sem redesenhar a tela. Quem abre o dia é o **Ver o dia ›**, igual ao Plano. Mais de 7 barras = sem número em cima.
+- **De que período é** (v3.43): cada bloco da Análise diz no título ("4 semanas", "Dezembro"); com mês aberto, Balança e Gasto dizem "Agora". Bloco novo segue a regra.
+- Tocar num mês não pode fazer a tela pular: o que foi tocado fica no mesmo lugar (`dtMonthPick`). Tocar de novo na barra fecha o mês. Mais de 6 meses = a fila rola de lado.
 - **📈 Semana a semana** (`dietTrend`): média por semana e quanto ela muda por semana, sem os dias fora da curva. Pede 7 dias normais em 10+ dias corridos.
 - **O 🩻 Raio-X do Health também usa estas contas** (v2.63, `relogio-dieta.js`): mudou `dietDay` ou `dietAnalysis`, confira lá.
 - **Balança e relógio** (só leitura do `TOBA_HEALTH_DB`): `weighIns` (`weight`, `fat`, `bmr`), `height`, `age`, `gender` e `watch.days[].activeKcal`.

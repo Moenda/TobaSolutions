@@ -225,7 +225,22 @@ button.dt-week-day { cursor: pointer; color: var(--text); padding: 6px 0; border
 .dt-rank-text u { display: block; height: 6px; margin-top: 5px; border-radius: 6px; background: var(--surface-3); overflow: hidden; }
 .dt-rank-text u i { display: block; height: 100%; border-radius: 6px; background: var(--meal); }
 .dt-rank .dt-slot-num b { color: var(--text); }
-.dt-verdict { margin-bottom: 0.4rem; font-size: 0.86rem; color: var(--text); border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.dt-verdict { margin-bottom: 0.4rem; font-size: 0.86rem; color: var(--text); border-color: color-mix(in srgb, var(--accent) 38%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); line-height: 1.5; }
+/* v3.43: na Análise nada de letra menor que 12 px nem botão menor que 44 */
+#dtView-analise :is(.card-title, .dt-week-day, .dt-week-day small, .dt-legend, .dt-vs small, .dt-rank small, .dt-spark-ends, .toba-stat-label, .toba-stat-sub) { font-size: 0.75rem; }
+#dtView-analise .toba-stat-label { letter-spacing: 0; }
+#dtView-analise .toba-stat-value { margin: 2px 0; }
+#dtView-analise :is(.dt-chip, .chip-btn) { min-height: 44px; }
+#dtView-analise .chip-btn { color: var(--text-2); }
+#dtView-analise .kv-row > span:last-child { white-space: nowrap; }
+.dt-scope { flex: 0 0 auto; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+#dtBars { touch-action: pan-y; }
+.dt-bar-line { min-height: 86px; }
+.dt-week.is-thin .dt-week-day.is-on { border-radius: 4px; box-shadow: none; background: color-mix(in srgb, var(--accent) 34%, transparent); }
+.dt-week.is-thin .dt-week-day.is-on .dt-duo i { filter: brightness(1.25); }
+.dt-week.is-months.is-wide { grid-auto-columns: 52px; overflow-x: auto; scrollbar-width: none; position: relative; }
+.dt-week.is-months.is-wide::-webkit-scrollbar { display: none; }
+.dt-week.is-months.is-wide button:focus-visible { outline-offset: -2px; }
 .dt-spark { width: 100%; height: auto; display: block; margin-top: 6px; }
 .dt-spark-ends { display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--muted); }
 

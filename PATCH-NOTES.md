@@ -5932,3 +5932,22 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** na Análise do Ozemtoba, confere o Mês a mês, toca em dezembro e depois em Últimas 4 semanas.
 
 **Commit sugerido:** `v3.42 - Ozemtoba: analise mes a mes, um mes contra o outro e tendencia por semana`
+
+---
+
+## v3.43 — ✨ Ozemtoba: Análise polida
+
+**Arquivos novos/alterados:** `TobaDiet/js/diet.js`, `TobaDiet/css/diet.css`, `TobaDiet/TobaDiet-Index.html`, `assets/toba-common.js`, `docs/diet.md`
+
+1. **Passa o dedo no gráfico:** toca numa barra ou desliza por elas e embaixo aparece o dia, quanto tu comeu e quanto ficou acima ou abaixo da meta. Antes qualquer toque já te jogava pra outra tela.
+2. **A tela não pula mais:** trocou de mês, o que tu tocou fica no mesmo lugar. Tocar de novo na barra do mês fecha ele.
+3. **De que período é:** Semana a semana, Saldo, Em que refeição e O que mais pesou dizem no título se são das 4 semanas ou do mês aberto. Balança e Gasto dizem "Agora".
+4. **Muitos meses:** com mais de 6, a fila rola de lado com o número inteiro, em vez de "2,0" em todos.
+5. **Mais fácil de ler e tocar:** nenhuma letra miúda demais, botões maiores e número que não quebra em duas linhas.
+6. **Começo do zero:** sem nada anotado, a tela mostra por onde começar. Sem pesagem, tem o botão da Pesagem.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** na Análise do Ozemtoba, passa o dedo pelas barras de calorias e toca em Ver o dia. Depois abre dezembro e confere os títulos dos blocos de baixo.
+
+**Commit sugerido:** `v3.43 - Ozemtoba: analise polida, dedo no grafico mostra o dia e tela sem pulo`
