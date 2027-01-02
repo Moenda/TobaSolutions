@@ -29,25 +29,31 @@
       </a>
     </header>
 
+    <h1 class="cl-sr">Pergunte ao Cloba</h1>
     <section id="clHello" class="cl-hello">
       <img class="cl-face" src="icons/icon-192.png" alt="" width="84" height="84" />
-      <h1>Pergunta ou manda anotar</h1>
+      <h2>Pergunta ou manda anotar</h2>
       <p>Faço a conta dos teus apps e anoto o que tu comeu, tudo aqui no teu celular.</p>
     </section>
 
-    <div id="clFeed" class="cl-feed" aria-live="polite"></div>
+    <div id="clFeed" class="cl-feed"></div>
+    <p id="clTell" class="cl-sr" role="status"></p>
 
-    <section class="cl-ideas" aria-label="Perguntas prontas">
+    <div id="clFoot" class="cl-foot" hidden>
+      <button type="button" class="cl-chip" id="clMoreBtn" data-click="clobaIdeas" aria-expanded="false" aria-controls="clIdeas">🔎 Mais perguntas</button>
+      <button type="button" class="cl-chip" data-click="clobaNewTalk">🧹 Começar do zero</button>
+    </div>
+    <section id="clIdeas" class="cl-ideas" aria-label="Perguntas prontas">
       <div id="clTabs" class="cl-tabs" role="tablist" aria-label="Assuntos"></div>
-      <div id="clShelf" class="cl-shelf"></div>
+      <div id="clShelf" class="cl-shelf" role="tabpanel"></div>
       <div id="clRecent"></div>
       <div id="clMissed"></div>
     </section>
 
     <form class="cl-ask" data-submit="clobaAsk">
-      <div id="clHints" class="cl-hints" hidden></div>
+      <div id="clHints" class="cl-hints" role="listbox" aria-label="Sugestões" hidden></div>
       <div class="cl-ask-row">
-        <input id="clInput" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" maxlength="160" data-input="clobaHint" aria-label="Tua pergunta ou o que anotar" placeholder="Pergunta ou anota aí…" />
+        <input id="clInput" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" maxlength="160" data-input="clobaHint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="clHints" aria-label="Tua pergunta ou o que anotar" placeholder="Pergunta ou anota aí…" />
         <button type="submit" class="cl-send" aria-label="Mandar">🔮</button>
       </div>
     </form>

@@ -43,7 +43,10 @@ function clobaSlim(cx, q) {
     const dLean = f1.weight - f0.weight - dFat;
     const sign = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${clobaN(Math.abs(v), 1)} kg`;
     a.tiles.push({ l: "De gordura", v: sign(dFat), s: `desde ${clobaDm(f0.iso)}` }, { l: "Massa magra", v: sign(dLean), s: "músculo, água, osso" });
-    if (down && dFat < -0.2) a.say += dLean < -0.3 && Math.abs(dLean) > Math.abs(dFat) ? " Só que saiu mais massa magra que gordura, então capricha na proteína e na força." : " E boa parte é gordura, que é o que interessa.";
+    const lost = Math.min(0, dFat) + Math.min(0, dLean);
+    if (down && dLean < -0.3 && dLean < dFat) a.say += " Só que saiu **mais massa magra que gordura**, então capricha na proteína e na força.";
+    else if (down && dLean < -0.3 && dLean / lost > 1 / 3) a.say += ` Só que **${clobaN((dLean / lost) * 100)}% do que saiu foi massa magra**, então capricha na proteína e na força.`;
+    else if (down && dFat < -0.2) a.say += " E a maior parte é gordura, que é o que interessa.";
     if (up && dLean > 0.3 && dFat <= 0.2) a.say += " Mas a gordura não subiu: o que entrou foi massa magra.";
   }
   const x = dietAnalysis(cx.diet, cx.health, { today: cx.today, kitchenDb: cx.kitchen });
@@ -61,7 +64,7 @@ function clobaRecap(cx, q) {
   const p = q.period || clobaMakePeriod("last", cx.today, 7);
   const before = clobaBefore(p, cx.today);
   const a = clobaCard("📋", "var(--c-agua)", "Teu resumo", "Toba", "index.html", q, { period: clobaPeriodText(p), listTitle: "Toca em um pra abrir" });
-  let good = 0, bad = 0;
+  let good = 0, bad = 0, seen = 0, big = null;
   ["sono", "passos", "treinos", "kcal", "proteina", "peso", "tela", "gasto", "carro_km", "tarefas", "roles"].forEach((id) => {
     const m = clobaMetric(id);
     const s = clobaSeries(cx, m, clobaFit(cx, m, p));
@@ -71,11 +74,15 @@ function clobaRecap(cx, q) {
     const v = m.agg === "last" ? s.known[s.known.length - 1].v : useAvg ? s.avg : s.sum;
     const w = !o || !o.known.length || (m.zero && o.cut) ? null : m.agg === "last" ? o.known[o.known.length - 1].v : useAvg ? o.avg : o.sum;
     const d = p.from === p.to ? null : clobaDelta(m, v, w, "antes");
+    // mudança pequena é a vida normal: aparece na linha, mas não conta como melhorou nem piorou
+    if (d && d.dir && (d.size === null ? m.agg === "last" && Math.abs(v - w) < 0.3 : d.size < 10)) d.good = null;
+    if (d) seen += 1;
     if (d && d.good !== null) d.good ? good++ : bad++;
+    if (d && d.good !== null && d.size && (!big || d.size > big.size)) big = { n: m.name, t: d.t.replace(/ que antes$/, ""), size: d.size };
     a.list.push({ e: m.emoji, n: clobaCap(m.name), s: d ? (d.dir ? d.t : "igual a antes") : "", tone: d ? d.good : null, v: m.fmt(v) + (useAvg && p.from !== p.to ? ` /${m.unit || "dia"}` : ""), q: `${m.name} ${p.kind === "last" ? `nos ${p.label}` : p.label}` });
   });
   if (!a.list.length) return { ...a, empty: true, say: `Não achei nada anotado ${clobaIn(p)}.` };
-  a.say = good || bad ? `${clobaCap(clobaIn(p))}: **${good}** ${good === 1 ? "coisa melhorou" : "coisas melhoraram"} e **${bad}** ${bad === 1 ? "piorou" : "pioraram"} contra o período de antes.` : `Olha o que rolou ${clobaIn(p)}.`;
+  a.say = good || bad ? `${clobaCap(clobaIn(p))}: **${good}** ${good === 1 ? "coisa melhorou" : "coisas melhoraram"} e **${bad}** ${bad === 1 ? "piorou" : "pioraram"} contra o período de antes.${big ? ` O que mais mudou foi **${big.n}**: ${big.t}.` : ""}` : seen ? `${clobaCap(clobaIn(p))} foi tudo no mesmo ritmo de antes.` : `Olha o que rolou ${clobaIn(p)}.`;
   a.more = [{ t: "📅 Mês inteiro", q: "como foi meu mês?" }, { t: "📉 Tô emagrecendo?", q: "tô emagrecendo?" }, { t: "😴 Sono x celular", q: "o celular atrapalha meu sono?" }];
   a.quip = good > bad ? "Semana de respeito, monstro. 🔥" : bad > good ? "Semana de provação. A próxima é nossa. 👊" : "Empate técnico com a vida. 🤝";
   return a;

@@ -19,19 +19,35 @@ function clobaNoteTurn(raw, cx) {
   }
   clNotes[id] = note;
   clNoteLast = note.kind === "food" ? id : "";
-  const box = clobaTurn(raw, `<div data-note="${id}">${clobaNoteHtml(id)}</div>`);
+  const box = clobaNoteTurnBox(raw, id);
   history.replaceState(null, "", location.pathname); // recarregar a tela não pode anotar de novo
-  clobaShow(box);
+  clobaShow(box, clobaNoteSpeak(id));
   return true;
 }
-function clobaNoteDraw(id) {
+const clobaNoteTurnBox = (raw, id) => clobaTurn(raw, `<div data-note="${id}">${clobaNoteHtml(id)}</div>`, { note: id });
+function clobaNoteSpeak(id) {
+  const d = clNotes[id];
+  return d.kind === "other" ? d.other.t : d.saved ? "Anotado no Ozemtoba" : d.done ? "Já tava anotado" : "Confere e toca em Anotar";
+}
+// `focus` = pra onde vai o foco (o botão que tinha ele acabou de ser trocado); sem achar, vai pro título do cartão
+function clobaNoteDraw(id, focus = null) {
   const box = document.querySelector(`[data-note="${id}"]`);
-  if (box) box.innerHTML = clobaNoteHtml(id);
+  if (!box) return;
+  box.innerHTML = clobaNoteHtml(id);
+  if (focus !== null) { const el = (focus && box.querySelector(focus)) || box.querySelector(".cl-title"); if (el) el.focus({ preventScroll: true }); }
+  clobaTalkSave();
+}
+// Gravou ou desfez: os outros rascunhos abertos conferem de novo se já tem igual
+const clobaNoteOthers = (id) => Object.keys(clNotes).filter((k) => k !== id && clNotes[k].kind === "food" && !clNotes[k].saved).forEach((k) => clobaNoteDraw(k));
+// Voltou pra tela: o que foi anotado por aqui ainda tá lá? (pode ter sido tirado no Ozemtoba)
+function clobaNoteBackIn(d, cx) {
+  if (d.saved && !(Array.isArray(cx.diet.log) ? cx.diet.log : []).some((l) => l && l.id === d.saved.id)) d.saved = null;
+  return d;
 }
 
 function clobaNoteCard(emoji, color, title, period, body, foot = "") {
   return `<article class="cl-card" style="--rc:${color}">
-    <header class="cl-top"><span class="cl-top-e" aria-hidden="true">${escapeHtml(emoji)}</span><span><b>${escapeHtml(title)}</b>${period ? `<small>${escapeHtml(period)}</small>` : ""}</span></header>
+    <header class="cl-top"><span class="cl-top-e" aria-hidden="true">${escapeHtml(emoji)}</span><span><h2 class="cl-title" tabindex="-1">${escapeHtml(title)}</h2>${period ? `<small>${escapeHtml(period)}</small>` : ""}</span></header>
     ${body}${foot}</article>`;
 }
 const clobaNoteOpen = (href, text) => `<a class="cl-open" href="${escapeHtml(href)}">${escapeHtml(text)} <span aria-hidden="true">›</span></a>`;
@@ -43,6 +59,9 @@ function clobaNoteWhen(d) {
 function clobaNoteHtml(id) {
   const d = clNotes[id];
   if (d.kind === "other") {
+    const set = new URLSearchParams(String(d.other.href).split("?")[1] || "");
+    const money = Number(set.get("valor")), name = set.get("nome");
+    if (money || name) return clobaNoteCard(d.other.e, d.other.c, d.other.t, "", `<p class="cl-say">Já deixei ${[money ? `<b>${escapeHtml(formatCurrency(money))}</b>` : "", name ? `<b>${escapeHtml(name)}</b>` : ""].filter(Boolean).join(" em ")} no formulário. Falta só conferir e salvar lá no Gastos.</p>`, clobaNoteOpen(d.other.href, "Conferir no Gastos"));
     return clobaNoteCard(d.other.e, d.other.c, d.other.t, "", `<p class="cl-say">Por enquanto eu só <b>anoto comida</b>. Esse aí eu te levo até ${escapeHtml(d.other.app)}.</p>`, clobaNoteOpen(d.other.href, "Abrir e anotar"));
   }
   const cx = clobaFresh();
@@ -71,6 +90,7 @@ function clobaNoteHtml(id) {
   const waits = d.unknown.map((n) => `<div class="cl-eat"><span class="cl-row-e" aria-hidden="true">⏳</span><span class="cl-row-n"><b>${escapeHtml(n)}</b><small>Não conheço, então não chuto a conta</small></span></div>`).join("");
   const count = d.count ? `<div class="cl-eat"><span class="cl-row-e" aria-hidden="true">${escapeHtml(dietEmoji("", d.count.name) || "🍽️")}</span><span class="cl-row-n"><b>${escapeHtml(d.count.name)}</b><small>Com a conta que tu falou</small></span></div>` : "";
   const twin = clobaNoteTwin(cx.diet, d);
+  d.twin = twin ? twin.id : ""; // o aviso que a pessoa tá vendo (clobaNoteGo só repete se ela viu)
   const kcal = d.unknown.length ? '<p class="cl-hero is-long"><b>⏳ conta depois</b></p>' : `<p class="cl-hero"><b>${sum.partial.kcal ? "+" : ""}${dietFormatNumber(sum.kcal)}</b><span>kcal${sum.p ? ` · ${dietFormatNumber(sum.p)} g de proteína` : ""}</span></p>`;
   // pra onde vai: por fora ou numa refeição do plano que ainda tá aberta
   const slots = d.ok ? [] : day.open.filter((s) => s.slot.items.length || s.slot.id === d.slotId).slice(0, 4);
@@ -83,11 +103,12 @@ function clobaNoteHtml(id) {
     d.unknown.length && d.items.length ? "Com uma comida sem conta, a anotação toda espera." : "",
     d.unknown.length ? "Depois tu põe as calorias no Ozemtoba, ou usa o <b>Copiar pro Cloba</b> de lá." : "",
   ].filter(Boolean);
-  if (!d.items.length && !d.unknown.length && !d.count) return clobaNoteCard("🍽️", color, "Anotar no Ozemtoba", "", '<p class="cl-say">Tirou tudo, então não tem o que anotar. 😂</p>');
+  if (!d.items.length && !d.unknown.length && !d.count) return clobaNoteCard("🍽️", color, "Anotar no Ozemtoba", "", '<p class="cl-say">Tirou tudo, então não tem o que anotar. 😂</p>' + (d.gone ? `<button type="button" class="btn btn-secondary cl-eat-go" data-click="clobaNoteUndrop" data-id="${id}">↩ Voltar ${escapeHtml(clobaNoteGoneName(d, cx))}</button>` : ""));
   return clobaNoteCard(d.ok ? "🍴" : "✍️", color, d.ok ? `${d.meal} do plano` : "Anotar no Ozemtoba", clobaNoteWhen(d),
     `${kcal}<div class="cl-eats">${count}${rows}${waits}</div>${dest}${notes.length ? `<ul class="cl-notes">${notes.map((n) => `<li>${n}</li>`).join("")}</ul>` : ""}
-    <button type="button" class="btn btn-primary cl-eat-go" data-click="clobaNoteGo" data-id="${id}">${d.unknown.length ? "⏳ Anotar assim mesmo" : "✅ Anotar"}</button>`);
+    <button type="button" class="btn btn-primary cl-eat-go" data-click="clobaNoteGo" data-id="${id}">${d.unknown.length ? "⏳ Anotar assim mesmo" : twin ? "✅ Anotar mais um" : "✅ Anotar"}</button>`);
 }
+function clobaNoteGoneName(d, cx) { const f = dietFood(cx.diet, d.gone.it.ref, cx.kitchen); return f ? f.name : "a comida"; }
 
 function clobaNoteDone(id, d, day, color, open) {
   const goal = day.goal.kcal;
@@ -114,7 +135,20 @@ tobaActions({
     clobaNoteOf(el).ok = false;
     clobaNoteKeep(el);
   },
-  clobaNoteDrop(el) { const d = clobaNoteOf(el); d.items.splice(Number(el.dataset.i), 1); d.ok = false; clobaNoteDraw(el.dataset.id); },
+  clobaNoteDrop(el) {
+    const d = clobaNoteOf(el), i = Number(el.dataset.i);
+    d.gone = { i, it: d.items.splice(i, 1)[0], ok: d.ok };
+    d.ok = false;
+    clobaNoteDraw(el.dataset.id, d.items.length ? `.cl-eat-x[data-i="${Math.min(i, d.items.length - 1)}"]` : '[data-click="clobaNoteUndrop"]');
+  },
+  clobaNoteUndrop(el) {
+    const d = clobaNoteOf(el);
+    if (!d || !d.gone) return;
+    d.items.splice(d.gone.i, 0, d.gone.it);
+    d.ok = d.gone.ok;
+    d.gone = null;
+    clobaNoteDraw(el.dataset.id, '[data-click="clobaNoteGo"]');
+  },
   clobaNoteSwap(el) {
     const it = clobaNoteOf(el).items[Number(el.dataset.i)], cx = clobaFresh();
     const food = dietFood(cx.diet, el.dataset.ref, cx.kitchen);
@@ -123,19 +157,23 @@ tobaActions({
     const keep = it.m === food.unit || (it.m === "g" && food.unit !== "un" && food.unit !== "por") || food.m[it.m];
     const usual = clobaUsualAmount(cx, food);
     Object.assign(it, { ref: food.ref, like: [old, ...it.like.filter((r) => r !== food.ref)] }, keep && !it.guess ? {} : { qty: usual.qty, m: usual.m, guess: true, why: usual.why });
-    clobaNoteDraw(el.dataset.id);
+    clobaNoteDraw(el.dataset.id, `[data-click="clobaNoteSwap"][data-i="${el.dataset.i}"]`);
   },
   clobaNoteDest(el) { clobaNoteOf(el).slotId = el.dataset.slot; clobaNoteKeep(el); },
   clobaNoteGo(el) {
     const id = el.dataset.id, d = clNotes[id];
     if (!d || d.saved) return;
+    const twin = clobaNoteTwin(clobaFresh(true).diet, d);
+    if (twin && twin.id !== d.twin) { clobaNoteDraw(id, '[data-click="clobaNoteGo"]'); tobaToast("Opa, já tem um igual. Confere aí"); return; }
     const r = clobaNoteSave(d, clobaFresh(true).kitchen);
-    if (r.err === "tomada") { d.taken = d.meal || "refeição"; d.slotId = ""; if (d.ok) d.done = true; clobaNoteReload(); clobaNoteDraw(id); tobaToast("Já tinham anotado essa refeição"); return; }
+    if (r.err === "tomada") { d.taken = d.meal || "refeição"; d.slotId = ""; if (d.ok) d.done = true; clobaNoteReload(); clobaNoteDraw(id, ""); tobaToast("Já tinham anotado essa refeição"); return; }
     if (r.err) { showPageMessage(r.err === "espaco" ? "A memória do navegador encheu e isso não foi salvo. Baixa um backup e libera espaço." : "Não consegui ler teu Ozemtoba, então nada foi gravado por cima.", { title: "Não salvou", icon: r.err === "espaco" ? "💾" : "🛡️" }); return; }
     d.saved = r;
     clNoteLast = "";
     clobaNoteReload();
-    clobaNoteDraw(id);
+    clobaNoteDraw(id, '[data-click="clobaNoteBack"]');
+    clobaNoteOthers(id);
+    clobaTell(clobaNoteSpeak(id));
   },
   clobaNoteBack(el) {
     const id = el.dataset.id, d = clNotes[id];
@@ -143,7 +181,9 @@ tobaActions({
     if (!clobaNoteUndo(d.saved.id)) { showPageMessage("Não consegui desfazer agora. Abre o Ozemtoba e tira por lá.", { title: "Não desfez", icon: "💾" }); return; }
     d.saved = null;
     clobaNoteReload();
-    clobaNoteDraw(id);
+    clobaNoteDraw(id, '[data-click="clobaNoteGo"]');
+    clobaNoteOthers(id);
+    tobaToast("Desfeito, saiu do Ozemtoba ↩");
   },
 });
 // Redesenha sem perder o foco do botão (quem usa teclado ou toca − − −)

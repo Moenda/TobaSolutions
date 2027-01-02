@@ -1,13 +1,14 @@
 /* =====================================================================
  * 🔮 Pergunte ao Cloba (v3.36) · a tela
  * Lê os bancos, pergunta pro clobaAnswer (cloba-responde.js) e desenha. Aqui só se guarda
- * toba_cloba_ask (últimas perguntas e as que ele não soube), que fica neste aparelho. Quem grava em banco
+ * toba_cloba_ask (últimas perguntas e as que ele não soube), que fica neste aparelho, e a conversa de agora
+ * no sessionStorage (toba_cloba_talk, v3.45), pra abrir um app e voltar sem perder nada. Quem grava em banco
  * é só o ✍️ anotar (cloba-anota.js + cloba-anota-tela.js, v3.37), no toque da pessoa.
  * ===================================================================== */
 const CLOBA_ASK_KEY = "toba_cloba_ask";
 const clEl = (id) => document.getElementById(id);
 const clRich = (t) => escapeHtml(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-const cl = { cx: null, at: 0, last: null, n: 0, tab: 1, charts: {} };
+const cl = { cx: null, at: 0, last: null, n: 0, tab: 0, charts: {}, talk: [], ideas: false };
 
 function clobaPrefs() {
   let p = {};
@@ -96,7 +97,7 @@ function clobaChartHtml(c, id) {
   }
   cl.charts[id] = { ...(cl.charts[id] || {}), marks, type: c.type, at: start };
   const m = marks[start] || {};
-  return `<div class="cl-chart" id="${id}" ${c.type === "heat" ? "" : `tabindex="0" role="slider" aria-label="Gráfico ${escapeHtml(c.what || "")}: use as setas" aria-valuemin="0" aria-valuemax="${marks.length - 1}" aria-valuenow="${start}" aria-valuetext="${escapeHtml(`${m.t}: ${m.f}`)}"`}>
+  return `<div class="cl-chart" id="${id}" ${c.type === "heat" ? "" : `tabindex="0" role="slider" aria-label="Gráfico ${escapeHtml(c.what || (c.xName ? `de ${c.xName} com ${c.yName}` : ""))}: use as setas" aria-valuemin="0" aria-valuemax="${marks.length - 1}" aria-valuenow="${start}" aria-valuetext="${escapeHtml(`${m.t}: ${m.f}`)}"`}>
     <div class="cl-read"><span>${escapeHtml(m.t || "")}</span><b>${escapeHtml(m.f || "")}</b></div>${body}${foot}</div>`;
 }
 function clobaPick2(id, i) {
@@ -144,7 +145,7 @@ function clobaCardHtml(a, id) {
   };
   const pairMax = a.pair ? Math.max(...a.pair.map((x) => x.v || 0)) : 0;
   return `<article class="cl-card${a.empty || a.unknown ? " is-empty" : ""}" style="--rc:${a.color}">
-    <header class="cl-top"><span class="cl-top-e${a.emoji.length > 3 ? " is-two" : ""}" aria-hidden="true">${escapeHtml(a.emoji)}</span><span><b>${escapeHtml(a.title)}</b>${a.period ? `<small>${escapeHtml(a.period)}</small>` : ""}</span></header>
+    <header class="cl-top"><span class="cl-top-e${a.emoji.length > 3 ? " is-two" : ""}" aria-hidden="true">${escapeHtml(a.emoji)}</span><span><h2 class="cl-title" tabindex="-1">${escapeHtml(a.title)}</h2>${a.period ? `<small>${escapeHtml(a.period)}</small>` : ""}</span></header>
     ${a.hero ? `<p class="cl-hero${a.hero.v.length > 14 ? " is-long" : ""}"><b>${escapeHtml(a.hero.v)}</b>${a.hero.s ? `<span>${escapeHtml(a.hero.s)}</span>` : ""}</p>` : ""}
     <p class="cl-say">${clRich(a.say)}</p>
     ${a.delta && !a.pair ? `<p class="cl-delta${tone(a.delta.good)}">${a.delta.dir > 0 ? "▲" : a.delta.dir < 0 ? "▼" : "＝"} ${escapeHtml(a.delta.t)}</p>` : ""}
@@ -154,6 +155,7 @@ function clobaCardHtml(a, id) {
     ${a.tiles.length ? `<div class="toba-stats">${a.tiles.map((t) => `<div class="toba-stat"><span class="toba-stat-label">${escapeHtml(t.l)}</span><span class="toba-stat-value">${escapeHtml(t.v)}</span>${t.s ? `<span class="toba-stat-sub">${escapeHtml(t.s)}</span>` : ""}</div>`).join("")}</div>` : ""}
     ${a.list.length ? `<div class="cl-list">${a.listTitle ? `<b class="cl-label">${escapeHtml(a.listTitle)}</b>` : ""}${a.list.map(row).join("")}</div>` : ""}
     ${a.notes.length ? `<ul class="cl-notes">${a.notes.map((n) => `<li>${clRich(n)}</li>`).join("")}</ul>` : ""}
+    ${a.unknown ? '<button type="button" class="btn btn-secondary cl-eat-go" data-click="clobaCopyMissed">📋 Copiar pro Cloba</button>' : ""}
     ${a.quip ? `<p class="cl-quip"><img src="icons/icon-192.png" alt="Cloba" width="28" height="28" /><span>${escapeHtml(a.quip)}</span></p>` : ""}
     ${a.app ? `<a class="cl-open" href="${escapeHtml(a.href)}">Abrir ${escapeHtml(a.app)} <span aria-hidden="true">›</span></a>` : ""}
   </article>
@@ -163,8 +165,18 @@ function clobaCardHtml(a, id) {
 function clobaAskNow(text) {
   const raw = String(text || "").trim();
   if (!raw) return;
+  clobaIdeasOpen(false);
   const cx = clobaFresh();
   if (clobaNoteTurn(raw, cx)) return; // ✍️ "tomei um whey, anota aí" (cloba-anota-tela.js)
+  const done = clobaAnswerTurn(raw, cx);
+  if (!done) return;
+  clobaRemember("recent", raw, 12);
+  if (done.a.unknown) clobaRemember("missed", raw, 30);
+  clobaSide();
+  history.replaceState(null, "", `?q=${encodeURIComponent(raw)}`);
+  clobaShow(done.box, `${done.a.title}. ${done.a.hero ? `${done.a.hero.v} ${done.a.hero.s || ""}. ` : ""}${done.a.say.replace(/\*\*/g, "")}`);
+}
+function clobaAnswerTurn(raw, cx) {
   let a;
   try {
     a = clobaAnswer(raw, cx, cl.last);
@@ -172,42 +184,94 @@ function clobaAskNow(text) {
     console.error("Cloba tropeçou:", err);
     a = { emoji: "💥", color: "var(--red)", title: "Tropecei aqui", say: "Deu ruim nessa conta. Teus dados tão intactos, eu só leio. Pergunta de outro jeito que eu tento de novo.", tiles: [], list: [], notes: [], more: [], unknown: true, q: null };
   }
-  if (!a) return;
+  if (!a) return null;
   if (a.q && a.q.metrics.length) cl.last = a.q;
-  clobaRemember("recent", raw, 12);
-  if (a.unknown) clobaRemember("missed", raw, 30);
+  if (!a.unknown) cl.tab = clobaShelfAt(a);
   const id = `clChart${++cl.n}`;
   const box = clobaTurn(raw, clobaCardHtml(a, id));
   clobaChartBind(id);
-  clobaSide();
-  history.replaceState(null, "", `?q=${encodeURIComponent(raw)}`);
-  clobaShow(box);
+  return { a, box };
 }
-function clobaTurn(raw, html) {
+function clobaTurn(raw, html, { note = "" } = {}) {
   const box = document.createElement("section");
   box.className = "cl-turn";
   box.innerHTML = `<p class="cl-me">${escapeHtml(raw)}</p>${html}`;
-  clEl("clHello").hidden = true;
   clEl("clFeed").appendChild(box);
-  while (clEl("clFeed").children.length > 12) clEl("clFeed").firstElementChild.remove();
+  cl.talk.push({ raw, note, box });
+  cl.talk = cl.talk.filter((t) => t.box.isConnected);
+  while (cl.talk.length > CLOBA_TALK_MAX) cl.talk.shift().box.remove();
+  clobaFoot();
   return box;
 }
-function clobaShow(box) {
+// Rola até a resposta, põe o foco no título dela e fala o resumo pro leitor de tela. `quiet` = abriu a tela já respondida
+function clobaShow(box, say = "", { quiet = false } = {}) {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  requestAnimationFrame(() => window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 12, behavior: calm || cl.n === 1 ? "auto" : "smooth" }));
+  clobaTalkSave();
+  if (!quiet) { const title = box.querySelector(".cl-title"); if (title) title.focus({ preventScroll: true }); }
+  if (say) clobaTell(say);
+  const first = cl.talk.length === 1; // a primeira fica no topo, com o ‹ à vista
+  requestAnimationFrame(() => window.scrollTo({ top: first ? 0 : box.getBoundingClientRect().top + window.scrollY - 12, behavior: calm || first || quiet ? "auto" : "smooth" }));
+}
+function clobaTell(text) { clEl("clTell").textContent = text; }
+
+/* ---------- a conversa de agora (v3.45): sobrevive a abrir um app e voltar, some ao fechar o Toba ---------- */
+const CLOBA_TALK_KEY = "toba_cloba_talk";
+const CLOBA_TALK_MAX = 12;
+const CLOBA_TALK_MS = 3 * 3600000;
+function clobaTalkSave() {
+  const turns = cl.talk.filter((t) => t.box.isConnected).map((t) => (t.note ? { raw: t.raw, draft: clNotes[t.note] } : { raw: t.raw }));
+  try { sessionStorage.setItem(CLOBA_TALK_KEY, JSON.stringify({ v: 1, at: Date.now(), turns })); } catch (err) { /* conveniência */ }
+}
+// Refaz as contas com o dado de agora. Rascunho volta como rascunho: nada é gravado aqui
+function clobaTalkLoad() {
+  let t = null;
+  try { t = JSON.parse(sessionStorage.getItem(CLOBA_TALK_KEY) || "null"); } catch (err) { t = null; }
+  if (!t || t.v !== 1 || !Array.isArray(t.turns) || !(Date.now() - t.at < CLOBA_TALK_MS)) return;
+  const cx = clobaFresh();
+  t.turns.slice(-CLOBA_TALK_MAX).forEach((x) => {
+    if (!x || typeof x.raw !== "string") return;
+    try {
+      if (!x.draft) { clNoteLast = ""; clobaAnswerTurn(x.raw, cx); return; }
+      const id = `clNote${++cl.n}`;
+      clNotes[id] = clobaNoteBackIn(x.draft, cx);
+      clNoteLast = x.draft.kind === "food" && !x.draft.saved ? id : "";
+      clobaNoteTurnBox(x.raw, id);
+    } catch (err) { console.error("Cloba não conseguiu voltar uma resposta:", err); }
+  });
+}
+function clobaFoot() {
+  const on = cl.talk.length > 0;
+  clEl("clHello").hidden = on;
+  clEl("clFoot").hidden = !on;
+  clEl("clIdeas").hidden = on && !cl.ideas;
+  clEl("clMoreBtn").setAttribute("aria-expanded", on && cl.ideas);
+}
+function clobaIdeasOpen(open) {
+  cl.ideas = open;
+  if (open) { clobaTabs(); clobaSide(); }
+  clobaFoot();
 }
 
 /* ---------- ideias, recentes e o que ele não soube ---------- */
+const CLOBA_START = [["🍽️ Ozemtoba", "TobaDiet/TobaDiet-Index.html"], ["👛 Gastos", "TobaBank/TobaBank-Gastos.html"], ["🩻 Raio-X", "TobaHealth/TobaHealth-Relogio.html"], ["✅ Rotina", "TobaRoutine/TobaRoutine-Rotina.html"]];
 function clobaTabs() {
-  clEl("clTabs").innerHTML = CLOBA_SHELVES.map((s, i) => `<button type="button" role="tab" aria-selected="${i === cl.tab}" style="--rc:${s.c}" data-click="clobaTab" data-i="${i}"><span aria-hidden="true">${s.e}</span>${s.n}</button>`).join("");
+  clEl("clTabs").innerHTML = CLOBA_SHELVES.map((s, i) => `<button type="button" role="tab" id="clTab${i}" aria-controls="clShelf" aria-selected="${i === cl.tab}" tabindex="${i === cl.tab ? 0 : -1}" style="--rc:${s.c}" data-click="clobaTab" data-i="${i}"><span aria-hidden="true">${s.e}</span>${s.n}</button>`).join("");
   const s = CLOBA_SHELVES[cl.tab];
   const list = clobaShelf(clobaFresh(), s);
+  clEl("clShelf").setAttribute("aria-labelledby", `clTab${cl.tab}`);
   clEl("clShelf").style.setProperty("--rc", s.c);
-  clEl("clShelf").innerHTML = list.length ? list.map((t) => `<button type="button" data-click="clobaTap" data-q="${escapeHtml(t)}">${escapeHtml(t)}<span aria-hidden="true">›</span></button>`).join("") : tobaEmpty(s.e, "Ainda não tem dado disso", s.note ? "Monta teu Ozemtoba uma vez que eu passo a anotar por aqui." : s.n === "Cruzar" ? "Preciso de uns 10 dias de duas coisas pra comparar." : "Usa o app uns dias que as perguntas aparecem aqui.");
+  clEl("clShelf").innerHTML = list.length ? list.map((t) => `<button type="button" data-click="clobaTap" data-q="${escapeHtml(t)}">${escapeHtml(t)}<span aria-hidden="true">›</span></button>`).join("") : tobaEmpty(s.e, "Ainda não tem dado disso", s.note ? "Monta teu Ozemtoba uma vez que eu passo a anotar por aqui." : s.n === "Cruzar" ? "Preciso de uns 10 dias de duas coisas pra comparar." : "Usa o app uns dias que as perguntas aparecem aqui.") + `<div class="cl-more cl-start">${(s.note ? CLOBA_START.slice(0, 1) : CLOBA_START).map(([t, h]) => `<a class="cl-chip" href="${h}">${t}</a>`).join("")}</div>`;
+}
+function clobaTabGo(i) {
+  cl.tab = (i + CLOBA_SHELVES.length) % CLOBA_SHELVES.length;
+  clobaTabs();
+  const el = clEl("clTabs").children[cl.tab];
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: "nearest", inline: "center" });
 }
 function clobaSide() {
   const p = clobaPrefs();
-  clEl("clRecent").innerHTML = p.recent.length ? `<b class="cl-label">Tuas últimas</b><div class="cl-more">${p.recent.slice(0, 6).map((t) => clChip(t, t)).join("")}</div>` : "";
+  clEl("clRecent").innerHTML = p.recent.length ? `<b class="cl-label">Tuas últimas</b><div class="cl-more">${p.recent.slice(0, 6).map((t) => clChip(t, t)).join("")}<button type="button" class="cl-chip is-soft" data-click="clobaClearRecent">🧹 Limpar</button></div>` : "";
   clEl("clMissed").innerHTML = p.missed.length ? `<details class="cl-missed"><summary>🧠 ${p.missed.length} ${p.missed.length === 1 ? "pergunta que eu não soube" : "perguntas que eu não soube"}</summary><ul>${p.missed.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul><div class="cl-missed-go"><button type="button" class="btn btn-secondary" data-click="clobaCopyMissed">📋 Copiar pra mandar pro Cloba</button><button type="button" class="btn btn-secondary" data-click="clobaClearMissed">🧹 Limpar</button></div></details>` : "";
 }
 function clobaHintList(text) {
@@ -220,28 +284,77 @@ function clobaHintList(text) {
 }
 
 tobaActions({
-  clobaAsk() { const i = clEl("clInput"); const t = i.value; i.value = ""; i.blur(); clEl("clHints").hidden = true; clobaAskNow(t); },
-  clobaTap(el) { clEl("clInput").value = ""; clEl("clHints").hidden = true; clobaAskNow(el.dataset.q); },
-  clobaTab(el) { cl.tab = Number(el.dataset.i); clobaTabs(); clEl("clTabs").children[cl.tab].scrollIntoView({ block: "nearest", inline: "center" }); },
+  clobaAsk() { const i = clEl("clInput"); const on = clEl("clHints").querySelector('[aria-selected="true"]'); const t = on ? on.dataset.q : i.value; i.value = ""; i.blur(); clobaHintsShow([]); clobaAskNow(t); },
+  clobaTap(el) { clEl("clInput").value = ""; clobaHintsShow([]); clobaAskNow(el.dataset.q); },
+  clobaTab(el) { clobaTabGo(Number(el.dataset.i)); },
+  clobaIdeas() { clobaIdeasOpen(!cl.ideas); },
+  clobaNewTalk() {
+    cl.talk.forEach((t) => t.box.remove());
+    Object.keys(clNotes).forEach((k) => delete clNotes[k]);
+    Object.assign(cl, { talk: [], last: null, tab: 0, charts: {} });
+    clNoteLast = "";
+    clobaTalkSave();
+    history.replaceState(null, "", location.pathname);
+    clobaIdeasOpen(true);
+    window.scrollTo(0, 0);
+    clEl("clInput").focus({ preventScroll: true });
+  },
   clobaCell(el) { clobaPick2(el.closest(".cl-chart").id, Number(el.dataset.i)); },
   clobaHint(el) {
-    const list = el.value.trim().length > 1 ? clobaHintList(el.value) : [];
-    clEl("clHints").hidden = !list.length;
-    clEl("clHints").innerHTML = list.map((t) => `<button type="button" data-click="clobaTap" data-q="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join("");
+    clobaHintsShow(el.value.trim().length > 1 ? clobaHintList(el.value) : []);
   },
   async clobaCopyMissed() {
     const text = `Cloba, essas tu não soube responder:\n${clobaPrefs().missed.map((t) => `- ${t}`).join("\n")}`;
     try { await navigator.clipboard.writeText(text); tobaToast("Copiado ✓"); } catch (err) { showPageMessage(text, { title: "Copia daqui", icon: "📋" }); }
   },
-  clobaClearMissed() { clobaPrefsSave({ ...clobaPrefs(), missed: [] }); clobaSide(); },
+  clobaClearMissed() { clobaWipe("missed", "Lista limpa"); },
+  clobaClearRecent() { clobaWipe("recent", "Últimas perguntas limpas"); },
+});
+function clobaWipe(key, text) {
+  const old = clobaPrefs()[key];
+  clobaPrefsSave({ ...clobaPrefs(), [key]: [] });
+  clobaSide();
+  tobaUndo(text, () => { const now = clobaPrefs(); clobaPrefsSave({ ...now, [key]: [...new Set([...now[key], ...old])] }); clobaSide(); });
+}
+function clobaHintsShow(list) {
+  const box = clEl("clHints"), input = clEl("clInput");
+  box.hidden = !list.length;
+  box.innerHTML = list.map((t, i) => `<button type="button" role="option" id="clHint${i}" aria-selected="false" tabindex="-1" data-click="clobaTap" data-q="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join("");
+  input.setAttribute("aria-expanded", Boolean(list.length));
+  input.removeAttribute("aria-activedescendant");
+}
+// Teclado: Esc fecha as sugestões, ↑ ↓ anda nelas, ← → anda nas abas
+document.addEventListener("keydown", (e) => {
+  if (e.target.id === "clInput") {
+    const opts = [...clEl("clHints").children];
+    if (!opts.length) return;
+    if (e.key === "Escape") { e.preventDefault(); clobaHintsShow([]); return; }
+    const go = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!go) return;
+    e.preventDefault();
+    const at = opts.findIndex((o) => o.getAttribute("aria-selected") === "true");
+    const to = at < 0 ? (go > 0 ? 0 : opts.length - 1) : (at + go + opts.length) % opts.length;
+    opts.forEach((o, i) => o.setAttribute("aria-selected", i === to));
+    e.target.setAttribute("aria-activedescendant", opts[to].id);
+  } else if (e.target.closest("#clTabs")) {
+    const to = { ArrowRight: cl.tab + 1, ArrowLeft: cl.tab - 1, Home: 0, End: CLOBA_SHELVES.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    clobaTabGo(to);
+  }
 });
 
 (() => {
   clobaFresh(true);
+  clobaTalkLoad();
+  if (!cl.talk.length) cl.tab = 0;
   clobaTabs();
   clobaSide();
-  const q = new URLSearchParams(location.search).get("q");
-  if (q) clobaAskNow(q.slice(0, 160));
+  const q = String(new URLSearchParams(location.search).get("q") || "").slice(0, 160).trim();
+  const back = cl.talk[cl.talk.length - 1];
+  if (q && !(back && !back.note && back.raw === q)) clobaAskNow(q);
+  else if (back) clobaShow(back.box, "", { quiet: true });
+  window.addEventListener("pagehide", clobaTalkSave);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) cl.at = 0; });
   window.addEventListener("pageshow", (e) => { if (e.persisted) cl.at = 0; });
 })();

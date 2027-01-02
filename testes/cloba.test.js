@@ -144,3 +144,33 @@ test("só lê: nenhuma pergunta grava", () => {
   ["qual meu nível?", "alguma planta com sede?", "quanto gastei esse mês", "o que falta comprar?"].forEach((p) => T.pergunta(p));
   assert.equal(JSON.stringify([...T.memoria.dados]), antes);
 });
+
+test("mês pela metade nunca é comparado com mês inteiro, não importa o jeito de perguntar (v3.45)", () => {
+  const par = (p, t = T) => t.pergunta(p).pair.map((x) => x.f);
+  const certo = par("gastei mais que mês passado?");
+  ["compara meus gastos desse mês com o mês passado", "compara os gastos do mês passado com esse mês", "gastei mais esse mês ou mês passado?"].forEach((p) => assert.deepEqual(par(p), certo, p));
+  const a = T.pergunta("compara meus gastos desse mês com o mês passado");
+  assert.match(a.notes.join(" "), /mesmo ponto/);
+  const inteiro = T.dados.TOBA_BANK_DB.transactions.filter((t) => t.date.startsWith("2027-02")).reduce((t, x) => t + x.amount, 0);
+  assert.ok(a.notes.join(" ").includes(T.rodar("clobaMoney(V)", { V: inteiro })), a.notes.join(" "));
+  // dois meses fechados continuam inteiros
+  assert.equal(T.pergunta("compara gastos de fevereiro com janeiro").pair[0].f, T.rodar("clobaMoney(V)", { V: inteiro }));
+});
+
+test("resumo não chama mudancinha de piora, e massa magra perdida é dita (v3.45)", () => {
+  const r = T.pergunta("como foi minha semana?");
+  r.list.forEach((x) => { const n = /^(\d+)% /.exec(x.s || ""); if (n && Number(n[1]) < 10) assert.equal(x.tone, null, x.n + x.s); });
+  const magra = bancos(HOJE);
+  magra.TOBA_HEALTH_DB.weighIns.forEach((w) => { w.fat = 20; }); // % parada: 80% do que sai é magra
+  assert.match(abrir(magra).pergunta("tô emagrecendo?").say, /massa magra/);
+  const gordura = bancos(HOJE);
+  gordura.TOBA_HEALTH_DB.weighIns.forEach((w) => { w.fat = +(100 * (w.weight - 62) / w.weight).toFixed(2); }); // magra fixa em 62 kg
+  assert.match(abrir(gordura).pergunta("tô emagrecendo?").say, /maior parte é gordura/);
+});
+
+test("Mais perguntas abre na aba do assunto", () => {
+  const aba = (p) => T.rodar("CLOBA_SHELVES[clobaShelfAt(clobaAnswer(P, cx))].n", { P: p });
+  assert.equal(aba("quanto gastei esse mês"), "Grana");
+  assert.equal(aba("quanto dormi nos últimos 7 dias"), "Sono");
+  assert.equal(aba("sono x gastos"), "Cruzar");
+});

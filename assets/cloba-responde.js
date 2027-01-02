@@ -85,7 +85,14 @@ function clobaDelta(m, now, before, label) {
   const flat = m.clock ? Math.abs(diff) < 5 : m.agg === "last" ? Math.abs(diff) < 0.05 : size !== null && size < 2;
   if (flat || diff === 0) return { t: `igual ${/^os? /.test(label) ? "a" : /^a /.test(label) ? "à" : "a "}${label.replace(/^a /, " ")}`, good: null, dir: 0 };
   const how = m.clock ? `${clobaTime(Math.abs(diff))} mais ${diff > 0 ? "tarde" : "cedo"}` : size === null ? `${diff > 0 ? "+" : "−"}${m.fmt(Math.abs(diff))}` : `${clobaN(size)}% ${diff > 0 ? "a mais" : "a menos"}`;
-  return { t: `${how} que ${label}`, good: m.good ? (diff > 0) === (m.good === "up") : null, dir: diff > 0 ? 1 : -1 };
+  return { t: `${how} que ${label}`, good: m.good ? (diff > 0) === (m.good === "up") : null, dir: diff > 0 ? 1 : -1, size };
+}
+// "esse mês com o mês passado": mês pela metade contra mês inteiro não vale. Devolve [período, o de antes, o de antes inteiro]
+function clobaVersus(p, p2, today) {
+  const open = (x) => x.full && x.to < x.full;
+  const prior = (x, y) => x.kind === y.kind && y.to === tobaAddDays(x.from, -1);
+  if (open(p2) && prior(p2, p)) [p, p2] = [p2, p]; // falou o mês passado primeiro
+  return open(p) && prior(p, p2) ? [p, clobaBefore(p, today), p2] : [p, p2, null];
 }
 
 /* ---------- papo do Cloba ---------- */
@@ -146,6 +153,8 @@ function clobaOne(cx, q) {
   if (m.spans) return clobaSpan(cx, q, m);
   const wide = { best: true, worst: true, when: true, weekday: true };
   let p = q.period || (wide[q.mode] ? clobaMakePeriod("all", cx.today) : q.mode === "goal" || q.mode === "over" ? clobaMakePeriod("last", cx.today, 30) : clobaDefault(cx, m));
+  const versus = q.mode === "compare" && q.period2 && m.agg !== "last" ? clobaVersus(p, q.period2, cx.today) : null;
+  if (versus) p = versus[0];
   p = clobaFit(cx, m, p);
   const s = clobaSeries(cx, m, p);
   if (!s.known.length) return clobaEmpty(cx, m, q, p);
@@ -159,8 +168,8 @@ function clobaOne(cx, q) {
   if (m.agg === "last") return clobaBody(cx, q, m, p, s);
 
   const a = clobaBase(m, q, p);
-  const one = p.from === p.to;
-  const prevP = q.mode === "compare" && q.period2 ? q.period2 : clobaBefore(p, cx.today);
+  const one = p.from === p.to && !(q.mode === "compare" && p.to < p.full); // dia 1º comparando o mês continua sendo o mês
+  const prevP = versus ? versus[1] : clobaBefore(p, cx.today);
   const prev = prevP && prevP.from <= prevP.to ? clobaSeries(cx, m, prevP) : null;
   // período de antes sem dado inteiro não serve de régua pra total
   const prevOk = prev && prev.known.length && (m.zero ? !prev.cut : prev.known.length >= Math.min(3, clobaDays(prevP.from, prevP.to)));
@@ -186,9 +195,9 @@ function clobaOne(cx, q) {
     a.say = `${total} ${clobaIn(p)}.`;
     const per = m.money || m.fmt === clobaMoney || ["passos", "pe"].includes(m.id) || s.avg >= 1;
     if (per && s.fair.length > 1) a.tiles.push({ l: "Por dia", v: m.fmt(s.avg), s: "de média" });
-    if (m.zero) { const n = s.known.filter((d) => d.v > 0).length; a.tiles.push({ l: "Dias com", v: `${n}`, s: `de ${clobaDays(s.from, s.to)}` }); }
+    if (m.zero) { const n = s.known.filter((d) => d.v > 0).length; a.tiles.push({ l: `Dias com ${m.name}`, v: `${n}`, s: `de ${clobaDays(s.from, s.to)}` }); }
   }
-  if (s.known.some((d) => d.v < 0)) a.tiles = a.tiles.filter((t) => t.l !== "Dias com");
+  if (s.known.some((d) => d.v < 0)) a.tiles = a.tiles.filter((t) => !t.l.startsWith("Dias com"));
 
   if (!one) {
     const pool = s.fair.filter((d) => !m.zero || d.v > 0);
@@ -203,12 +212,17 @@ function clobaOne(cx, q) {
       a.pair = [{ l: clobaCap(p.label), v: m.clock ? null : x, f: m.fmt(x), on: true }, { l: clobaCap(prevP.label) + (prevP.same ? ", mesmo ponto" : ""), v: m.clock ? null : y, f: m.fmt(y) }];
       a.say = `${clobaCap(clobaArt(m))} **${m.name}** ${m.plural ? "deram" : "deu"} **${m.fmt(x)}**${useAvg ? " de média" : ""} ${clobaIn(p)}, contra **${m.fmt(y)}** ${prevP.kind === "range" ? `${/^os /.test(prevP.label) ? "n" : /^(semana|a semana)/.test(prevP.label) ? "na " : "em "}${prevP.label.replace(/^a semana/, "semana")}` : clobaIn(prevP)}. ${a.delta && a.delta.dir ? `É **${a.delta.t.replace(/ que .*/, "")}**.` : "Empate técnico."}`;
       a.hero = null;
-      if (q.period2 && p.to < p.full) a.notes.push(`${clobaCap(p.label)} ainda não acabou, então a comparação é até hoje.`);
       if (prevP.same) a.notes.push(`Comparei até o mesmo ponto: ${clobaDm(prevP.from)} a ${clobaDm(prevP.to)}.`);
+      else if (p.to < p.full) a.notes.push(`${clobaCap(p.label)} ainda não acabou, então a comparação é até hoje.`);
+      if (prevP.same && !useAvg) {
+        const whole = clobaSeries(cx, m, { ...prevP, to: p.kind === "year" ? `${prevP.from.slice(0, 4)}-12-31` : tobaAddDays(p.from, -1) });
+        if (whole.known.length && !whole.cut) a.notes.push(`${clobaCap(prevP.label)} inteiro fechou em **${m.fmt(whole.sum)}**.`);
+      }
+      if (p.to < p.full && clobaDays(p.from, p.to) <= 3) a.notes.push("Tá no comecinho ainda, então é cedo pra cravar.");
     } else if (q.mode === "compare") {
       a.notes.push(prevP ? `Queria comparar com ${prevP.label}, mas não tem dado inteiro de lá.` : "Desde o começo não tem um antes pra comparar.");
     }
-    a.chart = clobaBars(s, { goal: goalDay });
+    a.chart = a.pair && s.known.length < 3 ? null : clobaBars(s, { goal: goalDay });
     a.table = s.known;
   } else if (goalDay && !m.zero) {
     a.meter = { l: "Meta", v: m.fmt(s.sum), of: m.fmt(goalDay), r: s.sum / goalDay };
@@ -646,8 +660,8 @@ function clobaHeat(cx, q, move) {
 function clobaUnknown(cx, q) {
   const topics = [["📋 Como foi minha semana?", "como foi minha semana?"], ["😴 Quanto dormi?", "quanto dormi nos últimos 7 dias"], ["💸 Onde mais gasto?", "onde eu mais gasto?"], ["🔮 O que tu sabe?", "o que você sabe responder?"]];
   return { emoji: "🤔", color: "var(--muted)", title: "Essa eu não peguei", period: "", tiles: [], list: [], unknown: true, q,
-    say: "Não entendi essa, e **não vou inventar número**. Tenta com o assunto e o período, tipo \"passos na semana passada\".",
-    notes: ["Guardei a pergunta aqui no celular. Lá no fim da página dá pra copiar e me mandar, que eu aprendo."], more: topics.map(([t, x]) => ({ t, q: x })) };
+    say: "Não entendi essa, e **não vou inventar número**. Eu só sei o que tá nos teus apps do Toba. Tenta com o assunto e o período, tipo \"passos na semana passada\".",
+    notes: ["Guardei a pergunta aqui no celular. Copia e me manda no chat, que eu aprendo."], more: topics.map(([t, x]) => ({ t, q: x })) };
 }
 function clobaAnswer(raw, cx, prev = null) {
   const q = clobaUnderstand(raw, cx, prev);
@@ -674,6 +688,7 @@ function clobaAnswer(raw, cx, prev = null) {
 
 /* Prateleiras de perguntas prontas (a tela mostra só o que tem dado; o teste confere que TODAS são entendidas) */
 const CLOBA_SHELVES = [
+  { e: "⭐", n: "Pro dia", c: "var(--c-ouro)", list: ["Quanto posso gastar hoje?", "O que falta fazer hoje?", "Quanto de caloria eu comi?", "Quanto tempo dormi nos últimos 7 dias?", "Como foi minha semana?", "Tô emagrecendo?"] },
   { e: "✍️", n: "Anotar", c: "var(--c-agua)", note: true, list: ["Tomei um whey agora", "Almocei o que tava no plano", "Comi 2 ovos e uma banana", "Comi 2 fatias de pizza ontem às 21h", "Tomei um copo de leite com whey"] },
   { e: "🔗", n: "Cruzar", c: "var(--c-roxo)", list: ["Tem relação do meu sono com dirigir com mais eficiência?", "Mapa de caloria x exercício", "O celular atrapalha meu sono?", "O que mexe com meu sono?", "O treino ajuda meu sono?", "Sono x gastos", "Stress x celular", "Passos x calorias comidas"] },
   { e: "😴", n: "Sono", c: "var(--c-anil)", list: ["Quanto tempo dormi nos últimos 7 dias?", "Que horas eu durmo?", "Que horas devo dormir hoje?", "Qual minha melhor noite de sono?", "Sono por dia da semana", "Quanto sono profundo eu tenho?"] },
@@ -686,6 +701,12 @@ const CLOBA_SHELVES = [
   { e: "✅", n: "Dia a dia", c: "var(--c-verde)", list: ["O que falta fazer hoje?", "O que tá atrasado?", "Próximos compromissos", "Alguma planta com sede?", "O que falta comprar?", "Pra onde eu vou hoje?", "Qual meu nível?"] },
 ];
 // Só pergunta que tem resposta de verdade nos dados dessa pessoa
+// A aba que combina com a resposta (pra "Mais perguntas" abrir no assunto)
+const CLOBA_SHELF_OF = { "Raio-X": "Sono", "Boss do Sono": "Sono", Ozemtoba: "Comida", Pesagem: "Corpo", Treinos: "Treino", Gastos: "Grana", Investimentos: "Grana", "Toba Drive": "Carro", "Combustível": "Carro", "Toba Screen": "Celular", Rotina: "Dia a dia", Calendar: "Dia a dia", Garden: "Dia a dia" };
+function clobaShelfAt(a) {
+  const name = a.q && a.q.cross ? "Cruzar" : CLOBA_SHELF_OF[a.app];
+  return Math.max(0, CLOBA_SHELVES.findIndex((s) => s.n === name));
+}
 function clobaShelf(cx, shelf) {
   if (shelf.note) return cx.diet.plan ? shelf.list.filter((t) => { const n = clobaNote(t, cx); return n && !n.done; }) : [];
   return clobaMemo(cx, `shelf:${shelf.n}`, () => shelf.list.filter((t) => { const a = clobaAnswer(t, cx); return a && !a.empty && !a.unknown && !a.thin; }));

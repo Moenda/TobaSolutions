@@ -178,7 +178,7 @@ a {
 }
 
 .toba-page {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -195,6 +195,19 @@ a {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* Área de toque de 44 px no ‹ e no título, sem mudar o desenho (v3.45) */
+.toba-back,
+.toba-titles {
+  position: relative;
+}
+
+.toba-back::after,
+.toba-titles::after {
+  content: "";
+  position: absolute;
+  inset: -7px -5px;
 }
 
 /* Engrenagem e demais botões quadrados do cabeçalho */

@@ -5966,3 +5966,26 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abrir a ⚙️ e conferir o Patch v3.44.
 
 **Commit sugerido:** `v3.44 - Pergunte ao Cloba na ficha do Toba (PRODUCT.md)`
+
+---
+
+## v3.45 — 🔮 Pergunte ao Cloba: os 24 consertos da crítica
+
+**Arquivos novos/alterados:** `Toba-Cloba.html`, `assets/cloba.js`, `assets/cloba.css`, `assets/cloba-responde.js`, `assets/cloba-especiais.js`, `assets/cloba-anota-tela.js`, `assets/toba-common.css`, `assets/toba-common.js`, `testes/cloba.test.js`, `CLAUDE.md`
+
+1. **Comparar mês ficou certo:** esse mês contra o mês passado vale sempre até o mesmo dia, não importa o jeito de perguntar. O mês inteiro aparece embaixo, só pra saber.
+2. **A conversa não some mais:** abriu um app e voltou, tá tudo lá, com rascunho e Desfazer. Quer limpar? 🧹 Começar do zero.
+3. **Resposta sem bagunça embaixo:** o catálogo de perguntas fica fechado em 🔎 Mais perguntas e abre no assunto da resposta.
+4. **Whey sem dobrar:** já tem um igual anotado? O cartão avisa antes de gravar.
+5. **Resumo sem drama:** mudança menor que 10% não conta como piorou, e ele diz o que mais mudou.
+6. **Emagrecimento sem passar pano:** se saiu bastante massa magra, ele fala quanto.
+7. **Não entendeu? O botão de copiar tá no próprio cartão.** Limpar as listas agora tem Desfazer.
+8. **Tela de chegada:** abre em ⭐ Pro dia, com as perguntas de todo dia. Sem dados, mostra por qual app começar.
+9. **Polimento:** tirou a comida sem querer, dá pra voltar; gasto diz o que já foi preenchido; dias do mapa maiores; teclado, letra grande e leitor de tela funcionam direito.
+10. **Em todos os apps:** o ‹ e o título do topo ficaram mais fáceis de acertar com o dedo, e o nome da tela cresceu um tiquinho.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** pergunta "compara meus gastos desse mês com o mês passado" e "gastei mais que mês passado?": os números têm que bater. Depois abre o Gastos pelo cartão, volta e confere se a conversa continua lá.
+
+**Commit sugerido:** `v3.45 - Pergunte ao Cloba: comparacao justa, conversa que nao some e os consertos da critica`
