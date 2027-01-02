@@ -486,7 +486,7 @@ body:not(.is-nav) .dv-skin {
 }
 
 .dv-ps small {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -622,7 +622,7 @@ body:not(.is-nav) .dv-skin {
 
 .dv-veh-pick-name {
   max-width: 100%;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -803,7 +803,7 @@ body:not(.is-nav) .dv-bubble,
   background: #0d1117;
   border: 1.5px solid #30363d;
   color: #c9d1d9;
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   line-height: 15px;
   text-align: center;
@@ -1449,7 +1449,7 @@ body.is-over .dv-route::after {
 }
 
 .dv-pl-text small {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
 }
 

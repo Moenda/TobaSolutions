@@ -37,7 +37,7 @@
   box-shadow: inset -2px -2px 0 #1a1d38, inset 2px 2px 0 #4a52a0, 0 0 0 1px #4a52a0;
   color: #fff;
   font-family: var(--rpg-px);
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.04em;
   cursor: pointer;
 }

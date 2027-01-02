@@ -162,7 +162,7 @@ i.rs-old { background: #a371f7; }
 .co-year-scroll { margin: 10px -4px 0; padding: 0 4px; overflow-x: auto; scrollbar-width: none; }
 .co-year-scroll::-webkit-scrollbar { display: none; }
 .co-year-scroll svg { display: block; cursor: pointer; }
-.co-year-scroll text { font-size: 10px; fill: var(--text-2); }
+.co-year-scroll text { font-size: 11px; fill: var(--text-2); }
 .yr-0 { fill: #262d37; }
 .yr-1 { fill: #6b3a1f; background: #6b3a1f; }
 .yr-2 { fill: #b35423; background: #b35423; }

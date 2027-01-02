@@ -737,7 +737,7 @@ function trxChartSvg(cache, kind, hrMax) {
   const s = trxSeriesFor(cache, kind);
   const W = 340;
   const H = 150;
-  const P = { l: 30, r: 8, t: 10, b: 20 };
+  const P = { l: 36, r: 8, t: 12, b: 20 };
   const dur = Math.max(s[s.length - 1][0], (cache.end - cache.start) / 1000 || 0, 60);
   const vals = s.map((p) => p[1]);
   let lo = Math.min(...vals);
@@ -789,7 +789,7 @@ function trxChartSvg(cache, kind, hrMax) {
   const ticks = [lo + (hi - lo) * 0.15, (lo + hi) / 2, hi - (hi - lo) * 0.15].map((v) => `<text x="${P.l - 4}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" class="trx-axis">${formatWorkoutNumber(v, kind === "spd" ? 1 : 0)}</text>`).join("");
   const tx = [0, 0.25, 0.5, 0.75, 1].map((f) => `<text x="${x(dur * f).toFixed(1)}" y="${H - 5}" text-anchor="${f === 0 ? "start" : f === 1 ? "end" : "middle"}" class="trx-axis">${trxClock(dur * f)}</text>`).join("");
   return `<svg viewBox="0 0 ${W} ${H}" class="trx-svg" data-kind="${kind}" data-dur="${dur}" data-l="${P.l}" data-r="${P.r}" role="img" aria-label="Gráfico de ${unit} no treino">
-      ${body}${ticks}${tx}<text x="${P.l}" y="8" class="trx-axis">${unit}</text>
+      ${body}${ticks}${tx}<text x="${P.l}" y="10" class="trx-axis">${unit}</text>
       <line class="trx-scrub" x1="0" x2="0" y1="${P.t}" y2="${H - P.b}" visibility="hidden"/>
     </svg>`;
 }
@@ -1206,7 +1206,7 @@ function trxCompareHtml(w, peers) {
     const m = TRX_METRICS[trx.cmp];
     const row = rows.find((r) => r.k === trx.cmp);
     const idx = peers.indexOf(w);
-    const list = peers.slice(Math.max(0, idx - 9), idx + 1).filter((p) => m.get(p) !== null);
+    const list = peers.slice(Math.max(0, idx - 7), idx + 1).filter((p) => m.get(p) !== null);
     const W = 320;
     const H = 130;
     const vals = list.map(m.get);

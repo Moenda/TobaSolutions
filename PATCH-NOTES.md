@@ -6056,3 +6056,24 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** Routine › 📱 Screen › Mapa de calor: desliza o dedo pro lado e vê o letreiro mudar. Depois Raio-X › 👟 Passos e faz igual nas barras.
 
 **Commit sugerido:** `v3.49 - Graficos de passar o dedo e botoes pequenos mais faceis de acertar`
+
+---
+
+## v3.50 — 🔎 Letra que dá pra ler
+
+**Arquivos novos/alterados:** `assets/toba-common.css`, os CSS dos apps (Health, Fit, Routine, Kitchen, Diet, Racing, Drive, Bank, Perfil e home), `TobaHealth/js/screen.js`, `TobaHealth/js/relogio-horas.js`, `TobaHealth/js/relogio-sono.js`, `TobaHealth/js/treino-raiox.js`, `assets/perfil-corpo.js`, `assets/toba-common.js`, `CLAUDE.md`
+
+1. **Fim da letra de bula:** rótulos, legendas e números dos gráficos que estavam minúsculos cresceram. Nos gráficos do Raio-X e do Screen a diferença é grande.
+2. **Textos apagados voltaram:** dias que já passaram no 🆓 Seu tempo livre, meses vazios da Telemetria, dias de outro mês no Calendar e a dica dentro dos campos de digitar agora dão pra ler.
+3. **Nada cortado por causa disso:** nos quadradinhos de três em linha o nome cabe inteiro, e no 🗺️ Mapa de calor os dias da semana não ficam mais pela metade.
+4. **🪟 Regularidade do sono:** linhas mais altas e horas que não encostam uma na outra.
+5. **📈 Comparação do treino:** mostra os últimos 8 em vez de 10, com a data inteira embaixo de cada um.
+6. **🗓️ Ano de treino:** o nome do mês não bate mais no do lado.
+
+O pixel art do Toba RPG e os mostradores do Toba Drive ficaram como estavam.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** abre o Raio-X › 😴 Sono e o 📱 Screen e confere as letrinhas embaixo dos gráficos. Depois o hub do Routine, nos dias que já passaram.
+
+**Commit sugerido:** `v3.50 - Letra miuda maior e textos apagados legiveis em todos os apps`

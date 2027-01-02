@@ -229,7 +229,7 @@
 }
 
 .watch-chart-label {
-  font-size: 9px;
+  font-size: 13px;
   fill: var(--muted);
   text-anchor: middle;
 }
@@ -656,7 +656,7 @@
 }
 
 .watch-an-wd-val {
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1119,7 +1119,7 @@
 }
 
 .watch-cmp-val small {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   font-weight: 600;
 }
@@ -1352,7 +1352,7 @@
 }
 
 .watch-week-val {
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   white-space: nowrap;
   height: 12px;
@@ -1382,7 +1382,7 @@
 }
 
 .watch-week-sleep {
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   color: var(--blue);
   white-space: nowrap;
   height: 12px;
@@ -1451,7 +1451,7 @@
 }
 
 .watch-trend-val small {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   color: var(--muted);
 }
 
@@ -1554,7 +1554,7 @@
 }
 
 .watch-rec-badge-text {
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -1687,7 +1687,7 @@
 }
 
 .watch-podium-date {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
 }
 
@@ -1753,7 +1753,7 @@
 }
 
 .watch-rec-streak small {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   color: var(--muted);
 }
 
@@ -1846,7 +1846,7 @@
 }
 
 .watch-rec-when small {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
 }
 
@@ -2022,7 +2022,7 @@
 }
 
 .wsl-hero-score small {
-  font-size: 0.64rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   max-width: 90px;
   line-height: 1.2;
@@ -2071,7 +2071,7 @@
   display: inline-block;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   white-space: nowrap;
   background: var(--surface-3);
@@ -2111,7 +2111,7 @@
 }
 
 .wsl-factor small {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   line-height: 1.25;
 }
@@ -2157,7 +2157,7 @@
 }
 
 .wsl-lvl {
-  font-size: 9px;
+  font-size: 12.5px;
   fill: var(--muted);
 }
 
@@ -2167,7 +2167,7 @@
 }
 
 .wsl-axis {
-  font-size: 8.5px;
+  font-size: 13px;
   fill: var(--muted);
   text-anchor: middle;
 }
@@ -2300,7 +2300,7 @@
 }
 
 .wsl-stage-note {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   margin-top: 2px;
 }
@@ -2314,7 +2314,7 @@
 }
 
 .wsl-body .kv-row small {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: var(--muted);
 }
@@ -2395,7 +2395,7 @@
 
 .wsl-details .kv-row small {
   display: block;
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: var(--muted);
 }
@@ -2445,7 +2445,7 @@
 
 .wsl-ready-part span { font-size: 0.72rem; color: var(--muted); }
 .wsl-ready-part b { font-size: 0.9rem; }
-.wsl-ready-part small { font-size: 0.66rem; color: var(--muted); }
+.wsl-ready-part small { font-size: 0.6875rem; color: var(--muted); }
 
 .wsl-ready-bar {
   display: block;
@@ -2522,7 +2522,7 @@
 .wsl-ready-kicker {
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  font-size: 0.64rem !important;
+  font-size: 0.6875rem !important;
 }
 
 .wsl-papo-lines {
@@ -2583,8 +2583,8 @@
 .wps-dot.is-miss i { background: rgba(63, 185, 80, 0.18); border-color: rgba(63, 185, 80, 0.45); }
 .wps-dot.is-future i { border-style: dashed; opacity: 0.5; }
 .wps-dot.is-sel i { box-shadow: 0 0 0 2px var(--gold-2); }
-.wps-dot span { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
-.wps-dot small { font-size: 0.64rem; color: var(--text-2); min-height: 0.8rem; }
+.wps-dot span { font-size: 0.6875rem; color: var(--muted); text-transform: uppercase; }
+.wps-dot small { font-size: 0.6875rem; color: var(--text-2); min-height: 0.8rem; }
 
 .wps-split {
   display: flex;
@@ -2672,9 +2672,9 @@
 .wnd-cal-head .watch-muted { font-size: 0.74rem; }
 .wnd-cal.is-compact .wnd-cal-head { flex-direction: column; gap: 0; }
 .wnd-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.wnd-cal-wd { font-size: 0.66rem; text-align: center; color: var(--muted); }
+.wnd-cal-wd { font-size: 0.6875rem; text-align: center; color: var(--muted); }
 .wnd-cal-cell { aspect-ratio: 1; border-radius: 6px; border: 0; padding: 2px; background: var(--surface-3); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; font: inherit; line-height: 1.05; min-width: 0; }
-.wnd-cal-cell small { font-size: 0.58rem; opacity: 0.75; }
+.wnd-cal-cell small { font-size: 0.6875rem; opacity: 0.75; }
 .wnd-cal-cell b { font-size: 0.82rem; }
 .wnd-cal-cell.is-empty { background: transparent; }
 .wnd-cal-cell.is-future { opacity: 0.35; }

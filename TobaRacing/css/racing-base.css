@@ -38,7 +38,7 @@
   padding: 1px 6px;
   border-radius: 6px;
   border: 1px solid var(--border);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.8px;
   color: var(--muted);
@@ -182,7 +182,7 @@
 
 .rc-drive-month-km small,
 .rc-drive-trip-km small {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   font-weight: 700;
 }
@@ -422,7 +422,7 @@
 }
 
 .rcx-row-value small {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
 }
 
@@ -434,7 +434,7 @@
 }
 
 .rcx-row-cmp small {
-  font-size: 0.64rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -465,6 +465,7 @@
 }
 
 .rcx-cost small {
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -608,12 +609,13 @@
   background: var(--green);
 }
 
-.rcx-bar.is-empty {
-  opacity: 0.4;
+/* Mês sem nada: apaga a barra, nunca a letra */
+.rcx-bar.is-empty .rcx-bar-track {
+  opacity: 0.45;
 }
 
 .rcx-bar-val {
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   color: var(--text-2);
   min-height: 0.8rem;
@@ -621,7 +623,7 @@
 }
 
 .rcx-bar-lbl {
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -696,7 +698,7 @@
   border-radius: 999px;
   background: var(--red);
   color: #fff;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-style: normal;
   font-weight: 800;
   line-height: 17px;
@@ -707,7 +709,7 @@
 }
 
 .rcx-tool small {
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   max-width: 100%;
   white-space: nowrap;
@@ -837,7 +839,7 @@
 
 .rcx-ach-num small {
   color: var(--muted);
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
 }
 
 .rcx-rpg-btn {

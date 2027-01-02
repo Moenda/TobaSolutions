@@ -379,7 +379,7 @@ function renderProfileYear() {
   }
   const step = 15;
   let cells = "";
-  let labels = "";
+  const labels = [];
   let lastMonth = "";
   for (let i = 0; ; i++) {
     const date = tobaAddDays(year.start, i);
@@ -387,14 +387,16 @@ function renderProfileYear() {
     const col = Math.floor(i / 7);
     const month = date.slice(5, 7);
     if (i % 7 === 0 && month !== lastMonth) {
-      if (col < 51) labels += `<text x="${col * step}" y="9">${CORPO_MONTHS[Number(month) - 1]}</text>`;
+      const last = labels[labels.length - 1];
+      if (last && col - last.col < 2) labels.pop(); // mês que só tem uma semana aqui: o nome batia no vizinho
+      if (col < 51) labels.push({ col, name: CORPO_MONTHS[Number(month) - 1] });
       lastMonth = month;
     }
     cells += `<rect x="${col * step}" y="${15 + (i % 7) * step}" width="12" height="12" rx="3" class="yr-${year.byDay[date]?.level || 0}" data-day="${date}"/>`;
   }
   box.innerHTML = `
     <div class="co-year-title"><b>${year.trained.length} ${year.trained.length === 1 ? "dia" : "dias"} de treino em um ano</b></div>
-    <div class="co-year-scroll"><svg viewBox="0 0 ${53 * step} 121" width="${53 * step}" height="121" role="img" aria-label="${year.trained.length} dias de treino no último ano" id="coYearMap">${labels}${cells}</svg></div>
+    <div class="co-year-scroll"><svg viewBox="0 0 ${53 * step} 121" width="${53 * step}" height="121" role="img" aria-label="${year.trained.length} dias de treino no último ano" id="coYearMap">${labels.map((l) => `<text x="${l.col * step}" y="9">${l.name}</text>`).join("")}${cells}</svg></div>
     <div class="co-year-key" aria-hidden="true"><span>de boa</span><i class="yr-1"></i><i class="yr-2"></i><i class="yr-3"></i><i class="yr-4"></i><span>monstro</span></div>
     <div class="co-year-day">
       <button type="button" class="round-btn" data-click="corpoDayStep" data-step="-1" aria-label="Treino anterior">‹</button>

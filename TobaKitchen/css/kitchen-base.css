@@ -621,7 +621,7 @@
 }
 
 .kt-ice-macro-l {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -658,7 +658,7 @@
 
 .kt-ice-ing-m {
   display: block;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -677,7 +677,7 @@
 }
 
 .kt-ice-chip-sub {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   margin-left: 2px;
 }
@@ -806,7 +806,7 @@
 }
 
 .kt-ice-lab-badge {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   padding: 2px 7px;
   border-radius: 999px;
   background: rgba(255, 123, 114, 0.16);
@@ -822,7 +822,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   min-width: 0;
 }

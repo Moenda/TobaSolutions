@@ -201,7 +201,7 @@
 }
 
 .rt-stat-streak small {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   color: var(--muted);
 }
 
@@ -427,7 +427,7 @@
   border-radius: 10px;
   background: var(--surface-2);
   border: 1px solid var(--border-soft);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   min-width: 0;
 }
@@ -438,14 +438,15 @@
 
 button.rt-free-day {
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   cursor: pointer;
 }
 
 .rt-free-day strong {
   color: var(--text);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
+  letter-spacing: -0.5px;
   white-space: nowrap;
 }
 
@@ -453,8 +454,16 @@ button.rt-free-day {
   border-color: var(--gold-2);
 }
 
-.rt-free-day.is-past {
-  opacity: 0.45;
+/* Dia que já foi: some a caixa e o texto fica no cinza de ler */
+.rt-free-day.is-past,
+.card .rt-free-day.is-past {
+  background: transparent;
+  border-style: dashed;
+}
+
+.rt-free-day.is-past strong {
+  color: var(--muted);
+  font-weight: 600;
 }
 
 .rt-block {
@@ -560,7 +569,7 @@ button.rt-free-day {
   margin-left: 4px;
   padding: 1px 6px;
   border-radius: 99px;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   vertical-align: middle;
   border: 1px solid currentColor;
@@ -687,7 +696,7 @@ a.rt-notice-btn {
 
 .rt-swipe-hint {
   margin: 6px 0 0;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
   text-align: center;
 }
@@ -762,7 +771,7 @@ a.rt-notice-btn {
   position: absolute;
   right: -4px;
   bottom: -4px;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-style: normal;
 }
 
@@ -784,7 +793,7 @@ a.rt-notice-btn {
 
 .rt-occ-legend {
   margin: -0.2rem 0 0.5rem;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--muted);
 }
 

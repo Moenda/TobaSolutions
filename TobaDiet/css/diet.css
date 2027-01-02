@@ -70,7 +70,7 @@
 .dt-ring line { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
 .dt-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
 .dt-ring-text b { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.dt-ring-text small { font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+.dt-ring-text small { font-size: 0.6875rem; font-weight: 600; color: var(--muted); }
 .dt-ring-text b.is-long { font-size: 1.35rem; }
 .dt-ring.is-over b { color: var(--coral); }
 .dt-big { font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
@@ -113,12 +113,12 @@
 .dt-slot-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 7px; line-height: 1.3; }
 .dt-slot-name .dt-time, .dt-plan-text .dt-time { min-width: 0; font-style: normal; font-size: 0.76rem; font-weight: 700; color: var(--meal); }
 /* montado na borda: não rouba espaço da comida */
-.dt-tag { position: absolute; top: -10px; right: 58px; padding: 1px 8px; border-radius: 99px; background: var(--meal); color: var(--bg); font-style: normal; font-size: 0.64rem; font-weight: 800; line-height: 1.5; }
+.dt-tag { position: absolute; top: -10px; right: 58px; padding: 1px 8px; border-radius: 99px; background: var(--meal); color: var(--bg); font-style: normal; font-size: 0.6875rem; font-weight: 800; line-height: 1.5; }
 .dt-slot-row .dt-slot-name small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 500; line-height: 1.35; margin-top: 1px; color: var(--text-2); }
 .dt-slot.is-now .dt-slot-name small { -webkit-line-clamp: 4; }
 .dt-slot-num { flex: 0 0 auto; text-align: right; line-height: 1.05; }
 .dt-slot-num b { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.dt-slot-num small { display: block; margin-top: 1px; font-size: 0.66rem; line-height: 1.2; font-weight: 600; color: var(--muted); }
+.dt-slot-num small { display: block; margin-top: 1px; font-size: 0.6875rem; line-height: 1.2; font-weight: 600; color: var(--muted); }
 .dt-slot:not(.is-ok):not(.is-swap):not(.is-extra) .dt-slot-num b { color: var(--muted); }
 .dt-extra-go { flex: 0 0 42px; text-align: center; font-size: 1.1rem; font-weight: 700; color: var(--meal); }
 .dt-slot.is-open .dt-extra-go { transform: rotate(90deg); }
@@ -167,7 +167,7 @@
 .dt-boss-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 0.8rem; }
 .dt-boss-days span { text-align: center; padding: 6px 0; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border-soft); font-size: 0.78rem; }
 .dt-boss-days .is-today { border-color: var(--accent); }
-.dt-boss-days small { display: block; font-size: 0.68rem; color: var(--muted); }
+.dt-boss-days small { display: block; font-size: 0.6875rem; color: var(--muted); }
 .dt-boss-how { margin-top: 1rem; }
 
 /* Plano e barras */
@@ -182,7 +182,7 @@
 .dt-turn i { font-style: normal; color: var(--muted); }
 .dt-menu-hint { margin: 0 0 0.6rem; }
 .dt-link { background: none; border: 0; padding: 6px 2px; color: var(--coral); font: inherit; font-weight: 700; cursor: pointer; }
-.dt-week-day { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; font-size: 0.68rem; }
+.dt-week-day { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; font-size: 0.6875rem; }
 button.dt-week-day { cursor: pointer; color: var(--text); padding: 6px 0; border-radius: var(--radius); }
 .dt-week-day.is-on { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
 .dt-week-day.is-on small { color: var(--text); font-weight: 700; }
@@ -193,7 +193,7 @@ button.dt-week-day { cursor: pointer; color: var(--text); padding: 6px 0; border
 .dt-item { display: flex; align-items: center; gap: 6px; }
 .dt-item .dt-food { flex: 1; min-width: 0; }
 .dt-drop { flex: 0 0 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--coral); font-size: 1rem; cursor: pointer; }
-.dt-week-day small { color: var(--muted); font-size: 0.68rem; }
+.dt-week-day small { color: var(--muted); font-size: 0.6875rem; }
 /* v3.38: u = o plano (contorno), i = o que comi (cheio, coral no que passou da meta), em = linha da meta/gasto */
 .dt-week-day > b { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dt-week-day > b.is-plan { color: var(--muted); font-weight: 600; }

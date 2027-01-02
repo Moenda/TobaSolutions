@@ -15,7 +15,7 @@
 .trx-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 0.5rem; scrollbar-width: none; }
 .trx-tabs::-webkit-scrollbar { display: none; }
 .trx-svg { width: 100%; height: auto; display: block; }
-.trx-axis { fill: var(--muted); font-size: 9px; }
+.trx-axis { fill: var(--muted); font-size: 12.5px; }
 .trx-avg-line { stroke: var(--gold-2); stroke-width: 1.5; stroke-dasharray: 4 3; }
 
 /* Hero: carga */
@@ -52,7 +52,7 @@
 .trx-zone { display: grid; grid-template-columns: minmax(0, 9.5rem) 1fr 3.6rem; align-items: center; gap: 8px; font-size: 0.8rem; }
 .trx-zone-name { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
 .trx-zone-name b { display: inline-block; margin-right: 2px; }
-.trx-zone-name small, .trx-zone-val small { color: var(--muted); font-size: 0.68rem; }
+.trx-zone-name small, .trx-zone-val small { color: var(--muted); font-size: 0.6875rem; }
 .trx-zone-bar { height: 10px; background: var(--surface-3); border-radius: 5px; overflow: hidden; }
 .trx-zone-bar span { display: block; height: 100%; border-radius: 5px; min-width: 2px; }
 .trx-zone-val { display: flex; flex-direction: column; align-items: flex-end; font-weight: 700; line-height: 1.2; }
@@ -65,7 +65,7 @@
 .trx-map-legend i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 .trx-km-pin {
   background: var(--surface); color: var(--text); border: 2px solid var(--gold-2); border-radius: 50%;
-  font-size: 10px; font-weight: 800; display: flex !important; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; display: flex !important; align-items: center; justify-content: center;
 }
 .trx-ask p { margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--text-2); }
 .trx-nomap p { margin: 0; font-size: 0.84rem; line-height: 1.45; color: var(--text-2); }
@@ -126,7 +126,7 @@ button.trx-cmp-row { cursor: pointer; }
 .trx-cmp-row.is-bad .trx-cmp-tag { color: var(--coral); }
 .trx-cmp-chart { border-top: 1px solid var(--border-soft); padding-top: 0.6rem; }
 .trx-cmp-chart-title { font-weight: 800; font-size: 0.84rem; margin-bottom: 0.3rem; }
-.trx-cmp-num { fill: var(--muted); font-size: 8.5px; font-weight: 700; }
+.trx-cmp-num { fill: var(--muted); font-size: 12.5px; font-weight: 700; }
 .trx-cmp-num.is-me { fill: var(--gold-2); font-weight: 800; }
 .trx-cmp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 0.35rem; font-size: 0.72rem; color: var(--muted); }
 .trx-cmp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; background: #30363d; }
@@ -157,7 +157,7 @@ button.trx-cmp-row { cursor: pointer; }
 .trx-auto-toggle.is-on, .trx-auto-chip.is-on { border-style: solid; color: var(--text-2); }
 .trx-auto-chip { margin-top: 0.6rem; }
 .trx-auto-tag {
-  display: inline-block; font-size: 0.68rem; font-weight: 800; color: var(--muted); border: 1px solid var(--border);
+  display: inline-block; font-size: 0.6875rem; font-weight: 800; color: var(--muted); border: 1px solid var(--border);
   border-radius: 999px; padding: 1px 6px; margin-left: 4px; vertical-align: middle;
 }
 

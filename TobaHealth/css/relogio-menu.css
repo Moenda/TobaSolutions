@@ -49,7 +49,7 @@
 .wm-bar { width: 100%; height: 3px; border-radius: 3px; }
 .wm-bar { background: color-mix(in srgb, var(--wm) 20%, transparent); }
 .wm-bar i { display: block; height: 100%; border-radius: 3px; background: var(--wm); }
-.wm-val small { font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+.wm-val small { font-size: 0.6875rem; font-weight: 600; color: var(--muted); }
 .wm-tile.is-on .wm-val small { color: var(--text-2); }
 .wm-tile.is-none .wm-val { color: var(--muted); }
 

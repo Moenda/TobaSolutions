@@ -253,7 +253,7 @@ function wslTicks(s, inBed) {
   const out = [];
   for (let t = first.getTime() + 3600000; t < Number(s.end) - 15 * 60000; t += 3600000) {
     const off = (t - Number(s.start)) / 60000;
-    if (off < 40 || off > inBed - 40) continue;
+    if (off < inBed * 0.17 || off > inBed * 0.83) continue; // não encosta na hora de deitar/acordar
     const h = new Date(t).getHours();
     if (step === 120 && h % 2) continue;
     out.push({ off, label: `${String(h).padStart(2, "0")}h` });
@@ -528,7 +528,7 @@ function wslWindow(dates, hiDate) {
   if (nights.length < 3) return "";
   const goal = watchGoals().sleepMin;
   const AX0 = 20 * 60, AX1 = 38 * 60; // 20:00 até 14:00 do dia seguinte
-  const W = 340, padL = 44, rowH = 13, H = dates.length * rowH + 16;
+  const W = 340, padL = 50, rowH = 15, H = dates.length * rowH + 16;
   const xm = (m) => padL + ((Math.max(AX0, Math.min(AX1, m)) - AX0) / (AX1 - AX0)) * (W - padL - 4);
   const clk = (ms) => { const d = new Date(ms); let m = d.getHours() * 60 + d.getMinutes(); if (m < 12 * 60) m += 1440; return m; };
   const bedAvg = nights.reduce((a, x) => a + clk(x.s.start), 0) / nights.length;
@@ -537,7 +537,7 @@ function wslWindow(dates, hiDate) {
     const s0 = wslNight(date);
     const s = s0 && wslTimed(s0) ? s0 : null;
     const yy = i * rowH + 2;
-    const lbl = `<text x="0" y="${yy + 9}" class="wsl-lvl${date === hiDate ? " is-hi" : ""}">${escapeHtml(watchWeekday(date))} ${date.slice(8, 10)}</text>`;
+    const lbl = `<text x="0" y="${yy + 11}" class="wsl-lvl${date === hiDate ? " is-hi" : ""}">${escapeHtml(watchWeekday(date))} ${date.slice(8, 10)}</text>`;
     if (!s) return lbl;
     const bar = `<rect x="${xm(clk(s.start)).toFixed(1)}" y="${yy + 2}" width="${Math.max(2, xm(clk(s.end)) - xm(clk(s.start))).toFixed(1)}" height="${rowH - 5}" rx="3" class="${s.min >= goal ? "wsl-win-gold" : "wsl-win-bar"}${date === hiDate ? " is-hi" : ""}" />`;
     const naps = (Array.isArray(s.naps) ? s.naps : []).map((n) => `<rect x="${xm(clk(n.start)).toFixed(1)}" y="${yy + 4}" width="${Math.max(2, xm(clk(n.end)) - xm(clk(n.start))).toFixed(1)}" height="${rowH - 9}" rx="2" class="wsl-win-nap" />`).join("");

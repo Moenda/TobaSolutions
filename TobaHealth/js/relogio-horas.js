@@ -328,12 +328,12 @@ function wxHeatmap(valuesOf, date, opts = {}) {
   const max = Math.max(...flat, opts.min || 1);
   const order = [1, 2, 3, 4, 5, 6, 0];
   const cols = 24 - from;
-  const W = 340, lw = 28, top = 4, ch = 17, cw = (W - lw) / cols;
+  const W = 340, lw = 30, top = 4, ch = 17, cw = (W - lw) / cols;
   const H = top + ch * 7 + 16;
   const fmt = opts.fmt || ((v) => watchInt(v));
   let cells = "";
   order.forEach((wd, r) => {
-    cells += `<text x="0" y="${(top + r * ch + ch * 0.7).toFixed(1)}" class="wsl-axis">${WX_WEEKDAYS[wd]}</text>`;
+    cells += `<text x="0" y="${(top + r * ch + ch * 0.7).toFixed(1)}" class="wsl-axis" style="text-anchor:start">${WX_WEEKDAYS[wd]}</text>`;
     for (let h = from; h < 24; h++) {
       const v = avg[wd][h];
       const x = lw + (h - from) * cw;

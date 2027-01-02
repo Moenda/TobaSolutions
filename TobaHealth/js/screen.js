@@ -270,14 +270,14 @@ function scrHeat(date, mode, weeks = 8, onlyPkg = "") {
   const avg = sum.map((row, wd) => row.map((s) => (cnt[wd] ? toUnit(s / cnt[wd]) : null)));
   const flat = avg.flat().filter((v) => v !== null);
   const max = Math.max(...flat, mode === "u" ? 1 : 3);
-  const W = 340, lw = 26, top = 4, ch = 17, cw = (W - lw) / 24;
+  const W = 340, lw = 30, top = 4, ch = 17, cw = (W - lw) / 24;
   const H = top + ch * 7 + 16;
   const fmt = (v) => (mode === "u" ? `${scrInt(v)} desbloqueio${Math.round(v) === 1 ? "" : "s"}` : `${scrDur(v)} de tela`);
   const color = mode === "u" ? "var(--gold-2)" : "var(--scr)";
   let cells = "";
   const selWd = new Date(`${date}T12:00:00`).getDay();
   SCR_ORDER.forEach((wd, r) => {
-    cells += `<text x="0" y="${(top + r * ch + ch * 0.7).toFixed(1)}" class="wsl-axis${wd === selWd ? " is-hi" : ""}">${SCR_WD[wd]}</text>`;
+    cells += `<text x="0" y="${(top + r * ch + ch * 0.7).toFixed(1)}" class="wsl-axis${wd === selWd ? " is-hi" : ""}" style="text-anchor:start">${SCR_WD[wd]}</text>`;
     for (let h = 0; h < 24; h++) {
       const v = avg[wd][h];
       const x = lw + h * cw;

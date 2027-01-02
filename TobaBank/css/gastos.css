@@ -790,7 +790,7 @@
 }
 
 .expense-filter-stat-label {
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: var(--muted);
   text-transform: uppercase;
@@ -799,7 +799,7 @@
 }
 
 .expense-filter-stat-note {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   line-height: 1.3;
   color: var(--muted);
 }

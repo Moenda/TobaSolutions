@@ -5,14 +5,9 @@
   --accent: var(--gold-2);
 }
 
-/* v2.74: 100% ou mais cabe dentro do anel; rótulo inteiro nos 3 por linha; chip ligado no dourado */
+/* v2.74: 100% ou mais cabe dentro do anel; chip ligado no dourado */
 .wsl-ring-num {
   font-size: 0.95rem;
-}
-
-.card .toba-stats.is-3 .toba-stat-label {
-  font-size: 0.6rem;
-  letter-spacing: 0;
 }
 
 .chip-btn.is-on {

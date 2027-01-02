@@ -34,7 +34,7 @@
 .wdt-habit.is-focus .wdt-habit-name { font-weight: 800; }
 .wdt-habit-name { white-space: nowrap; }
 .wdt-habit-val { text-align: right; line-height: 1.2; }
-.wdt-habit-val small { display: block; font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+.wdt-habit-val small { display: block; font-size: 0.6875rem; color: var(--muted); white-space: nowrap; }
 .wdt-habit.is-good .wdt-track i { background: var(--green); }
 .wdt-habit.is-mid .wdt-track i { background: var(--gold-2); }
 .wdt-habit.is-bad .wdt-track i { background: var(--coral); }
@@ -71,7 +71,7 @@
 .wdt-ate { background: var(--gold-2); }
 .wdt-spent { background: var(--coral); opacity: 0.55; }
 .wdt-ate.is-part { background: repeating-linear-gradient(45deg, var(--gold-2) 0 3px, transparent 3px 6px); }
-.wdt-week-p { height: 13px; font-size: 0.62rem; color: var(--blue); white-space: nowrap; }
+.wdt-week-p { height: 13px; font-size: 0.6875rem; color: var(--blue); white-space: nowrap; }
 
 .wdt-need { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 0.82rem; color: var(--text-2); }
 .wdt-need + .wdt-need { border-top: 1px solid var(--border-soft); }
