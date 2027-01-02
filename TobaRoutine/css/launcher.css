@@ -1,10 +1,10 @@
 /* Toba Routine · 🏠 Toba Launcher (v2.82) */
-#launcherBody { display: grid; gap: 0.9rem; }
-#launcherBody .card { margin: 0; }
-#launcherBody .card-title { margin-bottom: 0.7rem; }
-#launcherBody .btn { margin-top: 0; }
-#launcherBody p { margin: 0 0 0.8rem; font-size: 0.9rem; line-height: 1.5; color: var(--text-2); }
-#launcherBody p:last-child { margin-bottom: 0; }
+.ln-stack { display: grid; gap: 0.9rem; }
+.ln-stack .card { margin: 0; }
+.ln-stack .card-title { margin-bottom: 0.7rem; }
+.ln-stack .btn { margin-top: 0; }
+.ln-stack p { margin: 0 0 0.8rem; font-size: 0.9rem; line-height: 1.5; color: var(--text-2); }
+.ln-stack p:last-child { margin-bottom: 0; }
 .ln-top { text-align: center; background: radial-gradient(circle at 85% 0%, #2f8270 0%, #06232b 70%); }
 .ln-top b { display: block; margin-bottom: 0.3rem; font-size: 1.35rem; }
 .ln-actions { display: grid; gap: 8px; }
@@ -23,23 +23,22 @@
 .ln-help p { margin: 3px 0 0; color: var(--text-2); line-height: 1.45; }
 
 /* v2.89: ajustes nas linhas da cara do Toba (.toba-row) */
-#launcherBody .toba-row { margin-bottom: 7px; }
-#launcherBody .toba-row:last-child { margin-bottom: 0; }
+.ln-stack .toba-row { margin-bottom: 7px; }
+.ln-stack .toba-row:last-child { margin-bottom: 0; }
 .ln-chips + .toba-row { margin-top: 12px; }
 .toba-row + .btn { margin-top: 3px; }
-#launcherBody .ln-gap { margin: 0.8rem 0; }
-.ln-pals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
-.ln-pal { display: flex; align-items: flex-end; justify-content: center; height: 92px; padding: 0 2px 8px; border: 2px solid transparent; border-radius: 14px; color: #fff; font-family: inherit; font-size: 0.76rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.ln-stack .ln-gap { margin: 0.8rem 0; }
+.ln-pal { display: flex; align-items: flex-end; justify-content: center; min-width: 0; min-height: 44px; padding: 0 2px 7px; border: 2px solid transparent; border-radius: 14px; color: #fff; font-family: inherit; font-size: 0.76rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
 .ln-pal.is-on { border-color: var(--green); }
-.ln-pal-floresta { background: radial-gradient(circle at 75% 22%, #ddd3a2 0 9%, transparent 10%), linear-gradient(#06232b, #2f8270 62%, #17504c 63%, #06262a); }
-.ln-pal-aurora { background: radial-gradient(circle at 75% 22%, #e4d3fa 0 9%, transparent 10%), linear-gradient(#120b33, #6a4bb0 62%, #33256a 63%, #120c2e); }
-.ln-pal-oceano { background: radial-gradient(circle at 75% 22%, #d8f0f8 0 9%, transparent 10%), linear-gradient(#062040, #2f86b0 62%, #14466a 63%, #061c33); }
-.ln-pal-brasa { background: radial-gradient(circle at 75% 22%, #ffe6be 0 9%, transparent 10%), linear-gradient(#3a1a14, #c0703a 62%, #56291e 63%, #20100d); }
-.ln-pal-meu { grid-column: 1 / -1; height: 46px; align-items: center; padding: 0; background: var(--surface-2); color: var(--text); }
+.ln-pal-floresta { background: radial-gradient(circle at var(--mx, 75%) var(--my, 22%), #ddd3a2 0 var(--ms, 9%), transparent calc(var(--ms, 9%) + 1%)), linear-gradient(#06232b, #2f8270 62%, #17504c 63%, #06262a); }
+.ln-pal-aurora { background: radial-gradient(circle at var(--mx, 75%) var(--my, 22%), #e4d3fa 0 var(--ms, 9%), transparent calc(var(--ms, 9%) + 1%)), linear-gradient(#120b33, #6a4bb0 62%, #33256a 63%, #120c2e); }
+.ln-pal-oceano { background: radial-gradient(circle at var(--mx, 75%) var(--my, 22%), #d8f0f8 0 var(--ms, 9%), transparent calc(var(--ms, 9%) + 1%)), linear-gradient(#062040, #2f86b0 62%, #14466a 63%, #061c33); }
+.ln-pal-brasa { background: radial-gradient(circle at var(--mx, 75%) var(--my, 22%), #ffe6be 0 var(--ms, 9%), transparent calc(var(--ms, 9%) + 1%)), linear-gradient(#3a1a14, #c0703a 62%, #56291e 63%, #20100d); }
+.ln-pal-meu { background: radial-gradient(circle at 20% 15%, #55607a, transparent 55%), radial-gradient(circle at 85% 70%, #3f5a52, transparent 55%), #232a36; }
 .ln-hint { margin: 0 0 0.7rem; font-size: 0.85rem; color: var(--text-2); }
 .ln-app { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
 .ln-app label { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
-.ln-app label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ln-app label > span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* v3.05: os 3 quadrados de baixo da tela inicial */
 .ln-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 12px; }
@@ -47,5 +46,58 @@
 .ln-slot span { font-size: 1.4rem; line-height: 1; }
 .ln-slot.is-on { border-color: var(--green); }
 
-/* v3.27: 🍄 Cogumelos (só no APK 4.6 em diante) ocupa a linha toda */
-.ln-pal-cogumelos { grid-column: 1 / -1; height: 132px; font-size: 0.9rem; text-shadow: 0 1px 6px #000; background: linear-gradient(transparent 55%, rgba(0, 0, 0, 0.65)), url("../../icons/cena-cogumelos.webp") center / cover; }
+/* v3.27: 🍄 Cogumelos (só no APK 4.6 em diante) */
+.ln-pal-cogumelos { background: linear-gradient(transparent 55%, rgba(0, 0, 0, 0.65)), url("../../icons/cena-cogumelos.webp") center / cover; }
+
+/* v3.47: o espelho do celular. Mostra na hora o que cada ajuste muda */
+.ln-stack:empty { display: none; }
+#launcherTop, #launcherTabs { margin-bottom: 0.9rem; }
+#launcherEnd { margin-top: 0.9rem; }
+.ln-look { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 12px; }
+.ln-look .ln-pals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(44px, 1fr); gap: 7px; }
+.ln-pals .ln-pal-meu { grid-column: 1 / -1; }
+.ln-pals .ln-pal-cogumelos { grid-column: 1 / -1; grid-row: span 2; }
+.ln-pal { text-shadow: 0 1px 5px #000; }
+.ln-mirror { --mx: 84%; --my: 11%; --ms: 4%; position: relative; display: flex; flex-direction: column; gap: 6px; height: 344px; padding: 20px 10px 10px; overflow: hidden; border: 3px solid #39424e; border-radius: 24px; color: #fff; font-size: 0.6rem; line-height: 1.2; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
+.ln-mirror.ln-pal-cogumelos { background: linear-gradient(rgba(4, 10, 24, 0.72), rgba(4, 10, 24, 0.35) 45%, rgba(4, 10, 24, 0.5)), url("../../icons/cena-cogumelos.webp") 62% center / cover; }
+.ln-mirror::before { content: ""; position: absolute; top: 7px; left: 50%; width: 7px; height: 7px; margin-left: -3px; border-radius: 50%; background: #05070a; }
+.ln-mirror u { text-decoration: none; }
+.ln-m-clock { font-size: 1.9rem; font-weight: 300; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ln-m-line { display: flex; gap: 8px; min-height: 11px; white-space: nowrap; }
+.ln-m-weather { display: flex; justify-content: space-between; }
+.ln-m-weather u { display: grid; justify-items: center; gap: 1px; }
+.ln-m-weather b { font-size: 0.8rem; }
+.ln-m-card, .ln-m-media, .ln-m-foot u, .ln-m-dock { background: rgba(10, 16, 22, 0.55); border: 1px solid rgba(255, 255, 255, 0.16); }
+.ln-m-card { display: grid; gap: 5px; padding: 7px 8px; border-radius: 10px; }
+.ln-m-card u { width: 62%; height: 4px; border-radius: 4px; background: var(--c-coral); }
+.ln-m-media { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 9px; }
+.ln-m-media u { flex: 1; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--c-rosa) 45%, rgba(255, 255, 255, 0.3) 45%); }
+.ln-m-apps { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; overflow: hidden; }
+.ln-m-apps > span { display: flex; align-items: center; gap: 6px; font-size: 0.68rem; font-weight: 600; white-space: nowrap; }
+.ln-m-apps em { display: grid; place-items: center; min-width: 12px; height: 12px; border-radius: 6px; background: var(--c-verde); color: #06130a; font-size: 0.52rem; font-style: normal; text-shadow: none; }
+.ln-ico { flex: 0 0 auto; display: grid; place-items: center; width: 17px; height: 17px; overflow: hidden; border-radius: 5px; background: color-mix(in srgb, var(--rc) 75%, #10161d); color: #fff; font-size: 0.58rem; font-style: normal; font-weight: 800; }
+.ln-ico img { width: 100%; height: 100%; display: block; }
+.ln-mirror.is-gray .ln-ico { filter: grayscale(1); }
+.ln-m-base { display: flex; align-items: flex-end; gap: 5px; margin-top: auto; }
+.ln-m-foot { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.ln-m-foot u { display: grid; place-items: center; height: 29px; border-radius: 9px; font-size: 0.85rem; }
+.ln-m-dock { display: grid; gap: 3px; margin-left: auto; padding: 3px; border-radius: 16px; }
+.ln-m-dock > span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); font-size: 0.8rem; }
+.is-fresh { animation: ln-fresh 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes ln-fresh { from { transform: scale(0.8); opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .is-fresh { animation: none; } }
+
+.ln-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.ln-part { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 46px; padding: 0 9px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text-2); font: inherit; font-size: 0.8rem; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
+.ln-part span { font-size: 1.05rem; filter: grayscale(1); opacity: 0.7; }
+.ln-part.is-on { color: var(--text); border-color: color-mix(in srgb, var(--rc) 65%, transparent); background: color-mix(in srgb, var(--rc) 20%, var(--surface-2)); }
+.ln-part.is-on span { filter: none; opacity: 1; }
+.ln-part:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ln-part:active { transform: scale(0.97); }
+.ln-stack .ln-said { min-height: 2.9em; margin: 10px 0 0; font-size: 0.82rem; line-height: 1.45; }
+.ln-sub { margin: 6px 0 8px; font-size: 0.82rem; font-weight: 600; color: var(--text-2); }
+.ln-stack .ln-slots { margin-bottom: 0; }
+.ln-stack .ln-note { margin: 0; font-size: 0.82rem; }
+.ln-app .ln-ico { width: 30px; height: 30px; border-radius: 9px; font-size: 0.9rem; }
+.ln-app label small { display: block; font-size: 0.75rem; color: var(--c-ouro); }
+.ln-app .toba-icon-btn { width: 44px; height: 44px; font-size: 1.1rem; font-weight: 700; }

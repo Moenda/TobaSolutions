@@ -260,7 +260,7 @@ function renderWakeLog() {
     const g = WAKE_GAMES.find((k) => k.id === x.game) || { icon: "⏰" }, m = wakeTook(x), color = x.missed ? "var(--c-coral)" : m <= 5 ? "var(--c-verde)" : m <= 15 ? "var(--c-ouro)" : "var(--c-laranja)";
     return `<div class="toba-row is-lit" style="--rc:${color}"><span class="toba-row-icon" aria-hidden="true">${x.missed ? "😴" : g.icon}</span>
       <span class="toba-row-body"><span class="toba-row-name">${isoToBrDate(toIsoDate(new Date(x.at))).slice(0, 5)} <em>${wakeMs(x.at)}</em></span><span class="toba-row-sub">${x.missed ? "Passou batido" : x.snoozes ? `${x.snoozes} ${x.snoozes === 1 ? "soneca" : "sonecas"}` : "Sem soneca"}</span><span class="wk-bar"><i style="width:${x.missed ? 100 : Math.max(4, (m / top) * 100)}%"></i></span></span>
-      <span class="toba-row-num"><b>${x.missed ? "--" : m}</b><small>min</small></span></div>`;
+      <span class="toba-row-num">${x.missed ? "<b aria-label=\"não levantou\">✕</b>" : `<b>${m}</b><small>min</small>`}</span></div>`;
   }).join("")}</div>`;
 }
 

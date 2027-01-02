@@ -31,7 +31,14 @@
         <button type="button" class="toba-icon-btn toba-gear" data-click="openSettings" aria-label="Configurações">⚙️</button>
       </div>
     </header>
-    <div id="launcherBody"></div>
+    <div id="launcherTop" class="ln-stack"></div>
+    <nav class="tab-nav" id="launcherTabs" aria-label="Partes do Launcher" hidden>
+      <button type="button" class="tab-btn" data-click="launcherTab" data-tab="tela">🎨 Tela</button>
+      <button type="button" class="tab-btn" data-click="launcherTab" data-tab="apps">📱 Apps</button>
+      <button type="button" class="tab-btn" data-click="launcherTab" data-tab="noite">🌙 Noite</button>
+    </nav>
+    <div id="launcherBody" class="ln-stack"></div>
+    <div id="launcherEnd" class="ln-stack"></div>
   </div>
 
   <div class="toba-modal" id="launcherHelp">

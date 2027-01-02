@@ -111,35 +111,97 @@ function launcherNightHtml(cfg) {
     <label>Acordar<input type="time" class="form-control" value="${escapeHtml(cfg.wake)}" data-change="launcherHour" data-k="wake" /></label></div>`;
 }
 
-function launcherLookHtml(cfg) {
-  const mine = cfg.bg === "meu";
-  return `<section class="card"><div class="card-title">🎨 Visual</div>
-    <div class="ln-pals">${[...(launcherIs46() ? [["cogumelos", "🍄 Cogumelos"]] : []), ...LAUNCHER_PALS].map(([id, name]) => `<button type="button" class="ln-pal ln-pal-${id}${!mine && cfg.pal === id ? " is-on" : ""}" aria-pressed="${!mine && cfg.pal === id}" data-click="launcherPal" data-v="${id}"><span>${name}</span></button>`).join("")}
-      <button type="button" class="ln-pal ln-pal-meu${mine ? " is-on" : ""}" aria-pressed="${mine}" data-click="launcherPal" data-v="meu"><span>🖼️ Meu papel de parede</span></button></div>
-    ${mine ? `<p class="ln-gap">Fica o papel de parede do teu celular, com um véu escuro pra ler bem.</p>` : launcherSwitch("lock", "🔒", "Tela de bloqueio junto", "Mesma cena, mudando com a hora.")}
-    ${launcherSwitch("gray", "🩶", "Ícones sem cor", "Colorido chama o dedo. Cinza não.")}</section>`;
+/* ---------------- 🎨 Tela: o espelho do celular (v3.47) ---------------- */
+
+// O que dá pra ligar na tela inicial: [chave, emoji, nome, o que faz]. Só entra o que o APK entende
+function launcherParts(cfg) {
+  const own = (key, ...rest) => (key in cfg ? [[key, ...rest]] : []);
+  const day = cfg.clean ? [] : [
+    launcherIs48() ? ["card", "💬", "Cartão do Cloba", "Eu falo do teu dia e mostro a próxima coisa."] : ["card", "🍴", "Cartão da vez", "A refeição ou tarefa da hora."],
+    ["foot", "📌", "Quadrados", launcherState.tiles ? "Os três são teus. Toca neles aqui embaixo pra trocar." : "Tarefas, plantas e Boss da Dieta."],
+  ];
+  return [
+    ...own("clean", "🧹", "Tela limpa", "De dia, só relógio, apps e o Cloba."),
+    ...day,
+    ...own("weather", "🌦️", "Clima", cfg.clean ? "A próxima hora numa linha." : "Hoje e amanhã: 7h, 12h, 16h e 20h."),
+    ["alarm", "⏰", "Despertador", "A hora do Tobarme embaixo do relógio."],
+    ["events", "📅", "Evento", "O que vem no Toba Calendar."],
+    ["media", "🎵", "Música", "Pausa e pula sem abrir o app."],
+    ...own("badges", "✉️", "Mensagens", "Quantas tem, do lado do app."),
+    ...(cfg.clean ? [] : [["toba", "🏰", "Botão do Toba", launcherIs47() ? "Mais atalhos, embaixo do Cloba." : "Mais atalhos, no fim da fileira de baixo."]]),
+    ["cloba", "🤖", "Botão do Cloba", "Um toque e a gente conversa."],
+    ["gray", "🩶", "Ícones sem cor", "Colorido chama o dedo. Cinza não."],
+  ];
 }
 
-function launcherMoreHtml(cfg) {
+// Ícone de verdade do app, se o 📱 Toba Screen já trouxe; senão a primeira letra
+let launcherIcons = null;
+function launcherAppIcon(a) {
+  if (!launcherIcons) {
+    try { launcherIcons = JSON.parse(localStorage.getItem("toba_screen_icons")) || {}; } catch (err) { launcherIcons = {}; }
+  }
+  const src = launcherIcons[a.pkg];
+  return `<i class="ln-ico" style="--rc:${tobaColorOf(a.pkg)}" aria-hidden="true">${/^data:image\/png;base64,[\w+/=]+$/.test(src || "") ? `<img src="${src}" alt="" />` : escapeHtml([...a.name][0] || "?")}</i>`;
+}
+
+let launcherFresh = ""; // parte que acabou de ligar: aparece com um pulinho
+
+// Desenho da tela inicial com o que tá ligado agora, na mesma ordem do HomeActivity. As horas e os textos são de exemplo
+function launcherMirrorHtml(cfg) {
+  const has = (key) => cfg[key] && !(cfg.clean && ["card", "foot", "toba"].includes(key));
+  const part = (key, html) => (has(key) ? `<span class="ln-m-${key}${launcherFresh === key ? " is-fresh" : ""}">${html}</span>` : "");
+  const apps = launcherAppList();
+  const favs = launcherFavList().map((k) => apps.find((a) => a.key === k)).filter(Boolean).slice(0, 5);
+  const now = new Date();
+  const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const tiles = launcherState.tiles && cfg.slots ? cfg.slots.map((id) => launcherState.tiles.find((t) => t.id === id)).filter(Boolean).map((t) => t.emoji) : ["📌", "🌱", "👹"];
+  return `<div class="ln-mirror ln-pal-${cfg.bg === "meu" ? "meu" : cfg.pal}${cfg.gray ? " is-gray" : ""}" role="img" aria-label="Como a tua tela inicial fica">
+    <span class="ln-m-clock">${time}</span>
+    <span class="ln-m-line">${part("alarm", `⏰ ${escapeHtml(launcherHours(cfg).wake)}`)}${part("events", "📅 Evento")}</span>
+    ${part("weather", cfg.clean ? "🌤️ 24°" : ["🌤️", "☀️", "⛅", "🌧️"].map((e, i) => `<u>${[7, 12, 16, 20][i]}h<b>${e}</b></u>`).join(""))}
+    ${part("card", launcherIs48() ? "<b>Bora beber água, pai?</b><u></u>" : "<b>Almoço</b><u></u>")}
+    ${part("media", "🎵<u></u><b>❚❚</b>")}
+    <span class="ln-m-apps">${favs.map((a, i) => `<span>${launcherAppIcon(a)}${escapeHtml(a.name)}${i === 0 && cfg.badges ? "<em>3</em>" : ""}</span>`).join("") || "<span>Sem app ainda</span>"}</span>
+    ${has("foot") || has("cloba") || has("toba") ? `<span class="ln-m-base">${part("foot", tiles.map((e) => `<u>${e}</u>`).join(""))}${has("cloba") || has("toba") ? `<span class="ln-m-dock">${part("cloba", "🤖")}${part("toba", "🏰")}</span>` : ""}</span>` : ""}
+  </div>`;
+}
+
+function launcherLookHtml(cfg) {
+  const mine = cfg.bg === "meu";
+  const scene = (id, name) => { const on = id === "meu" ? mine : !mine && cfg.pal === id; return `<button type="button" class="ln-pal ln-pal-${id}${on ? " is-on" : ""}" aria-pressed="${on}" data-click="launcherPal" data-v="${id}"><span>${name}</span></button>`; };
+  const parts = launcherParts(cfg);
+  const said = parts.find(([key]) => key === launcherSaid);
+  return `<section class="card ln-look">${launcherMirrorHtml(cfg)}
+      <div class="ln-pals">${launcherIs46() ? scene("cogumelos", "Cogumelos") : ""}${LAUNCHER_PALS.map(([id, name]) => scene(id, name)).join("")}${scene("meu", "🖼️ Meu papel de parede")}</div></section>
+    <section class="card"><div class="card-title">👆 Toca e olha mudar</div>
+      <div class="ln-parts">${parts.map(([key, icon, name]) => `<button type="button" class="ln-part${cfg[key] ? " is-on" : ""}" style="--rc:${LAUNCHER_COLORS[key]}" aria-pressed="${Boolean(cfg[key])}" data-click="launcherPart" data-k="${key}"><span aria-hidden="true">${icon}</span>${name}</button>`).join("")}</div>
+      <p class="ln-said" role="status">${said ? `<b>${said[2]}:</b> ${said[3]}` : "Aceso aparece na tela inicial. Apagado, não."}</p>
+      ${cfg.foot && !cfg.clean && launcherState.tiles ? `<div class="ln-sub">Os teus três quadrados</div>${launcherSlotsHtml(cfg)}` : ""}</section>
+    ${mine ? `<p class="ln-note">Fica o papel de parede do teu celular, com um véu escuro pra ler bem.</p>` : `<section class="card">${launcherSwitch("lock", "🔒", "Tela de bloqueio junto", "Mesma cena, mudando com a hora.")}</section>`}`;
+}
+let launcherSaid = ""; // última parte tocada: a explicação dela fica embaixo
+
+function launcherAppsHtml(cfg) {
   const apps = launcherAppList();
   const favs = launcherFavList().filter((k) => apps.some((a) => a.key === k));
-  return `${launcherLookHtml(cfg)}
-    <section class="card"><div class="card-title">📱 Apps</div>
+  return `<section class="card"><div class="card-title">📱 Na lista e na tela</div>
       ${launcherLink("favs", "⭐", "Na tela inicial", "Quais aparecem e em que ordem.", favs.length)}
       ${launcherLink("hidden", "🙈", "Escondidos", "Somem da lista. A busca ainda acha.", apps.filter((a) => a.hidden).length)}
-      ${launcherSwitch("byUse", "🔝", "Mais usados primeiro", "Em cada letra, o que tu mais abre vem antes.")}</section>
-    <section class="card"><div class="card-title">🏠 O que aparece</div>
-      ${launcherIs46() ? launcherSwitch("clean", "🧹", "Tela limpa", "De dia, só relógio, apps e o Cloba.") : ""}
-      ${cfg.clean ? "" : `${launcherIs48() ? launcherSwitch("card", "💬", "Cartão do Cloba", "Eu falo do teu dia e mostro a próxima coisa.") : launcherSwitch("card", "🍴", "Cartão da vez", "A refeição ou tarefa da hora.")}`}
-      ${launcherIs47() ? launcherSwitch("weather", "🌦️", "Clima", cfg.clean ? "A próxima hora numa linha." : "Hoje e amanhã: 7h, 12h, 16h e 20h.") : ""}
-      ${cfg.clean ? "" : `${launcherSwitch("foot", "📌", "Quadrados de baixo", launcherState.tiles ? "Os três são teus: escolhe aqui." : "Tarefas, plantas e Boss da Dieta.")}
-      ${cfg.foot && launcherState.tiles ? launcherSlotsHtml(cfg) : ""}`}
-      ${launcherSwitch("alarm", "⏰", "Despertador", "A hora do Tobarme embaixo do relógio.")}
-      ${launcherSwitch("events", "📅", "Próximo evento", "O que vem no Toba Calendar.")}
-      ${launcherSwitch("media", "🎵", "Música tocando", "Pausa e pula sem abrir o app.")}
-      ${"badges" in cfg ? launcherSwitch("badges", "💬", "Mensagens novas", "Quantas tem, do lado do app.") : ""}
-      ${cfg.clean ? "" : launcherSwitch("toba", "🏰", "Botão do Toba", launcherIs47() ? "Mais atalhos, embaixo do Cloba." : "Mais atalhos, no fim da fileira de baixo.")}
-      ${launcherSwitch("cloba", "🤖", "Botão do Cloba", "Um toque e a gente conversa.")}</section>`;
+      ${launcherSwitch("byUse", "🔝", "Mais usados primeiro", "Em cada letra, o que tu mais abre.")}</section>
+    ${launcherIs48() ? launcherTalkHtml(cfg) : ""}${cfg.talk ? "" : launcherBrakeHtml(cfg)}`;
+}
+
+function launcherBrakeHtml(cfg) {
+  return `<section class="card"><div class="card-title">✋ Freio</div>
+      <p>Quantos segundos o app que suga espera antes de abrir?</p>
+      <div class="ln-chips">${[5, 10, 20].map((n) => `<button type="button" class="chip-btn${n === cfg.sec ? " is-on" : ""}" aria-pressed="${n === cfg.sec}" data-click="launcherSec" data-v="${n}">${n} s</button>`).join("")}</div>
+      ${launcherIs44() ? launcherLink("drain", "🧲", "Apps com freio", "Quem te suga e quem tá liberado.", launcherAppList().filter((a) => a.drain).length)
+    : `<p class="ln-gap">Pra escolher quais apps têm freio, segura o app na lista do launcher.</p>`}</section>`;
+}
+
+function launcherNightCard(cfg) {
+  return `<section class="card"><div class="card-title">🌙 Modo noite</div>${launcherNightHtml(cfg)}</section>
+    ${launcherIs44() && cfg.talk ? `<section class="card">${launcherLink("drain", "💤", "Dormem de noite", "Somem da tela na hora de dormir.", launcherAppList().filter((a) => a.drain).length)}</section>` : ""}`;
 }
 
 // Os 3 quadrados de baixo, na ordem da tela. A lista do que cabe vem do APK (4.5 em diante)
@@ -164,8 +226,7 @@ function launcherTalkHtml(cfg) {
   return `<section class="card"><div class="card-title">💬 Quando tu abre um app que vicia</div>
     <div class="ln-chips">${[["1", "Eu te aviso"], ["0", "Espera antes"]].map(([v, name]) => `<button type="button" class="chip-btn${cfg.talk === (v === "1") ? " is-on" : ""}" aria-pressed="${cfg.talk === (v === "1")}" data-click="launcherTalk" data-v="${v}">${name}</button>`).join("")}</div>
     ${cfg.talk ? `<p class="ln-gap">O app abre na hora, com um recado tipo "Eita, 17 vezes hoje... Já deu 1h16 de Joguinho, pai".</p>
-      ${launcherLink("talk", "👀", "Apps vigiados", "Tu escolhe quais.", count("talk"))}
-      ${launcherLink("drain", "🌙", "Dormem de noite", "Somem da tela inicial na hora de dormir.", count("drain"))}` : `<p class="ln-gap">O app faz uma contagem antes de abrir.</p>`}</section>`;
+      ${launcherLink("talk", "👀", "Apps vigiados", "Tu escolhe quais.", count("talk"))}` : `<p class="ln-gap">O app faz uma contagem antes de abrir.</p>`}</section>`;
 }
 
 /* ---------------- Lista de apps (folha) ---------------- */
@@ -211,31 +272,35 @@ function renderLauncherSheet() {
   const list = launcherAppList().filter((a) => !((what === "drain" || what === "talk") && a.lock) && (!q || launcherFold(a.name).includes(q)));
   // ligados primeiro (favoritos na ordem da tela)
   const rank = (a) => (what === "favs" && on(a) ? favs.indexOf(a.key) : on(a) ? 50 : 100);
-  const rows = [...list].sort((a, b) => rank(a) - rank(b)).map((a) => `<div class="ln-app"><label><span>${escapeHtml(a.name)}</span>
+  const rows = [...list].sort((a, b) => rank(a) - rank(b)).map((a) => `<div class="ln-app"><label>${launcherAppIcon(a)}<span>${escapeHtml(a.name)}${what === "favs" && on(a) ? `<small>${favs.filter((k) => launcherAppList().some((x) => x.key === k)).indexOf(a.key) + 1}º da tela</small>` : ""}</span>
     <input type="checkbox" data-change="launcherApp" data-id="${escapeHtml(what === "favs" ? a.key : a.pkg)}"${on(a) ? " checked" : ""} /></label>
-    ${what === "favs" && favs.indexOf(a.key) > 0 ? `<button type="button" class="toba-icon-btn" data-click="launcherUp" data-id="${escapeHtml(a.key)}" aria-label="Subir ${escapeHtml(a.name)}">⬆️</button>` : ""}</div>`);
+    ${what === "favs" && favs.indexOf(a.key) > 0 ? `<button type="button" class="toba-icon-btn" data-click="launcherUp" data-id="${escapeHtml(a.key)}" aria-label="Subir ${escapeHtml(a.name)}">↑</button>` : ""}</div>`);
   document.getElementById("launcherSheetList").innerHTML = rows.join("") || tobaEmpty("🔎", "Não achei esse app", "Tenta outro pedaço do nome.");
 }
 
 /* ---------------- Página ---------------- */
 
+const LAUNCHER_TABS = ["tela", "apps", "noite"];
+let launcherTab = LAUNCHER_TABS.find((t) => t === new URLSearchParams(location.search).get("tab")) || "tela";
+
 function renderLauncher() {
   const body = document.getElementById("launcherBody");
   if (!launcherState) {
-    body.innerHTML = tobaEmpty("🏠", "Precisa do APK 4.4", TOBA_NATIVE ? "Instala o APK novo por cima do Toba e volta aqui." : "Tela inicial só existe no app Android.");
+    body.innerHTML = tobaEmpty("🏠", TOBA_NATIVE ? "Precisa do APK novo" : "Só no app do Android", TOBA_NATIVE ? "Instala o APK novo por cima do Toba e volta aqui." : "Navegador não vira tela inicial. Abre pelo app Toba no celular.");
     return;
   }
   const s = launcherState;
-  body.innerHTML = `${launcherTopHtml(s)}${launcherFixesHtml(s)}
-    <section class="card"><div class="card-title">🌙 Modo noite</div>${launcherNightHtml(s.cfg)}</section>
-    ${launcherIs48() ? launcherTalkHtml(s.cfg) : ""}
-    ${s.cfg.talk ? "" : `<section class="card"><div class="card-title">✋ Freio</div>
-      <p>Quantos segundos o app que suga espera antes de abrir?</p>
-      <div class="ln-chips">${[5, 10, 20].map((n) => `<button type="button" class="chip-btn${n === s.cfg.sec ? " is-on" : ""}" aria-pressed="${n === s.cfg.sec}" data-click="launcherSec" data-v="${n}">${n} s</button>`).join("")}</div>
-      ${launcherIs44() ? launcherLink("drain", "🧲", "Apps com freio", "Quem te suga e quem tá liberado.", launcherAppList().filter((a) => a.drain).length)
-      : `<p class="ln-gap">Pra escolher quais apps têm freio, segura o app na lista do launcher.</p>`}</section>`}
-    ${launcherIs44() ? launcherMoreHtml(s.cfg) : `<section class="card"><p>🎁 No APK 4.4 chegam aqui: cores, tela de bloqueio, favoritos, apps escondidos, música e os botões do Toba e do Cloba.</p></section>`}
-    ${s.on && s.isDefault ? `<button type="button" class="btn btn-secondary" data-click="launcherOff">↩️ Voltar pro launcher antigo</button>` : ""}`;
+  const tabs = document.getElementById("launcherTabs");
+  tabs.hidden = !launcherIs44();
+  tabs.querySelectorAll(".tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === launcherTab);
+    b.setAttribute("aria-current", b.dataset.tab === launcherTab ? "page" : "false");
+  });
+  document.getElementById("launcherTop").innerHTML = launcherTopHtml(s) + launcherFixesHtml(s);
+  body.innerHTML = launcherIs44() ? { tela: launcherLookHtml, apps: launcherAppsHtml, noite: launcherNightCard }[launcherTab](s.cfg)
+    : `${launcherNightCard(s.cfg)}${launcherBrakeHtml(s.cfg)}<section class="card"><p>🎁 No APK 4.4 chegam aqui: cores, tela de bloqueio, favoritos, apps escondidos, música e os botões do Toba e do Cloba.</p></section>`;
+  document.getElementById("launcherEnd").innerHTML = s.on && s.isDefault ? `<button type="button" class="btn btn-secondary" data-click="launcherOff">↩️ Voltar pro launcher antigo</button>` : "";
+  launcherFresh = "";
 }
 
 function launcherSave(patch) {
@@ -278,6 +343,19 @@ tobaActions({
     }
     // na mão começa dos horários do Boss, não do zero
     launcherSave(on || !boss ? { sync: on } : { sync: false, bed: boss.bed, ...(boss.wake ? { wake: boss.wake } : {}) });
+  },
+  launcherTab(el) {
+    launcherTab = el.dataset.tab;
+    history.replaceState(null, "", `?tab=${launcherTab}`);
+    renderLauncher();
+  },
+  launcherPart(el) {
+    const key = el.dataset.k;
+    launcherSaid = key;
+    launcherFresh = key;
+    launcherSave({ [key]: !launcherState.cfg[key] });
+    const again = document.querySelector(`[data-click="launcherPart"][data-k="${key}"]`);
+    if (again) again.focus({ preventScroll: true });
   },
   async launcherFlag(el) {
     const key = el.dataset.k;

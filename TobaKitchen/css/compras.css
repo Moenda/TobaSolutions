@@ -374,6 +374,10 @@ body { overflow-x: clip; }
 .sh-edit-error { min-height: 1.3em; margin: 4px 0 6px; color: var(--red); font-size: 0.82rem; font-weight: 600; }
 .sh-emojis { margin-bottom: 12px; }
 .sh-emojis .kt-chip { font-size: 1.25rem; }
+/* v3.47: a folha de editar em grade certinha, sem buraco na direita */
+#editAisles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+#editEmojis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+#editAisles .kt-chip, #editEmojis .kt-chip { width: 100%; min-width: 0; margin: 0; padding: 0 4px; }
 
 .sh-order { display: flex; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid var(--border-soft); }
 .sh-order b { flex: 0 0 24px; color: color-mix(in srgb, var(--rc) 70%, var(--text)); font-variant-numeric: tabular-nums; }

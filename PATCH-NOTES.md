@@ -6005,3 +6005,21 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** no Ozemtoba, toca na data, volta pra dezembro e escolhe um dia. Depois toca de novo e usa o Voltar pra hoje.
 
 **Commit sugerido:** `v3.46 - Ozemtoba: calendario ao tocar na data do Hoje`
+
+---
+
+## v3.47 — 📱 Launcher com espelho do celular
+
+**Arquivos novos/alterados:** `TobaRoutine/TobaRoutine-Launcher.html`, `TobaRoutine/js/launcher.js`, `TobaRoutine/css/launcher.css`, `TobaKitchen/css/compras.css`, `TobaTurism/TobaTurism-Places.html`, `TobaHealth/js/despertador.js`, `docs/android.md`, `assets/toba-common.js`
+
+1. **Espelho do celular no Toba Launcher:** um celularzinho mostra como a tua tela inicial fica. Tocou num ajuste, ele muda ali na hora.
+2. **Launcher em três abas:** 🎨 Tela, 📱 Apps e 🌙 Noite, no lugar da página comprida.
+3. **Listas de apps com ícone:** e os da tela inicial dizem em que posição estão.
+4. **Lista de compras:** ao segurar um item, corredores e emojis ficam numa grade certinha.
+5. **Places e Despertador:** o exemplo do "Vários de uma vez" não corta mais, e a manhã que passou batido mostra ✕ em vez de "-- min".
+
+**Dados:** Nenhuma mudança no banco. Não precisa de APK novo.
+
+**Como testar:** Toba Routine › Toba Launcher: toca em Clima e em Ícones sem cor e olha o celularzinho. Depois, na Lista de compras, segura um item.
+
+**Commit sugerido:** `v3.47 - Launcher com espelho da tela inicial e abas, ajustes no Compras, Places e Despertador`
