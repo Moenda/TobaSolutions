@@ -5875,3 +5875,23 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** abre o Toba Places, volta e abre de novo algumas vezes. Cada vez tem que vir um lugar diferente do anterior.
 
 **Commit sugerido:** `v3.39 - Places: Bora hoje sorteado a cada abertura, sem repetir o ultimo`
+
+---
+
+## v3.40 — 🍰 Por fora do plano também abre item a item
+
+**Arquivos novos/alterados:** `TobaDiet/js/diet.js`, `TobaDiet/css/diet.css`, `assets/toba-common.js`, `docs/diet.md`, `TobaDiet/js/diet-metrics.js`, `assets/toba-rpg.js`, `testes/dieta-dia.test.js` (NOVO)
+
+1. **Café é Café:** trocar o plano depois de anotar soltava a refeição, e apareciam dois Cafés: o do plano em aberto e o que tu comeu como "saiu do plano". Agora o que tu comeu fica no lugar do planejado. Conserta sozinho o que já tava solto.
+2. **Igual ao almoço:** no Hoje do Ozemtoba, o que entrou por fora ou saiu do plano abre no próprio cartão, com cada comida e a quantidade, mais proteína, carbo e gordura.
+3. **Vale pro que já tá anotado:** as comidas do texto colado sempre foram guardadas, só não apareciam.
+4. **Fechado também conta:** o cartão mostra o nome das comidas embaixo do título.
+5. **✏️ Mudar:** abre a lista de comidas pra tirar, pôr ou trocar a quantidade.
+6. **📅 Dia e calorias:** abre a folha de antes, pra trocar o dia ou digitar o número na mão.
+7. **Sem comida na lista:** quem foi anotado só pelo nome ou pelas calorias continua abrindo a folha.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** no Hoje do Ozemtoba, toca num cartão rosa que veio do 📥 Colar prato. Tem que abrir com os itens, sem popup. Toca em ✏️ Mudar, troca uma quantidade e confere a conta.
+
+**Commit sugerido:** `v3.40 - Ozemtoba: por fora abre item a item e refeicao anotada nao solta quando troca o plano`

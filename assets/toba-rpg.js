@@ -1037,12 +1037,21 @@ function calcDietBossDay(data, iso, today) {
   const slots = frozen && Array.isArray(frozen.slots) ? list(frozen.slots) : plan.filter((s) => (Array.isArray(s.days) ? s.days.includes(wd) : true) && list(s.items).length);
   const goal = frozen || data.goal || {};
   const log = list(data.log).filter((l) => l.date === iso);
-  const ok = slots.filter((s) => { const l = log.find((x) => x.slotId === s.id); return l && (l.status === "ok" || l.near); }).length;
+  // mesma regra da dietMatchLog (diet-metrics.js): plano trocado, a anotação acha a refeição pelo nome
+  const plain = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const match = {};
+  slots.forEach((s) => { const l = log.find((x) => x.slotId === s.id); if (l) match[s.id] = l; });
+  const lost = log.filter((l) => l.slotId && !l.off && !slots.some((s) => s.id === l.slotId));
+  slots.forEach((s) => {
+    const i = match[s.id] ? -1 : lost.findIndex((l) => plain(l.name) === plain(s.name));
+    if (i >= 0) match[s.id] = lost.splice(i, 1)[0];
+  });
+  const ok = slots.filter((s) => { const l = match[s.id]; return l && (l.status === "ok" || l.near); }).length;
   const ate = log.filter((l) => !l.pending && l.status !== "skip");
   const sum = (k) => ate.reduce((t, l) => t + (Number(l[k]) || 0), 0);
   const due = slots.length;
   const pending = log.some((l) => l.pending);
-  const marked = slots.filter((s) => log.some((x) => x.slotId === s.id)).length;
+  const marked = slots.filter((s) => match[s.id]).length;
   const protOk = Boolean(num(goal.p) && sum("p") >= num(goal.p)); // pros troféus do dia a dia (calcDietPlayer)
   if (!due) return { iso, free: true, due, ok, marked, protOk, over: false, logged: log.length, meals: plan.length ? 10 : 0, prot: 0, crit: false, pending, dmg: plan.length ? 10 : 0 };
   const all = ok === due;

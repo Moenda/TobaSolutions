@@ -104,6 +104,7 @@
 .dt-slot-num small { display: block; margin-top: 1px; font-size: 0.66rem; line-height: 1.2; font-weight: 600; color: var(--muted); }
 .dt-slot:not(.is-ok):not(.is-swap):not(.is-extra) .dt-slot-num b { color: var(--muted); }
 .dt-extra-go { flex: 0 0 42px; text-align: center; font-size: 1.1rem; font-weight: 700; color: var(--meal); }
+.dt-slot.is-open .dt-extra-go { transform: rotate(90deg); }
 .dt-bite { flex: 0 0 42px; height: 42px; padding: 0; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--meal) 65%, transparent); background: color-mix(in srgb, var(--meal) 14%, transparent); color: var(--text); font-size: 1.1rem; line-height: 1; cursor: pointer; }
 .dt-bite:active { transform: scale(0.92); }
 .dt-bite.is-on { background: var(--meal); border-color: var(--meal); color: var(--bg); font-weight: 900; }

@@ -320,6 +320,22 @@ function dietPendingOf(db) {
   return dietListOf(db, "log").filter((l) => l.pending).sort((a, b) => Number(a.at) - Number(b.at));
 }
 
+/* Qual anotação é de qual refeição: { <slotId>: anotação }. Plano trocado dá id novo pras refeições;
+ * a anotação que ficou com o id velho entra na de mesmo nome que ainda tá vazia (Café é Café).
+ * A calcDietBossDay (toba-rpg.js) usa a mesma regra: mudou aqui, mude lá. */
+function dietMatchLog(slots, log) {
+  const out = {};
+  const ids = new Set(slots.map((s) => s.id));
+  slots.forEach((s) => { const l = log.find((x) => x.slotId === s.id); if (l) out[s.id] = l; });
+  const lost = log.filter((l) => l.slotId && !l.off && !ids.has(l.slotId));
+  slots.forEach((s) => {
+    if (out[s.id]) return;
+    const i = lost.findIndex((l) => dietNormalizeText(l.name) === dietNormalizeText(s.name));
+    if (i >= 0) out[s.id] = lost.splice(i, 1)[0];
+  });
+  return out;
+}
+
 /* O dia inteiro. Dia passado usa as refeições e a meta que valiam nele
  * (db.days, congelado a cada gravação): mudar o plano hoje não mexe no que passou.
  * inRule: true | false | null (null = sem plano no dia, ou falta a conta de algo) */
@@ -334,10 +350,10 @@ function dietDay(db, iso, options = {}) {
     return slot ? { ...dietSlotFor(db, slot, iso, s.menu), id: s.id, time: s.time, name: s.name, place: s.place, removed: false } : { items: [], days: [], ...s, removed: true };
   }) : live;
   const goal = frozen ? { ...dietGoal(db), kcal: dietNum(frozen.kcal), p: dietNum(frozen.p) } : dietGoal(db);
-  const used = new Set();
+  const match = dietMatchLog(planned, log);
+  const used = new Set(Object.values(match).map((l) => l.id));
   const slots = planned.map((slot) => {
-    const entry = log.find((l) => l.slotId === slot.id && !used.has(l.id)) || null;
-    if (entry) used.add(entry.id);
+    const entry = match[slot.id] || null;
     return { slot, entry, totals: dietItemsTotals(db, slot.items, kitchenDb) };
   });
   const extras = log.filter((l) => !used.has(l.id));

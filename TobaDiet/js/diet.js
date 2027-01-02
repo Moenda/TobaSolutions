@@ -148,12 +148,14 @@ function dtHowToHref(info, text, slotId) {
   return params ? `../TobaKitchen/TobaKitchen-Receitas.html?${new URLSearchParams(params)}` : "";
 }
 
-function dtItemsHtml(items, place, frozen, slotId) {
+// extra = por fora: a salada dele só muda no ✏️ Mudar (a folha da salada é por refeição do plano)
+function dtItemsHtml(items, place, frozen, slotId, extra = false) {
   return `<ul class="dt-plate">${items.map((item) => {
     const info = frozen ? { ...item, food: dietFood(dietDb, item.ref, dtKitchen()) } : dietItemInfo(dietDb, item, dtKitchen());
     const t = dietItemTexts(info, place);
     if (info.ref === DIET_SALAD_REF) {
       const sal = info.sal || dietSaladStd(dietDb);
+      if (extra) return `<li><span class="dt-plate-row"><span class="dt-plate-name">🥗 Salada<em>${escapeHtml(dietSaladText(sal))}</em></span><span class="dt-plate-qty"><b>${escapeHtml(t.main)}</b></span></span></li>`;
       return `<li><button type="button" class="dt-plate-row dt-salad-row" data-click="dtOpenSalad" data-slot="${escapeHtml(slotId)}"><span class="dt-plate-name">🥗 Salada<small>Toca e monta a de hoje</small><em>${escapeHtml(dietSaladText(sal))}</em></span><span class="dt-plate-qty"><b>${escapeHtml(t.main)}</b><small>à vontade</small></span><i aria-hidden="true">›</i></button></li>`;
     }
     const href = dtHowToHref(info, (info.m === "un" ? [t.sub || t.main] : [t.main, t.sub]).filter(Boolean).join(" · "), slotId);
@@ -225,15 +227,38 @@ function dtSlotHtml(row, day, current) {
     </div>${body}</div>`;
 }
 
+// Tem as comidas guardadas uma a uma? Então abre no cartão. Só o nome, ou número digitado na mão: folha
+const dtHasItems = (l) => !l.pending && Array.isArray(l.items) && l.items.length > 0;
+
+// Nome que o app dá pra quem anotou pela comida: "Bolo, 1 fatia"
+const dtAutoName = (items) => items.map((x) => `${x.n}, ${dietMeasureText(x.m, x.qty, dietFood(dietDb, x.ref, dtKitchen()))}`).join(", ").slice(0, 300);
+
+// 🍰 Por fora do plano: mesmo cartão das refeições, abre com as comidas item a item
 function dtExtraHtml(l) {
+  const id = escapeHtml(l.id);
+  const has = dtHasItems(l);
+  const open = has && dtOpenSlot === l.id;
+  const from = l.off ? "por fora" : "saiu do plano";
   // "Bolo, 1 fatia": a quantidade desce pra linha de baixo
   const cut = l.items && l.items.length === 1 ? l.name.lastIndexOf(", ") : -1;
-  const name = cut > 0 ? l.name.slice(0, cut) : l.name;
-  const info = l.pending ? "⏳ esperando a conta" : cut > 0 ? l.name.slice(cut + 2) : l.off ? "por fora" : "saiu do plano";
-  return `<div class="dt-slot is-extra${l.pending ? " is-pending" : ""}" style="--meal:${DT_EXTRA_COLOR}"><div class="dt-slot-row"><div class="dt-slot-head" role="button" tabindex="0" data-click="dtEditLog" data-id="${escapeHtml(l.id)}">
+  const names = has ? l.items.map((i) => dtShortName(i.n || "")).filter(Boolean).join(", ") : "";
+  const auto = has && l.items.length > 1 && l.name === dtAutoName(l.items);
+  const name = cut > 0 ? l.name.slice(0, cut) : auto ? names : l.name;
+  const info = l.pending ? "⏳ esperando a conta" : cut > 0 ? l.name.slice(cut + 2) : auto ? from : names || from;
+  let body = "";
+  if (open) {
+    const place = dtPlaceSwap[l.id] || "casa";
+    const p = DIET_PLACES[place];
+    // grama ou colher: só aparece quando muda alguma coisa
+    const swaps = l.items.some((i) => { const x = { ...i, food: dietFood(dietDb, i.ref, dtKitchen()) }; return dietItemTexts(x, "casa").main !== dietItemTexts(x, "trampo").main; });
+    const chips = `${swaps ? `<button type="button" class="chip-btn" data-click="dtSwapPlace" data-id="${id}" data-place="${place}" aria-label="Trocar entre gramas e colher">${p.icon} ${p.name} ⇄</button>` : ""}${l.off ? `<button type="button" class="chip-btn" data-click="dtEditOff" data-id="${id}">📅 Dia e calorias</button>` : ""}<span class="dt-note">${l.off ? "🍰 Por fora do plano" : "Saiu do plano"}</span>`;
+    body = `<div class="dt-slot-body"><div class="dt-slot-chips">${chips}</div>${dtItemsHtml(l.items, place, true, l.id, true)}<div class="dt-slot-macros">${dtMacroText(l, l.partial)}</div>
+      <div class="btn-row"><button type="button" class="btn btn-secondary" data-click="dtExtraDelete" data-id="${id}">🗑️ Apagar</button><button type="button" class="btn btn-secondary" data-click="dtEditLog" data-id="${id}">✏️ Mudar</button></div></div>`;
+  }
+  return `<div class="dt-slot is-extra${l.pending ? " is-pending" : ""}${open ? " is-open" : ""}" style="--meal:${DT_EXTRA_COLOR}"><div class="dt-slot-row"><div class="dt-slot-head" role="button" tabindex="0" data-click="${has ? "dtToggleSlot" : "dtEditLog"}" data-id="${id}"${has ? ` aria-expanded="${open}"` : ""}>
     <span class="dt-slot-icon" aria-hidden="true">${escapeHtml(dtExtraIcon(l))}</span>
-    <span class="dt-slot-name"><span class="dt-slot-top">${escapeHtml(name)}</span><small><i class="dt-time">${escapeHtml(l.time || "")}</i> ${escapeHtml(info)}</small></span>
-    ${l.pending ? "" : `<span class="dt-slot-num"><b>${dtKcal(l.kcal)}</b><small>kcal</small></span>`}</div><span class="dt-extra-go" aria-hidden="true">›</span></div></div>`;
+    <span class="dt-slot-name"><span class="dt-slot-top">${escapeHtml(name)}<i class="dt-time">${escapeHtml(l.time || "")}</i></span>${open ? "" : `<small>${escapeHtml(info)}</small>`}</span>
+    ${l.pending ? "" : `<span class="dt-slot-num"><b>${dtKcal(l.kcal)}</b><small>kcal</small></span>`}<span class="dt-extra-go" aria-hidden="true">›</span></div></div>${body}</div>`;
 }
 
 function dtPendingHtml() {
@@ -539,7 +564,7 @@ function dtSaladSave() {
   else {
     dietDb.salad.days[dtDate] = { ...(dietDb.salad.days[dtDate] || {}), [slotId]: [...ids] };
     // já marcou comi: troca só a salada na anotação, o resto da foto fica igual
-    const entry = dietDb.log.find((l) => l.date === dtDate && l.slotId === slotId);
+    const entry = dietMatchLog(dietDay(dietDb, dtDate, { today: dtToday }).slots.map((s) => s.slot), dietLogOn(dietDb, dtDate))[slotId];
     if (entry && (entry.items || []).some((i) => i.ref === DIET_SALAD_REF)) {
       const items = entry.items.map((i) => (i.ref === DIET_SALAD_REF ? dtSnapshot([{ ref: i.ref, qty: i.qty, m: i.m, sal: ids }]).items[0] : i));
       const sum = dietSum(items);
@@ -818,9 +843,12 @@ function dtMealSave() {
     date = dtMeal.date;
     const old = id ? dtFindLog(id) : null;
     const entry = old || { id: dtNewId("l"), date, at: Date.now(), slotId: dtMeal.slotId || "", ...(dtMeal.off ? { off: true } : {}) };
+    // "Bolo, 1 fatia" virou 2 fatias: o nome que o app deu acompanha; nome escrito pela pessoa fica
+    const auto = old && old.off && dtHasItems(old) && old.name === name && name === dtAutoName(old.items);
     dtLogTotalsKeys.forEach((k) => delete entry[k]);
     delete entry.pending;
     Object.assign(entry, { name, time, date }, dtSnapshot(items));
+    if (auto) entry.name = dtAutoName(entry.items);
     dtMarkSwap(entry);
     if (!old) dietDb.log.push(entry);
   }
@@ -1021,7 +1049,7 @@ function dtMarkSwap(entry) {
   delete entry.near;
   if (!entry.slotId) return;
   entry.status = "swap";
-  const row = dietDay(dietDb, entry.date, { today: dtToday, kitchenDb: dtKitchen() }).slots.find((s) => s.slot.id === entry.slotId);
+  const row = dietDay(dietDb, entry.date, { today: dtToday, kitchenDb: dtKitchen() }).slots.find((s) => s.entry === entry || s.slot.id === entry.slotId);
   const plan = row ? row.totals.kcal : 0;
   if (plan && !entry.partial && Math.abs(entry.kcal - plan) <= plan * DIET_NEAR_SHARE) entry.near = true;
 }
@@ -1444,9 +1472,16 @@ tobaActions({
   dtEditLog: (el) => {
     const entry = dtFindLog(el.dataset.id);
     if (!entry) return;
-    if (entry.off) return dtOpenOffSheet(entry);
+    if (entry.off && !dtHasItems(entry)) return dtOpenOffSheet(entry);
     const slot = dtSlot(entry.slotId);
     dtOpenMeal({ mode: "log", id: entry.id, slotId: entry.slotId, date: entry.date, name: entry.name, time: entry.time, place: slot ? slot.place : "casa", items: dtClone(entry.items) });
+  },
+  dtEditOff: (el) => { const entry = dtFindLog(el.dataset.id); if (entry) dtOpenOffSheet(entry); },
+  dtExtraDelete: async (el) => {
+    if (!(await showPageMessage("Apagar essa anotação?", { confirm: true, confirmLabel: "Apagar" }))) return;
+    dietDb.log = dietDb.log.filter((l) => String(l.id) !== el.dataset.id);
+    saveDietDb({ date: dtDate });
+    dtRender();
   },
   dtOpenQuick,
   dtQuickFilter: () => dtRenderQuick(),
