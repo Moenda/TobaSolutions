@@ -693,9 +693,12 @@ function dietPlanText(db, kitchenDb = null) {
     const menus = dietMenusOf(s);
     const lines = (items) => items.map((i) => {
       const x = dietItemInfo(db, i, kitchenDb);
-      const macros = x.food && x.food.own ? ` | ${Math.round(x.kcal || 0)} kcal ${dietFormatNumber(x.p, 1)} p ${dietFormatNumber(x.c, 1)} c ${dietFormatNumber(x.f, 1)} g` : "";
+      // número que ela não sabe fica de fora da linha: virar 0 seria inventar
+      const macro = (v, unit) => (v === null ? "" : ` ${dietFormatNumber(v, 1)} ${unit}`);
+      const macros = x.food && x.food.own && x.kcal !== null ? ` | ${Math.round(x.kcal)} kcal${macro(x.p, "p")}${macro(x.c, "c")}${macro(x.f, "g")}` : "";
+      const amount = x.m === "g" ? `${dietFormatNumber(x.qty, 1)} ${x.food && x.food.unit === "ml" ? "ml" : "g"}` : dietMeasureText(x.m, x.qty, x.food);
       // produto com nome próprio (💪) sai com o nome do catálogo: o texto continua valendo quando ele trocar
-      return `- ${(x.food && x.food.base) || x.n} | ${dietMeasureText(x.m, x.qty, x.food)}${macros}`;
+      return `- ${(x.food && x.food.base) || x.n} | ${amount}${macros}`;
     }).join("\n");
     const items = menus.length > 1 ? menus.map((m, i) => `Prato ${i + 1}\n${lines(m)}`) : menus.map(lines);
     return `${s.time} | ${s.name} | ${single ? "" : `${dietDaysText(s.days).toLowerCase()} | `}${s.place}\n${items.join("\n")}`;
@@ -706,6 +709,30 @@ function dietPlanText(db, kitchenDb = null) {
   return `TOBA PLANO\n\n${parts.join("\n\n")}`;
 }
 
+/* 🔔 Trocou o plano ou a hora da refeição: o lembrete do APK (diet-<id>) vai junto com ela.
+ * read(id) = lembrete guardado ou null. Devolve { clear: [ids], set: { id: lembrete } }.
+ * Casa pelo id, senão pelo nome com um dia em comum; só toca nos dias da refeição.
+ * Hora que a pessoa escolheu na mão fica. */
+const DIET_REMIND_DAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"]; // os códigos do TOBA_WEEK_DAYS, na ordem do getDay()
+function dietReminderMoves(before, after, read) {
+  const out = { clear: [], set: {} };
+  before.forEach((old) => {
+    const saved = read(old.id);
+    if (!saved || !Array.isArray(saved.times) || !Array.isArray(saved.days)) return;
+    const same = after.find((s) => s.id === old.id);
+    if (!same) out.clear.push(old.id);
+    (same ? [same] : after.filter((s) => dietNormalizeText(s.name) === dietNormalizeText(old.name))).forEach((s) => {
+      const days = saved.days.filter((d) => (s.days || []).includes(DIET_REMIND_DAYS.indexOf(d)));
+      if (!days.length) return;
+      const times = saved.times.length === 1 && saved.times[0] === old.time ? [s.time] : saved.times;
+      if (same && times[0] === saved.times[0] && days.length === saved.days.length) return; // nada mudou
+      const was = out.set[s.id]; // sete cafés de um dia viraram um café de todo dia
+      out.set[s.id] = was ? { ...was, days: [...new Set([...was.days, ...days])] } : { ...saved, times, days };
+    });
+  });
+  return out;
+}
+
 function dietParseNumber(text) {
   const t = String(text || "").trim();
   const frac = { "½": 0.5, "¼": 0.25, "¾": 0.75 };
@@ -713,8 +740,8 @@ function dietParseNumber(text) {
   if (m) return Number(m[1] || 0) + frac[m[2]];
   const slash = t.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/);
   if (slash && Number(slash[3])) return Number(slash[1] || 0) + Number(slash[2]) / Number(slash[3]);
-  // "1.200" = mil e duzentos; "1.5" e "1,5" = um e meio
-  const n = Number(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t.replace(",", "."));
+  // "1.200" = mil e duzentos; "1.5" e "1,5" = um e meio; "0.125" não é 125
+  const n = Number(/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t.replace(",", "."));
   return t && Number.isFinite(n) ? n : null;
 }
 

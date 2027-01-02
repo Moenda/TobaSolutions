@@ -62,6 +62,7 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 - **O cartão fala da comida, não dá bronca**: "diferente do plano" só aparece com ele aberto. Um dia de 5 refeições e 2 extras tem que caber num print (412 px de largura).
 - **Por fora do plano** (`dtExtraHtml`, v3.40): com comidas guardadas (`items`), o cartão abre no lugar com os itens um a um, igual às refeições; ✏️ Mudar abre a lista e 📅 Dia e calorias abre a folha antiga. Só o nome (⏳) ou número digitado na mão não tem item: o toque abre a folha. A salada dali não abre a folha da salada (ela grava na refeição do plano, ou na padrão).
 - **Café é Café** (`dietMatchLog`, v3.40): trocar o plano dá id novo pras refeições. A anotação com o id velho entra na refeição de mesmo nome que ainda tá vazia, só na leitura (o banco não muda). Quem foi posto "por fora" (`off`) fica por fora. A `calcDietBossDay` repete a regra.
+- Editar uma anotação de um plano antigo (v3.52, `dtRowOf`) prende ela na refeição de hoje com aquele nome: senão mudar o nome soltava a anotação e apareciam duas linhas.
 - **Desenho da comida** (`dietEmoji`): comida que veio no texto do Cloba nasce com 🍽️ e ganha um pelo nome só na tela; o banco não muda.
 - Cada bloco tem o **🍴** do lado (igual a rega do Garden): um toque anota a refeição toda (`status: "ok"`), outro desfaz. Refeição com `swap` não apaga no toque: abre, pra não perder o que foi escrito. O **✕** (não comi) só aparece depois da hora.
 - Refeição anotada mostra a hora e o nome da **anotação** (e a lista segue essa hora). O 🍴 de um toque grava a hora do plano.
@@ -153,7 +154,12 @@ COMI | 28/12 | 11:30 | Almoço
 - Dia sem refeição no plano dá 10, no máximo 2 por nível.
 - Fugiu 2 vezes no mesmo nível: 15 de vida a menos. Semana com menos de 4 dias anotados não conta como derrota.
 - **Nunca** dar dano por comer menos, pular refeição ou perder peso. Comer fora não cura o boss: anotar tem que ser sempre a melhor jogada.
+- Uma luta só (v3.52): parou hoje e quis voltar, a nova fica **marcada pra amanhã** (`current` nulo com `active` = "A luta volta amanhã") e cancelar antes de começar apaga ela. Duas abertas no banco (dava até a v3.51) = vale a primeira, só na leitura.
 - As contas do dia repetem as do `dietDay`: mudou uma, mude a outra.
+
+#### 🔔 Lembrete da refeição (APK)
+
+O lembrete mora no APK, com o id `diet-<id da refeição>`. Por isso todo lugar que muda o plano (hora, dias, apagar, colar, ↩ Voltar) chama `dtMoveReminders(antes, depois)` **depois de gravar** (v3.52): a conta é a `dietReminderMoves` (pura, `testes/dieta-caca-bug.test.js`). Hora que a pessoa escolheu na mão fica; refeição que saiu para de tocar. "Apagar tudo" limpa todos.
 
 #### 🤖 Vai e vem com o Cloba (texto puro)
 

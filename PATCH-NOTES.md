@@ -6095,3 +6095,23 @@ O pixel art do Toba RPG e os mostradores do Toba Drive ficaram como estavam.
 **Como testar:** Perfil › De onde veio seu XP: nome comprido de conquista aparece inteiro. Depois passeia pelas telas: tem que estar tudo igual.
 
 **Commit sugerido:** `v3.51 - Acabamento do audit: abas, barras, nomes inteiros e cores da paleta`
+
+---
+
+## v3.52 — 🍽️ Ozemtoba: caça aos bugs
+
+**Arquivos novos/alterados:** `TobaDiet/js/diet.js`, `TobaDiet/js/diet-metrics.js`, `TobaDiet/js/diet-core.js`, `assets/toba-rpg.js`, `docs/diet.md`, `testes/dieta-caca-bug.test.js` (NOVO)
+
+1. **Luta do Boss sem repetir:** parou a luta e começou de novo no mesmo dia, ela fica marcada pra amanhã. A tela agora diz "A luta volta amanhã" e não deixa marcar duas.
+2. **Lembrete segue a refeição:** mudou a hora ou o dia, colou plano novo ou voltou pro antigo, o lembrete do celular vai junto. Refeição que saiu do plano para de tocar.
+3. **Refeição de plano antigo:** editar uma anotação feita antes de trocar o plano não cria mais uma linha repetida.
+4. **Não perde o que tu escreveu:** se a memória do celular não deixar gravar, a folha fica aberta com tudo que tu digitou ou colou.
+5. **Copiar o plano:** a grama com vírgula sai certa, e número que a comida não tem fica de fora em vez de virar zero. "0.125" também parou de virar 125.
+6. **Virada do dia:** com a tela aberta depois da meia-noite, a comida nova entra no dia certo em qualquer aba.
+7. **Análise:** sem nenhum dia fechado, o gráfico de meses vazio não aparece mais.
+
+**Dados:** Nenhuma mudança no banco. Bancos e backups antigos continuam funcionando.
+
+**Como testar:** no Ozemtoba, começa a luta do Boss, para e começa de novo: tem que aparecer "A luta volta amanhã". Depois muda a hora de uma refeição com lembrete ligado e confere a hora do lembrete.
+
+**Commit sugerido:** `v3.52 - Ozemtoba: caca aos bugs (boss, lembretes, plano colado, edicao de anotacao)`

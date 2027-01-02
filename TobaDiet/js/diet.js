@@ -366,7 +366,8 @@ const dtBossBar = (w) => `<div class="dt-bar is-life" role="img" aria-label="Vid
 
 function dtBossStripHtml() {
   if (!dietPlanSlots(dietDb).length) return ""; // sem plano não tem luta
-  const w = calcDietBoss(dietDb, dtToday).current;
+  const { current: w, active } = calcDietBoss(dietDb, dtToday);
+  if (!w && active) return `<button type="button" class="card dt-boss" data-click="dtOpenBoss"><span class="dt-boss-icon">🛡️</span><span class="dt-boss-text"><b>A luta volta amanhã</b><small>Hoje é dia de descanso</small></span><span>›</span></button>`;
   if (!w) return `<button type="button" class="card dt-boss" data-click="dtOpenBoss"><span class="dt-boss-icon">🍗</span><span class="dt-boss-text"><b>A Coxinha Mutante te desafiou</b><small>Cada refeição do plano é um golpe</small></span><span>⚔️</span></button>`;
   const now = w.days.find((x) => x.date === dtToday);
   return `<button type="button" class="card dt-boss" data-click="dtOpenBoss"><span class="dt-boss-icon">${w.won ? "🏆" : w.form.icon}</span><span class="dt-boss-text"><b>${escapeHtml(w.form.name)}</b>${w.won ? `<small>Derrotado! O próximo chega ${dtBossWhen(w)}</small>` : `${dtBossBar(w)}<small>Vida ${w.left} de ${w.hp}. Dano de hoje: ${now.day.dmg}</small>`}</span><span>›</span></button>`;
@@ -389,7 +390,9 @@ function dtRenderBoss() {
     const form = DIET_BOSS_FORMS[boss.level - 1] || DIET_BOSS_FINAL;
     dtEl("dtBossBody").innerHTML = `<div class="dt-boss-top"><span class="dt-boss-big">${form.icon}</span><b>${escapeHtml(form.name)}</b><p>${escapeHtml(form.lore)}</p></div>
       <p class="toba-sheet-text">Cada nível dura 7 dias. Ele tem <b>${form.hp} de vida</b> e o próximo vem mais forte. Vencer dá XP e troféu no Toba RPG.</p>${how}`;
-    footer.innerHTML = `<button type="button" class="btn btn-primary" data-click="dtBossStart">⚔️ Começar a luta hoje</button>`;
+    const rest = dtBossNextStart() > dtToday; // parou hoje: o dia já foi contado
+    footer.innerHTML = boss.active ? `<div class="btn-row"><button type="button" class="btn btn-secondary" data-click="dtBossStop">🏳️ Cancelar</button><button type="button" class="btn btn-primary" data-close>Volta amanhã</button></div>`
+      : `<button type="button" class="btn btn-primary" data-click="dtBossStart">⚔️ Começar a luta ${rest ? "amanhã" : "hoje"}</button>`;
     return;
   }
   const left = dietDayNumber(w.end) - dietDayNumber(dtToday) + 1;
@@ -410,10 +413,15 @@ function dtOpenBoss() {
   openTobaModal("dtBossSheet");
 }
 
-function dtBossStart() {
-  // o dia em que parou já foi contado: a luta nova começa no seguinte
+// o dia em que parou já foi contado: a luta nova começa no seguinte
+function dtBossNextStart() {
   const lastEnd = dietDb.boss.runs.reduce((max, r) => (r.end && r.end > max ? r.end : max), "");
-  const start = lastEnd >= dtToday ? tobaAddDays(lastEnd, 1) : dtToday;
+  return lastEnd >= dtToday ? tobaAddDays(lastEnd, 1) : dtToday;
+}
+
+function dtBossStart() {
+  if (calcDietBoss(dietDb, dtToday).active) return dtRenderBoss(); // já tem luta marcada
+  const start = dtBossNextStart();
   dietDb.boss.runs.push({ start });
   if (!saveDietDb()) return dtRender();
   dtRender();
@@ -424,8 +432,10 @@ function dtBossStart() {
 }
 
 async function dtBossStop() {
-  if (!(await showPageMessage("O nível de agora se perde, mas os bosses vencidos e o teu nível ficam.", { title: "Parar a luta?", icon: "🏳️", confirm: true, confirmLabel: "Parar" }))) return;
-  dietDb.boss.runs.forEach((r) => { if (!r.end) r.end = r.start > dtToday ? r.start : dtToday; });
+  const waiting = !calcDietBoss(dietDb, dtToday).current; // marcada pra amanhã, ainda não começou
+  if (!waiting && !(await showPageMessage("O nível de agora se perde, mas os bosses vencidos e o teu nível ficam.", { title: "Parar a luta?", icon: "🏳️", confirm: true, confirmLabel: "Parar" }))) return;
+  dietDb.boss.runs = dietDb.boss.runs.filter((r) => r.end || r.start <= dtToday); // a que nem começou some, não vira luta de um dia
+  dietDb.boss.runs.forEach((r) => { if (!r.end) r.end = dtToday; });
   if (saveDietDb()) closeTobaModal("dtBossSheet");
   dtRender();
 }
@@ -750,7 +760,7 @@ function dtMonthVerdict(now, old) {
 }
 
 function dtMonthsHtml(months, goal) {
-  if (!months.length) return "";
+  if (!months.some((m) => m.closed)) return ""; // nenhum dia fechado ainda: gráfico vazio não diz nada
   const list = months;
   const wide = list.length > 6; // não cabe: a fila rola de lado, com o número inteiro
   const at = Math.max(0, dtMonth ? months.findIndex((m) => m.key === dtMonth) : months.length - 1);
@@ -978,10 +988,12 @@ function dtMealSave() {
   if (mode === "slot" && !dtMeal.days.length) return showPageMessage("Escolhe pelo menos um dia.", { title: "Faltou o dia", icon: "🗓️" });
   if (!items.length) return showPageMessage("Põe pelo menos uma comida no prato.", { title: "Prato vazio", icon: "🍽️" });
   let date;
+  let before = null;
   if (mode === "slot") {
     const data = { time, name, days: [...dtMeal.days].sort(), place: dtMeal.place, items: dtClone(items), alts: others.map((m) => ({ items: dtClone(m) })) };
     if (others.length && !dietDb.plan.start) dietDb.plan.start = dtToday; // o Prato 1 começa hoje
     const old = dietDb.plan.slots.find((s) => s.id === id);
+    before = old ? [{ ...old }] : [];
     if (old) Object.assign(old, data);
     else dietDb.plan.slots.push({ id: dtNewId("s"), ...data });
   } else if (mode === "dish") {
@@ -994,6 +1006,9 @@ function dtMealSave() {
     const entry = old || { id: dtNewId("l"), date, at: Date.now(), slotId: dtMeal.slotId || "", ...(dtMeal.off ? { off: true } : {}) };
     // "Bolo, 1 fatia" virou 2 fatias: o nome que o app deu acompanha; nome escrito pela pessoa fica
     const auto = old && old.off && dtHasItems(old) && old.name === name && name === dtAutoName(old.items);
+    // refeição de antes de trocar o plano: agora fica presa na de hoje, senão mudar o nome soltava ela
+    const row = old && old.slotId ? dtRowOf(old) : null;
+    if (row) entry.slotId = row.slot.id;
     dtLogTotalsKeys.forEach((k) => delete entry[k]);
     delete entry.pending;
     Object.assign(entry, { name, time, date }, dtSnapshot(items));
@@ -1002,6 +1017,7 @@ function dtMealSave() {
     if (!old) dietDb.log.push(entry);
   }
   if (!saveDietDb({ date })) return dtRender();
+  if (before) dtMoveReminders(before, dietDb.plan.slots);
   closeTobaModal("dtMealSheet");
   if (mode === "log") dtOpenSlot = "";
   dtRender();
@@ -1013,10 +1029,22 @@ async function dtMealDelete() {
   if (!(await showPageMessage(what, { confirm: true, confirmLabel: "Apagar" }))) return;
   if (mode === "slot") {
     dietDb.plan.slots = dietDb.plan.slots.filter((s) => s.id !== id);
-    if (TOBA_NATIVE && typeof TOBA_NATIVE.clearReminder === "function") TOBA_NATIVE.clearReminder(`diet-${id}`); // refeição que saiu não toca mais
   } else dietDb.dishes = dietDb.dishes.filter((d) => d.id !== id);
-  if (saveDietDb()) closeTobaModal("dtMealSheet");
+  if (saveDietDb()) {
+    if (mode === "slot") dtClearReminder(id); // refeição que saiu não toca mais
+    closeTobaModal("dtMealSheet");
+  }
   dtRender();
+}
+
+const dtClearReminder = (id) => { if (TOBA_NATIVE && typeof TOBA_NATIVE.clearReminder === "function") TOBA_NATIVE.clearReminder(`diet-${id}`); };
+// 🔔 O plano mudou: o lembrete segue a refeição, e o das que saíram para de tocar
+function dtMoveReminders(before, after) {
+  if (!TOBA_NATIVE || typeof TOBA_NATIVE.getReminder !== "function") return;
+  const read = (id) => { try { return JSON.parse(TOBA_NATIVE.getReminder(`diet-${id}`) || "null"); } catch (err) { return null; } };
+  const moves = dietReminderMoves(before, after, read);
+  Object.entries(moves.set).forEach(([id, r]) => TOBA_NATIVE.setReminder(`diet-${id}`, JSON.stringify(r)));
+  moves.clear.forEach(dtClearReminder);
 }
 
 /* ---------------------------------------------------------------------
@@ -1126,6 +1154,7 @@ function dtRenderQuick() {
 }
 
 function dtOpenQuick() {
+  dtCheckMidnight(); // tela parada desde ontem: o de agora entra hoje
   dtEl("dtQuickQuery").value = "";
   dtQuickCat = "freq";
   dtEl("dtQuickWhen").textContent = dtDate === dtToday ? "" : `Vai entrar em ${dtDateLabel(dtDate)}.`;
@@ -1136,11 +1165,11 @@ function dtOpenQuick() {
 // Anota fora do plano, no dia que está na tela
 function dtQuickLog(name, data) {
   dietDb.log.push({ id: dtNewId("l"), date: dtDate, at: Date.now(), time: dietTimeNow(), slotId: "", off: true, name: name.slice(0, 300), ...data });
-  const ok = saveDietDb({ date: dtDate, silent: true });
+  if (!saveDietDb({ date: dtDate, silent: true })) return dtRender(); // a folha fica aberta com o que foi escrito
   closeTobaModal("dtQtySheet");
   closeTobaModal("dtQuickSheet");
   dtRender();
-  if (ok) tobaToast(data.pending ? "⏳ Anotado, a conta vem depois" : `Anotado: +${dietFormatNumber(data.kcal)} kcal`);
+  tobaToast(data.pending ? "⏳ Anotado, a conta vem depois" : `Anotado: +${dietFormatNumber(data.kcal)} kcal`);
 }
 
 /* ---------------------------------------------------------------------
@@ -1194,12 +1223,16 @@ function dtOffSave() {
 }
 
 // Põe a conta numa anotação; sem kcal = continua ⏳
+// A refeição do dia onde a anotação aparece (pelo id, ou pelo nome se o plano trocou)
+const dtRowOf = (entry) => dietDay(dietDb, entry.date, { today: dtToday, kitchenDb: dtKitchen() }).slots.find((s) => s.entry && s.entry.id === entry.id) || null;
+
 // Comeu diferente do plano. Parecido (até 10% das calorias da refeição) continua valendo como na regra
 function dtMarkSwap(entry) {
   delete entry.near;
   if (!entry.slotId) return;
   entry.status = "swap";
   const row = dietDay(dietDb, entry.date, { today: dtToday, kitchenDb: dtKitchen() }).slots.find((s) => s.entry === entry || s.slot.id === entry.slotId);
+  if (row) entry.slotId = row.slot.id;
   const plan = row ? row.totals.kcal : 0;
   if (plan && !entry.partial && Math.abs(entry.kcal - plan) <= plan * DIET_NEAR_SHARE) entry.near = true;
 }
@@ -1601,6 +1634,7 @@ function dtPastePlan(replace) {
   if (!dtPaste || !dtPaste.plan) return;
   const { slots, foods } = dtPaste.plan;
   const fresh = slots.map((s) => ({ id: dtNewId("s"), ...s }));
+  const before = dietDb.plan.slots;
   if (replace) {
     dietDb.plan.prev = { at: Date.now(), slots: dietDb.plan.slots, start: dietDb.plan.start };
     dietDb.plan.slots = fresh;
@@ -1611,7 +1645,9 @@ function dtPastePlan(replace) {
   }
   dietDb.foods.push(...foods);
   dtPasteExtras();
-  if (saveDietDb()) closeTobaModal("dtPasteSheet");
+  if (!saveDietDb()) return dtRender(); // não gravou: o texto colado continua na folha
+  if (replace) dtMoveReminders(before, fresh);
+  closeTobaModal("dtPasteSheet");
   dtTab = "plano";
   dtPlanDay = null;
   dtRender();
@@ -1709,8 +1745,8 @@ tobaActions({
     const entry = dtFindLog(el.dataset.id);
     if (!entry) return;
     if (entry.off && !dtHasItems(entry)) return dtOpenOffSheet(entry);
-    const slot = dtSlot(entry.slotId);
-    dtOpenMeal({ mode: "log", id: entry.id, slotId: entry.slotId, date: entry.date, name: entry.name, time: entry.time, place: slot ? slot.place : "casa", items: dtClone(entry.items) });
+    const row = dtRowOf(entry);
+    dtOpenMeal({ mode: "log", id: entry.id, slotId: entry.slotId, date: entry.date, name: entry.name, time: entry.time, place: row ? row.slot.place : "casa", items: dtClone(entry.items) });
   },
   dtEditOff: (el) => { const entry = dtFindLog(el.dataset.id); if (entry) dtOpenOffSheet(entry); },
   dtExtraDelete: async (el) => {
@@ -1910,7 +1946,7 @@ tobaActions({
     if (!(await showPageMessage("Volta o plano anterior. O de agora fica guardado no lugar dele.", { title: "Voltar o plano?", icon: "↩️", confirm: true, confirmLabel: "Voltar", danger: false }))) return;
     const { slots: now, start, prev } = dietDb.plan;
     dietDb.plan = { ...dietDb.plan, slots: prev.slots.map((s) => ({ ...s, items: s.items || [] })), start: prev.start || null, prev: { at: Date.now(), slots: now, start } };
-    saveDietDb();
+    if (saveDietDb()) dtMoveReminders(now, dietDb.plan.slots);
     dtRender();
   },
 });
@@ -1942,7 +1978,7 @@ function dtResume() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") dtResume(); });
 window.addEventListener("pageshow", (event) => { if (event.persisted) dtResume(); });
-setInterval(() => { if (dtTab === "hoje" && document.visibilityState === "visible") dtResume(); }, 60000);
+setInterval(() => { if ((dtTab === "hoje" || toIsoDate() !== dtToday) && document.visibilityState === "visible") dtResume(); }, 60000);
 
 (function dtStart() {
   const params = new URLSearchParams(location.search);

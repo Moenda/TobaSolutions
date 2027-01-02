@@ -1038,7 +1038,7 @@ function calcDietBossDay(data, iso, today) {
   const goal = frozen || data.goal || {};
   const log = list(data.log).filter((l) => l.date === iso);
   // mesma regra da dietMatchLog (diet-metrics.js): plano trocado, a anotação acha a refeição pelo nome
-  const plain = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const plain = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim();
   const match = {};
   slots.forEach((s) => { const l = log.find((x) => x.slotId === s.id); if (l) match[s.id] = l; });
   const lost = log.filter((l) => l.slotId && !l.off && !slots.some((s) => s.id === l.slotId));
@@ -1066,7 +1066,9 @@ function calcDietBossDay(data, iso, today) {
  * week = { start, end, level, final, defend, form, hp, days: [{ date, future, day }], dmg, left, won, killDate, status, xp } */
 function calcDietBoss(data, today = toIsoDate()) {
   const db = data && typeof data === "object" ? data : {};
-  const runs = (db.boss && Array.isArray(db.boss.runs) ? db.boss.runs : []).filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(r.start));
+  const runs = (db.boss && Array.isArray(db.boss.runs) ? db.boss.runs : []).filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(r.start))
+    // duas lutas abertas juntas (dava pra criar até a v3.51) são uma só: vale a primeira
+    .filter((r, i, all) => r.end || all.findIndex((x) => x && !x.end) === i);
   const run = runs.find((r) => !r.end) || null;
   const weeks = [];
   let current = null;

@@ -142,6 +142,7 @@ async function importDietBackup(text) {
 async function resetDietData() {
   const ok = await showPageMessage("Apaga TUDO do Ozemtoba: plano, pratos, comidas e o que já anotou. Não dá para desfazer!", { title: "Apagar tudo?", icon: "🚨", confirm: true, confirmLabel: "Apagar tudo" });
   if (!ok) return;
+  if (TOBA_NATIVE && typeof TOBA_NATIVE.clearReminder === "function") dietDb.plan.slots.forEach((s) => TOBA_NATIVE.clearReminder(`diet-${s.id}`));
   localStorage.removeItem(DIET_KEY); // só a chave deste app
   dietDb = createEmptyDietDb();
   isDietDbLoaded = true;
