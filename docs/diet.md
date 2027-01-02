@@ -203,6 +203,7 @@ TOBA PLANO
 
 - Contas pelas funções daqui (`dietFindExact`, `dietSearch`, `dietParseAmount`, `dietSnapshot`, `dietDay`, `dietFreezeInto`). Mudou o formato do `log` ou a assinatura delas? Confira o cloba-anota.js e rode `testes/cloba-anota.test.js`.
 - Sem refeição falada = por fora (`off: true`), igual ao 🍰. Falou a refeição ("no almoço", "jantei") e ela está aberta = entra nela (`ok`, ou `swap` com a regra do `near`). Já tem anotação = entra por fora, nunca troca.
+- Não comeu ("pulei o almoço", "não comi nada") nunca vira comida: leva pro ✕ da refeição (v3.53). Quilo e litro viram grama/ml; "ontem à noite" vira 20:00 (manhã 08, tarde 16, madrugada 02), só se a hora já passou.
 - Comida igual à de uma refeição aberta do plano, até 3 h da hora dela = sugere essa refeição, com a quantidade do plano.
 - Não falou quanto = última vez, senão o plano, senão uma porção; o cartão avisa. Comida que não existe = ⏳ sem conta, nunca chute.
 - Mesma comida anotada há menos de 1 h = aviso antes de gravar. Desfazer tira só a anotação feita ali.

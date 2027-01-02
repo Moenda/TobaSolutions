@@ -45,9 +45,9 @@ function clobaFit(cx, m, p) {
   if (p.kind !== "last" || p.n < 2 || !m.partial || m.zero) return p;
   return { ...p, from: tobaAddDays(p.from, -1), to: tobaAddDays(p.to, -1), closed: true };
 }
-const clobaPeriodText = (p) => (p.kind === "all" ? "desde o começo" : p.from === p.to ? (/\d/.test(p.label) ? p.label : `${p.label}, ${clobaDm(p.to)}`) : `${p.label} · ${clobaDm(p.from)} a ${clobaDm(p.to)}`);
+const clobaPeriodText = (p) => (p.kind === "all" ? "desde o começo" : /^\d\d\/.* a /.test(p.label) ? p.label : p.from === p.to ? (/\d/.test(p.label) ? p.label : `${p.label}, ${clobaDm(p.to)}`) : `${p.label} · ${clobaDm(p.from)} a ${clobaDm(p.to)}`);
 const clobaIn = (p) => (/^(hoje|ontem|anteontem|desde|no )/.test(p.label) ? p.label : /^últimos/.test(p.label) ? `nos ${p.label}` : /^últimas/.test(p.label) ? `nas ${p.label}` : /^último/.test(p.label) ? `no ${p.label}`
-  : /^(essa|esse)/.test(p.label) ? `n${p.label}` : p.label === "mês passado" ? "no mês passado" : p.label === "semana passada" ? "na semana passada" : p.kind === "day" ? `em ${p.label}` : /^(semana)/.test(p.label) ? `na ${p.label}` : p.kind === "range" ? `de ${p.label}` : `em ${p.label}`);
+  : /^(essa|esse)/.test(p.label) ? `n${p.label}` : p.label === "mês passado" ? "no mês passado" : p.label === "semana passada" ? "na semana passada" : p.kind === "day" ? `${/^(?:domingo|sábado)/.test(p.label) ? "no" : /^[a-zç]/.test(p.label) ? "na" : "em"} ${p.label}` : /^(semana)/.test(p.label) ? `na ${p.label}` : p.kind === "range" ? `de ${p.label}` : `em ${p.label}`);
 
 /* ---------- gráfico ---------- */
 function clobaBars(s, { best = "", goal = null } = {}) {
@@ -193,8 +193,15 @@ function clobaOne(cx, q) {
   } else {
     a.hero = { v: m.fmt(s.sum), s: p.label };
     a.say = `${total} ${clobaIn(p)}.`;
+    if (q.mode === "avg" && s.fair.length > 1) { // pediu média: a média vem na frente (coisa rara vira por semana)
+      const k = s.avg < 1 && s.fair.length >= 7 ? 7 : 1;
+      a.asked = true;
+      a.hero = { v: m.fmt(s.avg * k), s: k > 1 ? "por semana, na média" : `por ${unit}, na média` };
+      a.say = `Dá **${m.fmt(s.avg * k)}** por ${k > 1 ? "semana" : unit}, na média. ${total} ${clobaIn(p)}.`;
+    }
     const per = m.money || m.fmt === clobaMoney || ["passos", "pe"].includes(m.id) || s.avg >= 1;
-    if (per && s.fair.length > 1) a.tiles.push({ l: "Por dia", v: m.fmt(s.avg), s: "de média" });
+    if (a.asked) a.tiles.push({ l: "Total", v: m.fmt(s.sum), s: p.label });
+    else if (per && s.fair.length > 1) a.tiles.push({ l: "Por dia", v: m.fmt(s.avg), s: "de média" });
     if (m.zero) { const n = s.known.filter((d) => d.v > 0).length; a.tiles.push({ l: `Dias com ${m.name}`, v: `${n}`, s: `de ${clobaDays(s.from, s.to)}` }); }
   }
   if (s.known.some((d) => d.v < 0)) a.tiles = a.tiles.filter((t) => !t.l.startsWith("Dias com"));
@@ -261,7 +268,8 @@ function clobaMonthBills(cx, key, match = null) {
 }
 function clobaMoneyExtra(cx, a, m, p, s) {
   const list = s.known.flatMap((d) => (clobaBuys(cx)[d.iso] || []).filter((t) => !m.match || m.match(t)));
-  if (p.kind === "month" && !a.pair) {
+  if (a.asked) a.notes.push("Só o que foi à vista, sem parcela nem conta fixa.");
+  else if (p.kind === "month" && !a.pair) {
     const x = clobaMonthBills(cx, p.month, m.match);
     if (x.inst || x.fixed) {
       const all = s.sum + x.inst + x.fixed;
@@ -290,7 +298,8 @@ function clobaBody(cx, q, m, p, s) {
   const last = list[list.length - 1], first = list[0];
   const ago = watchMetricDayNum(cx.today) - watchMetricDayNum(last.iso);
   a.hero = { v: m.fmt(last.v), s: ago === 0 ? "hoje" : ago === 1 ? "ontem" : `em ${clobaDm(last.iso)}` };
-  a.say = `${clobaCap(clobaYour(m))} ${m.name} tá em **${m.fmt(last.v)}**${ago > 1 ? `, pela pesagem de ${ago} dias atrás` : ""}.`;
+  const past = p.to < cx.today; // "quanto eu pesava em janeiro"
+  a.say = past ? `${clobaCap(clobaYour(m))} ${m.name} tava em **${m.fmt(last.v)}** em ${isoToBrDate(last.iso)}, a última pesagem ${/^(hoje|ontem|anteontem)/.test(p.label) ? "do dia" : "do período"}.` : `${clobaCap(clobaYour(m))} ${m.name} tá em **${m.fmt(last.v)}**${ago > 1 ? `, pela pesagem de ${ago} dias atrás` : ""}.`;
   if (list.length > 1) {
     a.delta = clobaDelta(m, last.v, first.v, clobaDm(first.iso));
     if (a.delta) a.delta.t = a.delta.dir ? a.delta.t.replace(" que ", " desde ") : `igual desde ${clobaDm(first.iso)}`;

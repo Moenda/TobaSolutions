@@ -118,3 +118,23 @@ test("o que ele ainda não anota vai pra tela certa, com o gasto já preenchido"
   assert.match(vai("adiciona leite na lista de compras"), /Compras/);
   assert.match(vai("coloca um treino de 30 minutos"), /Treinos/);
 });
+
+test("caça-bug da v3.53: frase de verdade vira anotação certa", () => {
+  const T = abrir();
+  const n = (p) => T.nota(p);
+  const duas = n("comi 2 fatias de pizza e tomei uma coca");
+  assert.deepEqual([duas.items.length, duas.unknown.length], [2, 0]);
+  assert.deepEqual(itens(n("comi 1 kg de picanha")), "1000 g f:picanha");
+  assert.deepEqual(itens(n("tomei 1 litro de leite")), "1000 g f:leite-integral");
+  assert.deepEqual(itens(n("comi 2 ovos mexidos")), "2 un f:ovo-mexido");
+  assert.deepEqual(itens(n("tomei 2 doses de whey depois do treino")), "2 scoop f:whey");
+  assert.equal(n("comi um hambúrguer de 700 kcal").count.name, "hambúrguer");
+  const noite = n("bebi 2 cervejas ontem à noite");
+  assert.deepEqual([noite.date, noite.time], ["2027-03-17", "20:00"]);
+  assert.equal(n("comi sushi sábado").date, "2027-03-13");
+});
+
+test("não comeu não vira comida", () => {
+  const T = abrir();
+  ["não comi nada hoje", "pulei o almoço", "não almocei hoje"].forEach((p) => assert.match(T.nota(p).other.href, /TobaDiet-Index/, p));
+});

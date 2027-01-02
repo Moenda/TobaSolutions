@@ -174,3 +174,50 @@ test("Mais perguntas abre na aba do assunto", () => {
   assert.equal(aba("quanto dormi nos últimos 7 dias"), "Sono");
   assert.equal(aba("sono x gastos"), "Cruzar");
 });
+
+test("caça-bug da v3.53: pergunta torta que respondia outra coisa", () => {
+  const hero = (p) => { const a = T.pergunta(p); assert.ok(!a.unknown && !a.empty, p); return a.hero ? `${a.title} | ${a.hero.v} ${a.hero.s || ""}` : `${a.title} |`; };
+  const casos = {
+
+    "quantas horas eu dormi no ano": /^Sono \|/, "que horas eu costumo dormir": /^Hora de dormir \|/, "quanto tempo passo no carro": /^Tempo no carro \|/,
+    "média de passos em março": /por dia, na média$/, "quanto gastei por dia": /por dia, na média$/, "qual dia eu gastei mais": /^Recorde/,
+    "quantos kg perdi": /^Quanto perdi \| −/, "quanto eu pesava em janeiro": /^Peso \| .*em 29\/01/, "qual app eu mais uso": /^Apps que mais uso/, "qual comida eu mais como": /vezes$/,
+    "quanto custa meu km": /por km/, "vou estourar o mês?": /^Tua grana/, "quanto sobra no fim do mês": /previsão/, "qual minha próxima tarefa": /^Tarefas de hoje/, "lugares pra ir": /^Bora pra onde/,
+    "qual músculo tá parado": /^Músculos/, "quando treinei peito": /^Treino de peito \|.*17\/03/, "qual foi meu último treino": /^Treinos \| Ontem/, "qual foi minha última pesagem": /^Peso \| Hoje/,
+    "quanto falta de proteína hoje": /até a meta/, "quantas calorias posso comer hoje": /até a meta/, "quanto xp ganhei essa semana": /XP em 7 dias/, "como foi meu dia": /^Teu resumo/,
+    "tenho algo sábado?": /^Sábado, 20\/03/, "quanto paguei no último tanque": /^Último abastecimento/, "o que tenho que comprar hoje": /^Lista de compras/,
+  };
+  Object.entries(casos).forEach(([p, re]) => assert.match(hero(p), re, p));
+  assert.equal(T.pergunta("qual dia eu gasto mais").chart.type, T.pergunta("gastos por dia da semana").chart.type);
+  assert.equal(T.entende("quanto dormi há 2 dias").period.from, "2027-03-16");
+  assert.equal(T.entende("quanto dormi há 2 dias").period.to, "2027-03-16");
+  assert.equal(T.entende("quantos lugares já visitei").period.kind, "all");
+  assert.deepEqual(T.pergunta("gastei mais esse mês ou no passado").pair, T.pergunta("gastei mais que mês passado?").pair); // "passado" não é loja
+  // quem vem depois do "quando" é a causa
+  assert.equal(ids(T.entende("durmo melhor quando treino?")).split("+")[0], "treinos");
+  assert.equal(ids(T.entende("gasto mais quando durmo pouco?")), "sono+gasto");
+  ["bom dia cloba", "quem é você", "obrigado", "me conta uma piada"].forEach((p) => assert.ok(!T.pergunta(p).unknown, p));
+  // não sabe continua dizendo que não sabe
+  ["tenho gastado muito hoje?", "qual a capital da França"].forEach((p) => assert.ok(T.pergunta(p).unknown || T.entende(p).metrics.length, p));
+});
+
+test("quando chego em X kg: só o teu ritmo, e nada de plano pra peso baixo demais", () => {
+  assert.ok(T.pergunta("quando chego em 78 kg").tiles.some((t) => t.l === "Chega em"));
+  const baixo = T.pergunta("quando chego em 50 kg");
+  assert.equal(baixo.tiles.length, 0); assert.match(baixo.say, /abaixo do saudável/);
+  assert.equal(T.pergunta("quando chego em 95 kg").tiles.length, 0); // vai pro outro lado: sem data
+});
+
+test("plural e período escritos direito", () => {
+  assert.match(T.pergunta("quantos lugares visitei desde sempre").say, /\*\*1 lugar\*\*/);
+  assert.doesNotMatch(T.pergunta("quanto dormi de 01/03 a 10/03").period, /·/);
+  assert.match(T.pergunta("quanto gastei sábado").say, /no sábado, 13\/03/);
+  assert.match(T.pergunta("passos de segunda").say, /na segunda, 15\/03/);
+});
+
+test("treino de perna é força na perna: pedal não conta (v3.53)", () => {
+  assert.ok(T.pergunta("quando treinei perna").empty);
+  const d = bancos(HOJE);
+  d.TOBA_HEALTH_DB.workouts.push({ id: "wp", type: "saitama", title: "Saitama", date: "2027-03-12", squats: 100 });
+  assert.match(abrir(d).pergunta("quando treinei perna").say, /12\/03\/2027/);
+});

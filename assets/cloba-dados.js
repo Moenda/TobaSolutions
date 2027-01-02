@@ -33,6 +33,7 @@ function clobaTime(min) {
 }
 const clobaMoney = (v) => formatCurrency(v).replace(/\u00a0/g, " ");
 const clobaUnit = (unit, d = 0) => (v) => `${clobaN(v, d)}${unit ? ` ${unit}` : ""}`;
+const clobaCount = (one, many) => (v) => `${clobaN(v, 1)} ${clobaN(v, 1) === "1" ? one : many}`;
 const clobaTimes = (v) => `${clobaN(v, 1)} ${v === 1 ? "vez" : "vezes"}`;
 
 /* ---------- leitura dos bancos ---------- */
@@ -143,7 +144,7 @@ const CLOBA_METRICS = [
     words: ["nota", "nota dia", "nota raio x", "pontuacao dia"], day: (cx, iso) => clobaMemo(cx, `nota:${iso}`, () => { const s = calcWatchDayScore(cx.health, iso); return s ? s.score : null; }) },
 
   /* ⚖️ balança */
-  clobaBodyMetric("peso", "weight", { emoji: "⚖️", name: "peso", fmt: clobaUnit("kg", 2), good: "down", words: ["emagre*", "engord*", "peso", "pesando", "pesei", "balanca", "quilos", "pesado hoje"] }),
+  clobaBodyMetric("peso", "weight", { emoji: "⚖️", name: "peso", fmt: clobaUnit("kg", 2), good: "down", words: ["emagre*", "engord*", "peso", "pesava", "pesar", "pesagem", "pesagens", "pesando", "pesei", "balanca", "quilos", "pesado hoje"] }),
   clobaBodyMetric("gordura", "fat", { emoji: "🥓", name: "gordura do corpo", fem: true, fmt: (v) => `${clobaN(v, 1)}%`, good: "down", color: "var(--c-ouro)", words: ["gordura", "gordura corpo", "gordura corporal", "percentual gordura", "bf", "gordo"] }),
   clobaBodyMetric("musculo", "muscle", { emoji: "💪", name: "massa muscular", fem: true, fmt: clobaUnit("kg", 1), good: "up", color: "var(--c-coral)", words: ["musculo*", "massa muscular", "massa magra", "muscular"] }),
   clobaBodyMetric("agua_corpo", "water", { emoji: "💧", name: "água do corpo", fem: true, fmt: (v) => `${clobaN(v, 1)}%`, good: "up", color: "var(--c-azul)", words: ["agua corpo", "agua corporal", "hidratacao", "hidratado"] }),
@@ -199,11 +200,11 @@ const CLOBA_METRICS = [
     words: ["litros", "litros gasolina", "litros combustivel", "litros abasteci", "litros etanol"], day: (cx, iso) => clobaSum(clobaFuel(cx)[iso], (f) => f.liters) },
 
   /* ✅ rotina, cozinha, rolê */
-  { id: "tarefas", emoji: "✅", name: "tarefas feitas", plural: true, fem: true, color: "var(--c-ouro)", app: "Rotina", href: CLOBA_LINKS.rotina, agg: "sum", zero: true, partial: true, good: "up", def: 7, fmt: clobaUnit("tarefas"), say: "Tu fez **{v}**", src: clobaDone, group: "task",
+  { id: "tarefas", emoji: "✅", name: "tarefas feitas", plural: true, fem: true, color: "var(--c-ouro)", app: "Rotina", href: CLOBA_LINKS.rotina, agg: "sum", zero: true, partial: true, good: "up", def: 7, fmt: clobaCount("tarefa", "tarefas"), say: "Tu fez **{v}**", src: clobaDone, group: "task",
     words: ["tarefas fiz", "tarefas feitas", "tarefa*", "rotina", "fiz tarefas", "produtiv*", "afazeres"], day: (cx, iso) => (clobaDone(cx)[iso] || []).length },
-  { id: "receitas", emoji: "👨‍🍳", name: "receitas feitas", plural: true, fem: true, color: "var(--c-coral)", app: "Toba Kitchen", href: CLOBA_LINKS.receitas, agg: "sum", zero: true, partial: true, good: "up", def: 30, fmt: clobaUnit("receitas"), say: "Tu cozinhou **{v}**", src: clobaCooked,
+  { id: "receitas", emoji: "👨‍🍳", name: "receitas feitas", plural: true, fem: true, color: "var(--c-coral)", app: "Toba Kitchen", href: CLOBA_LINKS.receitas, agg: "sum", zero: true, partial: true, good: "up", def: 30, fmt: clobaCount("receita", "receitas"), say: "Tu cozinhou **{v}**", src: clobaCooked,
     words: ["receita*", "cozinhei", "cozinhando", "cozinhar", "cozinha"], day: (cx, iso) => (clobaCooked(cx)[iso] || []).length },
-  { id: "roles", emoji: "📍", name: "lugares visitados", plural: true, color: "var(--c-rosa)", app: "Toba Places", href: CLOBA_LINKS.places, agg: "sum", zero: true, good: "up", def: "mes", fmt: clobaUnit("lugares"), say: "Tu foi em **{v}**", src: clobaVisits,
+  { id: "roles", emoji: "📍", name: "lugares visitados", plural: true, color: "var(--c-rosa)", app: "Toba Places", href: CLOBA_LINKS.places, agg: "sum", zero: true, good: "up", def: "mes", fmt: clobaCount("lugar", "lugares"), say: "Tu foi em **{v}**", src: clobaVisits,
     words: ["lugares", "lugar", "role", "roles", "visitei", "lugares fui", "restaurantes fui", "restaurante*", "passeio", "passeios"], day: (cx, iso) => (clobaVisits(cx)[iso] || []).length },
 ];
 const clobaMetric = (id) => CLOBA_METRICS.find((m) => m.id === id) || null;

@@ -6115,3 +6115,23 @@ O pixel art do Toba RPG e os mostradores do Toba Drive ficaram como estavam.
 **Como testar:** no Ozemtoba, começa a luta do Boss, para e começa de novo: tem que aparecer "A luta volta amanhã". Depois muda a hora de uma refeição com lembrete ligado e confere a hora do lembrete.
 
 **Commit sugerido:** `v3.52 - Ozemtoba: caca aos bugs (boss, lembretes, plano colado, edicao de anotacao)`
+
+---
+
+## v3.53 — 🔮 Pergunte ao Cloba: entende muito mais
+
+**Arquivos alterados:** `assets/cloba-entende.js`, `assets/cloba-responde.js`, `assets/cloba-especiais.js`, `assets/cloba-dados.js`, `assets/cloba-anota.js`, `assets/cloba-anota-tela.js`, `docs/diet.md`, `testes/cloba.test.js`, `testes/cloba-anota.test.js`
+
+1. **Respostas que vinham trocadas:** "gastei mais esse mês ou no passado", "quantas horas dormi no ano", "que horas eu costumo dormir", "quanto tempo passo no carro", "há 2 dias" e "quanto paguei no último tanque" agora respondem o que foi perguntado.
+2. **Pediu média, vem a média:** "quanto gastei por dia" mostra o valor por dia grande, e o total embaixo.
+3. **Perguntas novas:** qual app eu mais uso, qual comida eu mais como, quantos kg perdi, quando chego em tal peso, quando treinei peito, quanto falta de proteína hoje, tenho algo sábado, quanto custa meu km e vou estourar o mês.
+4. **Quem causa o quê:** em "gasto mais quando durmo pouco?", o sono entra como causa.
+5. **Anotar comida:** entende "2 fatias de pizza e tomei uma coca", "1 kg de picanha", "1 litro de leite", "2 ovos mexidos", "ontem à noite" e "sábado".
+6. **Não comeu não vira comida:** "pulei o almoço" leva pro ✕ da refeição no Ozemtoba.
+7. **Papo:** dá pra falar bom dia, agradecer e pedir piada. E "1 tarefas" virou "1 tarefa".
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** no 🔮 Pergunte ao Cloba, manda "qual app eu mais uso", "quanto falta de proteína hoje" e "comi 2 fatias de pizza e tomei uma coca". Nesse último, confere o cartão antes de anotar.
+
+**Commit sugerido:** `v3.53 - Pergunte ao Cloba: entende mais perguntas e anota comida sem errar`

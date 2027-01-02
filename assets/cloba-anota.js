@@ -117,6 +117,7 @@ function clobaOneMeasure(food) {
 function clobaReadAmount(text) {
   let t = text.trim().replace(/^(?:de|do|da|o|a|os|as|meu|minha|uns|umas|mais) /, "").replace(/^(?:um |uma )?(?:pouco|pouquinho|bocado|tiquinho) de /, "").replace(/^(?:meio|meia|metade de?(?: um| uma)?) /, "0,5 ");
   t = t.replace(/^(\d+)\/(\d+) /, (all, a, b) => (Number(b) ? `${String(Math.round((a / b) * 100) / 100).replace(".", ",")} ` : all));
+  t = t.replace(/^(\d+(?:,\d+)?) ?(?:kg|kilos?|quilos?|litros?|l)(?= |$)/, (all, n) => `${Number(n.replace(",", ".")) * 1000}`.replace(".", ",") + (/l(?:itros?)?$/.test(all) ? " ml" : " g")); // "1 kg de picanha", "meio litro de suco"
   const m = t.match(/^(\d+(?:,\d+)?) ?(.*)$/);
   let qty = m ? Number(m[1].replace(",", ".")) : 0;
   let words = (m ? m[2] : t).split(" ").filter(Boolean);
@@ -157,9 +158,10 @@ function clobaFitAmount(cx, food, amount) {
   if (twin && food.m[twin]) return { ...base, qty: amount.qty, m: twin };
   if (!amount.m && /^f:pizza/.test(food.ref)) return { ...base, qty: amount.qty * 8, m: "fatia" }; // "meia pizza" = 4 fatias
   if ((!amount.m || amount.m === "un") && food.m.lata) return { ...base, qty: amount.qty, m: "lata" }; // "uma cerveja"
+  if ((!amount.m || amount.m === "un") && food.m.un) return { ...base, qty: amount.qty, m: "un" }; // "2 ovos mexidos"
   // "2 whey" = 2 scoops; "um arroz" não diz quanto
-  if ((!amount.m || amount.m === "un" || amount.m === "porcao") && one.m !== "cs" && one.m !== "g") return { ...base, qty: amount.qty, m: food.m.un && one.m !== "un" && one.m !== "scoop" ? "un" : one.m };
-  return { ...base, qty: usual.qty, m: usual.m, guess: true, why: usual.why };
+  if ((!amount.m || amount.m === "un" || amount.m === "porcao") && one.m !== "cs" && one.m !== "g") return { ...base, qty: amount.qty, m: one.m };
+  return { ...base, qty: usual.qty, m: usual.m, guess: true, lost: true, why: usual.why }; // falou, mas essa comida não tem essa medida
 }
 
 // Separa as comidas: o pedaço mais comprido que existe no catálogo ganha ("bolacha de água e sal" é uma só)
@@ -175,7 +177,7 @@ function clobaNoteSplit(cx, text) {
     }
     return out;
   });
-  return parts.map((p) => p.trim()).filter((p) => p && !/^(?:e|com|mais|depois|tambem|so|ai|la|pf|favor|valeu)$/.test(p));
+  return parts.map((p) => p.trim().replace(/(?: (?:e|com|mais))+$/, "")).filter((p) => p && !/^(?:e|com|mais|depois|tambem|so|ai|la|pf|favor|valeu)$/.test(p));
 }
 
 // "gastei 50 no mercado": o formulário do Gastos já abre com o valor e o nome (o ?valor= e ?nome= que o Combustível usa)
@@ -200,8 +202,12 @@ function clobaNote(raw, cx, prev = null) {
   let t = clobaNoteText(raw).replace(/( (?:dia|em|no dia|desde))? ([123])\/([2-4])(?= )/g, (all, pre, a, b) => (pre || Number(a) >= Number(b) ? all : ` ${String(Math.round((a / b) * 100) / 100).replace(".", ",")}`)); // "1/2 abacate" não é 1º de fevereiro
   const cmd = CLOBA_CMD_RE.test(t);
   const ate = CLOBA_ATE_RE.test(t);
+  // "não comi nada", "pulei o almoço": não é comida. Quem marca o ✕ é o Ozemtoba
+  const skip = new RegExp(` (?:nao|nem) (?:eu )?${CLOBA_ATE}(?= )| pulei (?:o |a )?(?:almoco|janta|jantar|cafe|lanche|ceia)(?= )`).test(t);
+  if (skip) return asked || CLOBA_ASKING.test(t) ? null : { kind: "other", other: { e: "🍽️", c: "var(--c-laranja)", t: "Refeição pulada", app: "o Ozemtoba", say: "Não comeu, não tem o que anotar. Pra marcar que pulou, toca no <b>✕</b> da refeição lá no Ozemtoba.", href: "TobaDiet/TobaDiet-Index.html?tab=hoje" } };
   if (prev && !ate && !cmd && !asked) { const fixed = clobaNoteFix(cx, t, prev); if (fixed) return fixed; }
   const spent = !ate && !asked && !cmd && / (?:gastei|paguei|comprei)(?= ).* \d/.test(t) && !/ (?:mais|menos|\d+ (?:dias?|semanas?|mes(?:es)?|anos?))(?= )/.test(t); // "gastei 50 no mercado"
+  t = t.replace(/ (?:antes|depois|no fim|durante) d[oe] (?:treino|treinar|academia|corrida|correr|trabalho|trampo|dormir)(?= )/g, " "); // "whey depois do treino" não é treino novo
   if (CLOBA_ASKING.test(t) || (asked && !cmd) || (!cmd && !ate && !spent)) return null;
   const diet = / (?:ozemtoba|ozentoba|ozempic|dieta|comida|refeicao)(?= )/.test(t);
   // "anota um gasto de 30 no mercado"
@@ -218,6 +224,11 @@ function clobaNote(raw, cx, prev = null) {
   t = ` ${found.rest.replace(/,(?!\d)/g, " | ").split(/\s+/).filter(Boolean).join(" ")} `;
   const clock = clobaNoteTime(t);
   t = clock.rest;
+  if (!clock.time) { // "ontem à noite", "de manhã": a hora aproximada, se já passou
+    const part = / (?:de|a|pela|ontem|ontem a|hoje de) (manha|tarde|noite|madrugada)(?= )/.exec(clobaNoteText(raw));
+    const about = part ? { manha: "08:00", tarde: "16:00", noite: "20:00", madrugada: "02:00" }[part[1]] : "";
+    if (about && (date < cx.today || about <= dietTimeNow(cx.now))) clock.time = about;
+  }
   // qual refeição
   let meal = null;
   CLOBA_MEAL_WORDS.forEach((w) => { if (!meal && w.re.test(t)) { meal = w; t = t.replace(w.re, " "); } });
@@ -244,7 +255,7 @@ function clobaNote(raw, cx, prev = null) {
     const name = t.replace(kcal[0], " ").replace(/\|/g, " ").replace(/ +/g, " ").trim().replace(/^(?:1|um|uma|de|e|mais) /, "");
     const p = name.match(/(?: e| com)? ?(\d+(?:,\d+)?) ?g? (?:de )?(?:proteinas?|prot)\b/);
     const n = (x) => Number(x.replace(",", "."));
-    draft.count = { kcal: n(kcal[1]), p: p ? n(p[1]) : null, c: null, f: null, name: (p ? name.replace(p[0], "") : name).trim() || (meal ? meal.name.toLowerCase() : "comida") };
+    draft.count = { kcal: n(kcal[1]), p: p ? n(p[1]) : null, c: null, f: null, name: clobaSaidName(raw, (p ? name.replace(p[0], "") : name).trim().replace(/^(?:o|a|os|as) /, "")) || (meal ? meal.name.toLowerCase() : "comida") };
     return draft;
   }
   clobaNoteSplit(cx, t).forEach((part) => {

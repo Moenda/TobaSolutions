@@ -12,7 +12,7 @@ const CLOBA_NUMBERS = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cin
 // Palavrinha que não muda o assunto. "com", "x" e "vs" ficam: elas cruzam coisas.
 const CLOBA_STOP = new Set(("a o as os um uma uns umas de do da dos das em no na nos nas ao aos pra para pro por pelo pela e ou que qual quais quanto quanta quantos quantas quando onde quem eu tu voce vc me te se meu minha meus minhas teu tua "
   + "to tou ta tao esta estou estao foi foram era sou tem tenho tinha ter ja ai la aqui so mais menos muito muita mesmo isso esse essa este esta nesse nessa neste nesta ser cloba toba ei opa ae favor pf mostra mostrar me diz diga fala conta ve veja saber quero queria ver "
-  + "tipo dia dias semana mes ano hoje ate agora desde entre geral lindao mano pai painho brother").split(" "));
+  + "costumo normalmente geralmente tipo dia dias semana mes ano hoje ate agora desde entre geral lindao mano pai painho brother").split(" "));
 
 const clobaMonthKey = (iso, add = 0) => racingAddMonths(iso.slice(0, 7), add);
 const clobaMonthEnd = (key) => tobaAddDays(`${racingAddMonths(key, 1)}-01`, -1);
@@ -55,7 +55,8 @@ function clobaBefore(p, today) {
 
 /* Acha os períodos do texto (já sem acento). Devolve { list: [períodos na ordem], rest } */
 function clobaPeriods(text, today) {
-  let rest = ` ${text} `;
+  // "esse mês ou no passado" = mês passado
+  let rest = ` ${text} `.replace(/ (semana|mes|ano)( (?:atual )?(?:ou|com|que|do que|contra|e) (?:n?[oa]|d[oa]) )(passad[oa])(?= )/, " $1$2$1 $3");
   const list = [];
   const take = (re, make) => {
     rest = rest.replace(re, (...m) => {
@@ -84,6 +85,8 @@ function clobaPeriods(text, today) {
   take(new RegExp(` (?:no )?dia (\\d{1,2}) de (${monthRe})(?: de (20\\d\\d))?(?= )`, "g"), (m) => { const a = isoOf(m[1], CLOBA_MONTHS.indexOf(m[2]) + 1, m[3]); return a && a <= today ? make("day", a) : null; });
   take(/ (?:no )?dia (\d{1,2})(?= )/g, (m) => { let a = `${cur}-${m[1].padStart(2, "0")}`; if (a > today) a = `${racingAddMonths(cur, -1)}-${m[1].padStart(2, "0")}`; return Number(m[1]) >= 1 && a.slice(8) <= clobaMonthEnd(a.slice(0, 7)).slice(8) ? make("day", a) : null; });
   take(new RegExp(` (?:no mes de |em |de |do mes de |mes de |do )?(${monthRe})(?: (?:de )?(20\\d\\d))?(?= )`, "g"), (m) => make("month", monthOf(m[1], m[2])));
+  // "há 2 dias" é aquele dia, não os últimos 2
+  take(/ (?:ha|faz) (\d{1,3}) dias?(?: atras)?(?= )| (\d{1,3}) dias? atras(?= )/g, (m) => { const n = Number(m[1] || m[2]); return n ? make("day", tobaAddDays(today, -n)) : null; });
   take(/ (?:n?os |n?as |d?os |d?as |em |por |faz )?(?:ultim[oa]s? |passad[oa]s )?(\d{1,4}) (dia|semana|mes|mese|ano)s?(?: atras| passad[oa]s| pra ca)?(?= )/g, (m) => {
     const n = Number(m[1]) * { dia: 1, semana: 7, mes: 30, mese: 30, ano: 365 }[m[2]];
     return n >= 1 && n <= 4000 ? { ...make("last", n), label: m[2] === "dia" ? (n === 1 ? "hoje" : `últimos ${n} dias`) : `${m[2] === "semana" || m[1] === "1" ? (m[2] === "semana" ? "últimas" : "último") : "últimos"} ${m[1]} ${{ semana: m[1] === "1" ? "semana" : "semanas", mes: "mês", mese: "meses", ano: m[1] === "1" ? "ano" : "anos" }[m[2]]}` } : null;
@@ -100,6 +103,8 @@ function clobaPeriods(text, today) {
   take(/ (?:de |em )?(?:toda (?:a )?(?:minha )?(?:vida|historia)|a vida (?:toda|inteira)|na vida(?: toda| inteira)?|todos os tempos|no total|ao todo|(?:desde )?(?:sempre|o comeco|o inicio)|historico|de todos)(?= )/g, () => make("all"));
   take(/ (?:em |de )(20[2-9]\d)(?= )/g, (m) => make("year", Number(m[1])));
   take(/ (?:n[ao] |d[ae] |ess[ea] |ultim[ao] )(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?: feira)?(?: passad[ao])?(?= )/g, (m) => { const back = (new Date(`${today}T12:00:00`).getDay() - CLOBA_WEEKDAYS.indexOf(m[1]) + 7) % 7; return make("day", tobaAddDays(today, -(back || (/passad|ultim/.test(m[0]) ? 7 : 0)))); });
+  // solto: "comi sushi sábado", "passos de segunda com sábado" (o de hoje ou o último que passou)
+  take(/ (domingo|sabado|(?:segunda|terca|quarta|quinta|sexta)(?: feira| *$))(?: passad[ao])?(?= |$)/g, (m) => make("day", tobaAddDays(today, -((new Date(`${today}T12:00:00`).getDay() - CLOBA_WEEKDAYS.indexOf(m[1].trim().split(" ")[0]) + 7) % 7))));
   list.sort((a, b) => a.at - b.at);
   return { list: list.map((x) => x.p), rest: rest.replace(/\s+/g, " ").trim() };
 }
@@ -116,8 +121,8 @@ function clobaNear(a, b) {
 const CLOBA_KNOWN = ["quanto", "quantos", "quantas", "quando", "dormindo", "dormir", "dormi", "durmo", "ultimos", "ultimas", "ultimo", "ultima", "semana", "semanas", "ontem", "passada", "passado", "calorias", "caloria", "queimei", "exercicio", "exercicios", "emagrecendo", "emagreci",
   "engordando", "engordei", "relacao", "compara", "comparar", "comparado", "recorde", "melhor", "maior", "menor", "media", "eficiencia", "eficiente", "influencia", "proteina", "investimentos", "investido", "compromisso", "atrasadas", "conquistas", "desbloqueei", "tarefas", "receitas", "plantas",
   // certas do jeito que tão: sem isso "compra" virava "compara" e "posso" virava "passo"
-  "posso", "compra", "comprar", "compras", "falta", "faltam", "faltando", "fazer", "preciso", "tenho", "jantar", "almocar", "planta", "lugar", "nivel", "parcela", "parcelas", "fixas", "fechar", "fecha", "sobrou", "sobrar", "sobrando", "devo", "deveria", "amanha", "proximo", "proximos", "compromissos",
-  "evento", "eventos", "resumo", "cofre", "sentido", "melhores", "maiores", "menores", "pouco", "tanto", "tarde", "tardes", "manha", "noites", "minutos", "horas", "costumo", "sempre", "nunca", "depois", "antes", "durante", "quase", "junto", "perto", "longe", "conta", "conquista", "trofeu", "trofeus", "xadrez", "capital"];
+  "posso", "compra", "comprar", "compras", "falta", "faltam", "faltando", "fazer", "preciso", "tenho", "jantar", "almocar", "planta", "lugar", "nivel", "parcela", "parcelas", "fixas", "fechar", "fecha", "sobrou", "sobrar", "sobrando", "devo", "deveria", "amanha", "proximo", "proximos", "proxima", "proximas", "compromissos",
+  "sobra", "estourar", "estourei", "estourou", "chego", "chegar", "pesava", "peito", "costas", "ombro", "braco", "perna", "pernas", "obrigado", "evento", "eventos", "resumo", "cofre", "sentido", "melhores", "maiores", "menores", "pouco", "tanto", "tarde", "tardes", "manha", "noites", "minutos", "horas", "costumo", "sempre", "nunca", "depois", "antes", "durante", "quase", "junto", "perto", "longe", "conta", "conquista", "trofeu", "trofeus", "xadrez", "capital"];
 let clobaVocabCache = null;
 function clobaVocab() {
   if (clobaVocabCache) return clobaVocabCache;
@@ -171,8 +176,10 @@ const CLOBA_CAUSE = /\b(influencia|influenciam|afeta|afetam|atrapalha|atrapalham
 const CLOBA_COMPARE = /\b(compar\w*|vs|versus|em relacao|do que|melhor que|pior que|mais que|menos que|diferenca|evolu\w*|mudou|melhorando|piorando|melhorou|piorou|aumentou|diminuiu|aumentando|diminuindo|subindo|caindo|subiu|caiu|tendencia)\b/;
 function clobaMode(t) {
   if (/\b(dia da semana|dias da semana|qual dia da semana)\b/.test(t)) return "weekday";
+  const day = /\b(?:qual|que) dia (?:eu )?(\w+) (mais|menos)\b/.exec(t.replace(/\b(mais|menos) (\w+[oei])\b/, "$2 $1")); // "gasto mais" = costume; "gastei mais" = recorde
+  if (day) return /o$/.test(day[1]) ? "weekday" : day[2] === "mais" ? "best" : "worst";
   if (/\b(bati a meta|bati minha meta|bater a meta|na meta|meta)\b/.test(t)) return "goal";
-  if (/\b(ultima vez|quando foi|faz quanto tempo|quanto tempo faz|ha quanto tempo|quando eu)\b/.test(t)) return "when";
+  if (/\b(ultima vez|quando foi|faz quanto tempo|quanto tempo faz|ha quanto tempo|quando eu|ultim[oa])\b|^quando \w+[ei]i\b/.test(t)) return "when";
   if (/\b(recorde|recordes|maximo|maior|melhor|que dia (?:eu )?mais|dia (?:em )?que (?:eu )?mais|dia que mais|dia mais)\b/.test(t) && !/\b(melhor|maior) que\b/.test(t)) return "best";
   if (/\b(pior|minimo|menor|dia (?:em )?que (?:eu )?menos|que dia (?:eu )?menos|dia que menos|dia menos)\b/.test(t) && !/\b(pior|menor) que\b/.test(t)) return "worst";
   if (CLOBA_COMPARE.test(t)) return "compare";
@@ -193,7 +200,7 @@ function clobaUnderstand(raw, cx, prev = null) {
   const { list: periods, rest: said } = clobaPeriods(text, cx.today);
   const rest = said.replace(/\bcom (?=(?:mais |maior |melhor |menos |menor )?eficien)/g, ""); // "dirigir com mais eficiência" é um assunto só
   const q = { raw: String(raw || "").trim(), text, rest, period: periods[0] || null, period2: periods[1] || null, mode: /\b(mais|menos|melhor|pior|maior|menor) (?:do )?que\b/.test(text) && periods.length ? "compare" : clobaMode(rest), metrics: [], cross: false, scan: false, lag: false };
-  const topics = clobaTopics(rest);
+  const topics = clobaTopics(rest.replace(/\bquantas horas\b(?! (?:sao|eu (?:fui|vou)|(?:fui|vou)))/g, "tempo").replace(/\b(tempo|horas|minutos|eu) (?:eu )?passo\b/g, "$1")); // "quantas horas dormi" não é a hora de dormir; "tempo que passo no carro" não é passo
   let metrics = topics.list.map((h) => h.m);
   q.weak = topics.list.length > 0 && topics.list.every((h) => h.weak);
 
@@ -216,6 +223,7 @@ function clobaUnderstand(raw, cx, prev = null) {
 
   // o mais específico manda: "km de carro" não é "carro x km"
   const marked = CLOBA_CROSS.test(` ${rest} `);
+  if (!marked && metrics.some((m) => m.id === "posto")) metrics = metrics.filter((m) => m.id !== "gasto"); // "quanto paguei no último tanque"
   if (metrics.length > 1 && !marked) {
     const groups = new Set();
     metrics = metrics.filter((m) => { const g = m.group || m.id; if (groups.has(g)) return false; groups.add(g); return true; });
@@ -223,6 +231,8 @@ function clobaUnderstand(raw, cx, prev = null) {
   q.metrics = metrics.slice(0, 2);
   q.cross = q.metrics.length === 2;
   q.scan = q.metrics.length === 1 && (CLOBA_CAUSE.test(rest) || /\b(o que|que coisa|quem) (?:mais )?(?:mexe|muda|combina)|por que|porque|relacao\b/.test(rest)) && !/\bquanto\b/.test(rest);
+  // "gasto mais quando durmo pouco?": quem vem depois do "quando" é a causa
+  if (q.cross && !/^quando\b/.test(rest) && clobaTopics(rest.split(/ quando /)[1] || "").list.some((h) => h.m.id === q.metrics[1].id)) q.metrics.reverse();
   // "o treino atrapalha meu sono?" = o treino de ontem com a noite que veio depois
   q.lag = q.cross && CLOBA_CAUSE.test(rest) && Boolean(q.metrics[1].night) && !q.metrics[0].night;
   if (!q.metrics.length && prev && prev.metrics.length && (q.period || q.mode) && clobaBare(topics.left.replace(/\b(com|x|vs|compar\w*|melhor|pior|maior|menor|recorde|media|meta|passad\w*|noite|ultim\w*|tempo|vez|vezes|total)\b/g, "")).length < 3) {
@@ -241,6 +251,8 @@ function clobaUnderstand(raw, cx, prev = null) {
   q.byMonth = /\b(?:qual|que) (?:foi )?(?:o )?(?:meu )?mes\b(?! passad)|\bmes (?:em )?que\b|\b(?:melhor|pior) mes\b/.test(text) && q.metrics.length === 1;
   if (q.byMonth && q.mode !== "worst") q.mode = /\bmenos\b/.test(rest) ? "worst" : "best";
   if (periods.length > 1 && marked && !q.cross) q.mode = "compare";
+  // "quantos lugares já visitei": desde sempre. Grana, comida e passo seguem no período de costume
+  if (!q.period && !q.mode && /\bja\b/.test(text) && q.metrics.length === 1 && ["roles", "receitas", "viagens", "treinos", "saitama"].includes(q.metrics[0].id)) q.period = clobaMakePeriod("all", cx.today);
   return q;
 }
 

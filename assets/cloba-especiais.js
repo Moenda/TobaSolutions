@@ -35,6 +35,12 @@ function clobaSlim(cx, q) {
   a.hero = { v: down ? "Sim!" : up ? "Não, subindo" : "Peso parado", s: `${pace > 0 ? "+" : pace < 0 ? "−" : ""}${clobaKg(pace)} por semana` };
   a.say = down ? `Tá sim! O ritmo é de **${clobaKg(pace)} a menos por semana**.` : up ? `Por enquanto não: o ritmo é de **${clobaKg(pace)} a mais por semana**.` : "Tá estável. O peso vai e volta, mas a linha tá reta.";
   a.chart = clobaLine(list.map((w) => ({ iso: w.iso, v: w.weight })), m, true);
+  if (/\bquant[oa]s?\b/.test(q.text)) {
+    a.say = a.say.replace(/^(?:Tá sim! |Por enquanto não: )(.)/, (x, c) => c.toUpperCase()); // "quantos kg perdi?": o total primeiro, o ritmo fica na frase
+    const d = last.weight - first.weight;
+    a.title = d <= 0 ? "Quanto perdi" : "Quanto ganhei";
+    a.hero = { v: `${d > 0 ? "+" : d < 0 ? "−" : ""}${clobaKg(d)}`, s: `de ${clobaDm(first.iso)} a ${clobaDm(last.iso)}` };
+  }
   a.tiles.push({ l: "Hoje", v: m.fmt(last.weight), s: ago ? `em ${clobaDm(last.iso)}` : "agora" });
   const fat = list.filter((w) => w.fat > 0);
   if (fat.length >= 2) {
@@ -61,7 +67,7 @@ function clobaSlim(cx, q) {
 
 /* ---------- 📋 como foi minha semana ---------- */
 function clobaRecap(cx, q) {
-  const p = q.period || clobaMakePeriod("last", cx.today, 7);
+  const p = q.period || (/\b(?:meu|do|o) dia\b/.test(q.text) ? clobaMakePeriod("day", cx.today, cx.today) : clobaMakePeriod("last", cx.today, 7));
   const before = clobaBefore(p, cx.today);
   const a = clobaCard("📋", "var(--c-agua)", "Teu resumo", "Toba", "index.html", q, { period: clobaPeriodText(p), listTitle: "Toca em um pra abrir" });
   let good = 0, bad = 0, seen = 0, big = null;
@@ -111,15 +117,19 @@ function clobaLate(cx, q) {
   return a;
 }
 function clobaEvents(cx, q) {
-  const tomorrow = /\bamanha\b/.test(q.text), today = /\bhoje\b/.test(q.text);
-  const a = clobaCard("📆", "var(--c-azul)", tomorrow ? "Amanhã" : today ? "Hoje na agenda" : "Próximos compromissos", "Calendar", "./TobaRoutine/TobaRoutine-Calendar.html", q, { more: [{ t: "✅ Tarefas de hoje", q: "o que falta fazer hoje?" }] });
-  if (tomorrow || today) {
-    const iso = tomorrow ? tobaAddDays(cx.today, 1) : cx.today;
+  const wd = (/\b(domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/.exec(q.text) || [])[1];
+  const ahead = wd ? (CLOBA_WEEKDAYS.indexOf(wd) - new Date(`${cx.today}T12:00:00`).getDay() + 7) % 7 : 0;
+  const tomorrow = /\bamanha\b/.test(q.text) || ahead === 1, today = /\bhoje\b/.test(q.text) || Boolean(wd && !ahead);
+  const later = ahead > 1 ? tobaAddDays(cx.today, ahead) : ""; // "tenho algo sábado?"
+  const when = later ? clobaCap(CLOBA_WEEKDAY_SHOW[CLOBA_WEEKDAYS.indexOf(wd)]) : tomorrow ? "Amanhã" : "Hoje";
+  const a = clobaCard("📆", "var(--c-azul)", later ? `${when}, ${clobaDm(later)}` : tomorrow ? "Amanhã" : today ? "Hoje na agenda" : "Próximos compromissos", "Calendar", "./TobaRoutine/TobaRoutine-Calendar.html", q, { more: [{ t: "✅ Tarefas de hoje", q: "o que falta fazer hoje?" }] });
+  if (tomorrow || today || later) {
+    const iso = later || (tomorrow ? tobaAddDays(cx.today, 1) : cx.today);
     const ev = routineEventsOn(cx.routine, iso).map((x) => ({ ...clobaEventName(x.event), s: routineEventWhen(x.event) }));
-    const tasks = tomorrow ? calcRoutineTodayList(cx.routine, iso).map((t) => ({ e: t.emoji, n: t.name, s: t.time || "tarefa" })) : [];
+    const tasks = tomorrow || later || /\bten?ho?\b/.test(q.text) ? calcRoutineTodayList(cx.routine, iso).filter((t) => !t.done).map((t) => ({ e: t.emoji, n: t.name, s: t.time || "tarefa" })) : [];
     a.list = [...ev, ...tasks].slice(0, 12);
     a.hero = { v: `${ev.length}`, s: ev.length === 1 ? "compromisso" : "compromissos" };
-    a.say = ev.length ? `${tomorrow ? "Amanhã" : "Hoje"} tem **${ev.map((x) => x.n).join(", ")}**${tasks.length ? ` e ${tasks.length} ${tasks.length === 1 ? "tarefa" : "tarefas"} da rotina` : ""}.` : `Nenhum compromisso ${tomorrow ? "amanhã" : "hoje"}${tasks.length ? `, só ${tasks.length} ${tasks.length === 1 ? "tarefa" : "tarefas"} da rotina` : ""}.`;
+    a.say = ev.length ? `${when} tem **${ev.map((x) => x.n).join(", ")}**${tasks.length ? ` e ${tasks.length} ${tasks.length === 1 ? "tarefa" : "tarefas"} da rotina` : ""}.` : `Nenhum compromisso ${when.toLowerCase()}${tasks.length ? `, só ${tasks.length} ${tasks.length === 1 ? "tarefa" : "tarefas"} da rotina` : ""}.`;
     return a;
   }
   const list = routineUpcomingEvents(cx.routine, cx.now);
@@ -325,7 +335,83 @@ function clobaPlayer(cx, q) {
   a.tiles = [{ l: "XP", v: clobaN(s.xp), s: "no total" }, { l: "Conquistas", v: `${got}`, s: `de ${s.achievements.length}` }];
   const events = s.events.filter((e) => e.date >= tobaAddDays(cx.today, -6));
   if (events.length) a.tiles.push({ l: "XP da semana", v: clobaN(clobaSum(events, (e) => e.xp)), s: "7 dias" });
+  if (/\bxp\b/.test(q.text) && /\bsemana|7 dias\b/.test(q.text) && events.length) { const xp = clobaN(clobaSum(events, (e) => e.xp)); a.hero = { v: `${xp} XP`, s: "em 7 dias" }; a.say = `Tu ganhou **${xp} XP** nos últimos 7 dias e tá no **nível ${s.level}**.`; }
   a.quip = "Nunca foi sorte, Cloba. Nunca foi sorte. 🙏";
+  return a;
+}
+/* ---------- v3.53: perguntas de todo dia que ele não sabia ---------- */
+// "quanto falta de proteína hoje?", "quantas calorias posso comer?"
+function clobaLeft(cx, q) {
+  const m = q.metrics[0];
+  if (!m || !["kcal", "proteina", "passos", "ativas"].includes(m.id) || (q.period && q.period.from !== cx.today)) return null;
+  const goal = clobaPos(m.goal(cx, cx.today));
+  if (!goal) return null;
+  const now = m.day(cx, cx.today) || 0, left = goal - now;
+  const a = clobaCard(m.emoji, m.color, `${clobaCap(m.name)} de hoje`, m.app, m.href, q, { more: [{ t: "📅 Últimos 7 dias", q: `${m.name} nos últimos 7 dias` }] });
+  a.meter = { l: "Até agora", v: m.fmt(now), of: m.fmt(goal), r: now / goal, down: m.id === "kcal" };
+  a.hero = { v: m.fmt(Math.abs(left)), s: left > 0 ? "até a meta" : "além da meta" };
+  a.say = left > 0 ? `${m.id === "kcal" ? "Ainda cabem" : "Faltam"} **${m.fmt(left)}** pra fechar a meta de hoje.` : m.id === "kcal" ? `Hoje já passou **${m.fmt(-left)}** da meta. Um dia não muda nada, segue o plano.` : "Meta de hoje **batida**!";
+  return a;
+}
+// "quando chego em 75 kg?"
+function clobaTarget(cx, q) {
+  const goal = Number((/\b(\d{2,3})(?: ?(?:kg|quilos?))\b/.exec(q.text) || [])[1]);
+  const body = dietBody(cx.health, cx.today);
+  if (!goal || !body) return null;
+  const a = clobaCard("🎯", "var(--c-lima)", `Rumo aos ${goal} kg`, "Pesagem", CLOBA_LINKS.pesagem, q, { more: [{ t: "📉 Tô emagrecendo?", q: "tô emagrecendo?" }] });
+  const diff = goal - body.weight;
+  if (Math.abs(diff) < 0.1) return { ...a, hero: { v: "Chegou!", s: `${clobaN(body.weight, 2)} kg` }, say: "Tu já tá lá. **Meta batida.** 👊" };
+  a.hero = { v: clobaKg(diff), s: diff < 0 ? "a menos" : "a mais" };
+  a.say = `Tu tá com **${clobaN(body.weight, 2)} kg**, então ${diff < 0 ? "faltam" : "falta ganhar"} **${clobaKg(diff)}**.`;
+  const bmi = body.bmi ? (body.bmi / body.weight) * goal : null;
+  if (bmi && bmi < 18.5) { a.say += " Só que esse peso fica **abaixo do saudável** pra tua altura. Esse plano eu não faço, vale conversar com um médico."; a.quip = "Saúde primeiro, brother. 💚"; return a; }
+  const list = body.list.filter((w) => w.iso >= tobaAddDays(cx.today, -27));
+  const pace = list.length >= 3 && clobaDays(list[0].iso, list[list.length - 1].iso) > 10 ? dietSlope(list.map((w) => [dietDayNumber(w.iso), w.weight])) * 7 : 0;
+  const weeks = pace ? diff / pace : 0;
+  if (weeks > 0 && Math.abs(pace) >= 0.1 && weeks <= 104) { a.tiles.push({ l: "Teu ritmo", v: `${pace > 0 ? "+" : "−"}${clobaKg(pace)}`, s: "por semana" }, { l: "Chega em", v: weeks < 1.5 ? "1 semana" : `${clobaN(weeks)} semanas`, s: `perto de ${isoToBrDate(tobaAddDays(cx.today, Math.round(weeks * 7)))}` }); a.notes.push("É o ritmo das últimas 4 semanas esticado. Peso não anda em linha reta, então é só uma ideia."); }
+  else a.notes.push(pace ? "No ritmo de agora não dá pra prever a data: o peso tá parado ou indo pro outro lado." : "Pra dar uma data eu preciso de 3 pesagens em 10 dias ou mais.");
+  return a;
+}
+function clobaRankCard(a, rank, fmt, say) {
+  a.hero = { v: rank[0].n, s: fmt(rank[0].v) };
+  a.say = say;
+  a.list = rank.slice(0, 8).map((r) => ({ e: r.e, n: r.n, v: fmt(r.v), r: r.v / rank[0].v, ...(r.q ? { q: r.q } : {}) }));
+  return a;
+}
+function clobaTopApps(cx, q) {
+  const p = q.period || clobaMakePeriod("last", cx.today, 7);
+  const a = clobaCard("📱", "var(--c-anil)", "Apps que mais uso", "Toba Screen", CLOBA_LINKS.tela, q, { period: clobaPeriodText(p), more: [{ t: "📱 Tempo total", q: "quanto tempo fiquei no celular nos últimos 7 dias" }] });
+  const names = (cx.health.screen && cx.health.screen.apps) || {}, sum = {};
+  Object.entries(screenMetricDays(cx.health)).filter(([d]) => d >= p.from && d <= p.to).forEach(([, x]) => Object.entries((x && x.a) || {}).forEach(([k, s]) => { sum[k] = (sum[k] || 0) + (Number(s) || 0) / 60; }));
+  const rank = Object.entries(sum).filter(([, v]) => v >= 1).map(([k, v]) => { const n = (names[k] && names[k].n) || k; return { e: "📱", n, v, q: names[k] ? `quanto tempo no ${n}` : "" }; }).sort((x, y) => y.v - x.v);
+  if (!rank.length) return { ...a, empty: true, say: `Não tenho tempo de tela ${clobaIn(p)}.` };
+  return clobaRankCard(a, rank, clobaTime, `O campeão é **${rank[0].n}**, com **${clobaTime(rank[0].v)}** ${clobaIn(p)}.`);
+}
+function clobaTopFoods(cx, q) {
+  const p = q.period || clobaMakePeriod("last", cx.today, 30);
+  const a = clobaCard("🍽️", "var(--c-laranja)", "O que tu mais come", "Ozemtoba", CLOBA_LINKS.dieta, q, { period: clobaPeriodText(p), more: [{ t: "🔥 Calorias", q: "quantas calorias comi nos últimos 7 dias" }] });
+  const sum = {};
+  clobaOf(clobaMeals(cx), p.from, p.to).filter((l) => l.status !== "skip").forEach((l) => { const seen = new Set(); clobaList(l, "items").forEach((i) => { const k = clobaNorm(i.n); if (!k || seen.has(k)) return; seen.add(k); sum[k] = sum[k] || { e: dietEmoji(i.e, i.n) || "🍽️", n: i.n, v: 0, q: `quantas vezes comi ${i.n}` }; sum[k].v += 1; }); });
+  const rank = Object.values(sum).sort((x, y) => y.v - x.v);
+  if (!rank.length) return { ...a, empty: true, say: `Não achei comida anotada item a item ${clobaIn(p)}.` };
+  return clobaRankCard(a, rank, clobaTimes, `Quem mais aparece no teu prato é **${rank[0].n}**: **${clobaTimes(rank[0].v)}** ${clobaIn(p)}.`);
+}
+// "quando treinei perna?"
+const CLOBA_MUSCLE_WORDS = [[/\bpernas?\b/, "perna", ["quadriceps", "posterior", "gluteos", "panturrilha"]], [/\bpeito\b/, "peito", ["peito"]], [/\bcostas\b/, "costas", ["costas"]], [/\bombros?\b/, "ombro", ["ombros"]], [/\bbracos?\b/, "braço", ["biceps", "triceps"]], [/\bbiceps\b/, "bíceps", ["biceps"]], [/\btriceps\b/, "tríceps", ["triceps"]], [/\bgluteos?\b/, "glúteo", ["gluteos"]], [/\babdom\w+\b/, "abdômen", ["abdomen"]]];
+function clobaMuscleWhen(cx, q) {
+  const hit = CLOBA_MUSCLE_WORDS.find(([re]) => re.test(q.text));
+  if (!hit) return null;
+  const [, name, groups] = hit;
+  const by = clobaByDay(cx, "workForce", () => clobaList(cx.health, "workouts").filter((w) => !["walking", "bike", "elliptical", "stretch"].includes(w.type))); // pedal e caminhada mexem a perna, mas não são "treino de perna"
+  // alvo de verdade: o grupo levou pelo menos metade do esforço do músculo mais usado no dia
+  const days = Object.keys(by).sort().filter((d) => { const h = calcMuscleHeat(by[d], cx.health); const e = (g) => (h[g] || {}).effort || 0; const top = Math.max(0, ...STRENGTH_GROUPS.map((g) => e(g.id))); return top > 0 && Math.max(...groups.map(e)) >= top / 2; });
+  const a = clobaCard("💪", "var(--c-coral)", `Treino de ${name}`, "Treinos", CLOBA_LINKS.treinos, q, { more: [{ t: "💪 Músculo mais treinado", q: "qual músculo treinei mais?" }] });
+  if (!days.length) return { ...a, empty: true, say: `Não achei treino de **${name}** anotado.` };
+  const last = days[days.length - 1], ago = watchMetricDayNum(cx.today) - watchMetricDayNum(last);
+  a.hero = { v: ago === 0 ? "Hoje" : ago === 1 ? "Ontem" : `${ago} dias`, s: ago > 1 ? `atrás, ${clobaShortDay(last)}` : clobaShortDay(last) };
+  a.say = `O último treino que pegou **${name}** foi em **${isoToBrDate(last)}**.`;
+  a.list = days.slice(-5).reverse().map((d) => ({ e: "🏋️", n: clobaShortDay(d), s: by[d].map((w) => w.title).filter(Boolean).join(", ") }));
+  a.listTitle = "As últimas vezes";
   return a;
 }
 function clobaBedtime(cx, q) {
@@ -396,31 +482,40 @@ function clobaHelp(cx, q) {
 const clobaJoke = (emoji, say) => (cx, q) => clobaCard(emoji, "var(--c-roxo)", "Papo do Cloba", "", "", q, { say, joke: true, more: [{ t: "🔮 O que tu sabe?", q: "o que você sabe responder?" }] });
 
 const CLOBA_SPECIALS = [
-  { re: /^(ajuda|help|oi|ola|e ai|eai|fala|salve|bom dia|boa tarde|boa noite)$|\bo que (?:voce |vc |tu )?(?:sabe|consegue|responde|pode responder|da pra perguntar)\b|\bque posso perguntar\b|\bcomo funciona\b/, fn: clobaHelp },
+  { re: /^(ajuda|help|oi|ola|e ai|eai|fala|salve|bom dia|boa tarde|boa noite)(?: cloba| mano| pai| brother)?$|\bo que (?:voce |vc |tu )?(?:sabe|consegue|responde|pode responder|da pra perguntar)\b|\bque posso perguntar\b|\bcomo funciona\b/, fn: clobaHelp },
   { re: /\bsentido da vida\b|\b42\b$/, fn: clobaJoke("🌌", "**42.** Mas com café coado fica **43**.") },
   { re: /\b(voce|vc|tu) (?:me ama|gosta de mim|e gay|e real|existe)\b/, fn: clobaJoke("🤡", "Eu sou um monte de conta com emoji, mas a parceria é **real**. 👊") },
+  { re: /^(?:cloba )?quem e (?:voce|vc|tu|o cloba)\b/, fn: clobaJoke("🤡", "Eu sou o **Cloba**, sucessor do Toba. Leio teus apps, faço a conta na hora e zoo de graça.") },
+  { re: /^(?:muito )?(?:obrigad[oa]|valeu|vlw|brigad[oa]|tmj|show|top)\b/, fn: clobaJoke("👊", "Tamo junto, **monstro**. Precisou, pergunta.") },
+  { re: /\bpiada\b/, fn: clobaJoke("😂", "Sabe o que o sofá falou pro tênis? **\"Quanto tempo que tu não me deixa em paz?\"** Nem eu entendi.") },
   { re: /\b(killua|gon)\b.*\b(melhor|favorito|lindo|bonito)\b|\b(melhor|favorito) gato\b/, fn: clobaJoke("🐈", "Não me mete nessa treta. **Os dois**, e quem manda na casa são eles.") },
   { re: /\bforam? sorte|foi sorte|nunca foi sorte\b/, fn: clobaJoke("🙏", "**Nunca foi sorte, Cloba. Nunca foi sorte.**") },
+  { re: /\b(?:chego|chegar|falta\w*)\b.*\b\d{2,3} ?(?:kg|quilos?)\b/, fn: clobaTarget },
+  { re: /\b(?:falta\w*|posso comer|cabe\w*|resta\w*)\b/, fn: clobaLeft },
+  { re: /\b(?:qual|quais|que) apps?\b.*\bmais\b|\bapps? (?:que )?(?:eu )?mais\b/, cross: true, fn: clobaTopApps },
+  { re: /\b(?:comidas?|alimentos?|que) (?:que )?(?:eu )?(?:mais (?:como|comi)|(?:como|comi) mais)\b(?! que)/, no: /\bdia\b/, fn: clobaTopFoods },
+  { re: /\b(?:quando|ultim[oa]|quanto tempo)\b.*\btrein\w+\b|\btrein\w+\b.*\bquando\b/, fn: clobaMuscleWhen },
+  { re: /\bquant[oa]s? (?:kg|quilos?) (?:eu )?(?:ja )?(?:perdi|ganhei)\b|\bquanto (?:eu )?(?:ja )?perdi\b(?! (?:de |no |na |com )?(?:dinheiro|grana|caloria|gordura|musculo|massa))/, fn: clobaSlim },
   { re: /\b(emagre\w*|engord\w*|perdendo peso|ganhando peso|perdi peso|ganhei peso|perdi quilos|perdi kg|perdendo gordura|secando|to mais magro|to mais gordo)\b/, fn: clobaSlim },
   { re: /\bimc\b|massa corporal/, fn: clobaBmi },
   { re: /\b(resumo|resume|resumao|balanco)\b|\bcomo (?:eu )?(?:foi|ta|esta|to|estou|ando|vai|fui|anda)\b(?: (?:a |o )?(?:minha |meu )?(?:semana|mes|ano|vida|dia|eu|ontem|hoje|indo|saude|no geral|passad[ao]))*$/, plain: true, fn: clobaRecap },
   { re: /\batrasad[ao]s?\b|\bto devendo\b/, fn: clobaLate },
-  { re: /\b(falta fazer|tenho (?:que|pra|de) fazer|tarefas? (?:de |pra |tem )?hoje|tarefas? falta\w*|faltam? tarefas?|que fazer hoje|pra fazer hoje|o que falta hoje)\b/, fn: clobaToday },
-  { re: /\b(amanha|compromissos?|eventos?|agenda|calendario|proximo role|marcado)\b/, no: /\bcaloria|exercicio\b/, fn: clobaEvents },
-  { re: /\b(posso gastar|livre hoje|cofre|sobrou|sobrando|vai sobrar|sobra|fechar o mes|fecha o mes|orcamento|estourei|jaca|economizei)\b/, fn: clobaWallet },
+  { re: /\b(falta fazer|tenho (?:que|pra|de) fazer|tarefas? (?:de |pra |tem )?hoje|tarefas? falta\w*|faltam? tarefas?|que fazer hoje|pra fazer hoje|o que falta hoje|proximas? tarefas?)\b/, fn: clobaToday },
+  { re: /\b(amanha|compromissos?|eventos?|agenda|calendario|proximo role|marcado)\b|\b(?:(?:tenho|tem) (?:algo|alguma coisa|algum|pra|marcado|na|no)\b|que (?:eu )?tenho\b).*\b(?:hoje|domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/, plain: true, no: /\b(?:caloria\w*|exercicio|comprar|livre|pra gastar)\b/, fn: clobaEvents },
+  { re: /\b(posso gastar|livre hoje|tenho livre|cofre|sobrou|sobrando|vai sobrar|sobra|fechar o mes|fecha o mes|orcamento|estour\w+|jaca|economizei)\b/, fn: clobaWallet },
   { re: /\b(onde|que|no que|com que|em que)\b.*\b(mais gast\w+|gast\w+ mais)\b|\b(categoria\w*|pra onde vai)\b|\bmaiores gastos\b/, no: /\bque dia|dia que|que mes|mes que|\bmes (?:eu )?mais|dia da semana\b/, fn: clobaTopCats },
   { re: /\bmaior (?:compra|gasto|facada)\b|\bcompra mais cara\b|\bgasto mais caro\b|\bmaiores compras\b/, fn: clobaBigBuys },
   { re: /\bparcel\w+\b|\b(?:contas?|gastos?|despesas?) fix[ao]s?\b/, fn: clobaBills },
   { re: /\b(invest\w+|rendeu|rendendo|rendimentos?|cofrinhos?|cdb|patrimonio|poupanca|guardado)\b/, no: /rendimento do carro|\bcarro\b/, fn: clobaInvest },
-  { re: /\b(etanol|alcool)\b.*\b(ou|compensa|vale)\b|\b(ou|compensa|vale)\b.*\b(etanol|alcool)\b|\bautonomia\b|\btanque cheio\b|\bcusto por km\b|\bcusta (?:cada|o|um) km\b|\bultim[oa] (?:vez que )?(?:abasteci\w*|tanque)\b/, fn: clobaCarTalk },
+  { re: /\b(etanol|alcool)\b.*\b(ou|compensa|vale)\b|\b(ou|compensa|vale)\b.*\b(etanol|alcool)\b|\bautonomia\b|\btanque cheio\b|\bcusto por km\b|\bcust[ao] (?:cada|o|um|meu|do) km\b|\bultim[oa] (?:vez que )?(?:abasteci\w*|tanque)\b/, fn: clobaCarTalk },
   { re: /\b(onde (?:eu )?mais (?:vou|fui|dirijo)|vou mais|destinos?|maior viagem|viagem mais longa|mais longe)\b/, fn: clobaTripsTalk },
   { re: /\bo que (?:eu )?(?:comi|almocei|jantei)\b|\bque (?:eu )?comi (?:hoje|ontem)\b/, fn: clobaAte },
   { re: /\b(?:pra|para) (?:jantar|almocar|comer|almoco|janta|cozinhar)\b|\bo que (?:eu )?(?:como|cozinho|janto|almoco)\b/, fn: clobaDinner },
   { re: /\b(lista de compras|falta comprar|comprar no mercado|preciso comprar|tenho que comprar)\b/, fn: clobaShop },
   { re: /\b(plantas?|regar|rega|jardim|garden|vasos?)\b/, fn: clobaPlants },
-  { re: /\b(onde (?:eu )?(?:ir|vou|vamos|posso ir)|pra onde (?:eu )?(?:vou|ir|vamos)|sugere (?:um )?(?:lugar|role)|que lugar|onde comer|onde jantar)\b/, fn: clobaGo },
+  { re: /\b(onde (?:eu )?(?:ir|vou|vamos|posso ir)|pra onde (?:eu )?(?:vou|ir|vamos)|sugere (?:um )?(?:lugar|role)|que lugar|lugar(?:es)? (?:pra|para) (?:ir|visitar|conhecer)|onde comer|onde jantar)\b/, fn: clobaGo },
   { re: /\b(nivel|xp|conquistas?|trofeus?|level|perfil)\b/, fn: clobaPlayer },
   { re: /\bque horas? (?:eu )?(?:devo|deveria|tenho que|preciso|vou ter que|e bom) (?:ir )?(?:dormir|deitar)\b|\bhora (?:de|pra) dormir hoje\b/, fn: clobaBedtime },
-  { re: /\bmusculo\w*\b.*\b(mais|menos|trein\w+|falta\w*)\b|\b(mais|menos|trein\w+)\b.*\bmusculos?\b|\bgrupo muscular\b/, no: /\bmassa|\bkg\b| x /, cross: true, fn: clobaMuscles },
+  { re: /\bmusculo\w*\b.*\b(mais|menos|trein\w+|falta\w*|parad\w+|esquec\w+|descans\w+|frio)\b|\b(mais|menos|trein\w+)\b.*\bmusculos?\b|\bgrupo muscular\b/, no: /\bmassa|\bkg\b| x /, cross: true, fn: clobaMuscles },
   { re: /\b(supino|agachamento livre|agachamento (?:com )?barra|terra|rosca|remada|desenvolvimento|leg press|crucifixo|puxada|triceps|elevacao|stiff|panturrilha|barra fixa|prancha|crossover|voador|extensora|flexora|afundo|bulgaro)\b/, fn: clobaLift },
 ];

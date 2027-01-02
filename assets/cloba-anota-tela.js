@@ -62,7 +62,7 @@ function clobaNoteHtml(id) {
     const set = new URLSearchParams(String(d.other.href).split("?")[1] || "");
     const money = Number(set.get("valor")), name = set.get("nome");
     if (money || name) return clobaNoteCard(d.other.e, d.other.c, d.other.t, "", `<p class="cl-say">Já deixei ${[money ? `<b>${escapeHtml(formatCurrency(money))}</b>` : "", name ? `<b>${escapeHtml(name)}</b>` : ""].filter(Boolean).join(" em ")} no formulário. Falta só conferir e salvar lá no Gastos.</p>`, clobaNoteOpen(d.other.href, "Conferir no Gastos"));
-    return clobaNoteCard(d.other.e, d.other.c, d.other.t, "", `<p class="cl-say">Por enquanto eu só <b>anoto comida</b>. Esse aí eu te levo até ${escapeHtml(d.other.app)}.</p>`, clobaNoteOpen(d.other.href, "Abrir e anotar"));
+    return clobaNoteCard(d.other.e, d.other.c, d.other.t, "", `<p class="cl-say">${d.other.say || `Por enquanto eu só <b>anoto comida</b>. Esse aí eu te levo até ${escapeHtml(d.other.app)}.`}</p>`, clobaNoteOpen(d.other.href, d.other.say ? "Abrir Ozemtoba" : "Abrir e anotar"));
   }
   const cx = clobaFresh();
   const color = "var(--c-laranja)";
@@ -83,7 +83,7 @@ function clobaNoteHtml(id) {
       <span class="cl-row-n"><b>${escapeHtml(x.n)}</b><small>${escapeHtml(say)}</small></span>
       <button type="button" class="cl-eat-x" data-click="clobaNoteDrop" data-id="${id}" data-i="${i}" aria-label="Tirar ${escapeHtml(x.n)}">✕</button>
       <div class="cl-step"><button type="button" data-click="clobaNoteStep" data-id="${id}" data-i="${i}" data-d="-1" aria-label="Menos">−</button><b>${escapeHtml(dietMeasureText(x.m, x.qty, x.food))}${x.g !== null && x.m !== "g" ? ` <small>${escapeHtml(dietMeasureText("g", x.g, x.food))}</small>` : ""}</b><button type="button" data-click="clobaNoteStep" data-id="${id}" data-i="${i}" data-d="1" aria-label="Mais">＋</button></div>
-      ${it.guess ? `<p class="cl-eat-tip">Tu não falou quanto. ${it.why ? `Pus o ${it.why}.` : "Confere aí."}</p>`.replace("o da última", "igual o da última") : ""}
+      ${it.guess ? `<p class="cl-eat-tip">${it.lost ? "Não sei converter esse tanto." : "Tu não falou quanto."} ${it.why ? `Pus o ${it.why}.` : "Confere aí."}</p>`.replace("o da última", "igual o da última") : ""}
       ${!it.sure && like.length ? `<p class="cl-eat-tip">Era outra?</p><div class="cl-eat-like">${like.map((f) => `<button type="button" class="cl-chip" data-click="clobaNoteSwap" data-id="${id}" data-i="${i}" data-ref="${escapeHtml(f.ref)}">${escapeHtml(f.emoji)} ${escapeHtml(f.name)}</button>`).join("")}</div>` : ""}
     </div>`;
   }).join("");
