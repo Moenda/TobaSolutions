@@ -286,6 +286,24 @@
     </div>
   </div>
 
+  <!-- 📅 Escolher o dia -->
+  <div class="toba-modal" id="dtCalSheet">
+    <div class="toba-sheet">
+      <div class="toba-sheet-header">
+        <h3>📅 Escolher o dia</h3>
+        <button type="button" class="close-btn" data-close aria-label="Fechar">✕</button>
+      </div>
+      <div class="dt-daynav">
+        <button type="button" class="round-btn" data-click="dtCalMove" data-dir="-1" aria-label="Mês anterior">‹</button>
+        <span id="dtCalMonth" aria-live="polite"></span>
+        <button type="button" class="round-btn" id="dtCalNext" data-click="dtCalMove" data-dir="1" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="dt-cal" id="dtCalGrid"></div>
+      <p class="dt-cal-key"><span><i></i>Comi</span><span class="is-over"><i></i>Passou da meta</span></p>
+      <button type="button" class="btn btn-secondary dt-wide" id="dtCalToday" data-click="dtGoDay">Voltar pra hoje</button>
+    </div>
+  </div>
+
   <!-- 🎯 Meta -->
   <div class="toba-modal" id="dtGoalSheet">
     <div class="toba-sheet">

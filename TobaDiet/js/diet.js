@@ -29,6 +29,7 @@ let dtSalad = null; // 🥗 folha da salada: { ids, slotId } (hoje), { ids, inde
 let dtPlanDay = null; // 📅 dia da semana aberto no Plano (0 a 6); null = hoje
 let dtBarDay = ""; // dia tocado no gráfico da Análise
 let dtMonth = ""; // 🗓️ mês aberto na Análise ("AAAA-MM"); "" = últimas 4 semanas
+let dtCalMonth = ""; // 📅 mês aberto no calendário da data ("AAAA-MM")
 let dtFoodCat = "";
 let dtPickCat = "freq";
 
@@ -303,7 +304,7 @@ function dtRenderHoje() {
   box.innerHTML = `
     <div class="dt-daynav">
       <button type="button" class="round-btn" data-click="dtDay" data-dir="-1" aria-label="Dia anterior">‹</button>
-      <span>${dtDateLabel(dtDate)}<small>${[dtDate >= tobaAddDays(dtToday, -1) ? isoToBrDate(dtDate).slice(0, 5) : "", streak ? `🔥 ${streak} ${streak === 1 ? "dia" : "dias"} na regra` : ""].filter(Boolean).join(" · ")}</small></span>
+      <button type="button" class="dt-date-btn" data-click="dtOpenCal" aria-haspopup="dialog"><span>${dtDateLabel(dtDate)}<i aria-hidden="true">▾</i></span><small>${[dtDate >= tobaAddDays(dtToday, -1) ? isoToBrDate(dtDate).slice(0, 5) : "", streak ? `🔥 ${streak} ${streak === 1 ? "dia" : "dias"} na regra` : ""].filter(Boolean).join(" · ")}</small></button>
       <button type="button" class="round-btn" data-click="dtDay" data-dir="1" aria-label="Próximo dia"${isToday ? " disabled" : ""}>›</button>
     </div>
     ${dtHeroHtml(day)}
@@ -312,6 +313,33 @@ function dtRenderHoje() {
     ${isToday ? dtTomorrowHtml() : ""}
     ${dtBossStripHtml()}`;
   dtPop = "";
+}
+
+/* 📅 Calendário da data: cada dia é um copo que enche até a meta. Só lê o banco. */
+function dtRenderCal() {
+  const [year, month] = dtCalMonth.split("-").map(Number);
+  const first = `${dtCalMonth}-01`;
+  const lead = DIET_WEEK.indexOf(dietWeekday(first));
+  const total = new Date(year, month, 0).getDate();
+  const kitchenDb = dtKitchen();
+  const noted = new Set(dietDb.log.map((l) => l.date));
+  // sempre 6 semanas: trocar de mês não mexe na altura da folha
+  const cells = Array.from({ length: 42 }, (_, i) => {
+    const n = i - lead + 1;
+    if (n < 1 || n > total) return "<span></span>";
+    const iso = tobaAddDays(first, n - 1);
+    const day = noted.has(iso) ? dietDay(dietDb, iso, { today: dtToday, kitchenDb }) : null;
+    const over = day && day.goal.kcal && day.eaten.kcal > day.goal.kcal;
+    const fill = !day ? 0 : day.goal.kcal ? Math.min(100, Math.max(14, (day.eaten.kcal / day.goal.kcal) * 100)) : 100;
+    const cls = ["dt-cal-day", iso === dtDate ? "is-on" : "", iso === dtToday ? "is-today" : "", over ? "is-over" : ""].filter(Boolean).join(" ");
+    const note = !day ? "nada anotado" : `${dietFormatNumber(day.eaten.kcal)} calorias${over ? ", passou da meta" : ""}`;
+    return `<button type="button" class="${cls}" data-click="dtGoDay" data-date="${iso}"${iso === dtDate ? ' aria-current="date"' : ""} aria-label="${DIET_DAY_LONG[dietWeekday(iso)]}, ${isoToBrDate(iso)}${iso === dtToday ? ", hoje" : ""}: ${note}"${iso > dtToday ? " disabled" : ""}>${day ? `<i style="height:${fill.toFixed(0)}%"></i>` : ""}<b>${n}</b></button>`;
+  });
+  dtEl("dtCalMonth").textContent = `${DIET_MONTHS[month - 1]} de ${year}`;
+  dtEl("dtCalNext").disabled = dtCalMonth >= dtToday.slice(0, 7);
+  dtEl("dtCalGrid").innerHTML = DIET_WEEK.map((d) => `<small aria-hidden="true">${DIET_DAY_NAMES[d]}</small>`).join("") + cells.join("");
+  dtEl("dtCalToday").dataset.date = dtToday;
+  dtEl("dtCalToday").hidden = dtDate === dtToday;
 }
 
 // Congela o item na anotação: nome, peso e macros do jeito que valem agora
@@ -1620,7 +1648,13 @@ tobaActions({
     if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 40;
   },
   dtBarDay: (el) => dtBarPick(el.dataset.date),
-  dtGoDay: (el) => { dtDate = el.dataset.date; dtOpenSlot = ""; dtPlaceSwap = {}; dtTab = "hoje"; dtRender(); window.scrollTo(0, 0); },
+  dtOpenCal: () => { dtCalMonth = dtDate.slice(0, 7); dtRenderCal(); openTobaModal("dtCalSheet"); },
+  dtCalMove: (el) => {
+    const back = Number(el.dataset.dir) < 0;
+    dtCalMonth = tobaAddDays(`${dtCalMonth}-01`, back ? -1 : 31).slice(0, 7);
+    dtRenderCal();
+  },
+  dtGoDay: (el) => { closeTobaModal("dtCalSheet"); dtDate = el.dataset.date; dtOpenSlot = ""; dtPlaceSwap = {}; dtTab = "hoje"; dtRender(); window.scrollTo(0, 0); },
   dtToggleSlot: (el) => { dtOpenSlot = el.getAttribute("aria-expanded") === "true" ? "-" : el.dataset.id; dtRenderHoje(); },
   // deixa a refeição aberta no endereço: o "voltar" do celular cai nela
   dtCook: (el) => {

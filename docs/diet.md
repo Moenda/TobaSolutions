@@ -57,6 +57,7 @@ A ideia: o usuário monta uma **regra** (que horas come e exatamente o que vai n
 #### Hoje (desde v2.59: quase um Task)
 
 - Primeiro a **🍩 roda** (`dtRingHtml`, v2.71): comi hoje no meio, uma fatia por refeição na ordem da hora, apagada = ainda vem no plano, risco branco = a meta quando a conta passa dela. Do lado, quanto falta e a proteína. Logo embaixo, **🍰 Comi outra coisa** e **📥 Colar prato**. Depois as refeições; ⏳ e Boss ficam no fim.
+- **📅 Data que abre o calendário** (`dtRenderCal`, v3.46): tocar na data abre o mês. Cada dia enche de verde-água até a meta **daquele dia** e fica coral se passou; sem cor = nada anotado. Passear pelos dias ou pelo calendário só lê: nada vai pro banco até anotar.
 - **Cor e ícone da refeição** (`DT_MEALS`): pelo nome, senão pela hora. A mesma cor na roda, no cartão (`--meal`) e no Plano. Rosa (`DT_EXTRA_COLOR`) = por fora. Refeição nova com nome próprio = linha nova ali.
 - **O cartão fala da comida, não dá bronca**: "diferente do plano" só aparece com ele aberto. Um dia de 5 refeições e 2 extras tem que caber num print (412 px de largura).
 - **Por fora do plano** (`dtExtraHtml`, v3.40): com comidas guardadas (`items`), o cartão abre no lugar com os itens um a um, igual às refeições; ✏️ Mudar abre a lista e 📅 Dia e calorias abre a folha antiga. Só o nome (⏳) ou número digitado na mão não tem item: o toque abre a folha. A salada dali não abre a folha da salada (ela grava na refeição do plano, ou na padrão).

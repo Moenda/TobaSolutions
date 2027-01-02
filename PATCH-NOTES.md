@@ -5989,3 +5989,19 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** pergunta "compara meus gastos desse mês com o mês passado" e "gastei mais que mês passado?": os números têm que bater. Depois abre o Gastos pelo cartão, volta e confere se a conversa continua lá.
 
 **Commit sugerido:** `v3.45 - Pergunte ao Cloba: comparacao justa, conversa que nao some e os consertos da critica`
+
+---
+
+## v3.46 — 📅 Ozemtoba: toca na data e escolhe o dia
+
+**Arquivos novos/alterados:** `TobaDiet/js/diet.js`, `TobaDiet/css/diet.css`, `TobaDiet/TobaDiet-Index.html`, `assets/toba-common.js`, `docs/diet.md`
+
+1. **Calendário na data:** no Hoje, toca na data e abre o mês. Escolheu o dia, já cai nele, sem ficar apertando a setinha.
+2. **Cada dia é um copo:** enche conforme o que tu comeu até a meta. Passou da meta, fica coral. Sem cor, nada anotado.
+3. **Voltar pra hoje:** um botão embaixo do calendário.
+
+**Dados:** Nenhuma mudança no banco. Passear pelos dias não grava nada.
+
+**Como testar:** no Ozemtoba, toca na data, volta pra dezembro e escolhe um dia. Depois toca de novo e usa o Voltar pra hoje.
+
+**Commit sugerido:** `v3.46 - Ozemtoba: calendario ao tocar na data do Hoje`
