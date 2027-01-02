@@ -5914,3 +5914,21 @@ Arquivos: `assets/toba-common.js`, `TobaRacing/TobaDrive/TobaDrive.html`, `TobaR
 **Como testar:** cola um prato com uma comida nova. Abre uma refeição, toca em ＋ Comida e busca o nome: tem que achar. Segura o dedo nela e muda as calorias.
 
 **Commit sugerido:** `v3.41 - Ozemtoba: comida do texto colado entra na lista e segurar o dedo edita`
+
+---
+
+## v3.42 — 🗓️ Ozemtoba mês a mês
+
+**Arquivos novos/alterados:** `TobaDiet/js/diet-metrics.js`, `TobaDiet/js/diet.js`, `TobaDiet/css/diet.css`, `TobaDiet/TobaDiet-Index.html`, `assets/toba-common.js`, `docs/diet.md`, `testes/dieta-analise.test.js`
+
+1. **Média de cada mês:** uma barra por mês na Análise, com a meta cruzando e quantos dias ele tem.
+2. **Dezembro x janeiro:** média, dias normais, dias fora da curva, proteína, saldo, por fora, refeições certinhas, peso e gordura, lado a lado e com a diferença.
+3. **Veredito do Cloba:** diz se o mês subiu, desceu ou ficou igual. Com menos de 7 dias fechados ele avisa que ainda é cedo.
+4. **Toca no mês:** os gráficos, o saldo, as refeições e as comidas que mais pesaram viram os daquele mês. Dá pra voltar pras últimas 4 semanas.
+5. **Semana a semana:** a média de cada semana e a tendência, sem deixar uma festa enganar.
+
+**Dados:** Nenhuma mudança no banco.
+
+**Como testar:** na Análise do Ozemtoba, confere o Mês a mês, toca em dezembro e depois em Últimas 4 semanas.
+
+**Commit sugerido:** `v3.42 - Ozemtoba: analise mes a mes, um mes contra o outro e tendencia por semana`

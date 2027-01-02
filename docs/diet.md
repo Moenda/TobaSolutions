@@ -127,6 +127,11 @@ COMI | 28/12 | 11:30 | Almoço
   - 💰 Saldo: comido menos o gasto **estimado**. Nunca sugerir comer menos pra compensar um dia alto.
   - Em que refeição e O que mais pesou somam o mesmo total; por fora entra como "Por fora".
   - Dia sem fechar aparece apagado no gráfico e fica fora de toda média.
+- **🗓️ Mês a mês** (v3.42): `dietMonths` = um `dietAnalysis` por mês (`from`/`to`, sempre até ontem), com a balança e o gasto **daquela época**.
+  - Tudo é média por dia fechado, então mês pela metade compara com mês inteiro. Menos de `DIET_MONTH_MIN` (7) dias fechados = barra apagada e sem veredito.
+  - Sem verde/vermelho na diferença: comer menos não é nota boa.
+  - `dtMonth` (só na tela) = período aberto: "" são as últimas 4 semanas. O recado do topo, a Balança e o Gasto são sempre de agora.
+- **📈 Semana a semana** (`dietTrend`): média por semana e quanto ela muda por semana, sem os dias fora da curva. Pede 7 dias normais em 10+ dias corridos.
 - **O 🩻 Raio-X do Health também usa estas contas** (v2.63, `relogio-dieta.js`): mudou `dietDay` ou `dietAnalysis`, confira lá.
 - **Balança e relógio** (só leitura do `TOBA_HEALTH_DB`): `weighIns` (`weight`, `fat`, `bmr`), `height`, `age`, `gender` e `watch.days[].activeKcal`.
   - Basal: o da balança; sem ele, Katch-McArdle (massa magra); sem gordura, Mifflin-St Jeor.

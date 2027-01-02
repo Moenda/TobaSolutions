@@ -202,6 +202,21 @@ button.dt-week-day { cursor: pointer; color: var(--text); padding: 6px 0; border
 .dt-day-line > span > * { display: block; }
 .dt-day-line > span > span { color: var(--text-2); }
 .dt-day-line .chip-btn { flex: 0 0 auto; }
+.dt-week.is-thin { gap: 2px; }
+.dt-week.is-thin .dt-duo i { width: 82%; border-radius: 2px 2px 0 0; }
+.dt-week.is-thin .dt-duo em { left: -1px; right: -1px; }
+.dt-week.is-thin .dt-duo em.is-spend { height: 2px; border-top: 0; background: linear-gradient(90deg, var(--gold) 60%, transparent 60%); }
+.dt-week.is-thin small { width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.dt-week.is-months .dt-duo i { width: min(72%, 34px); }
+.dt-week-day small { white-space: nowrap; }
+.dt-hero-line.is-first { margin-top: 0; }
+.dt-vs { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.dt-vs th, .dt-vs td { padding: 7px 0 7px 8px; text-align: right; white-space: nowrap; }
+.dt-vs tbody tr { border-top: 1px solid var(--border-soft); }
+.dt-vs tbody th { padding-left: 0; text-align: left; font-weight: 600; white-space: normal; }
+.dt-vs td { font-weight: 700; }
+.dt-vs small { display: block; font-size: 0.7rem; font-weight: 500; color: var(--muted); }
+.dt-vs .dt-vs-diff { font-size: 0.78rem; font-weight: 600; color: var(--text-2); }
 .dt-rank { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
 .dt-rank + .dt-rank { border-top: 1px solid var(--border-soft); }
 .dt-rank-text { flex: 1; min-width: 0; font-size: 0.88rem; line-height: 1.35; }

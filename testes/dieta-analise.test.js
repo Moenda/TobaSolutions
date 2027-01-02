@@ -47,3 +47,29 @@ test("semana: só segunda até hoje, e só dia com anotação", () => {
   assert.deepEqual([x[4].iso, x[4].kcal, x[4].plus, x[5].kcal, x[5].plus], ["2026-06-11", 4600, false, 300, true]);
   assert.deepEqual(Object.keys(ver("2026-06-07")), ["0"]); // domingo fecha a semana de antes
 });
+
+const meses = (log, hoje, saude = SAUDE) => limpo(carregar(SCRIPTS).rodar("dietMonths(db, saude, { today: hoje }).map((m) => ({ key: m.key, media: m.a.kcalAvg, closed: m.closed, dias: m.a.days.map((d) => d.iso), isNow: m.isNow, off: m.off, peso: m.weight, gasto: m.a.spend && m.a.spend.tdee, picos: m.x.peaks.length }))", { db: banco(log), saude, hoje }));
+
+test("mês a mês: vira o ano, hoje não entra e cada mês usa a balança da época", () => {
+  const saude = { weighIns: [{ id: 1, date: "2026-12-29", weight: 80, bmr: 1500 }, { id: 2, date: "2027-02-10", weight: 78, bmr: 1400 }] };
+  const log = [come("2026-12-30", 1800), come("2026-12-31", 2200), come("2027-01-01", 1500), { ...come("2027-01-01", 200), id: "b", slotId: "", off: true, name: "Bolo" }, come("2027-02-14", 1000), come("2027-02-15", 9000)];
+  const x = meses(log, "2027-02-15", saude);
+  assert.deepEqual(x.map((m) => [m.key, m.media, m.closed, m.isNow]), [["2026-12", 2000, 2, false], ["2027-01", 1700, 1, false], ["2027-02", 1000, 1, true]]);
+  assert.deepEqual(x[0].dias, ["2026-12-30", "2026-12-31"]);
+  assert.equal(x[1].dias.length, 31);
+  assert.deepEqual(x.map((m) => m.peso), [80, null, 78]);
+  assert.deepEqual(x.map((m) => Math.round(m.gasto)), [2100, 2100, 1960]);
+  assert.equal(x[1].off, 200);
+  assert.deepEqual(meses([], HOJE), []);
+  assert.deepEqual(meses([come(HOJE, 500)], HOJE).map((m) => [m.key, m.media, m.closed]), [["2026-06", null, 0]]);
+});
+
+test("tendência: desce de verdade, e festa no fim não vira subida", () => {
+  const dias = Array.from({ length: 14 }, (_, i) => come(`2026-05-${String(18 + i).padStart(2, "0")}`, 2400 - i * 20));
+  const ver = (log) => limpo(carregar(SCRIPTS).rodar("(() => { const a = dietAnalysis(db, saude, { today: hoje }); return dietTrend(a, dietInsights(a, dietGoal(db))); })()", { db: banco(log), saude: SAUDE, hoje: HOJE }));
+  const x = ver(dias);
+  assert.equal(Math.round(x.perWeek), -140);
+  assert.deepEqual(x.weeks.map((w) => [w.iso, w.n]), [["2026-05-18", 7], ["2026-05-25", 7]]);
+  assert.equal(Math.round(ver([...dias, come("2026-06-01", 5000)]).perWeek), -140);
+  assert.equal(ver(dias.slice(0, 5)).perWeek, null);
+});

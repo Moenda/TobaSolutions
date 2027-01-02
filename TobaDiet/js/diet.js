@@ -27,6 +27,7 @@ let dtPaste = null;
 let dtPasteInto = {}; // 📸 { <posição da refeição no texto>: "<slotId>"|"" }, quando a pessoa troca o destino
 let dtSalad = null; // 🥗 folha da salada: { ids, slotId } (hoje), { ids, index } (item do prato aberto) ou { ids } (a padrão)
 let dtPlanDay = null; // 📅 dia da semana aberto no Plano (0 a 6); null = hoje
+let dtMonth = ""; // 🗓️ mês aberto na Análise ("AAAA-MM"); "" = últimas 4 semanas
 let dtFoodCat = "";
 let dtPickCat = "freq";
 
@@ -663,20 +664,94 @@ const dtTimes = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const dtSigned = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${dietFormatNumber(Math.abs(v))}`;
 
 /* 📊 Um dia por coluna. Meta e gasto cruzam o gráfico inteiro; dia que não fechou fica apagado */
-function dtDaysChart(a, goal, x) {
-  const bars = a.days.slice(-14);
+function dtDaysChart(a, goal, x, month) {
+  const bars = month ? a.days : a.days.slice(-14);
   if (!bars.some((d) => d.log.length)) return "";
   const tdee = a.spend ? a.spend.tdee : 0;
   const max = Math.max(goal.kcal || 0, tdee, ...bars.map((d) => d.eaten.kcal), 1);
   const short = bars.length > 7;
   const num = (v) => (short ? (v / 1000).toFixed(1).replace(".", ",") : dietFormatNumber(v));
+  const thin = bars.length > 14; // mês cheio: sem número em cima e data de 5 em 5
   const isOpen = (d) => d.log.length && !a.closedDays.includes(d);
-  const column = (d) => `<button type="button" class="dt-week-day" data-click="dtGoDay" data-date="${d.iso}" aria-label="${dtDayMonth(d.iso)}: ${d.log.length ? `${dietFormatNumber(d.eaten.kcal)} calorias${isOpen(d) ? ", dia sem fechar" : ""}` : "nada anotado"}"><b>${d.log.length ? num(d.eaten.kcal) : "-"}</b><span class="dt-duo is-tall">${d.log.length ? dtEatenBar(d.eaten.kcal, d.goal.kcal, max, isOpen(d) ? " is-open" : "") : ""}${goal.kcal ? `<em style="bottom:${dtPct(goal.kcal, max)}"></em>` : ""}${tdee ? `<em class="is-spend" style="bottom:${dtPct(tdee, max)}"></em>` : ""}</span><small>${d.iso.slice(8)}</small></button>`;
+  const column = (d) => `<button type="button" class="dt-week-day" data-click="dtGoDay" data-date="${d.iso}" aria-label="${dtDayMonth(d.iso)}: ${d.log.length ? `${dietFormatNumber(d.eaten.kcal)} calorias${isOpen(d) ? ", dia sem fechar" : ""}` : "nada anotado"}">${thin ? "" : `<b>${d.log.length ? num(d.eaten.kcal) : "-"}</b>`}<span class="dt-duo is-tall">${d.log.length ? dtEatenBar(d.eaten.kcal, d.goal.kcal, max, isOpen(d) ? " is-open" : "") : ""}${goal.kcal ? `<em style="bottom:${dtPct(goal.kcal, max)}"></em>` : ""}${tdee ? `<em class="is-spend" style="bottom:${dtPct(tdee, max)}"></em>` : ""}</span><small>${thin && Number(d.iso.slice(8)) % 5 && d.iso.slice(8) !== "01" ? "&nbsp;" : d.iso.slice(8)}</small></button>`;
   const week = x.weekend ? `<div class="kv-list dt-gap"><div class="kv-row"><span>Segunda a sexta</span><span>${dietFormatNumber(x.weekend.work)} kcal por dia</span></div><div class="kv-row"><span>Sábado e domingo</span><span>${dietFormatNumber(x.weekend.off)} kcal por dia</span></div></div>` : "";
-  return `<div class="card dt-gap"><div class="card-title">${bars.length === 1 ? "Calorias de ontem" : `Calorias, últimos ${bars.length} dias`}${short ? " (em mil)" : ""}</div>
-    <div class="dt-week is-days">${bars.map(column).join("")}</div>
+  return `<div class="card dt-gap"><div class="card-title">${month ? `Calorias, ${dtMonthName(month)}` : bars.length === 1 ? "Calorias de ontem" : `Calorias, últimos ${bars.length} dias`}${short && !thin ? " (em mil)" : ""}</div>
+    <div class="dt-week is-days${thin ? " is-thin" : ""}">${bars.map(column).join("")}</div>
     <div class="dt-legend">${goal.kcal ? `<span><i class="is-line"></i>Meta ${dietFormatNumber(goal.kcal)}</span>` : ""}${tdee ? `<span><i class="is-line is-spend"></i>Gasto ${dietFormatNumber(tdee)}</span>` : ""}${bars.some((d) => dtIsOver(d.eaten.kcal, d.goal.kcal)) ? `<span><i class="is-over"></i>Passou da meta</span>` : ""}${bars.some(isOpen) ? `<span><i class="is-open"></i>Dia sem fechar, fora da média</span>` : ""}</div>${week}
     <p class="dt-hint">Toca num dia pra abrir. Dia vazio dá pra preencher depois.</p></div>`;
+}
+
+/* 🗓️ Mês a mês: a média de cada mês e um contra o outro. Sem verde e vermelho nas
+ * calorias de propósito: comer menos não é nota boa, e mês novo tem poucos dias */
+const dtMonthName = (key) => DIET_MONTHS[Number(key.slice(5)) - 1].toLowerCase();
+
+function dtMonthVerdict(now, old) {
+  const [a, b] = [dtMonthName(now.key), dtMonthName(old.key)];
+  const A = a[0].toUpperCase() + a.slice(1);
+  if (!now.closed) return `🌱 ${A} ainda não tem dia fechado. Assim que fechar o primeiro, a comparação começa.`;
+  const few = [now, old].filter((x) => x.closed < DIET_MONTH_MIN);
+  if (few.length) return `🌱 Ainda é cedo pra cravar: ${few.map((x) => `${dtMonthName(x.key)} tem ${dtTimes(x.closed, "dia fechado", "dias fechados")}`).join(" e ")}. Com ${DIET_MONTH_MIN} em cada mês eu dou o veredito.`;
+  // festa não decide o mês: compara os dias normais quando algum dos dois teve pico
+  const calm = now.x.peaks.length || old.x.peaks.length;
+  const of = (x) => (x.x.calmAvg === null ? x.a.kcalAvg : x.x.calmAvg);
+  const diff = of(now) - of(old);
+  const tail = calm ? ", sem contar os dias fora da curva" : "";
+  if (Math.abs(diff) < 75) return `🎯 ${A} e ${b} tão iguais: ${dietFormatNumber(of(now))} kcal por dia contra ${dietFormatNumber(of(old))}${tail}. Constância de monge.`;
+  return `${diff < 0 ? "📉" : "📈"} Em ${a}, ${dietFormatNumber(Math.abs(diff))} kcal por dia ${diff < 0 ? "a menos" : "a mais"} que em ${b}${tail}.`;
+}
+
+function dtMonthsHtml(months, goal) {
+  if (!months.length) return "";
+  const list = months.slice(-12);
+  const at = Math.max(0, dtMonth ? months.findIndex((m) => m.key === dtMonth) : months.length - 1);
+  const now = months[at];
+  const old = months[at - 1];
+  const max = Math.max(goal.kcal || 0, ...list.map((m) => m.a.kcalAvg || 0), 1);
+  const column = (m) => `<button type="button" class="dt-week-day${m.key === dtMonth ? " is-on" : ""}" data-click="dtMonthPick" data-month="${m.key}" aria-pressed="${m.key === dtMonth}" aria-label="${dtMonthName(m.key)} de ${m.key.slice(0, 4)}: ${m.closed ? `média de ${dietFormatNumber(m.a.kcalAvg)} calorias em ${dtTimes(m.closed, "dia fechado", "dias fechados")}` : "nenhum dia fechado"}"><b>${m.closed ? (list.length > 6 ? (m.a.kcalAvg / 1000).toFixed(1).replace(".", ",") : dietFormatNumber(m.a.kcalAvg)) : "--"}</b><span class="dt-duo">${m.closed ? dtEatenBar(m.a.kcalAvg, goal.kcal, max, m.closed < DIET_MONTH_MIN ? " is-open" : "") : ""}${goal.kcal ? `<em style="bottom:${dtPct(goal.kcal, max)}"></em>` : ""}</span><small>${dtMonthName(m.key).slice(0, 3)}</small><small>${list.length > 6 ? m.closed : dtTimes(m.closed, "dia", "dias")}</small></button>`;
+  const cols = [old, now].filter(Boolean);
+  const row = (label, get, digits = 0, unit = "", show = (n) => dietFormatNumber(n, digits)) => {
+    // arredonda antes de comparar: a diferença tem que bater com o que tá na tela
+    const v = cols.map(get).map((n) => (n === null ? null : Number(n.toFixed(digits))));
+    if (v.every((n) => n === null)) return "";
+    const d = v.length === 2 && v[0] !== null && v[1] !== null ? Number((v[1] - v[0]).toFixed(digits)) : null;
+    const diff = d === null ? "" : d ? `${d > 0 ? "▲" : "▼"} ${dietFormatNumber(Math.abs(d), digits)}` : "igual";
+    return `<tr><th scope="row">${label}${unit ? `<small>${unit}</small>` : ""}</th>${v.map((n) => `<td>${n === null ? "--" : show(n)}</td>`).join("")}${old ? `<td class="dt-vs-diff">${diff}</td>` : ""}</tr>`;
+  };
+  const rows = [
+    row("🔥 Média", (m) => m.a.kcalAvg, 0, "kcal por dia"),
+    cols.some((m) => m.x.peaks.length) ? row("😌 Dias normais", (m) => (m.x.calmAvg === null ? m.a.kcalAvg : m.x.calmAvg), 0, "sem os fora da curva") + row("🎆 Fora da curva", (m) => (m.closed ? m.x.peaks.length : null), 0, "dias") : "",
+    row("🥩 Proteína", (m) => m.a.pAvg, 0, "g por dia"),
+    row("💰 Saldo", (m) => (m.closed && m.a.spend ? m.a.kcalAvg - m.a.spend.tdee : null), 0, "contra o gasto", dtSigned),
+    row("🍰 Por fora", (m) => m.off, 0, "kcal por dia"),
+    row("📋 Certinhas", (m) => (m.a.dueTotal ? (m.a.okTotal / m.a.dueTotal) * 100 : null), 0, "% das refeições"),
+    row("⚖️ Peso médio", (m) => m.weight, 1, "kg"),
+    row("🧈 Gordura", (m) => m.fat, 1, "% em média"),
+  ].join("");
+  const head = (m) => `<th scope="col">${dtMonthName(m.key).slice(0, 3)}<small>${dtTimes(m.closed, "dia", "dias")}</small></th>`;
+  return `<div class="section-title">🗓️ Mês a mês</div>
+    <div class="card"><div class="card-title">Média de calorias por dia${list.length > 6 ? " (em mil)" : ""}</div>
+      <div class="dt-week is-days is-months">${list.map(column).join("")}</div>
+      <div class="dt-legend">${goal.kcal ? `<span><i class="is-line"></i>Meta ${dietFormatNumber(goal.kcal)}</span>` : ""}${list.some((m) => m.closed && m.closed < DIET_MONTH_MIN) ? `<span><i class="is-open"></i>Menos de ${DIET_MONTH_MIN} dias fechados</span>` : ""}</div>
+      <p class="dt-hint">Toca num mês pra abrir ele aqui embaixo.</p></div>
+    <div class="card dt-gap"><div class="card-title">${old ? `${dtMonthName(old.key)} x ${dtMonthName(now.key)}` : dtMonthName(now.key)}</div>
+      ${old ? `<p class="dt-hero-line">${dtMonthVerdict(now, old)}</p>` : ""}
+      <table class="dt-vs${old ? "" : " is-one"}"><thead><tr><td></td>${cols.map(head).join("")}${old ? "<td></td>" : ""}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* 📈 Semana a semana, no período aberto */
+function dtTrendHtml(a, goal, x) {
+  const t = dietTrend(a, x);
+  if (!a.closed) return "";
+  const title = `<div class="section-title">📈 Semana a semana</div>`;
+  if (t.weeks.length < 2) return `${title}<div class="card"><p class="dt-hero-line is-first">Com dias fechados em 2 semanas, a tendência aparece aqui.</p></div>`;
+  const max = Math.max(goal.kcal || 0, ...t.weeks.map((w) => w.kcal), 1);
+  const v = t.perWeek;
+  const text = v === null ? `🌱 Juntando história. Com ${DIET_MONTH_MIN} dias normais em mais de uma semana, eu digo pra onde vai.`
+    : Math.abs(v) < 50 ? "🎯 Tá reto: a média quase não muda de uma semana pra outra."
+      : `${v < 0 ? "📉 Descendo" : "📈 Subindo"} uns <b>${dietFormatNumber(Math.abs(v))} kcal por dia</b> a cada semana${x.peaks.length ? ", sem contar os dias fora da curva" : ""}.`;
+  return `${title}<div class="card"><p class="dt-hero-line is-first">${text}</p>
+    <div class="dt-week is-days">${t.weeks.map((w) => `<div class="dt-week-day"><b>${dietFormatNumber(w.kcal)}</b><span class="dt-duo">${dtEatenBar(w.kcal, goal.kcal, max)}${goal.kcal ? `<em style="bottom:${dtPct(goal.kcal, max)}"></em>` : ""}</span><small>${dtDayMonth(w.iso)}</small><small>${dtTimes(w.n, "dia", "dias")}</small></div>`).join("")}</div>
+    <p class="dt-hint">Média por dia. A data é a segunda-feira da semana.</p></div>`;
 }
 
 /* 💰 Comeu menos que gastou, ou mais? Dias abaixo e acima do gasto, e o que sobra no fim */
@@ -715,6 +790,15 @@ function dtRenderAnalise() {
   const goal = dietGoal(dietDb);
   const x = dietInsights(a, goal);
   const { body, spend } = a;
+  const months = dietMonths(dietDb, dtHealth(), { today: dtToday, kitchenDb: dtKitchen() });
+  const month = months.find((m) => m.key === dtMonth);
+  if (!month) dtMonth = "";
+  // o período aberto: o mês tocado, ou as últimas 4 semanas
+  const sa = month ? month.a : a;
+  const sx = month ? month.x : x;
+  const chip = (key, name) => `<button type="button" class="dt-chip${key === dtMonth ? " is-on" : ""}" data-click="dtMonthPick" data-month="${key}" aria-pressed="${key === dtMonth}">${name}</button>`;
+  const year = dtToday.slice(0, 4);
+  const scope = months.length ? `<div class="dt-chips">${chip("", "Últimas 4 semanas")}${[...months].reverse().map((m) => chip(m.key, `${DIET_MONTHS[Number(m.key.slice(5)) - 1]}${months.length > 12 && m.key.slice(0, 4) !== year ? ` ${m.key.slice(2, 4)}` : ""}`)).join("")}</div>` : "";
   const tile = (label, value, sub = "") => `<div class="toba-stat"><span class="toba-stat-label">${label}</span><span class="toba-stat-value">${value}</span>${sub ? `<span class="toba-stat-sub">${sub}</span>` : ""}</div>`;
   const since = tobaAddDays(dtToday, -120);
   const series = (key) => (body ? body.list.filter((w) => w.iso >= since && w[key] > 0).map((w) => [w.iso, w[key]]) : []);
@@ -749,18 +833,18 @@ function dtRenderAnalise() {
       ${a.real !== null ? `<div class="kv-row"><span>🕵 Gasto real, pela balança</span><span>${dietFormatNumber(a.real)} kcal</span></div>` : ""}</div>
       ${a.real === null ? `<p class="dt-hint">🕵 O gasto real aparece com 14 dias fechados e 3 pesagens em 4 semanas. Tu tem ${a.closed} ${a.closed === 1 ? "dia" : "dias"}.</p>` : `<p class="dt-hint">Água e sal mexem na balança: olha a tendência, não um dia só.</p>`}</div>` : "";
 
-  const calm = x.peaks.length ? `sem ${x.peaks.length === 1 ? `o dia ${dtDayMonth(x.peaks[0].iso)}` : `${x.peaks.length} picos`}: ${dietFormatNumber(x.calmAvg)}` : dtTimes(a.closed, "dia fechado", "dias fechados");
-  const protein = !goal.p ? "por dia" : x.proteinDays.of ? `no alvo em ${x.proteinDays.ok} de ${dtTimes(x.proteinDays.of, "dia", "dias")}` : `meta ${dietFormatNumber(goal.p)} g`;
+  const calm = sx.peaks.length ? `sem ${sx.peaks.length === 1 ? `o dia ${dtDayMonth(sx.peaks[0].iso)}` : `${sx.peaks.length} picos`}: ${dietFormatNumber(sx.calmAvg)}` : dtTimes(sa.closed, "dia fechado", "dias fechados");
+  const protein = !goal.p ? "por dia" : sx.proteinDays.of ? `no alvo em ${sx.proteinDays.ok} de ${sx.proteinDays.of > 9 ? sx.proteinDays.of : dtTimes(sx.proteinDays.of, "dia", "dias")}` : `meta ${dietFormatNumber(goal.p)} g`;
 
   dtEl("dtView-analise").innerHTML = `
-    <div class="hint-box dt-verdict">${dtVerdict(a, goal, x)}</div>
-    <div class="section-title">🍽️ O que eu como</div>
+    <div class="hint-box dt-verdict">${dtVerdict(a, goal, x)}</div>${dtMonthsHtml(months, goal)}
+    <div class="section-title">🍽️ O que eu como</div>${scope}
     <div class="toba-stats">
-      ${tile("🔥 Média", a.kcalAvg === null ? "--" : `${dietFormatNumber(a.kcalAvg)} kcal`, calm)}
-      ${tile("🥩 Proteína", a.pAvg === null ? "--" : `${dietFormatNumber(a.pAvg)} g`, protein)}
-      ${tile("📋 Na regra", `${a.ruleDays} ${a.ruleDays === 1 ? "dia" : "dias"}`, a.dueTotal ? `${Math.round((a.okTotal / a.dueTotal) * 100)}% das refeições` : "em 4 semanas")}
-      ${tile("🎯 Tendência", a.expected === null ? "--" : dtKgText(a.expected), a.expected === null ? "com 5 dias fechados" : "por semana, na conta")}
-    </div>${dtDaysChart(a, goal, x)}${dtBalanceHtml(x.balance)}${dtWhereHtml(a, x)}
+      ${tile("🔥 Média", sa.kcalAvg === null ? "--" : `${dietFormatNumber(sa.kcalAvg)} kcal`, calm)}
+      ${tile("🥩 Proteína", sa.pAvg === null ? "--" : `${dietFormatNumber(sa.pAvg)} g`, protein)}
+      ${tile("📋 Na regra", `${sa.ruleDays} ${sa.ruleDays === 1 ? "dia" : "dias"}`, sa.dueTotal ? `${Math.round((sa.okTotal / sa.dueTotal) * 100)}% das refeições` : "sem plano")}
+      ${tile("🎯 Tendência", sa.expected === null ? "--" : dtKgText(sa.expected), sa.expected === null ? "com 5 dias fechados" : "por semana, na conta")}
+    </div>${dtDaysChart(sa, goal, sx, dtMonth)}${dtTrendHtml(sa, goal, sx)}${dtBalanceHtml(sx.balance)}${dtWhereHtml(sa, sx)}
     <div class="section-title">⚖️ Balança</div>${bodyHtml}${targetHtml}${spendHtml}`;
 }
 
@@ -1487,6 +1571,12 @@ tobaActions({
     dtOpenSlot = "";
     dtPlaceSwap = {};
     dtRender();
+  },
+  dtMonthPick: (el) => {
+    dtMonth = el.dataset.month;
+    dtRender();
+    const chip = document.querySelector("#dtView-analise .dt-chip.is-on");
+    if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 40;
   },
   dtGoDay: (el) => { dtDate = el.dataset.date; dtOpenSlot = ""; dtPlaceSwap = {}; dtTab = "hoje"; dtRender(); window.scrollTo(0, 0); },
   dtToggleSlot: (el) => { dtOpenSlot = el.getAttribute("aria-expanded") === "true" ? "-" : el.dataset.id; dtRenderHoje(); },

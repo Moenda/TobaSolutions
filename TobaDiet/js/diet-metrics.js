@@ -491,22 +491,24 @@ function dietTargetWeight(body, fat) {
   return body && body.lean && fat > 0 && fat < body.fat ? body.lean / (1 - fat / 100) : null;
 }
 
-/* 📊 Números da Análise: últimos `span` dias fechados */
+/* 📊 Números da Análise: últimos `span` dias fechados, ou de `from` até `to` (v3.42, sempre até ontem).
+ * Com from/to, balança e gasto são os daquela época: dezembro não muda quando chega março */
 function dietAnalysis(db, health, options = {}) {
   const today = options.today || toIsoDate();
   const opts = { ...options, today };
   const span = options.span || 28;
   const first = dietFirstDay(db);
   const days = [];
-  for (let i = span; i >= 1; i--) {
-    const iso = tobaAddDays(today, -i);
-    if (first && iso >= first) days.push(dietDay(db, iso, opts));
-  }
+  const yesterday = tobaAddDays(today, -1);
+  const to = options.to && options.to < yesterday ? options.to : yesterday;
+  const start = options.from || tobaAddDays(today, -span);
+  for (let iso = first > start ? first : start; first && iso <= to; iso = tobaAddDays(iso, 1)) days.push(dietDay(db, iso, opts));
   // dia "fechado" = tudo que o plano mandava foi anotado, e nada esperando conta
   const closed = days.filter((d) => d.log.length && !d.pending.length && !d.eaten.partial.kcal && (!d.due || d.logged / d.due >= DIET_OK_SHARE));
   const avg = (fn, list = closed) => (list.length ? list.reduce((s, d) => s + fn(d), 0) / list.length : null);
-  const body = dietBody(health, today);
-  const spend = dietSpend(health, body, today);
+  const at = options.from ? tobaAddDays(to, 1) : today;
+  const body = dietBody(health, at) || dietBody(health, today);
+  const spend = dietSpend(health, body, at);
   const kcalAvg = avg((d) => d.eaten.kcal);
   const fullP = closed.filter((d) => !d.eaten.partial.p);
   const ruled = days.filter((d) => d.due);
@@ -577,6 +579,48 @@ function dietInsights(a, goal) {
     weekend: off.length >= 2 && work.length >= 3 ? { off: avg(off), work: avg(work) } : null,
     proteinDays: goal && goal.p ? { ok: full.filter((d) => d.eaten.p >= goal.p * 0.9).length, of: full.length } : null,
   };
+}
+
+/* 🗓️ Mês a mês (v3.42): um item por mês, do primeiro dia anotado até o mês de hoje, do mais velho
+ * pro mais novo. { key: "AAAA-MM", a: dietAnalysis, x: dietInsights, closed, isNow, off, weight, fat }
+ * Tudo é média POR DIA FECHADO: mês pela metade compara com mês inteiro. */
+const DIET_MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const DIET_MONTH_MIN = 7; // com menos dias fechados que isso, o mês ainda não conta história
+
+function dietMonths(db, health, options = {}) {
+  const today = options.today || toIsoDate();
+  const first = dietFirstDay(db);
+  const goal = dietGoal(db);
+  const out = [];
+  if (!first || first > today) return out;
+  let [y, m] = first.split("-").map(Number);
+  for (let key = first.slice(0, 7); key <= today.slice(0, 7);) {
+    m = m === 12 ? 1 : m + 1;
+    if (m === 1) y += 1;
+    const next = `${y}-${String(m).padStart(2, "0")}`;
+    const a = dietAnalysis(db, health, { ...options, today, from: `${key}-01`, to: tobaAddDays(`${next}-01`, -1) });
+    const extras = a.closedDays.reduce((s, d) => s + d.extras.reduce((t, l) => t + (Number(l.kcal) || 0), 0), 0);
+    const weigh = a.body ? a.body.list.filter((w) => w.iso.startsWith(key)) : [];
+    const avg = (k) => { const v = weigh.map((w) => w[k]).filter((n) => n > 0); return v.length ? v.reduce((s, n) => s + n, 0) / v.length : null; };
+    out.push({ key, a, x: dietInsights(a, goal), closed: a.closed, isNow: key === today.slice(0, 7), off: a.closed ? extras / a.closed : null, weight: avg("weight"), fat: avg("fat") });
+    key = next;
+  }
+  return out;
+}
+
+/* 📈 Semana a semana e pra onde vai. weeks = média por semana (segunda a domingo) dos dias fechados;
+ * perWeek = quanto a média muda por semana, sem os dias fora da curva. null = pouca história */
+function dietTrend(a, x) {
+  const weeks = [];
+  a.closedDays.forEach((d) => {
+    const iso = tobaAddDays(d.iso, -DIET_WEEK.indexOf(dietWeekday(d.iso)));
+    const last = weeks[weeks.length - 1];
+    if (last && last.iso === iso) { last.sum += d.eaten.kcal; last.n += 1; }
+    else weeks.push({ iso, sum: d.eaten.kcal, n: 1 });
+  });
+  const calm = a.closedDays.filter((d) => !x.peaks.includes(d)).map((d) => [dietDayNumber(d.iso), d.eaten.kcal]);
+  const enough = calm.length >= DIET_MONTH_MIN && calm[calm.length - 1][0] - calm[0][0] >= 10;
+  return { weeks: weeks.map((w) => ({ iso: w.iso, n: w.n, kcal: w.sum / w.n })), perWeek: enough ? dietSlope(calm) * 7 : null };
 }
 
 /* 📅 O comido de cada dia desta semana, de segunda a domingo, pra pôr do lado do plano.
